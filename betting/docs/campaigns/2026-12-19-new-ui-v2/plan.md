@@ -5,7 +5,7 @@
 > PRD:`docs/prd/2026-12-19-new-ui-v2-integration.md`。设计稿原件:`design-source/`(`7e8edf1` 入库,只读)。
 > 派单模式:**自动**(协议 §8),云端执行。
 
-**下一步:写 task-00 / task-00b 派单 → 派单形状守卫 → 派 T00 ‖ T00′。** PRD 与 plan 已获 PO 批准(D-663)。
+**下一步:T00 ‖ T00′ 已派(2026-12-18),等回报后按协议 §8.3 核验合并;之后派 T01a ‖ T01b。** PRD 与 plan 已获 PO 批准(D-663)。
 
 ## 0. 战役令摘要(全文见 `campaign-order.md`,已拍板项照单全收)
 
@@ -47,7 +47,7 @@
 | 任务 | 面 | 档位 | 交付物 | 文件触碰面 | 依赖 | 状态 |
 |---|---|---|---|---|---|---|
 | **T00 云端环境就绪 + 取号工具修正** | 环境 / 脚本 | B · T1 | 起本地 PG、`npm ci`、`prisma generate`、建 `betting` / `betting_test`、`db push`、seed;记基线(`# tests` · typecheck);`env-baseline.md`;**搭车(L-213)**:`scan-campaign-ledger.mjs` 认得出子目录与非 master 分支,读不到即拒绝(不许静默 0 份),带守卫 | `scripts/scan-campaign-ledger.mjs` · `test/campaignLedger.test.ts` · 本战役目录 `env-baseline.md`;不碰 `src/` | plan 批准 | 待批 |
-| **T00′ App 版差异清单 + 设计稿拆解** | 文档 | A · T1 | 从 `design-source/` 重做拆解(模板 / 素材 / 样式 / 脚本清单);逐页对比 App 与 PC/H5 手机视图,出《差异清单》(PO 在 HS2 确认) | 只读 `design-source/`;只写本战役目录 `design-diff.md` 与 `extract/`(拆解产物清单,不入大文件) | plan 批准 | 待批 |
+| **T00′ App 版差异清单 + 设计稿拆解** | 文档 | A · T1 | 从 `design-source/` 重做拆解(模板 / 素材 / 样式 / 脚本清单);逐页对比 App 与 PC/H5 手机视图,出《差异清单》(PO 在 HS2 确认) | 只读 `design-source/`;只写本战役目录 `design-diff.md` 与 `extract/`(拆解产物清单,不入大文件) | plan 批准 | 已派(`task-00b-设计稿拆解与App差异清单.md`,工作区 `/home/user/wt/T00b`,分支 `cmdr/v2-T00b`)|
 | **T01a 开关与配置面** | lib · 接口 · 后台 · 布局 | C · **T3**(开关默认值、权限键) | `src/lib/playerUiV2Config.ts` + 单测;`/api/admin/tenant` zod 加键;后台租户设置加开关(含手抄 `interface`);`layout.tsx` `isBare` 一行;`trackPaths` 豁免登记;旧文件改动清单逐行对 | `src/lib/playerUiV2Config.ts` · `src/app/api/admin/tenant/route.ts` · 后台租户设置表单(派单时取证文件名)· `src/app/layout.tsx` · `src/lib/trackPaths.ts` · `test/` 对应文件 | T00 | 待批 |
 | **T01b `/v2` 外壳 + 素材 / 样式管线** | 玩家 UI 地基 | C · T2 | `src/app/v2/layout.tsx`(读开关、`notFound()`);素材拆成文件进 `public/v2/assets/`(去重、不内联);设计稿样式 → `.w2` 作用域的转换脚本 + 产物;守卫(`.w2` 之外无选择器 · `/v2` 不 import antd) | `src/app/v2/layout.tsx` · `src/components/v2/shell/` · `public/v2/` · `scripts/v2-*` · `test/v2*.test.ts` | 前半 T00;接开关等 T01a 合入 | 待批 |
 | **T02 交互引擎(公共件独占)** | 玩家 UI 公共件 | C · T2 | 视图路由、弹层 / 提示 / 登录层、轮播、「暂未开放」映射表(28 项)、接口客户端 `src/lib/v2/`;**页面 ↔ 数据对照表**(按 D-661:首屏数据走服务端 lib,交互走现有接口;列「缺字段」) | `src/components/v2/engine/` · `src/components/v2/common/` · `src/lib/v2/` · `test/v2Engine*.test.ts` | T01a + T01b | 待批 |
