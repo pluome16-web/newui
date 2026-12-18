@@ -40,6 +40,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, appendFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { PROJECT_DIR, repoShape, revPath, toProjectPaths } from './repo-shape.mjs';
 
 export const SKIP_ENV = 'SKIP_IMPORT_CHECK';
 export const SKIP_MARK = '[skip-import-check]';
@@ -280,13 +281,30 @@ export function missingTargets(stagedFiles, indexFiles, existsInWorktree) {
   return misses;
 }
 
+// ── 仓库形状(L-215,2026-12-19 T00c)───────────────────────────────────────────
+// ⚠️ **原来的取法在「项目在 git 子目录」的仓库里是错的,别改回去。** 原来:git 命令跟着 `process.cwd()` 跑,
+// `git diff --cached --name-only` 出的是**相对 git 根**的路径(`betting/src/…`),而扫描面 `isScanned`
+// 按**项目根**比(`src/…`)—— 于是子目录仓库里每一次提交都被判「没有暂存代码文件,跳过」,
+// 这道检查对**一切提交恒放过**(临时仓实测:子目录形状下 import 指向不存在的文件,退出码 0;
+// 项目在根的对照仓同一份暂存退出码 1)。索引读取 `:<路径>` 同样相对 git 根,少前缀就取不到。
+// 现在:命令一律在 `PROJECT_DIR`(本脚本所在项目)里跑 —— commit-msg 钩子由 git 在 git 根启动、
+// `npm run` 在项目目录启动,按脚本位置求两边一致;相对 git 根的输出用 `toProjectPaths` 去前缀,
+// 往 `:<路径>` 里喂的用 `revPath` 补前缀。项目在 git 根时前缀为空串,行为与原来逐字节相同。
+// 判据为什么不更弱:扫描面、候选、索引集合一个字没动,只是让三处路径落在同一个坐标系里。
 function git(args) {
-  return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync('git', args, { cwd: PROJECT_DIR, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+}
+
+let shapeMemo = null;
+/** 本项目相对 git 根的前缀(一次进程只求一次)。 */
+function projectPrefix() {
+  if (shapeMemo === null) shapeMemo = repoShape(PROJECT_DIR);
+  return shapeMemo.prefix;
 }
 
 const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
-/** `git ls-files` = 提交后会存在的文件集(含刚 add 的新文件、不含未 add 的、不含已暂存删除的 —— 2026-09-05 临时仓实测)。 */
+/** `git ls-files`(在项目目录里跑,输出即项目相对路径)= 提交后会存在的文件集(含刚 add 的新文件、不含未 add 的、不含已暂存删除的 —— 2026-09-05 临时仓实测)。 */
 export function indexFileList() {
   return lines(git(['ls-files']));
 }
@@ -294,13 +312,14 @@ export function indexFileList() {
 /**
  * 一次取回多份**索引里**的文件内容(`:<path>`),一个 `git cat-file --batch` 进程搞定。
  * 逐个 `git show :<path>` 也对,只是全仓 1147 个文件要 18 秒 —— 单测里的全仓扫描扛不住。
- * 索引里没有的路径映射为 null。
+ * 索引里没有的路径映射为 null。`paths` 是**项目相对**路径,对象名按仓库前缀补全(`revPath('', 前缀, p)`)。
  */
 export function indexContents(paths) {
   const map = new Map();
   if (paths.length === 0) return map;
+  const prefix = projectPrefix();
   const out = execFileSync('git', ['cat-file', '--batch'], {
-    input: paths.map((p) => `:${p}`).join('\n') + '\n', maxBuffer: 256 * 1024 * 1024,
+    cwd: PROJECT_DIR, input: paths.map((p) => revPath('', prefix, p)).join('\n') + '\n', maxBuffer: 256 * 1024 * 1024,
   });
   let off = 0;
   for (const p of paths) {
@@ -320,12 +339,13 @@ export function indexContents(paths) {
 }
 
 export function check() {
-  const staged = lines(git(['diff', '--cached', '--name-only', '--diff-filter=AM'])).filter(isScanned);
+  // `--name-only` 出的是相对 git 根的路径 → 去前缀成项目相对路径(项目之外的暂存文件不归本项目管)。
+  const staged = toProjectPaths(projectPrefix(), lines(git(['diff', '--cached', '--name-only', '--diff-filter=AM']))).filter(isScanned);
   if (staged.length === 0) return { ok: true, skipped: '本次提交没有暂存 src/ test/ scripts/ 下的代码文件', misses: [], staged };
   const indexFiles = indexFileList();
   const contents = indexContents(staged);
   const stagedFiles = staged.map((p) => ({ path: p, text: contents.get(p) ?? '' }));
-  const misses = missingTargets(stagedFiles, indexFiles, (p) => existsSync(p));
+  const misses = missingTargets(stagedFiles, indexFiles, (p) => existsSync(path.join(PROJECT_DIR, p)));
   return { ok: misses.length === 0, misses, staged };
 }
 
