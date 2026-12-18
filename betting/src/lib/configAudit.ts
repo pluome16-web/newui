@@ -334,6 +334,8 @@ const PLAIN_LABELS: Record<string, PlainLabel> = {
   bigWinMultiplier: '大奖倍率阈值(×)',
   // 签到(签到页;开关 `checkinEnabled` 在 GATES)
   checkinSchedule: '签到 7 天金额(美元)',
+  // 新版玩家前端(站点基础页的开关;不进 GATES:不碰钱,开 / 关都不是放松管控,PRD `2026-12-19-new-ui-v2-integration` §-1 第 5 问)
+  playerUiV2: { label: '启用新版玩家前端(/v2)', fmt: 'bool' },
   // 异地 / 新设备登录提醒(配置页「异地 / 新设备登录提醒」卡)
   'loginAlert.enabled': { label: '登录提醒开关', fmt: 'bool' },
   'loginAlert.maxPerDay': '每人每日提醒上限',

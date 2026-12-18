@@ -666,6 +666,7 @@ const httpSteps = [
   // 模拟法币通道生产闸(2026-09-19 战役「风控与审计整改」T18,PRD §3.8):默认关时玩家不带 gateway 的法币建单 400、
   // 模拟回调(对密钥 / 错密钥 / 无密钥)一律 404、SGPay 回调路径照常。玩家充值接口那一支要 cookie 会话,只有真发 HTTP 才打得到。
   ['模拟法币通道生产闸 HTTP E2E', 'scripts/e2e-mock-fiat-http.ts'],
+  ['/v2 租户开关路由守卫 HTTP E2E', 'scripts/e2e-v2-switch.ts'],
   // 行为埋点接口:全站唯一一个由浏览器直接写事件表的口子 ——
   // 匿名闸 / 租户来源 / type 白名单 / query 剥离,四条只有真发 HTTP 才算数
   ['行为埋点 /api/track HTTP E2E', 'scripts/e2e-track.ts'],

@@ -9,10 +9,12 @@ import {
   Input,
   InputNumber,
   Space,
+  Switch,
   Typography,
 } from 'antd';
 import { tzCities, tzOptionOf, tzPreviewAt } from '@/lib/tenantTimezone';
 import { DEFAULT_TZ_OFFSET_MIN } from '@/lib/reportWindow';
+import { playerUiV2Enabled } from '@/lib/playerUiV2Config';
 import { notifyTenantSave, notifyTenantSaveError } from '@/components/admin/tenantSaveNotice';
 
 
@@ -28,6 +30,8 @@ interface TenantConfig {
   deposit?: { minUsd?: number };
   gameLimits?: { maxBetCents?: number; maxPayoutCents?: number };
   adjustLimits?: { maxPerTxCents?: number };
+  /** 新版玩家前端 /v2 开关;未配 = 关(`playerUiV2Config.playerUiV2Enabled`,只认 `=== true`)。 */
+  playerUiV2?: boolean;
   [k: string]: unknown;
 }
 
@@ -155,6 +159,10 @@ export function SettingsForm() {
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // 新版玩家前端开关:**点了就存**(与小游戏开关同一写法),不跟下面那颗「保存设置」走 ——
+  // 也不在存完后整份回填表单,否则品牌名里还没保存的输入会被服务端旧值盖掉。
+  const [v2On, setV2On] = useState(false);
+  const [v2Saving, setV2Saving] = useState(false);
   // 只读回显。**仍然显示「按这个时区现在是几点」** —— 光看 `UTC+7` 没人能确认这是不是
   // 自己要的那个,而这一项已经不能改了,看错的代价只会更大。
   const tzEffective = tenant?.config?.timezone ?? DEFAULT_TZ_OFFSET_MIN;
@@ -174,6 +182,7 @@ export function SettingsForm() {
   // 所以它一直只是一条报错 —— 而一条常驻报错会把这一页上别人的真报错埋掉。
   function hydrate(t: Tenant) {
     setTenant(t);
+    setV2On(playerUiV2Enabled(t.config)); // 与 /v2 路由守卫同一个读取函数,口径只有一份
   }
 
   // 表单已经挂上之后再回填:effect 在**提交之后**跑,那时 `loading` 已是 false、
@@ -215,6 +224,28 @@ export function SettingsForm() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function toggleV2(on: boolean) {
+    setV2Saving(true);
+    try {
+      const res = await fetch('/api/admin/tenant', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ playerUiV2: on }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '保存失败');
+      // 开关位置按服务端回的那一份回读,不按点击意图写死(与小游戏开关同一口径)。
+      const back = () => setV2On(playerUiV2Enabled(json.data?.config));
+      back();
+      // 提示走本页 `App.useApp()` 的 message(静态 message 读不到主题上下文,控制台会报一条 antd 警告)。
+      notifyTenantSave(json.data, `已${on ? '开启' : '关闭'}新版玩家前端`, back, message);
+    } catch (e) {
+      notifyTenantSaveError(e, '保存失败', message);
+    } finally {
+      setV2Saving(false);
+    }
+  }
 
   async function onFinish(values: FormValues) {
     setSaving(true);
@@ -341,6 +372,23 @@ export function SettingsForm() {
           extra="玩家端实时投注流「大奖」栏目的判定标准:单局派彩 ≥ 投注额 × 该倍数才算大奖(服务端筛选)。默认 ×50;调低大奖更常见(氛围热闹),调高更稀有(含金量高)。"
         >
           <InputNumber min={2} max={1_000_000} step={1} style={{ width: '100%' }} placeholder="默认 50" />
+        </Form.Item>
+
+        {/* 新版玩家前端(PRD 2026-12-19-new-ui-v2-integration §3.4 · §11 D):按租户灰度,未配 = 关。
+            唯一读取方是 `/v2` 的路由布局(关着 → /v2 下任何地址 404)。 */}
+        <Form.Item
+          label="启用新版玩家前端(/v2)"
+          extra="开启后,玩家可在本站域名下访问 /v2 的新版页面;旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。切换即时保存。"
+        >
+          <Switch
+            checked={v2On}
+            loading={v2Saving}
+            disabled={!tenant}
+            onChange={toggleV2}
+            checkedChildren="开"
+            unCheckedChildren="关"
+            aria-label="启用新版玩家前端(/v2)"
+          />
         </Form.Item>
 
         {/* **结算时区:只读**(2026-08-14 用户拍板,取代 ADR-42 批五的「首充后冻结」)。
