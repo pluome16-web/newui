@@ -5,7 +5,7 @@
 > PRD:`docs/prd/2026-12-19-new-ui-v2-integration.md`。设计稿原件:`design-source/`(`7e8edf1` 入库,只读)。
 > 派单模式:**自动**(协议 §8),云端执行。
 
-**下一步:T00 ‖ T00′ 已派(2026-12-18),等回报后按协议 §8.3 核验合并;之后派 T01a ‖ T01b。** PRD 与 plan 已获 PO 批准(D-663)。
+**下一步:等 T00 回报 → 核验合并 → 派 T01a ‖ T01b(T01a 派单草稿已写,未提交;T01b 待写,输入是 `design-diff.md`)。** T00′ 已合。 PRD 与 plan 已获 PO 批准(D-663)。
 
 ## 0. 战役令摘要(全文见 `campaign-order.md`,已拍板项照单全收)
 
@@ -47,7 +47,7 @@
 | 任务 | 面 | 档位 | 交付物 | 文件触碰面 | 依赖 | 状态 |
 |---|---|---|---|---|---|---|
 | **T00 云端环境就绪 + 取号工具修正** | 环境 / 脚本 | B · T1 | 起本地 PG、`npm ci`、`prisma generate`、建 `betting` / `betting_test`、`db push`、seed;记基线(`# tests` · typecheck);`env-baseline.md`;**搭车(L-213)**:`scan-campaign-ledger.mjs` 认得出子目录与非 master 分支,读不到即拒绝(不许静默 0 份),带守卫 | `scripts/scan-campaign-ledger.mjs` · `test/campaignLedger.test.ts` · 本战役目录 `env-baseline.md`;不碰 `src/` | plan 批准 | 待批 |
-| **T00′ App 版差异清单 + 设计稿拆解** | 文档 | A · T1 | 从 `design-source/` 重做拆解(模板 / 素材 / 样式 / 脚本清单);逐页对比 App 与 PC/H5 手机视图,出《差异清单》(PO 在 HS2 确认) | 只读 `design-source/`;只写本战役目录 `design-diff.md` 与 `extract/`(拆解产物清单,不入大文件) | plan 批准 | 已派(`task-00b-设计稿拆解与App差异清单.md`,工作区 `/home/user/wt/T00b`,分支 `cmdr/v2-T00b`)|
+| **T00′ App 版差异清单 + 设计稿拆解** | 文档 | A · T1 | 从 `design-source/` 重做拆解(模板 / 素材 / 样式 / 脚本清单);逐页对比 App 与 PC/H5 手机视图,出《差异清单》(PO 在 HS2 确认) | 只读 `design-source/`;只写本战役目录 `design-diff.md` 与 `extract/`(拆解产物清单,不入大文件) | plan 批准 | **已合 `c1853f0`**(子代理末提交 `61cdf7e`;交付 `design-diff.md`;核验:基点含派单提交 · 只 1 个文件 · 日志 5 份末行均 `EXIT=` · `info/*` 计数指挥官复算 27/18(全文 38/19 多出的是脚本里的 `info/${name}`)· 合并后 `docs:check` EXIT=0;树恒等,T1 不重跑全量)|
 | **T01a 开关与配置面** | lib · 接口 · 后台 · 布局 | C · **T3**(开关默认值、权限键) | `src/lib/playerUiV2Config.ts` + 单测;`/api/admin/tenant` zod 加键;后台租户设置加开关(含手抄 `interface`);`layout.tsx` `isBare` 一行;`trackPaths` 豁免登记;旧文件改动清单逐行对 | `src/lib/playerUiV2Config.ts` · `src/app/api/admin/tenant/route.ts` · 后台租户设置表单(派单时取证文件名)· `src/app/layout.tsx` · `src/lib/trackPaths.ts` · `test/` 对应文件 | T00 | 待批 |
 | **T01b `/v2` 外壳 + 素材 / 样式管线** | 玩家 UI 地基 | C · T2 | `src/app/v2/layout.tsx`(读开关、`notFound()`);素材拆成文件进 `public/v2/assets/`(去重、不内联);设计稿样式 → `.w2` 作用域的转换脚本 + 产物;守卫(`.w2` 之外无选择器 · `/v2` 不 import antd) | `src/app/v2/layout.tsx` · `src/components/v2/shell/` · `public/v2/` · `scripts/v2-*` · `test/v2*.test.ts` | 前半 T00;接开关等 T01a 合入 | 待批 |
 | **T02 交互引擎(公共件独占)** | 玩家 UI 公共件 | C · T2 | 视图路由、弹层 / 提示 / 登录层、轮播、「暂未开放」映射表(28 项)、接口客户端 `src/lib/v2/`;**页面 ↔ 数据对照表**(按 D-661:首屏数据走服务端 lib,交互走现有接口;列「缺字段」) | `src/components/v2/engine/` · `src/components/v2/common/` · `src/lib/v2/` · `test/v2Engine*.test.ts` | T01a + T01b | 待批 |
@@ -90,7 +90,9 @@
 
 | 停点 | 要 PO 做什么 | 打开哪里 | 预期 |
 |---|---|---|---|
-| —— | (空;HS1 已于 2026-12-18 关闭,D-663) | | |
+| HS2(合并进同一次通知) | ① 「收回额度」按钮首批怎么办(T00′ 停下来的问题,原文见下)② 确认《差异清单》D1–D7 取舍 ③ 页脚牌照 / 合作方标志 / 版权年份与内嵌字体 `DOUYUFont` 授权需你知悉或定 | `docs/campaigns/2026-12-19-new-ui-v2/design-diff.md` §2 §4 | 依赖它的只有 T02 的「暂未开放」映射表与 T01b 的页脚 / 字体;其余照推 |
+
+> T00′ 回报第 ③ 段原文:「个人中心『收回额度』(`data-action="recover"`)首批要不要也弹『暂未开放』?A(推荐):算进 28,首批同样弹『暂未开放』…理由:28 这个数只有这样才对得上;而且收回额度会动余额,首批不该放开。B:不算进去,首批隐藏这个按钮。C:不算进去,另外接真实功能(属于真金路径,要另立单)。」指挥官判:涉及范围与真金,判不了,转 PO;不依赖它的活照推。
 
 ## 8. 每轮完整性检查(战役令 §6.1-3)
 
@@ -99,3 +101,14 @@
 ② PO 验收清单 A1–A10 均有覆盖任务(§2 第 3 列),无缺口。
 ③ 旧文件改动清单六处:均未开始;`git diff --stat origin/main...HEAD -- betting/src` 为空。
 ④ 不适用(首轮)。
+
+**2026-12-18 第 1 轮(T00′ 合入)**
+① 任务状态 vs 提交:T00′ = `c1853f0`(`git log --oneline -2` 核);T00 在跑(工作区 `/home/user/wt/T00`)。
+② PO 验收清单:A10 的「演示账号与外链不进产出」靶子已由 `design-diff.md` §3 列出(F1–F14),供审计用;其余不变,无缺口。
+③ 旧文件改动清单六处:均未开始。
+④ 有状态变化,不适用。
+**子代理自曝原文(T00′ 第 ⑤ 段,逐条照抄)**:
+- 「提取脚本第一版把素材值当成了 data URL,实际格式是 `[mime, base64]`,第一次解出来全是 0 字节。发现后改了脚本重跑,最终解出 241 / 150 个,零字节的是 0 个。文档里的数都来自第二次。」
+- 「文档初稿把 App 的二维码说成『宽屏下载卡也用』,复核时用 grep 查了:实际是两版 guest / home / deposit / wallet-deposit 模板共用的 `26995.webp`。提交前已改正。」
+- 「文档里引用的 pc-h5 脚本行号…提交前都用 `sed -n` 逐行核过。」
+**待 T00 基线核实(转述,未核)**:T00′ 在其工作区跑 `npm test` 得 `# tests 9399 · # fail 7`,自述 7 条红与本单无关(设计稿入库超体积闸 3 条 · 工作区无被忽略日志 1 条 · git 根在上一层致 `git show HEAD:src/…` 路径错 3 条)。由 T00 的基线逐条判。
