@@ -1,0 +1,101 @@
+# 战役 · 新玩家前端 /v2 接入(首批:不动钱的页面)
+
+> 指挥官会话产出(2026-12-18 开,云端)。**这是活文档,也是唯一状态** —— 会话断了,新开一个指挥官从这里接着读。
+> 战役令:`campaign-order.md`(本目录;原 `docs/campaigns/draft-2026-12-19-new-ui-v2.md`,`ad579ea` 吸收,不留两份)。
+> PRD:`docs/prd/2026-12-19-new-ui-v2-integration.md`。设计稿原件:`design-source/`(`7e8edf1` 入库,只读)。
+> 派单模式:**自动**(协议 §8),云端执行。
+
+**下一步:等 PO —— HS1「批 PRD + 批本 plan」。** 两样都要 PO 明说「批」,超时不算同意(战役令 §6.1-8②)。
+批之前:不写 task-NN、不 spawn 任何子代理。批之后第一批 = T00 ‖ T00′(见 §3)。
+
+## 0. 战役令摘要(全文见 `campaign-order.md`,已拍板项照单全收)
+
+- **目标**:租户开关打开后,`/v2` 能用真实账号登录 / 注册,看到真实游戏分类、优惠与个人信息,视觉交互与设计稿一致(手机 / 电脑一套代码);旧玩家端零变化;开关关时 `/v2/*` 全部 404。
+- **边界**:不做充值 / 钱包充值 / 提现 / 转账;不改后台 antd 页面(除一个开关);不引入新框架 / 状态库 / 组件库;不自建游戏容器;不替换旧玩家端。
+- **PO 已拍板**:战役令「聊天中已拍板的决定」#1–#6 + PRD §11 A–F,不重问。开工对齐新增的 4 项见 §5 裁决台账 D-659 ~ D-662。
+
+## 1. 开工时核实过的事实(2026-12-18,只读取证)
+
+| # | 事实 | 取证(命令 → 输出) | 影响 |
+|---|---|---|---|
+| F1 | 战役文件只在 `feature/new-ui` 上;会话分支原停在 `main`(`05a4be3`),已快进到 `71fa3e8` | `git branch -a --contains 71fa3e8` → `remotes/origin/feature/new-ui`;`git merge --ff-only origin/feature/new-ui` → `05a4be3..71fa3e8 Fast-forward` | 集成分支见 D-662 |
+| F2 | **HS0 ① 已满足**:Prisma 引擎下载域名可达 | `curl …binaries.prisma.sh/all_commits/4c784e32…/debian-openssl-3.0.x/libquery_engine.so.node.gz.sha256` → `200` | T00 不再被 HS0 卡住;T00 仍要实跑 `prisma generate` 复核 |
+| F3 | **HS0 ② 已满足**:设计稿已入库 `design-source/`(pc-h5.html 8202770 B · app.html 4768181 B) | `ls -la design-source/`;`git log --oneline` → `7e8edf1 设计稿原件入库` | T00′ 第一步「提交设计稿」已不需要,直接拆解 |
+| F4 | 仓库形状与协议假设不同:git 根是 `/home/user/newui`,项目在子目录 `betting/`;默认分支叫 `main`,**没有 `master`** | `git -C .. rev-parse --show-toplevel` → `/home/user/newui`;`git branch -a` → 无 master | 协议里所有 `master` 换成集成分支(§4);见 L-213 |
+| F5 | 取号工具 `scan-campaign-ledger.mjs --next D` 在本仓库**拒绝出号**;换 ref 调用则**静默读到 0 份**(路径少了 `betting/` 前缀) | `--next D` → `fatal: Not a valid object name master`;`collectLedgerSources(…,{ref:'HEAD'})` → `sources= 0 … exists, but not 'docs/campaigns/…'` | 本战役取号临时用工具自带的工作树扫描(工作树干净 = HEAD、只有一棵 worktree):`scanCampaignLedgers(scopeFiles())` → `nextD D-659 nextL L-213`;修工具搭车 T00(L-213) |
+| F6 | **优惠列表、首页横幅没有玩家侧读取接口**;旧页面在服务端直接调 lib | `ls src/app/api/promotions` → 只有 `apply` `enroll`;`(promo)/promotions/page.tsx:4` `import { listPlayerPromotions }`;`src/app/page.tsx:52` `<BannerCarousel slides={data.banners} />` | D-661:v2 用服务端组件调同一份 lib |
+| F7 | 有现成只读接口:`/api/games/browse`(参数 `hall` `q` `sub`)、`/api/account/profile`(含 `username`)、`/api/account/stats`、`/api/wallet`(`balance`)、`/api/notifications`、`/api/announcements`、`/api/feed` | `grep -rn "export async function GET" src/app/api/{games/browse,account/profile,account/stats,notifications,announcements,feed,wallet}` → 各 1 行;`browse/route.ts:37-39` | T02 的「页面 ↔ 接口对照表」以此为起点 |
+| F8 | `isBare` 在 `src/app/layout.tsx:80`,现为 `isAdminSurface(pathname) \|\| pathname.startsWith('/play')` | `sed -n 70,90p src/app/layout.tsx` | T01a 改这一行 |
+| F9 | 机器 4 核 / 15 GB(草稿写 2 核 / 7 GB);Node 22.23.5;`node_modules` 未装;Postgres 客户端与服务端程序在 | `nproc` → 4;`free -g` → 15;`node -v`;`ls node_modules \| wc -l` → 0;`which psql`;`ls /usr/lib/postgresql/*/bin` | T00 要 `npm ci`、起库;验证仍过重活闸串行 |
+
+## 2. PO 验收清单(≤10 条,业务语言;批 plan 时一并批 —— D-659)
+
+| # | 条目 | 覆盖任务 | 须开浏览器 |
+|---|---|---|---|
+| A1 | 运营在后台「租户设置」打开「启用新版玩家前端(/v2)」后,玩家访问 `/v2` 看到新首页;关掉后 `/v2` 下任何地址都是「页面不存在」,旧站一切照旧。只有有租户设置权限的后台账号能改这个开关 | T01a · T01b | ✔ |
+| A2 | 从没配过这个开关的租户,`/v2` 打不开(默认关) | T01a · T01b | ✔ |
+| A3 | 玩家在 `/v2` 用真实账号登录、注册新账号都成功;登录后首页显示自己的昵称和余额 | P1 · P2 | ✔ |
+| A4 | 输错密码、账号被锁、需要两步验证三种情况,各看到接口给出的提示;需两步验证的能输码完成登录 | P1 | ✔ |
+| A5 | 手机宽度是手机版布局,电脑宽度(≥1024px)是电脑版布局;拉宽拉窄不会掉登录 | T02 · P1–P4 · T08 | ✔ |
+| A6 | 访客能看首页、6 个游戏大厅、优惠列表;点个人中心或进游戏会先去登录,登录后回到刚才要去的地方 | T02 · P1 · P3 · P4 | ✔ |
+| A7 | 游戏大厅里是本租户真实上架的游戏;点游戏进入现有游戏页,能正常开玩 | P3 | ✔ |
+| A8 | 页面上 28 个尚未接入的入口(提款、转账、客服等)点了都弹「暂未开放」,不跳走、不报错 | T02 | ✔ |
+| A9 | 租户 A 开了 `/v2`、租户 B 没开:B 的域名下 `/v2` 打不开;A 的 `/v2` 里游戏、优惠、账号都是 A 的 | T01a · T01b · T08 | ✔ |
+| A10 | 外观与交互与设计稿一致;设计稿里的演示账号、外链不出现在页面上;旧玩家端除了「`/v2` 不套旧顶栏」之外一字未变 | T00′ · T01b · T08 · 审计 | ✔ |
+
+## 3. 任务拆解(按协议 §3.1 聚类;档位 = 流程 A/B/C · 验证 T0–T3)
+
+| 任务 | 面 | 档位 | 交付物 | 文件触碰面 | 依赖 | 状态 |
+|---|---|---|---|---|---|---|
+| **T00 云端环境就绪 + 取号工具修正** | 环境 / 脚本 | B · T1 | 起本地 PG、`npm ci`、`prisma generate`、建 `betting` / `betting_test`、`db push`、seed;记基线(`# tests` · typecheck);`env-baseline.md`;**搭车(L-213)**:`scan-campaign-ledger.mjs` 认得出子目录与非 master 分支,读不到即拒绝(不许静默 0 份),带守卫 | `scripts/scan-campaign-ledger.mjs` · `test/campaignLedger.test.ts` · 本战役目录 `env-baseline.md`;不碰 `src/` | plan 批准 | 待批 |
+| **T00′ App 版差异清单 + 设计稿拆解** | 文档 | A · T1 | 从 `design-source/` 重做拆解(模板 / 素材 / 样式 / 脚本清单);逐页对比 App 与 PC/H5 手机视图,出《差异清单》(PO 在 HS2 确认) | 只读 `design-source/`;只写本战役目录 `design-diff.md` 与 `extract/`(拆解产物清单,不入大文件) | plan 批准 | 待批 |
+| **T01a 开关与配置面** | lib · 接口 · 后台 · 布局 | C · **T3**(开关默认值、权限键) | `src/lib/playerUiV2Config.ts` + 单测;`/api/admin/tenant` zod 加键;后台租户设置加开关(含手抄 `interface`);`layout.tsx` `isBare` 一行;`trackPaths` 豁免登记;旧文件改动清单逐行对 | `src/lib/playerUiV2Config.ts` · `src/app/api/admin/tenant/route.ts` · 后台租户设置表单(派单时取证文件名)· `src/app/layout.tsx` · `src/lib/trackPaths.ts` · `test/` 对应文件 | T00 | 待批 |
+| **T01b `/v2` 外壳 + 素材 / 样式管线** | 玩家 UI 地基 | C · T2 | `src/app/v2/layout.tsx`(读开关、`notFound()`);素材拆成文件进 `public/v2/assets/`(去重、不内联);设计稿样式 → `.w2` 作用域的转换脚本 + 产物;守卫(`.w2` 之外无选择器 · `/v2` 不 import antd) | `src/app/v2/layout.tsx` · `src/components/v2/shell/` · `public/v2/` · `scripts/v2-*` · `test/v2*.test.ts` | 前半 T00;接开关等 T01a 合入 | 待批 |
+| **T02 交互引擎(公共件独占)** | 玩家 UI 公共件 | C · T2 | 视图路由、弹层 / 提示 / 登录层、轮播、「暂未开放」映射表(28 项)、接口客户端 `src/lib/v2/`;**页面 ↔ 数据对照表**(按 D-661:首屏数据走服务端 lib,交互走现有接口;列「缺字段」) | `src/components/v2/engine/` · `src/components/v2/common/` · `src/lib/v2/` · `test/v2Engine*.test.ts` | T01a + T01b | 待批 |
+| **P1 认证页** | 玩家页 · 认证 | C · T2 | 登录(空 / 已填 / 出错三态,含两步验证 428、锁定提示)、注册、回跳;只调 `/api/auth/*` | `src/app/v2/(auth)/` · `src/components/v2/pages/auth/` | T02 | 待批 |
+| **P2 首页** | 玩家页 | B · T2 | 访客 / 已登录首页、横幅、公告 / 未读、近期获奖 | `src/app/v2/page.tsx` · `src/components/v2/pages/home/` | T02 | 待批 |
+| **P3 游戏大厅 ×6** | 玩家页 | B · T2 | 电子 / 视讯 / 捕鱼 ×2 / 彩票 / 体育;点游戏跳现有游戏页(未登录先登录) | `src/app/v2/games/` · `src/components/v2/pages/games/` | T02 | 待批 |
+| **P4 优惠 + 个人中心** | 玩家页 | B · T2 | 优惠列表与详情(只读,申请 / 报名跳旧页)、个人中心展示 | `src/app/v2/offers/` · `src/app/v2/me/` · `src/components/v2/pages/{offers,me}/` | T02 | 待批 |
+| **T08 集成回归** | 全局 | C · T2 | 关卡前全量回归(协议 §8.5,一次性私有库)· 手机 / PC 两宽度实机 · 旧站零变化核对 | 只读;红项另派修单 | P1–P4 | 待批 |
+| **T09 走查 → 验收 ‖ 审计** | 只读 | — | 走查清单 → `docs/reviews/REVIEW-*.md` ‖ 审计报告(战役令 §4 八条) | 只读 | T08 | 待批 |
+| **T10 收口** | 文档 / 规则 | B · T1 | `product-architecture` · `modules`(`docs:sync`)· `data-model#租户配置` · `CHANGELOG` · `frontend-aurora.md` 与 `CLAUDE.md` 样式例外句(**原文 PO 过目**,HS2 一并给)· 开 PR 到 main(不合) | `docs/` · `.claude/rules/frontend-aurora.md` · `CLAUDE.md` | T09 通过 | 待批 |
+
+**阶段与并行(D-660)**:`T00 ‖ T00′` → `T01a ‖ T01b`(T01b 接开关那一步等 T01a 合入)→ `T02`(独占)→ `P1 ‖ P2 ‖ P3`,P4 在任一路让出后补上(≤3 路)→ `T08` → 走查 → `验收 ‖ 审计` → `T10`。
+并行两两触碰面按第 5 节路径机械求交为空才同批派;**公共件只在 T02**,P 单要动公共件 → 停下回报,指挥官派补丁单串行做(D-660)。
+**拿不准的划分我自己定了**:T01b 的 `src/app/v2/layout.tsx` 归 T01b 而非 T01a,因为 T01a 只交开关读取函数、T01b 调它 —— 这样 T01a 不碰 `src/app/v2/`,两张卡触碰面不相交。
+
+## 4. 本环境对协议的适配(实现层,指挥官定;依据见 §1)
+
+1. **「master」一律读作集成分支 `claude/intelligent-archimedes-a8jbbx`**(D-662)。合并验证:`git worktree add --detach <目录> <集成分支>`,在 `<目录>/betting` 里跑 `npm run typecheck` / `npm test`;快进后**推集成分支**(不碰 main)。
+2. **子代理工作区一律由指挥官预建**:`isolation: "worktree"` 的起点是远端默认分支(`main`,不含本战役文件),所以按尾注 D-548 / D-551 预建 `git worktree add -b <分支> <目录> <派单提交>` + 软链 `node_modules` / `.env`,子代理只在该目录读写。
+3. **取号**:T00 修好工具之前,用 §1 F5 的工作树扫描,前提是取号那一刻 `git status --short docs/campaigns` 为空且 `git worktree list` 只有主树;不满足就不取号、先提交。
+4. 推送只推集成分支;**合并到 main 永远是 PO 的**(HS5)。
+
+## 5. 裁决台账
+
+| 编号 | 裁定 | 理由 / 取证 | 落地位置 | 谁执行 |
+|---|---|---|---|---|
+| D-659 | PO 验收清单 = PRD §4 八条改写成业务语言 + 补两条(访客范围与 28 个未开放入口 · 进游戏与登录回跳),共 10 条,见 §2 | PO 2026-12-18 选推荐项(战役令 §8-1) | 本 plan §2;关卡验收输入包 | 指挥官 |
+| D-660 | `src/components/v2/` 公共件与 `src/lib/v2/` 归 T02 独占;P 单只写 `src/app/v2/<页>/` 与 `src/components/v2/pages/<页>/`,要动公共件就停下回报、由补丁单串行做;**T01a ‖ T01b、P1 ‖ P2 ‖ P3(P4 补位)按草稿并行,视为 PO 对这两批的并行明示**(`verification-tiers.md` §7「按次批」) | PO 2026-12-18 选推荐项(战役令 §8-2) | 本 plan §3;各 task 第 5 节 | 指挥官 |
+| D-661 | v2 首屏数据(优惠列表、横幅等)由服务端组件调旧页面用的**同一个 lib 函数**取,不新增玩家接口;交互与写操作走现有接口。缺的纯只读字段指挥官裁,碰口径 / 资金转 PO(HS3) | PO 2026-12-18 选推荐项(战役令 §8-3);取证见 §1 F6 F7 | T02 对照表;P2 P4 派单 | 指挥官 · T02 |
+| D-662 | 集成分支 = `claude/intelligent-archimedes-a8jbbx`(已含 `feature/new-ui` 全部提交);每张单核验合入后推它;收口开 PR 到 main,由 PO 合 | PO 2026-12-18 选推荐项(云端容器会回收,未推的合入会丢);取证见 §1 F1 | 本 plan §4;T10 | 指挥官 |
+
+## 6. 教训台账
+
+| 编号 | 问题 | 形状 | 归宿 |
+|---|---|---|---|
+| L-213 | 协议工具链默认「仓库根 = 项目根、主分支叫 master」;本仓库项目在子目录 `betting/`、主分支叫 `main`,取号脚本拒绝出号,换 ref 调用又**静默读到 0 份**、会出 `D-01`(§1 F4 F5) | 属 LESSONS.md「验证自身失效」(扫描面塌成 0),本战役第 1 次;该类已多次出现 → 按第 ③ 档升级 | ① 守卫:搭车 T00 —— 脚本自动识别子目录前缀与默认分支,来源读不到或读到 0 份一律拒绝出号,两方向各一条用例(T00 完成判据) |
+
+## 7. 待 PO 队列
+
+| 停点 | 要 PO 做什么 | 打开哪里 | 预期 |
+|---|---|---|---|
+| **HS1** | 读 PRD 与本 plan,明说「批 PRD」「批 plan」 | `docs/prd/2026-12-19-new-ui-v2-integration.md` · 本文件 | 批后指挥官当轮派 T00 ‖ T00′ |
+
+## 8. 每轮完整性检查(战役令 §6.1-3)
+
+**2026-12-18 第 0 轮(开工)**
+① 任务状态 vs 提交:全部「待批」,无任务提交(`git log --oneline 71fa3e8..HEAD` 只有指挥官的文档提交)。
+② PO 验收清单 A1–A10 均有覆盖任务(§2 第 3 列),无缺口。
+③ 旧文件改动清单六处:均未开始;`git diff --stat origin/main...HEAD -- betting/src` 为空。
+④ 不适用(首轮)。
