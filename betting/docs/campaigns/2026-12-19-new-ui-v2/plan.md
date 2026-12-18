@@ -5,7 +5,7 @@
 > PRD:`docs/prd/2026-12-19-new-ui-v2-integration.md`。设计稿原件:`design-source/`(`7e8edf1` 入库,只读)。
 > 派单模式:**自动**(协议 §8),云端执行。
 
-**下一步:T00c(基线红清零 + 仓库形状同类三处)→ T02(卡已写)。** T00、T00′、T01b、T01a 已合(T01a = `b33265f`)。待 PO:HS3-1(设计稿原件体积)、HS2 三项。 PRD 与 plan 已获 PO 批准(D-663)。
+**下一步:T02 已派,回来后核验合并;T02 之后串行 T00d(发布说明 / 更新日志检查的仓库形状)。** T00、T00′、T01b、T01a、T00c 已合(T00c = `ed47e8f`);已知红 20 条(5 + 15 TODO),全部等 PO。待 PO:HS3-1(设计稿原件体积)、HS2 三项。 PRD 与 plan 已获 PO 批准(D-663)。
 
 ## 0. 战役令摘要(全文见 `campaign-order.md`,已拍板项照单全收)
 
@@ -48,10 +48,11 @@
 |---|---|---|---|---|---|---|
 | **T00 云端环境就绪 + 取号工具修正** | 环境 / 脚本 | B · T1 | 起本地 PG、`npm ci`、`prisma generate`、建 `betting` / `betting_test`、`db push`、seed;记基线(`# tests` · typecheck);`env-baseline.md`;**搭车(L-213)**:`scan-campaign-ledger.mjs` 认得出子目录与非 master 分支,读不到即拒绝(不许静默 0 份),带守卫 | `scripts/scan-campaign-ledger.mjs` · `test/campaignLedger.test.ts` · 本战役目录 `env-baseline.md`;不碰 `src/` | plan 批准 | **已合 `2f719e6`**(子代理末提交 `52d1d3d`;3 个文件均在触碰面;基点含派单提交;合并后 `campaignLedger` 33/33、`--next D` 出 `D-665`;证伪「读到 0 份就拒绝」指挥官复现红并点名;`.env` 4 个密钥类值在提交差异与日志中命中 0;两库在;树恒等,T1 不重跑全量)。注:派出时台账未标「已派」,替换串没对上,本轮补正 |
 | **T00′ App 版差异清单 + 设计稿拆解** | 文档 | A · T1 | 从 `design-source/` 重做拆解(模板 / 素材 / 样式 / 脚本清单);逐页对比 App 与 PC/H5 手机视图,出《差异清单》(PO 在 HS2 确认) | 只读 `design-source/`;只写本战役目录 `design-diff.md` 与 `extract/`(拆解产物清单,不入大文件) | plan 批准 | **已合 `c1853f0`**(子代理末提交 `61cdf7e`;交付 `design-diff.md`;核验:基点含派单提交 · 只 1 个文件 · 日志 5 份末行均 `EXIT=` · `info/*` 计数指挥官复算 27/18(全文 38/19 多出的是脚本里的 `info/${name}`)· 合并后 `docs:check` EXIT=0;树恒等,T1 不重跑全量)|
-| **T00c 基线红清零(仓库形状)** | 测试 / 脚本 | B · **T2**(改守卫判定形状要证伪,升一档;L-216 并入后范围扩为数同类)| `stagedImportsResolve` 三条按仓库前缀取路径(L-215,L-213 同形第 2 次 → 升级判据);`docsEvidenceSize` 自清洁与「物证豁免不许变宽」两条按守卫自己的规矩删掉本仓库里不存在的在册项;**不碰**设计稿体积那两条(等 PO,HS3-1) | `test/stagedImportsResolve.test.ts` 及其取数处 · `test/docsEvidenceSize.test.ts` 的登记表 · 「物证豁免」登记表(派单时取证文件名)| T00;排在 T01 批之后串行 | 已派(卡 `task-00c-基线红清零与仓库形状.md`,工作区 `/home/user/wt/T00c`,分支 `cmdr/v2-T00c`)|
+| **T00c 基线红清零(仓库形状)** | 测试 / 脚本 | B · **T2**(改守卫判定形状要证伪,升一档;L-216 并入后范围扩为数同类)| `stagedImportsResolve` 三条按仓库前缀取路径(L-215,L-213 同形第 2 次 → 升级判据);`docsEvidenceSize` 自清洁与「物证豁免不许变宽」两条按守卫自己的规矩删掉本仓库里不存在的在册项;**不碰**设计稿体积那两条(等 PO,HS3-1) | `test/stagedImportsResolve.test.ts` 及其取数处 · `test/docsEvidenceSize.test.ts` 的登记表 · 「物证豁免」登记表(派单时取证文件名)| T00;排在 T01 批之后串行 | **已合 `ed47e8f`**(D-669)|
+| **T00d 仓库形状余下两处** | 脚本 / 测试 | B · T2 | `scripts/changelog-completeness.mjs`(提交检查,本仓库恒跳过)与 `scripts/release-notes.mjs`(发布说明:schema / 依赖 / 环境变量三栏在本仓库恒误判)改用 `scripts/repo-shape.mjs`,各配两种仓库形状的测试;`scan-campaign-ledger.mjs:446` 收敛到同一取法 | 上述三文件 · `test/` 对应测试 · `test/deployPipeline.test.ts`(仅当其文本守卫要跟着改)| T00c;排在 T02 之后串行(D-669)| 待写卡 |
 | **T01a 开关与配置面** | lib · 接口 · 后台 · 布局 | C · **T3**(开关默认值、权限键) | `src/lib/playerUiV2Config.ts` + 单测;`/api/admin/tenant` zod 加键;后台租户设置加开关(含手抄 `interface`);`layout.tsx` `isBare` 一行;`trackPaths` 豁免登记;旧文件改动清单逐行对 | `src/app/v2/layout.tsx` · `src/app/v2/page.tsx`(占位)· `src/lib/playerUiV2Config.ts` · `src/app/api/admin/tenant/route.ts` · `src/app/admin/settings/SettingsForm.tsx` · `src/app/layout.tsx` · `src/lib/trackPaths.ts` · `test/` 对应文件(D-664)| T00 | **已合 `b33265f`**(D-668)|
 | **T01b `/v2` 外壳 + 素材 / 样式管线** | 玩家 UI 地基 | C · T2 | `src/app/v2/layout.tsx`(读开关、`notFound()`);素材拆成文件进 `public/v2/assets/`(去重、不内联);设计稿样式 → `.w2` 作用域的转换脚本 + 产物;守卫(`.w2` 之外无选择器 · `/v2` 不 import antd) | `src/components/v2/` · `public/v2/` · `scripts/v2-*` · `package.json`(两行)· `test/v2{Styles,Imports,Assets}.test.ts` · `docs/handover-deployment.md`(一句)(D-664:不写 `src/app/`)| T00 · T00′ | **已合 `a98b66e`**(子代理末提交 `47b7315`;238 个路径全在触碰面,其中素材 228;指挥官独立复查:禁带串 0 · 排除的 20 个素材 0 个落地 · SVG 无脚本 / 事件 / 外链 · 同内容哈希 5 对 = 登记的 `KNOWN_DUPLICATES`;合并后新守卫 20/20;复证 F1(`w2.css` 尾加 `body{margin:0}` → `v2Styles` 红并点名 `w2.css:1278 body`),恢复 `cmp` 一致;树恒等不重跑全量。偏离 4 处均接受:`#app` 映射成 `.w2 #app`、演示二维码 `demoqr0–5` 入排除表、5 对同内容异名素材两份都留、关键帧加 `w2-` 前缀)|
-| **T02 交互引擎(公共件独占)** | 玩家 UI 公共件 | C · T2 | 视图路由、弹层 / 提示 / 登录层、轮播、「暂未开放」映射表(28 项)、接口客户端 `src/lib/v2/`;**页面 ↔ 数据对照表**(按 D-661:首屏数据走服务端 lib,交互走现有接口;列「缺字段」) | 以卡第 5 节为准:`src/app/v2/layout.tsx` · `src/components/v2/` · `src/lib/v2/` · `test/v2*.test.ts` · 本目录 `data-map.md` `v2-page-pattern.md` `templates/` | T01a + T01b | 卡已写(`task-02-v2交互引擎与公共件.md`),排在 T00c 后 |
+| **T02 交互引擎(公共件独占)** | 玩家 UI 公共件 | C · T2 | 视图路由、弹层 / 提示 / 登录层、轮播、「暂未开放」映射表(28 项)、接口客户端 `src/lib/v2/`;**页面 ↔ 数据对照表**(按 D-661:首屏数据走服务端 lib,交互走现有接口;列「缺字段」) | 以卡第 5 节为准:`src/app/v2/layout.tsx` · `src/components/v2/` · `src/lib/v2/` · `test/v2*.test.ts` · 本目录 `data-map.md` `v2-page-pattern.md` `templates/` | T01a + T01b | 已派(卡 `task-02-v2交互引擎与公共件.md`,工作区 `/home/user/wt/T02`,分支 `cmdr/v2-T02`,端口 3530–3539)|
 | **P1 认证页** | 玩家页 · 认证 | C · T2 | 登录(空 / 已填 / 出错三态,含两步验证 428、锁定提示)、注册、回跳;只调 `/api/auth/*` | `src/app/v2/(auth)/` · `src/components/v2/pages/auth/` | T02 | 待批 |
 | **P2 首页** | 玩家页 | B · T2 | 访客 / 已登录首页、横幅、公告 / 未读、近期获奖 | `src/app/v2/page.tsx` · `src/components/v2/pages/home/` | T02 | 待批 |
 | **P3 游戏大厅 ×6** | 玩家页 | B · T2 | 电子 / 视讯 / 捕鱼 ×2 / 彩票 / 体育;点游戏跳现有游戏页(未登录先登录) | `src/app/v2/games/` · `src/components/v2/pages/games/` | T02 | 待批 |
@@ -78,6 +79,7 @@
 | D-659 | PO 验收清单 = PRD §4 八条改写成业务语言 + 补两条(访客范围与 28 个未开放入口 · 进游戏与登录回跳),共 10 条,见 §2 | PO 2026-12-18 选推荐项(战役令 §8-1) | 本 plan §2;关卡验收输入包 | 指挥官 |
 | D-660 | `src/components/v2/` 公共件与 `src/lib/v2/` 归 T02 独占;P 单只写 `src/app/v2/<页>/` 与 `src/components/v2/pages/<页>/`,要动公共件就停下回报、由补丁单串行做;**T01a ‖ T01b、P1 ‖ P2 ‖ P3(P4 补位)按草稿并行,视为 PO 对这两批的并行明示**(`verification-tiers.md` §7「按次批」) | PO 2026-12-18 选推荐项(战役令 §8-2) | 本 plan §3;各 task 第 5 节 | 指挥官 |
 | D-661 | v2 首屏数据(优惠列表、横幅等)由服务端组件调旧页面用的**同一个 lib 函数**取,不新增玩家接口;交互与写操作走现有接口。缺的纯只读字段指挥官裁,碰口径 / 资金转 PO(HS3) | PO 2026-12-18 选推荐项(战役令 §8-3);取证见 §1 F6 F7 | T02 对照表;P2 P4 派单 | 指挥官 · T02 |
+| D-669 | T00c 合入(`ed47e8f`)。① 删 4 条体积在册项而非卡写的 1 条:**接受** —— 是守卫「自清洁」自己的指令,4 份在本仓库均不存在(指挥官逐份 `test -e` 核),判据未动;② `scripts/scan-guards.mjs:842` 同病一并修:在卡第 5 节「数同类判定为错的 scripts/ 文件」内;③ 子代理停下的范围问题(`changelog-completeness.mjs` · `release-notes.mjs` 同病)选 A:另开 T00d,**排在 T02 之后串行**(并行需 PO 按次批,不值得为它占一次停点);④ 已知红 = 20 条(设计稿体积 2 · 规则 `paths:` 2 · 孤儿组件 1 + 15 TODO) | 实现层(指挥官裁):工具缺陷,不涉产品 / 真金 / 范围。取证:合并树 typecheck / docs:check `EXIT=0`,`npm test` `# tests 9449` = 9437 + 12,`# fail 5` 即上列 5 条;**指挥官复证真缺陷**:暂存一个 import 不存在文件的 `src/lib/` 文件,`c378285` 上的检查输出「本次提交没有暂存 … 代码文件,跳过」`EXIT=0`,合并后 `EXIT=1` 并点名该文件,探针已撤 | 本 plan §3 T00d;T02 卡 §4 | 指挥官 · T00d |
 | D-668 | T01a 合入(`b33265f`)。① 卡第 5 节外的 3 个文件(`src/lib/configAudit.ts` 一行中文名 · `test/configAuditLabels.test.ts` 一行 · `scripts/dbScriptScopes.ts` 两行登记)**接受**:都是既有守卫要求的登记,不登记即红,内容只是名字与清理说明;② 路由守卫抽成 `src/app/v2/gate.ts`,**`src/app/v2/**` 下每个 layout / page 第一句必须 `await requirePlayerUiV2()`**,写进 T02 与 P1–P4 每张卡第 2 / 6 节;③ 新红「反方向:玩家端文件都被 frontend-aurora 覆盖」与 D-667 ② 同一修法(规则 `paths:` 两行),并入 HS3-2;已知红 = 25 条;④「开关不登记为放松管控的审批闸」属管控判断,转 PO(HS2-⑤);⑤ 404 响应体不带页面内容只在 dev 实例实测,生产构建复验挂 T08 | 实现层(①②③⑤)/ 转 PO(④)。取证:合并树 `npm test` `# tests 9437` = 9402 + 20 + 15,`not ok` 非 TODO 10 条 = 已知 9 条 + ③;typecheck / docs:check `EXIT=0`;指挥官复证 F3(`startsWith(PLAYER_UI_V2_PREFIX)`)→ `not ok 7 … /v2x 被误判成 /v2(前缀撞名)` `EXIT=1`,`cmp` 恢复 | T02 卡 §2-1 §4 §5;P 卡模板;§7 HS3-2 / HS2;T08 卡 | 指挥官 · T02 · P1–P4 · T08 · PO |
 | D-667 | T01b 带 2 条新红合入:①「玩家端没有没人引用的孤儿组件」(`V2Shell` 尚无引用)= **过渡已知红**,T02 把外壳接进 `/v2` 布局后必须变绿,写进 T02 完成判据;②「`src/components` 下每个文件都被 frontend-aurora 或 admin-design 覆盖」= 要改规则文件 `paths:`,**规则文本须 PO 过目**,转 PO(HS3-2),批前按已知红计。自此已知红清单 = 基线 22 条 + 这 2 条 = 24 条 | 实现层(①)/ 转 PO(②)。取证:`grep -E '^not ok' .tmp-T01b/npm-test.log` 非 TODO 9 条 = 基线 7 条同名 + 上述 2 条;`sed -n 1,12p .claude/rules/frontend-aurora.md` 的 `paths:` 无 `v2` | 后续派单第 4 节「已知红」;T02 完成判据;§7 HS3-2 | 指挥官 · T02 · PO |
 | D-666 | 基线有 7 条非 TODO 红(+15 条既有 TODO 红),处理:① 设计稿原件超体积 2 条(`docsEvidenceSize` 主判据 · `preLaunchFixes2` 构建产物)**转 PO**(HS3-1,原件入库是 PO 拍板的,守卫写明「不许加进白名单」)② 其余 5 条派 T00c 清零 ③ 清零前每张单的 `npm test` 判据改为「`not ok` 清单与这 22 条逐条相同」,写进派单第 4 节 | `env-baseline.md` §3;指挥官比对 `baseline-test.log` 与 `final-test.log` 的 `not ok` 行:22 条同名、编号整体后移 3 | `task-01a*.md` `task-01b*.md` 第 4 节;本 plan §3 T00c;§7 | 指挥官 · T00c |
@@ -90,6 +92,7 @@
 
 | 编号 | 问题 | 形状 | 归宿 |
 |---|---|---|---|
+| L-217 | 提交前的「import 可解析」检查自仓库导入起**对每一次提交都放过**:它把相对 git 根的暂存路径当成相对项目根,判成「没有暂存代码文件,跳过」并 `EXIT=0`;`changelog-completeness` 同形 | 属 LESSONS.md「验证自身失效」:**「跳过」与「通过」退出码相同**,一个检查静默整体失效没有任何信号;L-213 同形第 4 处 | ① 守卫:T00c `test/repoShape.test.ts` 端到端两种形状 × 两种 cwd 已钉 import 检查;T00d 对 changelog 检查同样钉;② 收口时提议协议:检查脚本「跳过」时打印跳过原因并在可疑形状(暂存非空却判空)下非 0 —— 交 PO |
 | L-216 | `scripts/withTestEnv.mjs` 按 git 根找 `.env`,本仓库形状下找不到(T01a 子代理显式传 `--env-path` 绕过) | L-213 同一形状**第 3 次**(取号脚本 · `stagedImportsResolve` · `withTestEnv`)→ 数同类:不再逐个修 | ① T00c 范围扩大:`grep -rn "rev-parse --show-toplevel\|show-prefix\|git ls-files" scripts/ test/` 全量过一遍,凡把 git 根当项目根的一律改,并加一条「子目录仓库形状」共用 fixture |
 | L-215 | `stagedImportsResolve` 三条守卫同样写死「项目根 = git 根」(`git show HEAD:src/…` → `exists, but not 'src/…'`),本仓库形状下恒红 | 属 L-213 同一形状,**第 2 次** → 按 §6 第 ③ 档升级成判据 | ① T00c:这三条按 `git rev-parse --show-prefix` 取路径,加「子目录仓库」fixture 两方向断 |
 | L-214 | 派单把 `lsof -ti tcp:<端口>` 当「端口空闲」判据,而云端容器里 `lsof` 看不到任何套接字(站点在听也输出空),判据恒真 | 属 LESSONS.md「验证自身失效」(判据空转),本战役第 1 次 | ② 指挥官流程:后续派单改用 `/proc/net/tcp` 查 LISTEN(`env-baseline.md` §4);收口时提议协议 §8.5 那行补环境说明 |
@@ -159,3 +162,14 @@
 - 「实机第一轮用 `.au-topbar` 判断电脑端旧外壳,结果在 1440 下不可见,差点得出『旧页丢了外壳』的错误结论。查了截图才发现电脑端外壳是 `pc-nav` / `pc-footer`。」
 **未做项去向**:F4 的「B 租户并发 404」未单独证伪点名 —— 接受(同一 `notFound()` 已由 E2E 首条与单测各红一次);生产构建下 404 响应体复验 → T08。
 **指挥官自曝**:复证第一次直接调 `node scripts/heavy-gate.mjs … tsx` 得 `EXIT=127`(PATH 里没有 `node_modules/.bin`,不是红);补 PATH 重跑才拿到真红,并核对了报错文案点名「/v2x」。
+
+**2026-12-18 第 5 轮(T00c 合入)**
+① 任务状态 vs 提交:T00c = `ed47e8f`;无在跑子代理。
+② PO 验收清单:无变化(T00c 不碰玩家 / 运营可见面)。
+③ 旧文件改动清单六处:无变化。
+④ 有状态变化,不适用。
+**子代理自曝原文(T00c 第 ⑤ 段,逐条照抄)**:
+- 「F2 第一次跑时,我把备份文件 `F2.retiredMechanisms.test.ts.bak` 放在 `.tmp-T00c/` 下。那个目录没被忽略,在扫描面里,于是多红了一条无关的 `not ok 1`(备份里有退役名字)。那份结果留存为 `F2a-…log`;用 `.bak.log` 命名重跑后结果干净,就是 `F2-…log`。」
+- 「`06-scan-guards-addedAt.log` 是我手工汇总的:改前的数取自一份已删除的 json,末行 `EXIT=0` 是我 echo 进去的。」
+- 「卡上写的『只删那一条登记』我没有照做,而是删了 4 条。」(→ D-669 ①)
+**指挥官自曝**:写 T00c 卡时只点名了一条体积在册项,没去目录里数同批的另外 3 份 —— 正是本战役在查的「数同类」,卡本身漏了一次。
