@@ -14,6 +14,7 @@ import {
 } from 'antd';
 import { tzCities, tzOptionOf, tzPreviewAt } from '@/lib/tenantTimezone';
 import { DEFAULT_TZ_OFFSET_MIN } from '@/lib/reportWindow';
+import { playerUiV2Enabled } from '@/lib/playerUiV2Config';
 import { notifyTenantSave, notifyTenantSaveError } from '@/components/admin/tenantSaveNotice';
 
 
@@ -181,7 +182,7 @@ export function SettingsForm() {
   // 所以它一直只是一条报错 —— 而一条常驻报错会把这一页上别人的真报错埋掉。
   function hydrate(t: Tenant) {
     setTenant(t);
-    setV2On(t.config?.playerUiV2 === true);
+    setV2On(playerUiV2Enabled(t.config)); // 与 /v2 路由守卫同一个读取函数,口径只有一份
   }
 
   // 表单已经挂上之后再回填:effect 在**提交之后**跑,那时 `loading` 已是 false、
@@ -235,7 +236,7 @@ export function SettingsForm() {
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || '保存失败');
       // 开关位置按服务端回的那一份回读,不按点击意图写死(与小游戏开关同一口径)。
-      const back = () => setV2On((json.data?.config as TenantConfig | null)?.playerUiV2 === true);
+      const back = () => setV2On(playerUiV2Enabled(json.data?.config));
       back();
       // 提示走本页 `App.useApp()` 的 message(静态 message 读不到主题上下文,控制台会报一条 antd 警告)。
       notifyTenantSave(json.data, `已${on ? '开启' : '关闭'}新版玩家前端`, back, message);

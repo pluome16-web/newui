@@ -125,6 +125,7 @@ test('接线:后台站点基础页的开关提交 playerUiV2,并按服务端回�
   const src = code(read('src/app/admin/settings/SettingsForm.tsx'));
   assert.match(src, /body: JSON\.stringify\(\{ playerUiV2: on \}\)/, '后台开关没提交 playerUiV2');
   assert.match(src, /playerUiV2\?: boolean;/, '本地手抄的 TenantConfig 没同步 playerUiV2');
+  assert.match(src, /setV2On\(playerUiV2Enabled\(t\.config\)\)/, '后台开关的回显没用 playerUiV2Enabled —— 与 /v2 守卫各算一份口径');
   assert.match(src, /label="启用新版玩家前端\(\/v2\)"/, '开关标题不是 PRD 定的那句');
   assert.match(src, /关闭时 \/v2 不可访问/, '说明文案没写明「关闭时 /v2 不可访问」(PRD §3.4)');
 });
