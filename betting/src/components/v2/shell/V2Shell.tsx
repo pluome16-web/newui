@@ -1,43 +1,78 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import '../w2.css';
 import './shell.css';
+import { V2_WIDE_QUERY, v2ScaleVars } from '@/lib/v2/wide';
+import { V2SurfacesProvider, type V2Member } from '../common/V2Surfaces';
+import Dock from '../common/Dock';
+import PcFrame from './PcFrame';
 
 /**
- * /v2 新玩家前端的外壳(战役「新玩家前端 /v2 接入」T01b)。
+ * /v2 新玩家前端的外壳(T01b 建结构,T02 接进 `src/app/v2/layout.tsx` 并接上交互)。
  *
- * 照搬设计稿 `#app` 那一层骨架(design-diff.md §1.1 末行):`#scroller>#stage` · `#dock` · `#auth-layer` ·
- * `#panel` · `#toast`,外加宽屏版由演示脚本插在最前面的 `#pc`。**只有结构与样式**:
- * 不含交互逻辑、不取数、不挂路由 —— 交互、视图路由、宽屏的 JS 判定(`.pc-app` 类)都是 T02 的事。
+ * 照搬设计稿 `#app` 那一层骨架(design-diff.md §1.1 末行):`#pc`(宽屏骨架)· `#scroller>#stage`(手机画面,
+ * 页面内容放这里)· `#dock`(底栏)· `#auth-layer` · `#panel` · `#toast`(后三个由 `V2SurfacesProvider` 渲染与管理)。
  *
- * 根元素是 `.w2`(设计稿的 html/body 层;样式全部收在它之下,见 `scripts/v2-styles.mjs` 的映射表),
- * 里面才是 `main#app`(设计稿的手机框 / 宽屏画布)。二者不能合成一个元素:body 把 #app 居中成手机框,
- * 宽屏的 `.pc-app` 也挂在 #app 上。
+ * 根元素是 `.w2`(设计稿的 html/body 层;样式全部收在它之下),里面才是 `main#app`(手机框 / 宽屏画布)。
  *
- * 手机 / 宽屏切换先只做 CSS 层(`≥1024px`,PRD §2 目标②),写在同目录 `shell.css`。
+ * **手机 / 宽屏判定**(PRD §2 目标②,只按宽度):浏览器里 `matchMedia(V2_WIDE_QUERY)` 并监听 change,
+ * 判定后根上挂 `data-w2-wide`、`#app` 挂设计稿的 `.pc-app`。服务端与水合首帧不取浏览器值(`wide = null`),
+ * 这段时间由 `shell.css` 的「没有 JS 判定时」媒体查询兜住外观。切换宽度只改类名,不重挂页面 —— 登录态在
+ * 服务端会话里,本来就不随布局变。
  */
 export type V2ShellProps = {
-  /** `main#app` 的无障碍名称。设计稿原文带「演示」字样,不进产出,由调用方给。 */
+  /** 当前会话(服务端布局传入);null = 未登录。 */
+  member: V2Member;
+  /** `main#app` 的无障碍名称。 */
   label?: string;
-  /** 手机视图的内容,放进 `#stage`。 */
+  /** 页面(手机画面),放进 `#stage`。宽屏正文由页面用 `V2Wide` 放进宽屏骨架。 */
   children?: ReactNode;
-  /** 手机底栏,放进 `#dock`。 */
-  dock?: ReactNode;
-  /** 宽屏视图的内容,放进 `#pc`(<1024px 时不显示)。 */
-  pc?: ReactNode;
 };
 
-export default function V2Shell({ label, children, dock, pc }: V2ShellProps) {
+/** 宽屏判定 + 设计稿缩放变量(`--s` / `--design-height` / `--nav-h`,设计稿 `size()`)。 */
+function useWideMode(appRef: RefObject<HTMLElement>): boolean | null {
+  const [wide, setWide] = useState<boolean | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia(V2_WIDE_QUERY);
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  useEffect(() => {
+    const app = appRef.current;
+    if (!app || wide === null) return;
+    const apply = () => {
+      const vars = v2ScaleVars(app.clientWidth, app.clientHeight, wide);
+      if (vars) for (const [k, v] of Object.entries(vars)) app.style.setProperty(k, v);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(app);
+    return () => ro.disconnect();
+  }, [appRef, wide]);
+  return wide;
+}
+
+export default function V2Shell({ member, label = 'W国际', children }: V2ShellProps) {
+  const appRef = useRef<HTMLElement>(null);
+  const wide = useWideMode(appRef);
   return (
-    <div className="w2">
-      <main id="app" aria-label={label}>
-        <div id="pc">{pc}</div>
-        <div id="scroller">
-          <div id="stage">{children}</div>
-        </div>
-        <div id="dock">{dock}</div>
-        <div id="auth-layer" hidden />
-        <section id="panel" hidden />
-        <div id="toast" role="status" aria-live="polite" />
+    <div className="w2" data-w2-wide={wide === null ? undefined : wide ? '1' : '0'}>
+      <main id="app" ref={appRef} aria-label={label} className={wide ? 'pc-app' : undefined}>
+        <V2SurfacesProvider member={member} wide={wide}>
+          <div id="pc" hidden={wide === false}>
+            <PcFrame />
+          </div>
+          <div id="scroller">
+            <div id="stage">{children}</div>
+          </div>
+          <div id="dock">
+            <Dock />
+          </div>
+        </V2SurfacesProvider>
       </main>
     </div>
   );
