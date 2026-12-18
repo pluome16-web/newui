@@ -1,0 +1,17 @@
+/* /v2 外壳的手写补充样式(不是生成物;生成物是 ../w2.css,勿手改)。
+   每条选择器同样必须以 .w2 开头(守卫 test/v2Styles.test.ts)。本文件在 w2.css 之后引入,同权重时后者胜。 */
+
+/* 设计稿里 html/body 是整个视口;.w2 代替了它们,所以由它撑满视口(w2.css 里 html,body 的 height:100% 在这里没有可依附的父高)。 */
+.w2{height:100vh;height:100dvh}
+
+/* ── 手机 / 宽屏切换:先只做 CSS 层(≥1024px,PRD §2 目标②)──
+   设计稿是 JS 判定后给 #app 加 .pc-app 类(且排除手机 UA,pc-h5.html:624);那一层留给 T02。
+   下面 #app 那一行与 w2.css 里 `.w2 #app.pc-app` 的声明相同(来源:设计稿第 3 块第 2 条规则)——
+   T02 接上 JS 判定后,这一段应删掉或改成只在没有 JS 时生效,否则宽屏手机 UA 也会被强制成宽屏版。 */
+@media (max-width:1023.98px){
+  .w2 #pc{display:none}
+}
+@media (min-width:1024px){
+  .w2 #app{width:100vw;max-width:none;height:100vh;height:100dvh;background:#f4f8f9;box-shadow:none;--pc-paper:#f4f8f9;--accent:#0abab5}
+  .w2 #app:not(.pc-extra) :is(#scroller,#dock){display:none}
+}

@@ -1582,6 +1582,7 @@ cd <项目目录> && set -a && . ./.env && set +a && PG="${DATABASE_URL%%\?*}" \
 | `test:rewards` | 开发 | E2E 聚合器(**只跑 `betting_test`**)。2026-09-24 起发布流水线不跑它,**推 master 前本地必跑**(ADR-54) |
 | `test:http` | 开发·手动 | 只跑 HTTP 层 E2E(**只跑 `betting_test`**,需要最新构建);`test:rewards` 不带 `SKIP_HTTP=1` 时已含这部分 |
 | `docs:sync` / `docs:check` / `features` / `prebuild` | 开发 | 文档防漂;`prebuild` 由 `build` 自动触发,不用手动跑 |
+| `v2:assets` / `v2:styles` | 开发 · 生成工具 | **仅设计稿更新时由开发重跑,运维无需执行**(2026-12-18,战役「新玩家前端 /v2 接入」T01b)。`v2:assets` 把设计稿单文件里内嵌的素材拆到 `public/v2/assets/`(排除表见脚本头部);`v2:styles` 把设计稿样式转成 `.w2` 作用域的 `src/components/v2/w2.css`。产物都已入库,构建与发布不跑它们;两者幂等,`--src <原件目录>` 指定设计稿位置。守卫 `test/v2Styles.test.ts` · `test/v2Assets.test.ts` |
 | `check:changelog` | 开发(**每台机器装一次 git 钩子**) | 共享文档提交完整性检查(教训 L-04)。平时由 `commit-msg` 钩子自动跑,这个脚本入口是给"想手动确认它在不在"用的。**怎么装见 §3**,没装 = 不跑 = 零信号 |
 | `check:imports` | 开发(**同一个 git 钩子,装一次两道都在**) | 暂存文件的 import 必须能在索引里解析(教训 L-16):拦「新增文件没 `git add`、本地全绿、干净 checkout 必红」。平时由 `commit-msg` 钩子(统一入口 `scripts/commit-msg-checks.mjs`)自动跑,这个脚本入口是给手动确认用的。**怎么装见 §3** |
 | `prebuild` 里的 `gen-build-info` | 随构建自动跑 | 把当次提交号写进 `.build-info.json`,`/api/health` 读它回报版本。**运维确认发布是否生效就靠它**:`curl <地址>/api/health` 看 `commit`。返回 `unknown` = 没走 `npm run deploy`/`npm run build`;带 `-dirty` = 服务器上有人直接改过文件 |

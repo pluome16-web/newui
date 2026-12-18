@@ -10,6 +10,8 @@
     "check:imports": "node scripts/staged-imports-resolve.mjs",
     "docs:sync": "node docs/docs-check.mjs --write",
     "docs:check": "node docs/docs-check.mjs",
+    "v2:assets": "node scripts/v2-assets.mjs",
+    "v2:styles": "node scripts/v2-styles.mjs",
     "prebuild": "npx tsx scripts/gen-build-info.ts && npx tsx docs/deployment-guide.gen.ts && npx tsx docs/deployment-config.gen.ts && node docs/docs-check.mjs --write",
     "build": "prisma generate && node scripts/heavy-gate.mjs 构建 -- next build",
     "build:verify": "node scripts/heavy-gate.mjs 构建 -- next build",
