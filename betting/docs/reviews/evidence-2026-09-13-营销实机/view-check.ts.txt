@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { prisma } from './src/lib/prisma';
+import { listPlayerPromotions, previewPlayerPromotion } from './src/lib/promoPlayer';
+import { parseRuleSpec } from './src/lib/promoRules';
+async function main() {
+const u=new URL(process.env.DATABASE_URL!);assert.equal(u.pathname,'/betting_test');assert.equal(u.searchParams.get('schema'),'uat_20260913');
+const t=await prisma.tenant.findUniqueOrThrow({where:{slug:'uat-marketing'}});
+const guest=await listPlayerPromotions(t.id,null,new Date('2026-09-13T12:00:00+08:00'));
+assert.equal(guest.find(p=>p.name.startsWith('验收01'))?.state,'full');
+assert.equal(guest.find(p=>p.name.startsWith('验收02'))?.state,'outside');
+const boost=guest.find(p=>p.name.startsWith('验收05'))!;assert.equal(boost.participation,'deposit');assert.match(boost.terms.eventTerms.join(' '),/充值到账/);
+const hold=guest.find(p=>p.name.startsWith('验收06'))!;assert.equal(hold.terms.eventTerms.filter(x=>x.startsWith('提现附加条件')).length,3);
+for(const [at,want] of [['2026-09-13T23:59:00+08:00','available'],['2026-09-14T00:00:00+08:00','outside']] as const){
+assert.equal((await listPlayerPromotions(t.id,null,new Date(at))).find(p=>p.name.startsWith('验收02'))?.state,want);
+}
+const raw=await prisma.promoRule.findFirstOrThrow({where:{tenantId:t.id,displayName:{startsWith:'验收05 · 充值'}}});const parsed=parseRuleSpec(raw.spec);assert.ok(parsed.ok);if(!parsed.ok)return;
+const spec=parsed.spec;spec.trigger={kind:'event',event:'bet.settled'};spec.conditions=[];
+const bet=previewPlayerPromotion(spec,'投注加成').promo;assert.equal(bet.participation,'bet');assert.match(bet.terms.eventTerms.join(' '),/投注条件/);
+spec.trigger={kind:'sweep',period:'DAILY',population:'netLoss'};const sweep=previewPlayerPromotion(spec,'周期加成').promo;assert.equal(sweep.participation,null);assert.match(sweep.terms.eventTerms.join(' '),/周期结算/);
+console.log('PASS 游客满额、时段外、零点换日、三项提现条件、充值/投注/周期加成读侧与预览');
+}
+main().catch(e=>{console.error(String(e));process.exitCode=1}).finally(()=>prisma.$disconnect());

@@ -1,0 +1,21 @@
+# 证伪 f1-ehComplete:改 src/integrations/elitehubz/wallet.ts
+# sed: /payoutAmount: out.creditedCents/d
+# 改动(diff 备份 → 证伪态):
+952d951
+<         if (tenant) await evaluateBigWin({ tenant, userId: user.id, currency: ACCOUNT_CURRENCY, payoutAmount: out.creditedCents, source: `eh:${game.ext}` });
+# ── 守卫 test/walletFundGates.test.ts ──
+not ok 1 - ① 入账登记表与两家钱包源码逐项一致(作废检查 / 无锚阈值检查按表态,方向约束表态)
+not ok 10 - ①ᵇ 大额中奖 · elitehubz.ehComplete(完结(可带 TotalPayout 一次性派彩))· 表态报
+# tests 22
+# pass 20
+# fail 2
+  error: |-
+    入账步骤与登记表不一致:
+      elitehubz.ehComplete(完结(可带 TotalPayout 一次性派彩)):登记为报大额中奖,函数体里却没有 evaluateBigWin( —— 这一步派多少都不会有庄家敞口告警
+    + actual - expected
+  error: |-
+    elitehubz.ehComplete(完结(可带 TotalPayout 一次性派彩)):
+      elitehubz.ehComplete(完结(可带 TotalPayout 一次性派彩)):登记为报大额中奖,函数体里却没有 evaluateBigWin( —— 这一步派多少都不会有庄家敞口告警
+    + actual - expected
+GUARD_EXIT=1
+EXIT=1

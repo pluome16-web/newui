@@ -1,0 +1,1 @@
+  return given === 0 || elapsedMs < budgetMs;

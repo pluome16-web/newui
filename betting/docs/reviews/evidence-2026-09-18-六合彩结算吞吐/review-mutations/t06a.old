@@ -1,0 +1,3 @@
+      if (!(await stillSettledLocked(tx, tenantId, drawId))) return null;
+      const fresh = await tx.lotteryDrawEffect.createManyAndReturn({
+        data: group.map((w) => ({ tenantId, drawId, userId: w.userId, kind: kindWin })),

@@ -1,0 +1,48 @@
+{
+  "tz": "America/New_York",
+  "issue": "T08-B-NYC",
+  "browserOffsetMin": -240,
+  "pre": true,
+  "open": "clicked",
+  "fillIssue": "ok",
+  "pick:截止投注时间": {
+    "picked": "2026-10-20 20:30",
+    "asInstant": "2026-10-21T00:30:00.000Z"
+  },
+  "pick:开盘时间": {
+    "picked": "2026-10-19 10:00",
+    "asInstant": "2026-10-19T14:00:00.000Z"
+  },
+  "shown": {
+    "closeAt": "2026-10-20 20:30:00",
+    "openAt": "2026-10-19 10:00:00",
+    "drawDate": "2026-10-21",
+    "labels": [
+      "期号",
+      "截止投注时间",
+      "开奖日期(香港时间 UTC+8)",
+      "开盘时间(可选)"
+    ],
+    "extras": [
+      "默认跟着截止时间自动带出(按香港时间那一天),可改。生肖 / 五行按这一天解析并快照进本期。",
+      "留空 = 排到它时(上期封盘后)立即开盘"
+    ]
+  },
+  "submit": "clicked",
+  "posts": [
+    {
+      "method": "POST",
+      "url": "/api/admin/lottery",
+      "postData": "{\"issue\":\"T08-B-NYC\",\"drawDate\":\"2026-10-21\",\"closeAt\":\"2026-10-21T00:30:00.000Z\",\"openAt\":\"2026-10-19T14:00:00.000Z\"}",
+      "response": "{\"ok\":true,\"data\":{\"id\":\"cmtztmyhj0010ehr5g9x8h6vj\",\"issue\":\"T08-B-NYC\",\"drawDate\":\"2026-10-21\",\"warnings\":[]}}"
+    }
+  ],
+  "row": {
+    "期号": "T08-B-NYC",
+    "开盘时间": "2026-10-19 22:00",
+    "开奖日期": "2026-10-21",
+    "截止时间": "2026-10-21 08:30"
+  },
+  "console": [],
+  "fp": 0
+}

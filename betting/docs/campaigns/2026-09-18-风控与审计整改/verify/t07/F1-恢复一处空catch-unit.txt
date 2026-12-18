@@ -1,0 +1,14 @@
+注入:src/integrations/elitehubz/wallet.ts ehComplete 的 evaluateBigWin 出错分支改回 `catch { /* never break settlement */ }`(改前 cp 字节级备份,恢复用 cp,回读确认)
+命令:npm test(全量)
+
+not ok 4849 - 真仓库:每个判定调用点都登记了、出错分支都调了登记的处理(扫描面下限 ≥ 16)
+not ok 4851 - fixture:真实文件里删掉一处记录调用(恢复空 catch)→ 红并点名文件:行
+not ok 4852 - fixture:.catch 形态改回 `.catch(() => {})` → 红并点名
+not ok 4853 - fixture:记录调用写错环节 → 红(环节是计数键,写错 = 页面点错环节)
+not ok 4854 - fixture:新加一个没登记的调用点 → 红并点名
+# tests 6497
+# pass 6492
+# fail 5
+点名原文:
+src/integrations/elitehubz/wallet.ts:953 ehComplete 的 evaluateBigWin 出错分支没调 noteRiskEvalFailure('big_win') —— 空 catch 又回来了(判定出错静默放过,服务状况页照样绿)
+EXIT=1

@@ -1,0 +1,202 @@
+[重活闸] 「单测」排队中:前面是「单测」(worktrees/agent-a43a70d0670682dd1,pid 50010,已跑 1s)。已等 0s,最长等 420s。
+[重活闸] 「单测」排队中:前面是「单测」(worktrees/agent-a43a70d0670682dd1,pid 50010,已跑 33s)。已等 32s,最长等 420s。
+[重活闸] 等了 50s,轮到「单测」开跑。
+TAP version 13
+# Subtest: ① 注册表里有「解绑玩家邮箱」这个动作(没有的话提交点调它会当场炸,而闸从来没装上)
+ok 1 - ① 注册表里有「解绑玩家邮箱」这个动作(没有的话提交点调它会当场炸,而闸从来没装上)
+  ---
+  duration_ms: 0.597208
+  type: 'test'
+  ...
+# Subtest: ①′ 提交权限 = users.resetPassword(与协助重置同一把;换成 users.manage 就是「能封号 = 能拿掉找回通道」)
+ok 2 - ①′ 提交权限 = users.resetPassword(与协助重置同一把;换成 users.manage 就是「能封号 = 能拿掉找回通道」)
+  ---
+  duration_ms: 0.065667
+  type: 'test'
+  ...
+# Subtest: ①″ 批准权限 = approvals.review(写死成别的会让这一类被不该批的人批)
+ok 3 - ①″ 批准权限 = approvals.review(写死成别的会让这一类被不该批的人批)
+  ---
+  duration_ms: 0.102542
+  type: 'test'
+  ...
+# Subtest: ② 存量配置缺这个 key 时,人数回落到「协助重置密码」当前的值
+not ok 4 - ② 存量配置缺这个 key 时,人数回落到「协助重置密码」当前的值
+  ---
+  duration_ms: 1.562166
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-aa1fb3d1cac6d9e28/test/emailUnbindApproval.test.ts:2:3129'
+  failureType: 'testCodeFailure'
+  error: |-
+    缺 key 时没跟协助重置走 —— 设了 2 人批的租户在解绑这条路上退回一人一点
+    
+    1 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-aa1fb3d1cac6d9e28/test/emailUnbindApproval.test.ts:50:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ②′ 显式配过就用它自己的(回落只兜存量,不许盖掉租户的设置)
+ok 5 - ②′ 显式配过就用它自己的(回落只兜存量,不许盖掉租户的设置)
+  ---
+  duration_ms: 0.127375
+  type: 'test'
+  ...
+# Subtest: ②″ 协助重置也缺 → 回落全局默认(两级都缺时不许算成 0)
+ok 6 - ②″ 协助重置也缺 → 回落全局默认(两级都缺时不许算成 0)
+  ---
+  duration_ms: 0.063
+  type: 'test'
+  ...
+# Subtest: ②‴ 回落只许一级:被跟的那个动作必须存在,且它自己不许再跟别人(接力会让末端的值跟着动而没人看得见)
+ok 7 - ②‴ 回落只许一级:被跟的那个动作必须存在,且它自己不许再跟别人(接力会让末端的值跟着动而没人看得见)
+  ---
+  duration_ms: 0.152833
+  type: 'test'
+  ...
+# Subtest: ③ 复检:玩家还绑着同一个邮箱 → 放行
+ok 8 - ③ 复检:玩家还绑着同一个邮箱 → 放行
+  ---
+  duration_ms: 0.244792
+  type: 'test'
+  ...
+# Subtest: ③′ 复检:挂起期间已经没有邮箱了 → 拒绝(照旧执行会写一条 before: null 的审计 + 给玩家发一次惊吓)
+ok 9 - ③′ 复检:挂起期间已经没有邮箱了 → 拒绝(照旧执行会写一条 before: null 的审计 + 给玩家发一次惊吓)
+  ---
+  duration_ms: 0.206875
+  type: 'test'
+  ...
+# Subtest: ③″ 复检:玩家自己换了邮箱 → 拒绝(解掉的会是提交人与审批人都没看过的那一个)
+ok 10 - ③″ 复检:玩家自己换了邮箱 → 拒绝(解掉的会是提交人与审批人都没看过的那一个)
+  ---
+  duration_ms: 0.342
+  type: 'test'
+  ...
+# Subtest: ③‴ 复检:换成「同前缀同域名」的另一个邮箱照样要拒(脱敏值看不出差别,这条只有指纹判得出)
+ok 11 - ③‴ 复检:换成「同前缀同域名」的另一个邮箱照样要拒(脱敏值看不出差别,这条只有指纹判得出)
+  ---
+  duration_ms: 0.0815
+  type: 'test'
+  ...
+# Subtest: ③⁗ 指纹按玩家 id 加盐:同一个邮箱在两个玩家身上不是同一个指纹(一张全局彩虹表查不动)
+ok 12 - ③⁗ 指纹按玩家 id 加盐:同一个邮箱在两个玩家身上不是同一个指纹(一张全局彩虹表查不动)
+  ---
+  duration_ms: 0.078208
+  type: 'test'
+  ...
+# Subtest: ③⁵ 复检:玩家查不到(被删 / 不属于本租户)→ 拒绝
+ok 13 - ③⁵ 复检:玩家查不到(被删 / 不属于本租户)→ 拒绝
+  ---
+  duration_ms: 0.040667
+  type: 'test'
+  ...
+# Subtest: ③⁶ 复检:不给提交时那份身份(直接路径)时只判「还绑着没有」,不比对
+ok 14 - ③⁶ 复检:不给提交时那份身份(直接路径)时只判「还绑着没有」,不比对
+  ---
+  duration_ms: 0.036125
+  type: 'test'
+  ...
+# Subtest: ④ 路由:审批闸排在权限判定与「没绑邮箱」判定之后
+ok 15 - ④ 路由:审批闸排在权限判定与「没绑邮箱」判定之后
+  ---
+  duration_ms: 0.569417
+  type: 'test'
+  ...
+# Subtest: ④′ 路由:直调解绑只出现在「闸关」那一支(在 pending 分支返回之后)
+ok 16 - ④′ 路由:直调解绑只出现在「闸关」那一支(在 pending 分支返回之后)
+  ---
+  duration_ms: 0.161208
+  type: 'test'
+  ...
+# Subtest: ④″ 路由:转审批的响应带「等谁批」(页面不自拼,口径只有一份)
+ok 17 - ④″ 路由:转审批的响应带「等谁批」(页面不自拼,口径只有一份)
+  ---
+  duration_ms: 0.214625
+  type: 'test'
+  ...
+# Subtest: ④‴ 路由:提交时把核身说明与脱敏邮箱固化进 payload(不存明文)
+ok 18 - ④‴ 路由:提交时把核身说明与脱敏邮箱固化进 payload(不存明文)
+  ---
+  duration_ms: 0.2245
+  type: 'test'
+  ...
+# Subtest: ⑤ 转审批要留痕(approval.submit 只带 payloadHash,说不出解谁的绑、凭什么)
+ok 19 - ⑤ 转审批要留痕(approval.submit 只带 payloadHash,说不出解谁的绑、凭什么)
+  ---
+  duration_ms: 0.152875
+  type: 'test'
+  ...
+# Subtest: ⑤′ 提交审批被拒(如「该操作已在审批中」)也要留痕,并原样再抛
+ok 20 - ⑤′ 提交审批被拒(如「该操作已在审批中」)也要留痕,并原样再抛
+  ---
+  duration_ms: 0.201083
+  type: 'test'
+  ...
+# Subtest: ⑥ 执行器只调 unbindEmailByAgent,不抄一份判定
+ok 21 - ⑥ 执行器只调 unbindEmailByAgent,不抄一份判定
+  ---
+  duration_ms: 0.682542
+  type: 'test'
+  ...
+# Subtest: ⑥′ 执行器把核身说明与提交时的脱敏值原样转交(现编等于替提交人签字 / 让复检失效)
+ok 22 - ⑥′ 执行器把核身说明与提交时的脱敏值原样转交(现编等于替提交人签字 / 让复检失效)
+  ---
+  duration_ms: 0.286916
+  type: 'test'
+  ...
+# Subtest: ⑥″ 执行回写里不许出现明文改前值(executedMeta 整个落库且长期保留)
+ok 23 - ⑥″ 执行回写里不许出现明文改前值(executedMeta 整个落库且长期保留)
+  ---
+  duration_ms: 0.189791
+  type: 'test'
+  ...
+# Subtest: ⑥‴ 摘要说得出「解谁的绑、哪个邮箱、核身说明」(审批人批的是这段说明,不是「解绑」这个动作)
+ok 24 - ⑥‴ 摘要说得出「解谁的绑、哪个邮箱、核身说明」(审批人批的是这段说明,不是「解绑」这个动作)
+  ---
+  duration_ms: 0.186791
+  type: 'test'
+  ...
+# Subtest: ⑦ 解绑函数:复检在事务内,且排在清空与两条审计之前
+ok 25 - ⑦ 解绑函数:复检在事务内,且排在清空与两条审计之前
+  ---
+  duration_ms: 0.3095
+  type: 'test'
+  ...
+# Subtest: ⑦′ 解绑函数:事务内读玩家带租户作用域(不带的话跨租户 id 也能解)
+ok 26 - ⑦′ 解绑函数:事务内读玩家带租户作用域(不带的话跨租户 id 也能解)
+  ---
+  duration_ms: 0.126625
+  type: 'test'
+  ...
+# Subtest: ⑦″ 业务拒绝用 DomainError 的子类(裸 Error 会变成 500 + 一句与事实无关的「服务器错误」)
+ok 27 - ⑦″ 业务拒绝用 DomainError 的子类(裸 Error 会变成 500 + 一句与事实无关的「服务器错误」)
+  ---
+  duration_ms: 0.078459
+  type: 'test'
+  ...
+# Subtest: ⑧ 抽屉:转审批时不许说「已解绑」,要点名等谁批
+ok 28 - ⑧ 抽屉:转审批时不许说「已解绑」,要点名等谁批
+  ---
+  duration_ms: 0.758125
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 27
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 345.107958
+EXIT=1

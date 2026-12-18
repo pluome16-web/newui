@@ -1,0 +1,14 @@
+注入:过账套现的 depositedCents 从 usdCents 改成 usdAmount(分被当成美元数)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 14 - ④ 金额「分」→ 美元:过账套现的 depositedCents / wageredCents(`risk.ts` 的 pass_through 形状)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:14361'
+    '实 窗口内充值 $25,000.00 · 其中已投注 $0.00 · 要求投注比例 80% —— 分被当成美元直接显示了'
+    name: 'AssertionError'
+
+# tests 28
+# pass 27
+# fail 1
+
+EXIT=1

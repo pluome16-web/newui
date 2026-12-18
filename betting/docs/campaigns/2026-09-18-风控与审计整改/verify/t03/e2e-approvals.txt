@@ -1,0 +1,90 @@
+✓ **闸关着时 requireApproval 返回 null**(调用方照旧直接执行,行为与改造前一致)
+✓ 闸关着时不产生任何待审申请
+✓ 闸开着时返回申请单而不是直接执行
+✓ 提交后钱还没动(「已提交」不等于「已生效」)
+✓ **提交人不能批自己的** — 不能批准自己提交的申请
+✓ 自批失败后钱仍然没动
+✓ 他人批准后执行 — APPROVED
+✓ 钱确实到账(+$12.34) — 1000000 → 1001234
+✓ **已处理的申请不能再批**(否则同一笔会发两次)
+✓ 重复批准没有再动钱
+✓ 人数 2:第一个人批完仍是待审 — PENDING/1
+✓ 还差一个人时钱没动
+✓ **同一人批两次只计一次**(否则一个人就能凑满 2 人)
+✓ 第二个不同的人批完才执行
+✓ 执行后钱到账(+$5.00)
+✓ 提交时快照了人数 2
+✓ **改配置不会降低在途申请的门槛**(抄六合彩 reviewersRequired 的教训) — PENDING/需要2
+prisma:error 
+Invalid `prisma.approvalRequest.create()` invocation in
+/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a5d61bd867a618d27/src/lib/approvals.ts:135:40
+
+  132 
+  133 let row;
+  134 try {
+→ 135   row = await prisma.approvalRequest.create(
+Unique constraint failed on the fields: (`tenantId`,`actionKey`,`activeDedupeKey`)
+✓ **同一目标已在审批中 → 第二次提交被拒**(否则两条各自批准 = 发两次) — 该操作已在审批中,请勿重复提交
+✓ 去重的**界面一半**:pendingTargets 认得出这个目标在审批中
+prisma:error 
+Invalid `prisma.approvalRequest.create()` invocation in
+/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a5d61bd867a618d27/src/lib/approvals.ts:135:40
+
+  132 
+  133 let row;
+  134 try {
+→ 135   row = await prisma.approvalRequest.create(
+Unique constraint failed on the fields: (`tenantId`,`actionKey`,`activeDedupeKey`)
+✓ 过期行被就地落成 EXPIRED 且释放了占位 — EXPIRED/null
+✓ 过期的申请不能再批
+prisma:error 
+Invalid `prisma.approvalRequest.create()` invocation in
+/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a5d61bd867a618d27/src/lib/approvals.ts:135:40
+
+  132 
+  133 let row;
+  134 try {
+→ 135   row = await prisma.approvalRequest.create(
+Unique constraint failed on the fields: (`tenantId`,`actionKey`,`activeDedupeKey`)
+✓ **卡在执行中超时的申请会被判为中断并释放占位**(否则不能批也不能重提)
+✓ 中断的行落成 FAILED 且原因看得见 — 执行中断,请核对业务对象当前状态后重新提交
+✓ 已覆盖多种终态 — APPROVED/EXPIRED/FAILED/REJECTED
+✓ **每一种终态都释放了占位**(逐条断言,不抽查) — 0 条仍占着位
+✓ **挂起期间上限调低 → 批准时按新上限判,执行失败** — 单笔调额不得超过 10.00 USD(可在 系统配置→基础设置 调整)
+✓ 执行失败时一分钱没动
+✓ **挂起期间提现被别人处理 → 批准时失败,且原因看得见** — 该提现单已处理
+✓ 不产生第二次放行(提现仍是被驳回的终态) — CANCELLED
+✓ 群发申请建起来了
+prisma:error 
+Invalid `prisma.approvalRequest.create()` invocation in
+/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a5d61bd867a618d27/src/lib/approvals.ts:135:40
+
+  132 
+  133 let row;
+  134 try {
+→ 135   row = await prisma.approvalRequest.create(
+Unique constraint failed on the fields: (`tenantId`,`actionKey`,`activeDedupeKey`)
+✓ **同一份群发内容不许排两次队**(opRef 挡不住:批次行此刻还不存在) — 该操作已在审批中,请勿重复提交
+✓ 内容不同的群发不受影响(去重不能误伤)
+✓ 关闸前确实有在途申请(否则下一条断言空转) — 2 条
+✓ **关闸把在途申请一并撤销**(不撤 = 关闸这条唯一自救路径自己把人锁死) — 撤销 2 / 在途 2
+✓ 撤销后没有任何在途申请
+✓ 撤销后占位全部释放(业务对象回到可直接操作) — 0 条仍占位
+✓ 数得出本租户的审批人 — 3 名
+✓ 停用一名后还剩 2 名
+✓ 剩 2 名时允许减人
+✓ **把角色的审批权拿掉 → 审批人归零**(这个入口能把租户锁死) — 0 名
+✓ 闸开着时这个改动被拒绝,并给出自救路径 — 审批闸已开启,持「审批待办」权限的在职操作员不得少于 2 名(此操作后将剩 0 名)。请先在 审批待办 页关闭审批闸,或先补一名审批人
+✓ 闸关着时随便减(不该拿一个没开的闸挡人事操作)
+✓ **别的租户批不了这条申请** — 申请不存在
+✓ 别的租户在列表里也看不到 — 看到 0 条(总数 0)
+✓ **提交人在待审列表里仍看得到自己那条**(隐藏会让人以为申请丢了)
+✓ 但不能批,且说明了为什么 — 不能批准自己提交的申请
+✓ 别人可以批
+✓ 摘要里有审批人做判断需要的数字(玩家名 + 金额) — 给 e2e-appr-p-1789737025386 增加 1.00 USD · 原因:e2e
+✓ **并发批准两条都被计入**(Prisma 事务默认不锁行,不加 FOR UPDATE 会互相覆盖) — 实际计入 2 人(fulfilled/fulfilled)
+✓ 人数 3 时两人还不够,仍是待审 — PENDING
+✓ **两条路径的账本 metadata 里操作人都是提交人**(不是批准人 —— 决定金额的是他) — ["e2e-appr-a1-1789737025386@x.local","e2e-appr-a1-1789737025386@x.local"]
+✓ 两条路径的分录形状相同(报表口径不漂)
+✓ **六合彩没有被并入**(reviewedBy / reviewersRequired 原样还在)
+EXIT=0

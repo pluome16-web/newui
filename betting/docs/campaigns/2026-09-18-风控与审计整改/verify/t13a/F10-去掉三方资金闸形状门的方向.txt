@@ -1,0 +1,67 @@
+证伪 F10 · 去掉三方资金闸形状门的方向
+文件:src/lib/configAudit.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  fmt: 'usdCents',
+    dir: d.dir,
+  新:  fmt: 'usdCents',
+判据:test/controlWeakening.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 2 个红的用例,只列前 2 个)
+not ok 5 - ① 三方资金闸(providerLimits.<供应商>.<键>)形状门也有方向:上限调高算松、负余额阈值调得更负算松
+  ---
+  duration_ms: 3.195625
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:8395'
+  failureType: 'testCodeFailure'
+  error: |-
+    三方资金闸 unanchoredMaxPerTxCents 的方向不对
+    
+    undefined !== 'up'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'up'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:169:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+not ok 53 - ② 三方资金闸:上限调高 / 清空覆盖算松,收紧不算;负余额阈值调得更负算松
+  ---
+  duration_ms: 0.783875
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:12230'
+  failureType: 'testCodeFailure'
+  error: |-
+    单笔上限 300 → 600 是调高
+    + actual - expected
+    
+    + []
+    - [
+    -   'providerLimits.elitehubz.unanchoredMaxPerTxCents'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'providerLimits.elitehubz.unanchoredMaxPerTxCents'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:213:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+# tests 71
+# pass 69
+# fail 2
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

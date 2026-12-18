@@ -1,0 +1,62 @@
+{
+  "tz": "Asia/Shanghai",
+  "user": "t26-before-shanghai",
+  "picked": "2026-09-10 20:30",
+  "browserOffsetMin": 480,
+  "pre": true,
+  "segment": "clicked",
+  "open": "clicked",
+  "mode": "clicked",
+  "method": "set",
+  "text": "set",
+  "fill": {
+    "method": "offchain",
+    "ref": "T26-before-shanghai",
+    "payer": "公司对公户(T26 验收)",
+    "note": "T26 时区复现:Asia/Shanghai",
+    "visibleLabels": [
+      "付款方式",
+      "凭证号",
+      "付款时间",
+      "付款方",
+      "说明"
+    ]
+  },
+  "pick": {
+    "asBrowserInstant": "2026-09-10T12:30:00.000Z"
+  },
+  "future": {
+    "tomorrow": true,
+    "in3days": true,
+    "yesterday": false,
+    "paidDay": false,
+    "disabledTime": "no-disabledTime"
+  },
+  "formValue": {
+    "dayjsIso": "2026-09-10T12:30:00.000Z",
+    "dayjsLocal": "2026-09-10 20:30:00"
+  },
+  "shown": {
+    "value": "2026-09-10 20:30:00",
+    "placeholder": "请选择日期",
+    "labels": [
+      "付款方式",
+      "凭证号",
+      "付款时间",
+      "付款方",
+      "说明"
+    ]
+  },
+  "submit": "clicked",
+  "posts": [
+    {
+      "method": "POST",
+      "url": "/api/admin/withdrawals",
+      "postData": "{\"action\":\"payout-dispute-mark-paid\",\"id\":\"cmtzw96zf000ivk35hwwituu8\",\"proof\":{\"method\":\"offchain\",\"ref\":\"T26-before-shanghai\",\"paidAt\":\"2026-09-10T12:30:00.000Z\",\"payer\":\"公司对公户(T26 验收)\",\"note\":\"T26 时区复现:Asia/Shanghai\"}}",
+      "response": "{\"ok\":true,\"data\":{\"ok\":true}}"
+    }
+  ],
+  "detailOpen": "no-row",
+  "detail": null,
+  "console": []
+}

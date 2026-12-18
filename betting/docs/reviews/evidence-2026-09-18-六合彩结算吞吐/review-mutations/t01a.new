@@ -1,0 +1,4 @@
+        journalKeys.push(`lottery-win:${drawId}:${userId}`);
+        await postJournal(tx, {
+          tenantId, type: 'PAYOUT', reference: `lottery-win:${drawId}:${userId}`,
+          idempotencyKey: `lottery-win:${drawId}:${userId}`,

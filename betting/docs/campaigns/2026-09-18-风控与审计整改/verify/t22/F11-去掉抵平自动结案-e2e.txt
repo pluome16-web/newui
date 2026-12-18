@@ -1,0 +1,12 @@
+注入:src/lib/risk.ts clearNegativeBalanceAlert 去掉「抵平时一并结掉未结欠款标记」那一段(退回只收运维告警)
+命令:npx tsx scripts/e2e-risk-case.ts(betting_test)
+
+红的那几条(核过:报错点名了被拆掉的那一项):
+✗ ⑥抵平后:该玩家未结的欠款标记被自动结案,结论写得出为什么 — OPEN · null
+
+恢复:cp 备份回写并回读确认 = OK
+  ⚠️ 驱动脚本当时报「失败」是**它自己的判据太粗**,不是真的没恢复:它顺带断言「注入文本不许残留」,
+  而本次的注入文本是 `const user = await prisma.user.findUnique({` —— 这一句在 risk.ts 里本来就还有
+  另一处(raiseNegativeBalanceFlag),所以恢复正确时它也必然还在。已人工回读确认:
+  `grep -n '欠款已抵平,系统自动结案' src/lib/risk.ts` → 命中一行;`npx tsx --test test/riskCaseModel.test.ts` → 37/37 绿。
+EXIT=1

@@ -1,0 +1,12 @@
+证伪 F9 · 拆掉withdrawal.approve提交点的requireApproval
+文件:src/app/api/admin/withdrawals/route.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:const pending = await requireApproval({
+  新:const pending = await (async (_inert: unknown) => null)({
+判据:HTTP E2E scripts/e2e-approval-wiring-http.ts(真实实例 next dev :3103 → betting_test)
+
+── E2E(退出码 1,最后几条通过的断言 + 红处)──
+闸开
+❌ T12 审批接线行为用例 失败: Error: [withdrawal.approve|闸开] 闸开时效果已发生(提现单状态 COMPLETED);提交返回 200 
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

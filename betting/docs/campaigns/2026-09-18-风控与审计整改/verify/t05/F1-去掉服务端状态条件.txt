@@ -1,0 +1,42 @@
+# 证伪 F1-去掉服务端状态条件
+# 被拆文件:src/app/api/admin/risk/route.ts
+# 拆法:把「where: { id: flag.id, tenantId: flag.tenantId, status: 'OPEN' },」换成「where: { id: flag.id, tenantId: flag.tenantId },」
+# 备份:改前一刻 cp 的字节级备份(本份专用,用完即删);恢复只用这份,恢复命令里没有 git
+
+## 守卫:test/riskWithdrawalUi.test.ts(经本机重活闸)
+not ok 1 - ① 接口:「处理」只对待处理的告警生效(条件更新),改到 0 行按「已被处理」拒绝
+error: '处理告警没有按「状态必须还是待处理」做条件更新 —— 已处理的告警能再处理一次、原结论被覆盖'
+# tests 7
+# pass 6
+# fail 1
+GUARD_EXIT=1
+
+## 接口级(实例 :3255,连 betting_test,新建一套夹具)
+  空结论 → HTTP 400 请填写处置结论 —— 标记「已处理」而不说明处理了什么,等于把线索抹掉
+PASS 空结论被拒(400)
+PASS 第一次处理成功(HTTP 200)
+  再处理 → HTTP 200 undefined
+FAIL 已处理的告警再处理被拒(409「该告警已被处理」)
+FAIL 原结论不变(现值「第二次:想覆盖上一条」)
+FAIL 处理审计只有 1 条(现 2)
+  并发 → A HTTP 200 ok · B HTTP 200 ok
+FAIL 并发处理只有一个成功(成功 2 个)
+FAIL 另一个拿到 409
+FAIL 落库结论是成功的那一个(「并发 B」)
+FAIL 并发审计只有 1 条(现 2)
+PASS 放行被标记的提现(HTTP 200 )
+PASS 拒绝被标记的提现(HTTP 200 )
+  pendingTwo    status=PENDING riskMark=review riskNote=「请核实后再放行」 reasons=2
+  toApprove     status=COMPLETED riskMark=flagged riskNote=「由 t05-a-1789743632978-747267@e2e.local 放行」 reasons=2
+  toReject      status=CANCELLED riskMark=flagged riskNote=「未放行」 reasons=1
+  neverPending  status=PENDING riskMark=none riskNote=「」 reasons=0
+  neverDone     status=COMPLETED riskMark=none riskNote=「」 reasons=0
+PASS 待审被标记 → review(需审核)
+PASS 放行过 → flagged,由 放行人 放行
+PASS 被拒 → flagged,未放行
+PASS 从未标记 → none
+失败 7 条
+LIVE_EXIT=1
+
+# 恢复核对:与改前备份逐字节一致 = True
+EXIT=1

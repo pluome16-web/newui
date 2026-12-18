@@ -1,0 +1,19 @@
+证伪 F16 · 提交点的requireApproval只剩注释_提现放行
+文件:src/app/api/admin/withdrawals/route.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:const pending = await requireApproval({
+  新:// requireApproval( 已被拆掉,只剩这句注释在解释它       const pending = await (async (_inert: unknown) => null)({ 
+判据:单测 test/fundsEntrances.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 47 - B4 正向 · src/lib/withdrawals.ts\#approveWithdrawal · 审批闸 · 调用方 src/app/api/admin/withdrawals/route.ts\#POST
+  error: |-
+    src/lib/withdrawals.ts#approveWithdrawal · 审批闸:登记说闸「审批闸」长在「调用方 src/app/api/admin/withdrawals/route.ts#POST」,但那一层剥注释后的函数体里找不到它的标记 ——
+      标记 = `requireApproval(`(通用审批引擎的提交点)· 六合彩封盘后作废那套自己的两步确认 `voidRequestedBy === adminId`(确认人 ≠ 发起人)
+      这道闸被拆了,或者改了名 / 挪了地方?拆了 → 修回来(别改登记让它绿);挪了 → 改登记的层并写明理由。
+# tests 80
+# pass 79
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

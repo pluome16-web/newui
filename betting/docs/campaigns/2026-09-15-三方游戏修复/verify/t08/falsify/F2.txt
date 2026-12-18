@@ -1,0 +1,97 @@
+# F2 · 只在 SQL 侧拿掉 BetNSettle 那一半(hasClosing 回到只看类型)
+# 文件:src/lib/providerRoundsSql.ts
+# 原文:') OR t."txRef" ~ ${closingTxRefSqlPattern()})`'
+# 改成:'))`'
+
+$ npm test   (RUNNER_DB=betting_test_t08;100s)
+not ok 3271 - T08 ⑩ 接线:缺口面板、补计任务、AI 客服各自问的是 closesRound / roundHasClosing(逐处一条)
+  ---
+  duration_ms: 3.09125
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/wtf/test/pendingRoundsSpec.test.ts:2:28698'
+  failureType: 'testCodeFailure'
+  error: '注单页 SQL 的 hasClosing 没接 BetNSettle 那一半'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import 'server-only';
+    import { Prisma } from '@prisma/client';
+# tests 6211
+# pass 6210
+# fail 1
+[该命令] EXIT=1
+
+$ npx tsx scripts/e2e-eh-betnsettle.ts   (RUNNER_DB=betting_test_t08;5s)
+
+── ① 正常:一次回调落两行 ──
+  ✓ ① 下注 $10 + 派彩 $25:余额 $115 · 两行(BET / WIN,锚不同)· 两张凭证 · 注单号 1 个 · 下注事件 1 条 · 整局结算 1 条(1000 / 2500)· 打码按下注额 +$10
+
+── ② 输局:派彩 0 ──
+  ✓ ② 下注 $10 + 派彩 0:余额 $90 · 只有下注一行一张凭证 · 整局结算事件照发
+
+── ③ 余额不足按下注额判 ──
+  ✓ ③ 余额 $5 / 下注 $10 / 派彩 $20:301 · Value 只带当前余额 · 余额不变 · 零凭证零流水 · 落了余额不足信号
+
+── ④ 重投与他人交易号 ──
+prisma:error 
+Invalid `tx.providerTransaction.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/wtf/src/integrations/elitehubz/wallet.ts:609:51
+
+  606     { account: houseAcc, amount: betCents },
+  607   ],
+  608 });
+→ 609 const betRow = await tx.providerTransaction.create(
+Unique constraint failed on the fields: (`provider`,`txRef`)
+  ✓ ④ 同一请求重投回放首次结果(不重复扣、不多行、不重复计打码与事件)· 他人交易号撞锚 → 905,一分不动
+
+── ⑤ 防重复之后的几道闸 ──
+  ✓ ⑤ 冻结(已受理的重投仍回首次 · 新局 202)· 资金保护态 202 且不落余额不足信号 · 租户停用 202 · 未上架 905 · 下注额超上限 302
+
+── ⑥ 作废 / 对方取消过的局 ──
+  ✓ ⑥ 人工作废 / 对方取消整局之后的 BetNSettle:403 + 当前余额 · 余额与凭证不动 · 风控标记分得开两种原因
+
+── ⑦ 参数 ──
+[elitehubz] ← betnsettle ip=? 业务拒:905 elitehubz 金额格式非法: 1.23456
+  ✓ ⑦ Type≠19 / 下注额 0 / 派彩为负 / CreditToWallet=false → 905;金额串认不出经路由 → 905 amount_format_invalid;路由分支本身通
+
+── ⑧ 逐笔勾对 ──
+  ✓ ⑧ 逐笔勾对:BetNSettle 的局连得上 · 普通下注(Type 1)照旧连得上 · 给错交易号的那一局照旧报「锚点对不上」(1 局)
+
+── ⑨ /refund 引用 BetNSettle 的交易号 ──
+  ✓ ⑨ 收回派彩(17)解析到 BetNSettle 的派彩行 · 取消指定交易(9)同号两行 → 501 一分不动(现状,已上报)· 取消整局把两行一起冲掉
+
+── ⑩⑪⑫ 隔离 / 并发 / 与普通下注混用 ──
+prisma:error 
+Invalid `tx.journalEntry.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/wtf/src/lib/ledger.ts:124:39
+
+  121 const rejection = journalRejection(args.tenantId, args.postings);
+  122 if (rejection) throw new Error(rejection);
+  123 
+→ 124 const entry = await tx.journalEntry.create(
+Unique constraint failed on the fields: (`tenantId`,`idempotencyKey`)
+  ✓ ⑩ 两个租户同局号互不串 · ⑪ 并发同一请求两次只动一次钱、只落两行 · ⑫ 与普通下注混用同一局时整局结算按全部行聚合($15)
+
+── ⑬ BetNSettle 的局一回调即完结:悬单 / 注单 / 抽屉 / AI 客服 同一个判据(T08 · D-286)──
+❌ EliteHubz BetNSettle E2E 失败: AssertionError [ERR_ASSERTION]: ⑬ 有 4 处不一致:
+  [Q SQL≡纯层] T08-MX:注单页 SQL 说还在等=true,纯层说 false
+  [Q SQL≡纯层] T08-BL:注单页 SQL 说还在等=true,纯层说 false
+  [L 注单] BetNSettle 输局在注单页是 ROUND_PENDING,应为「已结算 · 输」
+  [L 注单] 混用局在注单页是 ROUND_PENDING,应为「已结算 · 输」
+
+4 !== 0
+
+    at main (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/wtf/scripts/e2e-eh-betnsettle.ts:663:10) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 4,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+[该命令] EXIT=1
+
+各命令退出码 [1, 1]
+EXIT=1

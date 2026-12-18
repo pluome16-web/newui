@@ -1,0 +1,79 @@
+// TW1 实机夹具(betting_test 专用,用完 --clean)。整个租户自建、跑完整个删掉,不碰 test1 等共享租户。
+import crypto from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import bcrypt from 'bcryptjs';
+import { prisma } from '../src/lib/prisma';
+
+if (!/\/betting_test(\?|$)/.test(process.env.DATABASE_URL ?? '')) throw new Error('只跑 betting_test');
+
+const SLUG = 'tw1-live';
+const EM = { a: 'tw1-a@e2e.local', b: 'tw1-b@e2e.local', v: 'tw1-v@e2e.local' };
+const VICTIM_PASSWORD = 'tw1-victim-not-secret-9';
+
+async function session(operatorId: string): Promise<string> {
+  const token = crypto.randomBytes(32).toString('hex');
+  await prisma.operatorSession.create({
+    data: { operatorId, tokenHash: crypto.createHash('sha256').update(token).digest('hex'), expiresAt: new Date(Date.now() + 6 * 3_600_000) },
+  });
+  return token;
+}
+
+async function setup() {
+  const t = await prisma.tenant.upsert({
+    where: { slug: SLUG },
+    update: {},
+    create: {
+      slug: SLUG, name: 'TW1 实机夹具', defaultCurrency: 'USD',
+      config: { brandName: '甲站', approvals: { enabled: true }, withdrawal: { addressCooldownHours: 24 } },
+    },
+  });
+  const hash = await bcrypt.hash(crypto.randomBytes(12).toString('hex'), 6);
+  const mk = (email: string, extra: object) => prisma.operator.upsert({
+    where: { email },
+    update: { tenantId: t.id, status: 'ACTIVE', ...extra },
+    create: { email, tenantId: t.id, status: 'ACTIVE', passwordHash: hash, ...extra },
+  });
+  // 超管必须绑过两步验证,否则被 T36 的强制两步验证拦成红屏
+  const a = await mk(EM.a, { isSuper: true, twoFactorEnabled: true, twoFactorSecret: 'JBSWY3DPEHPK3PXP' });
+  const b = await mk(EM.b, { isSuper: true, twoFactorEnabled: true, twoFactorSecret: 'JBSWY3DPEHPK3PXP' });
+  await prisma.operator.upsert({
+    where: { email: EM.v },
+    update: { tenantId: t.id, status: 'ACTIVE', failedLoginCount: 0, lockedUntil: null },
+    create: { email: EM.v, tenantId: t.id, status: 'ACTIVE', passwordHash: await bcrypt.hash(VICTIM_PASSWORD, 6) },
+  });
+  const ta = await session(a.id);
+  const tb = await session(b.id);
+  writeFileSync('/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/13e7ce04-5b81-4cb6-a34a-65491c7ead9d/scratchpad/tw1-fixture.json', JSON.stringify({ tenantId: t.id, cookieA: `bs_admin_session=${ta}`, cookieB: `bs_admin_session=${tb}`, victim: EM.v }));
+  console.log('夹具已建:租户', SLUG, '算子', EM.a, EM.b, EM.v);
+}
+
+async function clean() {
+  const t = await prisma.tenant.findUnique({ where: { slug: SLUG } });
+  const ops = await prisma.operator.findMany({ where: { email: { in: Object.values(EM) } }, select: { id: true } });
+  const opIds = ops.map((o) => o.id);
+  const out: Record<string, number> = {};
+  if (t) {
+    out.approvalRequest = (await prisma.approvalRequest.deleteMany({ where: { tenantId: t.id } })).count;
+    out.auditLog = (await prisma.auditLog.deleteMany({ where: { tenantId: t.id } })).count;
+  }
+  out.operatorSession = (await prisma.operatorSession.deleteMany({ where: { operatorId: { in: opIds } } })).count;
+  out.operatorLoginEvent = (await prisma.operatorLoginEvent.deleteMany({ where: { operatorId: { in: opIds } } })).count;
+  if (t) {
+    out.notification = (await prisma.notification.deleteMany({ where: { tenantId: t.id } })).count;
+  }
+  out.operator = (await prisma.operator.deleteMany({ where: { id: { in: opIds } } })).count;
+  if (t) out.tenant = (await prisma.tenant.deleteMany({ where: { id: t.id } })).count;
+  console.log('已清:', JSON.stringify(out));
+  // 回查残留
+  const left = {
+    tenant: await prisma.tenant.count({ where: { slug: SLUG } }),
+    operator: await prisma.operator.count({ where: { email: { in: Object.values(EM) } } }),
+    auditLogByTenant: t ? await prisma.auditLog.count({ where: { tenantId: t.id } }) : 0,
+    approvalByTenant: t ? await prisma.approvalRequest.count({ where: { tenantId: t.id } }) : 0,
+  };
+  console.log('回查残留:', JSON.stringify(left));
+}
+
+(process.argv.includes('--clean') ? clean() : setup())
+  .then(() => prisma.$disconnect())
+  .catch((e) => { console.error(e); process.exit(1); });

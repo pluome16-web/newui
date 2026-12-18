@@ -1,0 +1,51 @@
+✓ 前置:出款链的代币合约已配置 — 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d
+✓ ①申请即扣全额(含手续费) — 5000
+✓ ①单子初始为待审核 / 未进出款队列
+✓ ②批准后 = 处理中 + 待打款 — PROCESSING/QUEUED
+✓ ②批准不会再动余额(钱在申请时就扣了)
+✓ ③两个签名器同时领,只有一个拿到这笔 — 拿到 1 次
+✓ ③交给签名器的是**净额**的最小单位,不是总额 — 48000000
+✓ ④TTL 内重复轮询不会再把这笔发出去
+✓ ⑤回报后 = 已广播
+✓ ⑤同一笔不许回报第二次(第二次广播 = 双付) — 该出款已处理或不在待打款状态
+✓ ⑥确认成功 — ok
+✓ ⑥终态 = 已完成 + 已确认 — COMPLETED/CONFIRMED
+✓ ⑥到账不再动余额(钱早已扣走)
+prisma:error 
+Invalid `prisma.transaction.updateMany()` invocation in
+/Users/luckin/Documents/AI/betting-saas/src/lib/withdrawals.ts:514:44
+
+  511 //   'noop'  → not in SENT state (already confirmed / not sent)
+  512 export async function confirmPayout(transactionId: string, logRef: string): Promise<'ok' | 'taken' | 'noop'> {
+  513   try {
+→ 514     const claim = await prisma.transaction.updateMany(
+Unique constraint failed on the fields: (`payoutLogRef`)
+✓ ⑦同一条链上转账不能确认第二笔提现 — taken
+✓ ⑦被拒的那笔仍停在「已广播」,没有假到账
+✓ ⑧失败处理成功
+✓ ⑧退回的是**全额**(含手续费),不是净额 — 退了 5000,应退 5000
+✓ ⑧单子终态 = 已取消 / 打款失败 — CANCELLED/FAILED
+✓ ⑧重复失败处理不会退第二次
+✓ ⑨已广播的单子不许被自动退款 — false
+✓ ⑨余额没有被退回(否则就是链上打了一笔 + 账上退了一笔)
+✓ ⑨单子仍停在「已广播」
+✓ ⑩空白原因被拒(纯空格也算没填) — 请填写拒绝原因 —— 这句话会展示给玩家,留空他只会看到一笔无法解释的退款
+✓ ⑩被拒后钱没动,单子还在待审
+✓ ⑩驳回退回全额
+✓ ⑩已处理的单子不许再驳回一次 — 该提现单已处理
+✓ ⑪释放成功
+✓ ⑪释放后仍留着「被领取过」的痕迹(不是清空) — 保留
+✓ ⑫释放计次:attempts=1、原因落库、退避时刻在未来 — attempts=1 note=金库 TRX 不足:有 0 sun,需 ≥ 100000000 sun retryAt=2026-09-04T03:52:51.868Z
+✓ ⑫退避期内不派(「间隔重试」的间隔)
+✓ ⑫旧签名器不带原因也计次,原因落「未说明」 — attempts=2
+✓ ⑫第 4 次仍在队列(没耗尽不判死) — QUEUED/attempts=4
+✓ ⑫5 次耗尽转「打款失败·待处理」,不再排重试时间 — STALLED/null
+✓ ⑫玩家侧口径不变:单据仍是「处理中」(S12,玩家看不到内部判死) — PROCESSING
+✓ ⑫判死后不再被领取
+✓ ⑫手动恢复:回队列、计次清零、领取痕迹保留(探针闸不绕) — QUEUED/attempts=0
+✓ ⑫非 STALLED 单不许「重新打款」(不能把任意单送回队列) — 该单不在「打款失败·待处理」状态
+✓ ⑫再次耗尽
+✓ ⑫判死单可退且退全额(S11) — 退了 5000
+
+链上出款 E2E:全部通过
+EXIT=0

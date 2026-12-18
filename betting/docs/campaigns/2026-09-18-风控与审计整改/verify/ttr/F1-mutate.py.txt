@@ -1,0 +1,25 @@
+"""F1 证伪:把新写法改回「改绑 localhost」。先字节级备份,再改。"""
+import shutil, sys
+
+P = 'scripts/e2e-track.ts'
+BAK = 'ttr-e2e-track.f1.bak'
+shutil.copyfile(P, BAK)
+
+s = open(P, encoding='utf-8').read()
+
+old_bind = """    boundHost = `${TRACK_HOST_PREFIX}${process.pid}-${Date.now().toString(36)}.localhost`;
+    await prisma.tenantDomain.create({ data: { host: boundHost, tenantId: tenant.id } });
+"""
+new_bind = """    boundHost = 'localhost';
+    await prisma.tenantDomain.upsert({ where: { host: 'localhost' }, create: { host: 'localhost', tenantId: tenant.id }, update: { tenantId: tenant.id } });
+"""
+assert s.count(old_bind) == 1, '锚点(绑域名两行)没找到'
+s = s.replace(old_bind, new_bind)
+
+old_host = "`${boundHost}:${new URL(BASE).port || 80}`,\n      '/api/auth/register',"
+new_host = "`localhost:${new URL(BASE).port || 80}`,\n      '/api/auth/register',"
+assert s.count(old_host) == 1, '锚点(Host 头)没找到'
+s = s.replace(old_host, new_host)
+
+open(P, 'w', encoding='utf-8').write(s)
+print('F1 mutation applied; backup at', BAK)

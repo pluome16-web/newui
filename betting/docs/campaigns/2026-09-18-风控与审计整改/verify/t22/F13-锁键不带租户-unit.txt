@@ -1,0 +1,9 @@
+注入:src/lib/risk.ts 案件 advisory 锁的键去掉租户 —— 两家租户的同一个玩家 id 会互相串行(隔离红线)
+命令:npx tsx --test test/riskCaseModel.test.ts
+
+红的那几条(核过:报错点名了被拆掉的那一项):
+not ok 18 - 接线②:advisory 锁 64 位,键里带**租户 + 玩家 + 类型**
+    error: '案件锁的键变了:少了租户 = 两家租户的同一个玩家 id 互相串行(隔离红线);少了类型 = 同一个人的两类命中互相排队;用 32 位 hashtext = 无关玩家被莫名串行'
+
+恢复:cp 备份回写并回读确认 = OK
+EXIT=1

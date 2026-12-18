@@ -1,0 +1,230 @@
+TAP version 13
+# Subtest: 六态齐:三终态 + 跳转/指引/获取失败/占位
+ok 1 - 六态齐:三终态 + 跳转/指引/获取失败/占位
+  ---
+  duration_ms: 0.594542
+  type: 'test'
+  ...
+# Subtest: 接口把「无表单」细分成可重试/占位:两个路由各自都读 lastSubmitError
+not ok 2 - 接口把「无表单」细分成可重试/占位:两个路由各自都读 lastSubmitError
+  ---
+  duration_ms: 0.972792
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/9d2dd35c-a23c-4ed9-981e-325bf74ae028/scratchpad/wt-t02/test/depositFiatFlow.test.ts:2:1772'
+  failureType: 'testCodeFailure'
+  error: 'src/app/api/wallet/deposit/route.ts 没按「无表单 + 有 lastSubmitError」算 retryable —— 10105 的占位单会拿到一颗必然再撞 10105 的重试按钮'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import { z } from 'zod';
+    import { requireUser } from '@/lib/auth';
+    import { createDepositOrder, createSgpayOrder, retrySgpayOrder, getOrCreateDepositAddress, DepositError } from '@/lib/deposits';
+    import { sgpayPlayerChannels } from '@/lib/fiatPay';
+    import { sanitizePayForm } from '@/lib/sgpaySpec';
+    import { clientIp } from '@/lib/clientIp';
+    import { resolveTenant } from '@/lib/tenant';
+    import { FIAT_DEPOSIT_CURRENCIES } from '@/lib/money';
+    import { ALL_NETWORKS, networkConfig } from '@/lib/networks';
+    import { liveNetworks, tenantMinDepositUsd } from '@/lib/custody';
+    import { tenantVisibleTokens } from '@/lib/custody';
+    import { tenantById } from '@/lib/tenant';
+    import { AnalyticsEvents } from '@/lib/analyticsEvents';
+    import { prisma } from '@/lib/prisma';
+    import { jsonOk, jsonError, handleError } from '@/lib/api';
+    import { ipRateLimit } from '@/lib/rateLimit';
+    import { currentVisitId } from '@/lib/visit';
+    import type { DepositNetwork } from '@prisma/client';
+    
+    
+    
+    export async function GET() {
+      try {
+        const user = await requireUser();
+        const tenant = await tenantById(user.tenantId);
+        if (!tenant) return jsonError('租户不存在', 404);
+        const networks = liveNetworks(tenant).map((n) => {
+          const c = networkConfig(n);
+          
+          
+          
+          
+          
+          
+          return { network: n, label: c.label,
+            token: tenantVisibleTokens(tenant, n).join(' / '),
+            confirmations: c.confirmations, isTestnet: c.isTestnet };
+        });
+        
+        return jsonOk({ networks, fiat: FIAT_DEPOSIT_CURRENCIES, minUsd: tenantMinDepositUsd(tenant), sgpayChannels: sgpayPlayerChannels(tenant) });
+      } catch (e) {
+        return handleError(e);
+      }
+    }
+    
+    const schema = z.object({
+      network: z.string().optional(), 
+      currency: z.string().optional(), 
+      amount: z.string().optional(),
+      gateway: z.string().max(64).optional(), 
+      retryOrderId: z.string().max(64).optional(), 
+    });
+    
+    export async function POST(req: Request) {
+      try {
+        const rl = await ipRateLimit(req, `dep`, 20, 10 * 60 * 1000);
+        if (!rl.ok) return jsonError('创建订单过于频繁,请稍后再试', 429);
+        const user = await requireUser();
+        const parsed = schema.safeParse(await req.json());
+        if (!parsed.success) return jsonError('参数错误');
+        const { network, currency, amount, gateway, retryOrderId } = parsed.data;
+    
+        
+        if (network) {
+          if (!ALL_NETWORKS.includes(network as DepositNetwork)) return jsonError('不支持的网络');
+          const { address } = await getOrCreateDepositAddress({ tenantId: user.tenantId, userId: user.id, network: network as DepositNetwork });
+          
+          
+          AnalyticsEvents.depositInitiated(prisma, {
+            tenantId: user.tenantId, userId: user.id, method: 'CRYPTO', network, currency: null, visitId: currentVisitId(),
+          }).catch(() => {});
+          const c = networkConfig(network as DepositNetwork);
+          const tenant = await tenantById(user.tenantId);
+          const shown = tenant ? tenantVisibleTokens(tenant, network as DepositNetwork) : c.tokens.map((t) => t.symbol);
+          const visible = c.tokens.filter((t) => shown.includes(t.symbol));
+          return jsonOk({
+            method: 'CRYPTO', network, label: c.label,
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            tokens: visible.map((t) => ({ symbol: t.symbol, contract: t.contract })),
+            token: visible.map((t) => t.symbol).join(' / '),
+            
+            
+            
+            
+            
+            
+            
+            
+            
+            creditedTokens: c.tokens.map((t) => t.symbol),
+            confirmations: c.confirmations, minUsd: tenant ? tenantMinDepositUsd(tenant) : Number(process.env.DEPOSIT_MIN_USD ?? '1'), address,
+          });
+        }
+    
+        
+        
+        
+        
+        if (gateway || retryOrderId) {
+          const hostTenant = await resolveTenant();
+          if (!hostTenant || hostTenant.id !== user.tenantId) return jsonError('访问域名与账号不匹配');
+          const host = req.headers.get('host');
+          const ip = clientIp(req.headers);
+          const result = retryOrderId
+            ? await retrySgpayOrder({ tenantId: user.tenantId, userId: user.id, orderId: retryOrderId, ip, host: host ?? '' })
+            : await createSgpayOrder({ tenantId: user.tenantId, userId: user.id, gateway: gateway!, amountCny: amount ?? '', ip, host: host ?? '' });
+          if (!retryOrderId) {
+            AnalyticsEvents.depositInitiated(prisma, {
+              tenantId: user.tenantId, userId: user.id, method: 'FIAT', network: null, currency: 'CNY', visitId: currentVisitId(),
+            }).catch(() => {});
+          }
+          const m = (result.order.metadata as Record<string, unknown> | null) ?? {};
+          return jsonOk({
+            method: 'FIAT', channel: 'sgpay', orderId: result.order.id, status: result.order.status,
+            requestedCurrency: result.order.requestedCurrency, requestedAmount: result.order.requestedAmount,
+            lockedRate: m.lockedRate ?? null, expiresAt: result.order.expiresAt,
+            
+            payForm: result.payForm ? sanitizePayForm(result.payForm) : null,
+            pendingForm: !result.payForm, 
+            
+            
+            
+            retryable: !result.payForm,
+          });
+        }
+    
+        
+        if (currency && amount) {
+          if (!FIAT_DEPOSIT_CURRENCIES.includes(currency)) return jsonError('不支持的充值币种');
+          const { order } = await createDepositOrder({ tenantId: user.tenantId, userId: user.id, currency, amount });
+          
+          AnalyticsEvents.depositInitiated(prisma, {
+            tenantId: user.tenantId, userId: user.id, method: 'FIAT', network: null, currency, visitId: currentVisitId(),
+          }).catch(() => {});
+          return jsonOk({
+            method: 'FIAT', orderId: order.id, status: order.status,
+            requestedCurrency: order.requestedCurrency, requestedAmount: order.requestedAmount,
+          });
+        }
+    
+        return jsonError('参数错误');
+      } catch (e) {
+        if (e instanceof DepositError) return jsonError(e.message, 400);
+        return handleError(e);
+      }
+    }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/9d2dd35c-a23c-4ed9-981e-325bf74ae028/scratchpad/wt-t02/test/depositFiatFlow.test.ts:37:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 形态判定不依赖通道编码(D4:按返回字段非空判)
+ok 3 - 形态判定不依赖通道编码(D4:按返回字段非空判)
+  ---
+  duration_ms: 0.316417
+  type: 'test'
+  ...
+# Subtest: 不可信字段安全:url/qrCodeUrl 走已清洗值,文本走 React 转义(禁 dangerouslySetInnerHTML)
+ok 4 - 不可信字段安全:url/qrCodeUrl 走已清洗值,文本走 React 转义(禁 dangerouslySetInnerHTML)
+  ---
+  duration_ms: 0.077458
+  type: 'test'
+  ...
+# Subtest: 金额展示 font-mono + tabular-nums;走 formatCny/formatUsdCents,不自拼符号
+ok 5 - 金额展示 font-mono + tabular-nums;走 formatCny/formatUsdCents,不自拼符号
+  ---
+  duration_ms: 0.054417
+  type: 'test'
+  ...
+# Subtest: 订单视图可重建:挂载时找在途单 + 轮询刷新订单状态
+ok 6 - 订单视图可重建:挂载时找在途单 + 轮询刷新订单状态
+  ---
+  duration_ms: 0.042834
+  type: 'test'
+  ...
+# Subtest: 按单查询接口给 sgpay 单补了 orderId 别名(与建单响应同口径)
+ok 7 - 按单查询接口给 sgpay 单补了 orderId 别名(与建单响应同口径)
+  ---
+  duration_ms: 0.536833
+  type: 'test'
+  ...
+# Subtest: 首渲染安全:不在渲染路径取 Date.now/Math.random/new Date(水合)
+ok 8 - 首渲染安全:不在渲染路径取 Date.now/Math.random/new Date(水合)
+  ---
+  duration_ms: 0.104709
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 189.697375
+EXIT=1

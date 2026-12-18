@@ -1,0 +1,50 @@
+# T24 排序与新字段:真查询证据(HTTP 层,next dev + betting_test,自建租户 t24-verify)
+
+命令:curl -H 'Cookie: bs_admin_session=…' 'http://localhost:3140/api/admin/risk?status=<档>&pageSize=100'
+列:严重度 · 创建时间 · 类型 · lastHitAt · createdAgoMs/lastHitAgoMs
+
+判读:OPEN 档同严重度里创建时间**升序**(等待最久在前);RESOLVED / ALL 档仍是**降序**;三个新字段都在返回体里。
+
+=== status=OPEN ===
+HIGH    2026-09-17T04:25:30 large_bet                  lastHitAt=2026-09-20T04:20:30 agoMs=259671382/771382
+HIGH    2026-09-19T02:25:30 hedge_betting              lastHitAt=2026-09-19T02:25:30 agoMs=94071382/94071382
+HIGH    2026-09-19T20:25:30 chargeback                 lastHitAt=null                agoMs=29271382/null
+HIGH    2026-09-19T22:25:30 multi_account              lastHitAt=2026-09-20T02:25:30 agoMs=22071382/7671382
+HIGH    2026-09-20T00:25:30 negative_balance           lastHitAt=null                agoMs=14871382/null
+HIGH    2026-09-20T01:25:30 voided_round_credit        lastHitAt=null                agoMs=11271382/null
+HIGH    2026-09-20T02:25:30 large_bet                  lastHitAt=2026-09-20T03:55:30 agoMs=7671382/2271382
+HIGH    2026-09-20T02:45:30 bonus_leak                 lastHitAt=null                agoMs=6471382/null
+HIGH    2026-09-20T02:55:30 pass_through               lastHitAt=null                agoMs=5871382/null
+HIGH    2026-09-20T03:15:30 unanchored_credit          lastHitAt=null                agoMs=4671382/null
+HIGH    2026-09-20T03:30:30 payout_transfer_contested  lastHitAt=null                agoMs=3771382/null
+HIGH    2026-09-20T03:40:30 big_win                    lastHitAt=null                agoMs=3171382/null
+HIGH    2026-09-20T04:05:30 rapid_withdrawal           lastHitAt=null                agoMs=1671382/null
+MEDIUM  2026-09-15T04:25:30 bet_velocity               lastHitAt=null                agoMs=432471382/null
+MEDIUM  2026-09-19T18:25:30 deposit_velocity           lastHitAt=2026-09-20T04:05:30 agoMs=36471382/1671382
+MEDIUM  2026-09-20T03:45:30 large_withdrawal           lastHitAt=null                agoMs=2871382/null
+MEDIUM  2026-09-20T04:00:30 promo_review               lastHitAt=null                agoMs=1971382/null
+MEDIUM  2026-09-20T04:10:30 manual_credit              lastHitAt=null                agoMs=1371382/null
+LOW     2026-09-18T04:25:30 kyc_mismatch               lastHitAt=null                agoMs=173271382/null
+=== status=RESOLVED ===
+MEDIUM  2026-09-18T22:25:30 large_deposit              lastHitAt=2026-09-19T00:25:30 agoMs=108471498/101271498
+=== status=ALL ===
+HIGH    2026-09-20T04:05:30 rapid_withdrawal           lastHitAt=null                agoMs=1671566/null
+HIGH    2026-09-20T03:40:30 big_win                    lastHitAt=null                agoMs=3171566/null
+HIGH    2026-09-20T03:30:30 payout_transfer_contested  lastHitAt=null                agoMs=3771566/null
+HIGH    2026-09-20T03:15:30 unanchored_credit          lastHitAt=null                agoMs=4671566/null
+HIGH    2026-09-20T02:55:30 pass_through               lastHitAt=null                agoMs=5871566/null
+HIGH    2026-09-20T02:45:30 bonus_leak                 lastHitAt=null                agoMs=6471566/null
+HIGH    2026-09-20T02:25:30 large_bet                  lastHitAt=2026-09-20T03:55:30 agoMs=7671566/2271566
+HIGH    2026-09-20T01:25:30 voided_round_credit        lastHitAt=null                agoMs=11271566/null
+HIGH    2026-09-20T00:25:30 negative_balance           lastHitAt=null                agoMs=14871566/null
+HIGH    2026-09-19T22:25:30 multi_account              lastHitAt=2026-09-20T02:25:30 agoMs=22071566/7671566
+HIGH    2026-09-19T20:25:30 chargeback                 lastHitAt=null                agoMs=29271566/null
+HIGH    2026-09-19T02:25:30 hedge_betting              lastHitAt=2026-09-19T02:25:30 agoMs=94071566/94071566
+HIGH    2026-09-17T04:25:30 large_bet                  lastHitAt=2026-09-20T04:20:30 agoMs=259671566/771566
+MEDIUM  2026-09-20T04:10:30 manual_credit              lastHitAt=null                agoMs=1371566/null
+MEDIUM  2026-09-20T04:00:30 promo_review               lastHitAt=null                agoMs=1971566/null
+MEDIUM  2026-09-20T03:45:30 large_withdrawal           lastHitAt=null                agoMs=2871566/null
+MEDIUM  2026-09-19T18:25:30 deposit_velocity           lastHitAt=2026-09-20T04:05:30 agoMs=36471566/1671566
+MEDIUM  2026-09-18T22:25:30 large_deposit              lastHitAt=2026-09-19T00:25:30 agoMs=108471566/101271566
+MEDIUM  2026-09-15T04:25:30 bet_velocity               lastHitAt=null                agoMs=432471566/null
+LOW     2026-09-18T04:25:30 kyc_mismatch               lastHitAt=null                agoMs=173271566/null

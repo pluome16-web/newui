@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Overview</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>Overview</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>Payout Order Interface</h1>
+<p style="color: #ff4d4f; font-weight: 700;">Important: If the API response does not explicitly return result data, it does not mean the payout submission failed. Please contact online customer service to confirm the order status before taking further action.</p>
+<h3>Request URL</h3>
+<ul>
+<li>
+<p>https://{API domain}/api/v3/transfers</p>
+</li>
+</ul>
+<h3>Request Method</h3>
+<ul>
+<li>
+<p>application/json   POST</p>
+</li>
+</ul>
+<h3>Request Headers</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Field</th>
+<th align="left">Value</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Authorization</td>
+<td align="left">api-key 720cf440ed3a01f5</td>
+<td align="left">Merchant API Key，Obtain via merchant backend or contact customer service</td>
+</tr>
+<tr>
+<td align="left">Content-Type</td>
+<td align="left">application/json</td>
+<td align="left">application/json</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>For header setup, refer to the &quot;Header Setup Example&quot; screenshot on the Overview page.</p>
+</blockquote>
+<h3>Request Parameters</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Field</th>
+<th align="left">Type</th>
+<th align="center">Required</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">mid</td>
+<td align="left">Number</td>
+<td align="center">Yes</td>
+<td align="left">Merchant ID，Log in to the merchant's back-end to obtain or consult with the customer service.</td>
+</tr>
+<tr>
+<td align="left">amount</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Order amount, unit=&gt; Yuan, maximum 2 decimal places retained</td>
+</tr>
+<tr>
+<td align="left">order_no</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Merchant Order No.</td>
+</tr>
+<tr>
+<td align="left">ip</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Customer IP Address (Supports IPv6). Must provide real user IP to avoid fraud risks</td>
+</tr>
+<tr>
+<td align="left">notify_url</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Asynchronous Notification URL</td>
+</tr>
+<tr>
+<td align="left">bank_code</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Bank Code，Obtain via merchant backend or contact customer service</td>
+</tr>
+<tr>
+<td align="left">card_no</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Bank Card Number / Alipay/WeChat/Digital RMB Account</td>
+</tr>
+<tr>
+<td align="left">holder_name</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Cardholder Name</td>
+</tr>
+<tr>
+<td align="left">sign</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Signature</td>
+</tr>
+<tr>
+<td align="left">bank_name</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Bank Name</td>
+</tr>
+<tr>
+<td align="left">bank_branch</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Bank Branch</td>
+</tr>
+<tr>
+<td align="left">identity_no</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">ID Number</td>
+</tr>
+<tr>
+<td align="left">withdrawQueryUrl</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Reverse query link. If you need reverse query, please contact customer service to enable it. If you do not need reverse query, please do not include this field</td>
+</tr>
+</tbody>
+</table>
+<h4>Connect to India UPI payout</h4>
+<ul>
+<li>
+<p>bank_code=OB</p>
+</li>
+<li>
+<p>bank_name = UPI, fixed value</p>
+</li>
+<li>
+<p>bank_branch = random value</p>
+</li>
+<li>
+<p>card_no = UPI account</p>
+</li>
+<li>
+<p>holder_name = random value</p>
+</li>
+</ul>
+<h4>For integration with Japanese代付, the following three fields are required</h4>
+<ul>
+<li>
+<p>bank_code=OB</p>
+</li>
+<li>
+<p>bank_name=Please fill in the Japanese bank name</p>
+</li>
+<li>
+<p>bank_branch=Japanese bank branch</p>
+</li>
+</ul>
+<h4>For Pakistan payout integration, the following fields are required</h4>
+<ul>
+<li>
+<p>identity_no = ID Number</p>
+</li>
+</ul>
+<h4>For Brazil payout integration, the following fields are required</h4>
+<ul>
+<li>
+<p>identity_no = Tax ID (CPF/CNPJ)</p>
+</li>
+</ul>
+<h3>Request Parameters Example</h3>
+<pre><code class="language-json">{
+    &quot;mid&quot;: &quot;1&quot;,
+    &quot;amount&quot;: &quot;300.00&quot;,
+    &quot;order_no&quot;: &quot;Test1629186205915&quot;,
+    &quot;bank_code&quot;: &quot;ABC&quot;,
+    &quot;holder_name&quot;: &quot;test&quot;,
+    &quot;card_no&quot;: &quot;622848085*84935*671&quot;,
+    &quot;ip&quot;: &quot;127.0.0.1&quot;,
+    &quot;notify_url&quot;: &quot;http://localhost:8088/notify&quot;,
+    &quot;sign&quot;: &quot;q1ANw2987a1Y647PTJ4MFOARVnc=&quot;
+}
+</code></pre>
+<h3>Response Parameters</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Field</th>
+<th align="left">Type</th>
+<th align="center">Required</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">code</td>
+<td align="left">Number</td>
+<td align="center">Yes</td>
+<td align="left">200=&gt;Success，-9999=&gt;Failed</td>
+</tr>
+<tr>
+<td align="left">message</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Response Message</td>
+</tr>
+<tr>
+<td align="left">data</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Returned only when request succeeds</td>
+</tr>
+<tr>
+<td align="left">        no</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">System Order No.</td>
+</tr>
+<tr>
+<td align="left">        order_no</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Merchant Order No.</td>
+</tr>
+</tbody>
+</table>
+<h3>Response Example</h3>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;,
+    &quot;data&quot;: {
+        &quot;no&quot;: &quot;3202108171643502213746&quot;,
+        &quot;order_no&quot;: &quot;1427547422346711040&quot;
+    }
+}
+
+</code></pre>
+</article>
+    </section>
+  </div>
+</body>
+</html>

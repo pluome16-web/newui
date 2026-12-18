@@ -1,0 +1,9 @@
+注入:src/lib/risk.ts 大额充值(行为型)调用点把 5 分钟去重窗加回去 —— 案件累加根本不读它(假配置面)
+命令:npx tsx --test test/riskCaseModel.test.ts
+
+红的那几条(核过:报错点名了被拆掉的那一项):
+not ok 24 - 落点 · 大额充值 large_deposit:不传去重窗 / 去重口径(行为型的节流只在 decideCaseWrite 一处)
+    error: '大额充值 large_deposit 又传了去重窗 —— 案件累加根本不读它(假配置面),而写的人会以为这一类的节流是这个数'
+
+恢复:cp 备份回写并回读确认 = OK
+EXIT=1

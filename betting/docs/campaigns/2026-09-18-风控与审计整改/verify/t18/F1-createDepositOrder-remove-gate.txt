@@ -1,0 +1,79 @@
+# T18 证伪 F1:目标 src/lib/deposits.ts
+# 注入后的差异(对备份):
+294d293
+<   if (!mockFiatEnabled()) throw new DepositError(MOCK_FIAT_DISABLED_MESSAGE);
+# ---- 跑 test/mockFiatGate.test.ts(经重活闸)----
+TAP version 13
+# Subtest: mockFiatEnabled 真值表:只认 "1",其余(含未设置)全关
+ok 1 - mockFiatEnabled 真值表:只认 "1",其余(含未设置)全关
+  ---
+  duration_ms: 0.722
+  type: 'test'
+  ...
+# Subtest: mockFiatEnabled 默认读 process.env(真实运行时口径)
+ok 2 - mockFiatEnabled 默认读 process.env(真实运行时口径)
+  ---
+  duration_ms: 11.409584
+  type: 'test'
+  ...
+# Subtest: 拒绝文案:玩家可见,说得出下一步,不露内部名词
+ok 3 - 拒绝文案:玩家可见,说得出下一步,不露内部名词
+  ---
+  duration_ms: 0.2585
+  type: 'test'
+  ...
+# Subtest: createDepositOrder:关着(未设置 / 空串 / 0 / true)一律抛 DepositError,且发生在任何库读写之前
+not ok 4 - createDepositOrder:关着(未设置 / 空串 / 0 / true)一律抛 DepositError,且发生在任何库读写之前
+  ---
+  duration_ms: 27.80025
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-af959589e9df7da0f/test/mockFiatGate.test.ts:2:3703'
+  failureType: 'testCodeFailure'
+  error: 'ENABLE_MOCK_FIAT=undefined:应抛 DepositError(业务拒绝 → 接口层 400),实为 TenantSuspendedError: 本站已停止运营,余额可正常提现'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    <anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-af959589e9df7da0f/test/mockFiatGate.test.ts:69:14)
+    async withFlag (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-af959589e9df7da0f/test/mockFiatGate.test.ts:46:12)
+    async TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-af959589e9df7da0f/test/mockFiatGate.test.ts:64:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: createDepositOrder:加密币种仍先报「加密走充值地址」(闸不改变更早的那条拒绝)
+ok 5 - createDepositOrder:加密币种仍先报「加密走充值地址」(闸不改变更早的那条拒绝)
+  ---
+  duration_ms: 0.562875
+  type: 'test'
+  ...
+# Subtest: 模拟回调路由:关着时对密钥 / 错密钥 / 无密钥一律 404(验签之前,不泄露开关状态)
+ok 6 - 模拟回调路由:关着时对密钥 / 错密钥 / 无密钥一律 404(验签之前,不泄露开关状态)
+  ---
+  duration_ms: 3.498125
+  type: 'test'
+  ...
+# Subtest: 模拟回调路由:开着时验签照旧(错密钥 / 无密钥 401);对密钥的入账一侧要落库,由 E2E 钉
+ok 7 - 模拟回调路由:开着时验签照旧(错密钥 / 无密钥 401);对密钥的入账一侧要落库,由 E2E 钉
+  ---
+  duration_ms: 0.374834
+  type: 'test'
+  ...
+# Subtest: SGPay 分支两态都不受闸影响:关着 / 开着都走 handleSgpayCallback(空报文 → 400,不是 404)
+ok 8 - SGPay 分支两态都不受闸影响:关着 / 开着都走 handleSgpayCallback(空报文 → 400,不是 404)
+  ---
+  duration_ms: 1.091083
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 745.210542
+# 已恢复(字节比对一致)
+EXIT=1

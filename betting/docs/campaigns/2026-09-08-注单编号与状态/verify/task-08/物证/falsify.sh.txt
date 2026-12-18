@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# T08 证伪:在独立 worktree(d74e4ed)里逐条拆掉守的东西,跑对应的判据,留日志(末行 EXIT=1),用 cp 备份恢复并 cmp。
+# 恢复命令里不出现 git。每次证伪各自 cp 一份新的备份,用完即弃。
+set -uo pipefail
+S=/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/43827558-71fe-420e-aa07-98cd72bc783a/scratchpad
+WT="${S}/wt-falsify"
+OUT="${S}/falsify-logs"
+mkdir -p "${OUT}"
+cd "${WT}" || exit 2
+
+# python 做替换:旧串必须恰好出现一次,否则直接失败(BSD sed 不认 \b,会一字不改而「绿」)
+edit() { # file old new
+  python3 - "$1" "$2" "$3" <<'PY'
+import sys
+f, old, new = sys.argv[1], sys.argv[2], sys.argv[3]
+s = open(f, encoding='utf-8').read()
+n = s.count(old)
+assert n == 1, f'{f}: 旧串出现 {n} 次,证伪没有落下'
+open(f, 'w', encoding='utf-8').write(s.replace(old, new))
+PY
+}
+
+run_case() { # name file kind(e2e|unit) old new [unit-test-file]
+  local name="$1" file="$2" kind="$3" old="$4" new="$5" unit="${6:-}"
+  local bak="${S}/falsify-${name}.bak"
+  local log="${OUT}/${name}.log"
+  cp "${file}" "${bak}"
+  if ! edit "${file}" "${old}" "${new}"; then echo "!! ${name} 证伪没落下" | tee -a "${OUT}/_summary.txt"; cp "${bak}" "${file}"; return; fi
+  {
+    echo "# 证伪 ${name}:改动 ${file}"
+    echo "# 旧:${old}"
+    echo "# 新:${new}"
+    echo "# 提交:d74e4ed(独立 worktree)· $(date '+%F %T')"
+    echo
+  } > "${log}"
+  local rc
+  if [ "${kind}" = e2e ]; then
+    bash "${S}/e2e-env.sh" npx tsx scripts/e2e-support-filters.ts >> "${log}" 2>&1; rc=$?
+  else
+    npx tsx --test "${unit}" >> "${log}" 2>&1; rc=$?
+  fi
+  cp "${bak}" "${file}"; cmp "${bak}" "${file}" && rm -f "${bak}"
+  { echo; echo "原始退出码=${rc}"; [ "${rc}" -ne 0 ] && echo "EXIT=1" || echo "EXIT=0"; } >> "${log}"
+  echo "${name}: rc=${rc}" >> "${OUT}/_summary.txt"
+}
+
+: > "${OUT}/_summary.txt"
+API=src/lib/supportDataApi.ts
+
+# F1 按号查时不核「号属于当前玩家」(三方:去掉玩家段的核对,且按锚里的玩家取下注)
+run_case F1-三方按号查不核归属 "${API}" e2e \
+  "  if (!p || p.userId !== userId) return null;
+  const bet = await prisma.providerTransaction.findFirst({
+    where: {
+      tenantId, userId, provider: p.provider, type: ANCHOR_TXN_TYPE," \
+  "  if (!p) return null;
+  const bet = await prisma.providerTransaction.findFirst({
+    where: {
+      tenantId, userId: p.userId, provider: p.provider, type: ANCHOR_TXN_TYPE,"
+
+# F2 按号查改成前缀匹配(≥8 位数字就按 startsWith 反查)
+run_case F2-按号查改成前缀匹配 "${API}" e2e \
+  "const byRoundNo = f.id && looksLikeRoundNo(f.id) ? await anchorOfRoundNo(prisma, tenantId, f.id) : null;" \
+  "const byRoundNo = f.id && f.id.replace(/\\D/g, '').length >= 8 ? await prisma.roundNo.findFirst({ where: { tenantId, no: { startsWith: f.id.replace(/\\D/g, '') } }, select: { source: true, anchorKey: true } }) : null;"
+
+# F3 三方行不带号
+run_case F3-三方行不带号 "${API}" e2e \
+  "supportOrderRowOfRound(r, r.gameCode ? names.get(r.gameCode) : undefined, providerNos.get(r.key))" \
+  "supportOrderRowOfRound(r, r.gameCode ? names.get(r.gameCode) : undefined)"
+
+# F4 六合彩玩家页查号改成逐行
+run_case F4-六合彩页查号逐行 src/app/api/lottery/bets/route.ts unit \
+  "    const nos = await roundNosByAnchor(prisma, user.tenantId, 'LOTTERY', bets.map((b) => lotteryAnchorKey(b)));" \
+  "    const nos = new Map<string, string>();
+    for (const b of bets) {
+      const one = await roundNosByAnchor(prisma, user.tenantId, 'LOTTERY', [lotteryAnchorKey(b)]);
+      for (const [k, v] of one) nos.set(k, v);
+    }" test/supportRoundNo.test.ts
+
+# F5a 输入像注单号时不再兜底原 id
+run_case F5a-像注单号时不再认原id "${API}" e2e \
+  "? { id: { in: [f.id, ...(byRoundNo?.source === 'INHOUSE' ? [byRoundNo.anchorKey] : [])] } }" \
+  "? { id: { in: [...(looksLikeRoundNo(f.id) ? [] : [f.id]), ...(byRoundNo?.source === 'INHOUSE' ? [byRoundNo.anchorKey] : [])] } }"
+
+# F5b 反之:原 id 不再认(只剩按号那条路)
+run_case F5b-原id不再认 "${API}" e2e \
+  "? { id: { in: [f.id, ...(byRoundNo?.source === 'INHOUSE' ? [byRoundNo.anchorKey] : [])] } }" \
+  "? { id: { in: [...(byRoundNo?.source === 'INHOUSE' ? [byRoundNo.anchorKey] : [])] } }"
+
+echo "--- 恢复后与提交比对"; cd "${WT}" && for f in "${API}" src/app/api/lottery/bets/route.ts; do cmp "${f}" <(cat "${S}/pristine/$(basename "${f}")") && echo "ok ${f}"; done
+cat "${OUT}/_summary.txt"

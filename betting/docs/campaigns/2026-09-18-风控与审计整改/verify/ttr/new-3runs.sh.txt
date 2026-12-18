@@ -1,0 +1,17 @@
+#!/bin/zsh
+# 临时辅助:同时打「保活流量」(模拟整轮里前面各步对 localhost 的请求),连跑 3 次 e2e-track,每次前后查库。
+# 每次之间不重启服务;两次之间清 alice 的 track 上报限流窗口(30 次/分钟,我自己连跑会打满,与被测逻辑无关)不做 —— 改为间隔 25 秒。
+( while true; do curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:3081/api/auth/register; sleep 0.2; done ) &
+LOOP=$!
+sleep 8
+echo "== 跑前 =="; ./ttr-run.sh npx tsx ttr-check.ts
+for i in 1 2 3; do
+  echo "== 第 $i 次 =="
+  BASE_URL=http://localhost:3081 ./ttr-run.sh npx tsx scripts/e2e-track.ts
+  echo "EXIT(run $i)=$?"
+  ./ttr-run.sh npx tsx ttr-check.ts
+  sleep 25
+done
+kill $LOOP 2>/dev/null
+wait $LOOP 2>/dev/null
+exit 0

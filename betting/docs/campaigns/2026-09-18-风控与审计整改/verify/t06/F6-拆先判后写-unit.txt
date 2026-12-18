@@ -1,0 +1,256 @@
+证伪:F6-拆先判后写(unit)· 基于提交 46316727 · 2026-09-18 22:11:58
+TAP version 13
+# Subtest: 合成:自研已结算 + 三方净额 + 六合彩有效注;被排除的部分只进明细
+ok 1 - 合成:自研已结算 + 三方净额 + 六合彩有效注;被排除的部分只进明细
+  ---
+  duration_ms: 1.18825
+  type: 'test'
+  ...
+# Subtest: 作废局与撤单作废的注**不许**加进已投注(只进明细)
+ok 2 - 作废局与撤单作废的注**不许**加进已投注(只进明细)
+  ---
+  duration_ms: 10.433167
+  type: 'test'
+  ...
+# Subtest: 三方:退款多于窗口内下注时扣到 0 为止,不许扣成负数吃掉别的来源
+ok 3 - 三方:退款多于窗口内下注时扣到 0 为止,不许扣成负数吃掉别的来源
+  ---
+  duration_ms: 0.17325
+  type: 'test'
+  ...
+# Subtest: 扣除明细恰好三个字段、字符串形式(与 depositedCents 同形)
+ok 4 - 扣除明细恰好三个字段、字符串形式(与 depositedCents 同形)
+  ---
+  duration_ms: 0.086917
+  type: 'test'
+  ...
+# Subtest: **自研**:进已投注的那条局查询必须只算 SETTLED(作废局不算)
+ok 5 - **自研**:进已投注的那条局查询必须只算 SETTLED(作废局不算)
+  ---
+  duration_ms: 0.173667
+  type: 'test'
+  ...
+# Subtest: **三方**:下注减去这些下注的退款(按原注时间、只查这个玩家),回查失败必须抛出
+ok 6 - **三方**:下注减去这些下注的退款(按原注时间、只查这个玩家),回查失败必须抛出
+  ---
+  duration_ms: 1.972416
+  type: 'test'
+  ...
+# Subtest: **六合彩**:进已投注的那条注单查询必须带有效注谓词(撤单 / 作废不算)
+ok 7 - **六合彩**:进已投注的那条注单查询必须带有效注谓词(撤单 / 作废不算)
+  ---
+  duration_ms: 0.234291
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 自研 selfSettled:下注侧与退款回查共用 [windowStart, now)
+ok 8 - **时间窗** · 自研 selfSettled:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.054417
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 自研(明细) selfVoided:下注侧与退款回查共用 [windowStart, now)
+ok 9 - **时间窗** · 自研(明细) selfVoided:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.190833
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 三方 providerBet:下注侧与退款回查共用 [windowStart, now)
+ok 10 - **时间窗** · 三方 providerBet:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.28225
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 六合彩 lotteryValid:下注侧与退款回查共用 [windowStart, now)
+ok 11 - **时间窗** · 六合彩 lotteryValid:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.038542
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 六合彩(明细) lotteryExcluded:下注侧与退款回查共用 [windowStart, now)
+ok 12 - **时间窗** · 六合彩(明细) lotteryExcluded:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.025333
+  type: 'test'
+  ...
+# Subtest: 判定与详情都读合成结果:比较用 wageredCents,打标详情展开 deductions
+ok 13 - 判定与详情都读合成结果:比较用 wageredCents,打标详情展开 deductions
+  ---
+  duration_ms: 0.068417
+  type: 'test'
+  ...
+# Subtest: **提现接口**:风控评估抛错 → 强制转人工,且发生在自动放行之前
+ok 14 - **提现接口**:风控评估抛错 → 强制转人工,且发生在自动放行之前
+  ---
+  duration_ms: 0.336875
+  type: 'test'
+  ...
+# Subtest: **提现接口**:多账号检测抛错 → 强制转人工(命中只落标记,出错不许放行)
+ok 15 - **提现接口**:多账号检测抛错 → 强制转人工(命中只落标记,出错不许放行)
+  ---
+  duration_ms: 0.186416
+  type: 'test'
+  ...
+# Subtest: 合成 · 四道全通过 → 通过
+ok 16 - 合成 · 四道全通过 → 通过
+  ---
+  duration_ms: 0.866166
+  type: 'test'
+  ...
+# Subtest: 合成 · 缺「withdrawal_rules」这一道 → 转人工,并点名缺的是它
+ok 17 - 合成 · 缺「withdrawal_rules」这一道 → 转人工,并点名缺的是它
+  ---
+  duration_ms: 0.156875
+  type: 'test'
+  ...
+# Subtest: 合成 · 缺「promo_review」这一道 → 转人工,并点名缺的是它
+ok 18 - 合成 · 缺「promo_review」这一道 → 转人工,并点名缺的是它
+  ---
+  duration_ms: 0.101875
+  type: 'test'
+  ...
+# Subtest: 合成 · 缺「high_risk_band」这一道 → 转人工,并点名缺的是它
+ok 19 - 合成 · 缺「high_risk_band」这一道 → 转人工,并点名缺的是它
+  ---
+  duration_ms: 0.059125
+  type: 'test'
+  ...
+# Subtest: 合成 · 缺「multi_account」这一道 → 转人工,并点名缺的是它
+ok 20 - 合成 · 缺「multi_account」这一道 → 转人工,并点名缺的是它
+  ---
+  duration_ms: 0.046583
+  type: 'test'
+  ...
+# Subtest: 合成 · 任一道出错 → 转人工(出错那道进 errored)
+ok 21 - 合成 · 任一道出错 → 转人工(出错那道进 errored)
+  ---
+  duration_ms: 0.135792
+  type: 'test'
+  ...
+# Subtest: 合成 · 任一道转人工 → 转人工
+ok 22 - 合成 · 任一道转人工 → 转人工
+  ---
+  duration_ms: 0.093875
+  type: 'test'
+  ...
+# Subtest: 合成 · 多账号检测命中 → 仍算通过(命中只落标记)
+ok 23 - 合成 · 多账号检测命中 → 仍算通过(命中只落标记)
+  ---
+  duration_ms: 0.04875
+  type: 'test'
+  ...
+# Subtest: 合成 · 多账号检测出错 → 转人工
+ok 24 - 合成 · 多账号检测出错 → 转人工
+  ---
+  duration_ms: 0.208541
+  type: 'test'
+  ...
+# Subtest: 合成 · 规则被租户关掉的那一道报到并报通过 → 不影响放行(关着 ≠ 缺席)
+ok 25 - 合成 · 规则被租户关掉的那一道报到并报通过 → 不影响放行(关着 ≠ 缺席)
+  ---
+  duration_ms: 0.338458
+  type: 'test'
+  ...
+# Subtest: 合成 · 同一道既报通过又报转人工 → 转人工(不许被通过盖掉)
+ok 26 - 合成 · 同一道既报通过又报转人工 → 转人工(不许被通过盖掉)
+  ---
+  duration_ms: 0.051
+  type: 'test'
+  ...
+# Subtest: 兜底原因:判不了(出错 / 缺席)或有写入失败才补写;单纯命中转人工不补写
+ok 27 - 兜底原因:判不了(出错 / 缺席)或有写入失败才补写;单纯命中转人工不补写
+  ---
+  duration_ms: 0.082667
+  type: 'test'
+  ...
+# Subtest: **接线** · 「withdrawal_rules」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+ok 28 - **接线** · 「withdrawal_rules」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+  ---
+  duration_ms: 0.176917
+  type: 'test'
+  ...
+# Subtest: **接线** · 「promo_review」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+ok 29 - **接线** · 「promo_review」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+  ---
+  duration_ms: 0.077709
+  type: 'test'
+  ...
+# Subtest: **接线** · 「high_risk_band」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+ok 30 - **接线** · 「high_risk_band」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+  ---
+  duration_ms: 0.071708
+  type: 'test'
+  ...
+# Subtest: **接线** · 「multi_account」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+ok 31 - **接线** · 「multi_account」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+  ---
+  duration_ms: 0.074625
+  type: 'test'
+  ...
+# Subtest: **接线** · 多账号那一段出错转人工(单独钉:它命中算通过,最容易被顺手改成「出错也算通过」)
+ok 32 - **接线** · 多账号那一段出错转人工(单独钉:它命中算通过,最容易被顺手改成「出错也算通过」)
+  ---
+  duration_ms: 0.127959
+  type: 'test'
+  ...
+# Subtest: **接线** · 合成在自动放行之前,自动放行收的是合成出来的判定结果
+ok 33 - **接线** · 合成在自动放行之前,自动放行收的是合成出来的判定结果
+  ---
+  duration_ms: 0.076334
+  type: 'test'
+  ...
+# Subtest: **接线** · 写入失败汇总:两个判定函数返回的 + 高风险档那一处,都进同一份清单
+ok 34 - **接线** · 写入失败汇总:两个判定函数返回的 + 高风险档那一处,都进同一份清单
+  ---
+  duration_ms: 0.164209
+  type: 'test'
+  ...
+# Subtest: **自动放行**:第一句就看本笔判定结果,不是通过直接留在待审核
+ok 35 - **自动放行**:第一句就看本笔判定结果,不是通过直接留在待审核
+  ---
+  duration_ms: 0.5475
+  type: 'test'
+  ...
+# Subtest: **先判后写** · 提现风控三条规则全部判完之后才开始写标记 / 告警
+not ok 36 - **先判后写** · 提现风控三条规则全部判完之后才开始写标记 / 告警
+  ---
+  duration_ms: 1.577541
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/13e7ce04-5b81-4cb6-a34a-65491c7ead9d/scratchpad/wt-fals/test/withdrawalRiskVerdict.test.ts:2:11962'
+  failureType: 'testCodeFailure'
+  error: 'evaluateWithdrawalRisk:markWithdrawalForReview( 出现在最后一条规则判完之前 —— 又变回「判一条写一条」,第一处写失败会连带后面几条判都不判'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/13e7ce04-5b81-4cb6-a34a-65491c7ead9d/scratchpad/wt-fals/test/withdrawalRiskVerdict.test.ts:147:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: **不许吞**:risk.ts 里写待审标记不再挂 .catch(写失败由收集逻辑接住)
+ok 37 - **不许吞**:risk.ts 里写待审标记不再挂 .catch(写失败由收集逻辑接住)
+  ---
+  duration_ms: 0.534083
+  type: 'test'
+  ...
+# Subtest: `_setReviewMarkFaultForTest` 只许在 E2E 脚本里调用,且注入用例真的在用它
+ok 38 - `_setReviewMarkFaultForTest` 只许在 E2E 脚本里调用,且注入用例真的在用它
+  ---
+  duration_ms: 158.117208
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 37
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1192.458958
+EXIT=1

@@ -1,0 +1,7 @@
+✓ bets-exposure-1350:修前 vs 修后 逐项相同
+✓ bets-exposure-1920:修前 vs 修后 逐项相同
+✓ draws-1350:修前 vs 修后 逐项相同
+✓ draws-1920:修前 vs 修后 逐项相同
+✓ player-1350:修前 vs 修后 逐项相同
+✓ player-375:修前 vs 修后 逐项相同
+全部逐项相同

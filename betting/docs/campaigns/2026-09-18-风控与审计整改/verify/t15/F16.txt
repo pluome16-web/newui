@@ -1,0 +1,14 @@
+# F16 · 拆掉的是:T12 登记表把审计同事务改回 gap,而 GAP_COUNT 没跟着改
+# 文件:test/fundsEntrances.ts
+# 跑:test/fundsEntrances.test.ts
+
+not ok 8 - B1 登记表本身合法:每行八道闸都表态 · 理由不是空话 · 每个 caller / 入口落点 / 辅助函数都真实存在
+not ok 10 - B3 gap 条数:头部注释写的 GAP_COUNT 与实际数出来的相等;每条 gap 都有说明(条数变了要同改,并在回报里列出)
+
+--- 报错文案(节选)---
+error: |-
++   'src/lib/lottery.ts#voidDraw:出现词表外的闸「审计同事务旧」'
+error: |-
+
+恢复回读:OK
+EXIT=1

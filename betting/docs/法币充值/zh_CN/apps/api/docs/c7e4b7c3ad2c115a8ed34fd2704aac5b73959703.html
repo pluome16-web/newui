@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>代付订单查询接口</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>代付订单查询接口</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>代付订单查询接口</h1>
+<h3>请求URL</h3>
+<ul>
+<li>
+<p>https://{api域名}/api/v3/transfers/query</p>
+</li>
+</ul>
+<h3>请求方式</h3>
+<ul>
+<li>
+<p>application/json   POST</p>
+</li>
+</ul>
+<h3>请求头</h3>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">值</th>
+<th align="left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Authorization</td>
+<td align="left">api-key 720cf440ed3a01f5</td>
+<td align="left">商户API密钥，登录商户后台获取或咨询客服</td>
+</tr>
+<tr>
+<td align="left">Content-Type</td>
+<td align="left">application/json</td>
+<td align="left">application/json</td>
+</tr>
+</tbody>
+</table>
+<h3>请求参数</h3>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">类型</th>
+<th align="center">必填</th>
+<th align="left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">mid</td>
+<td align="left">Number</td>
+<td align="center">是</td>
+<td align="left">商户ID</td>
+</tr>
+<tr>
+<td align="left">order_no</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">商户订单号</td>
+</tr>
+<tr>
+<td align="left">sign</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">签名</td>
+</tr>
+</tbody>
+</table>
+<h3>请求参数示例</h3>
+<pre><code class="language-json">{
+    &quot;mid&quot;: &quot;1&quot;,
+    &quot;order_no&quot;: &quot;Test1629186205915&quot;,
+    &quot;sign&quot;: &quot;VZFA4vX+f4PDv3h7siZjCdu1h4s=&quot;
+}
+</code></pre>
+<h3>返回参数</h3>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">类型</th>
+<th align="center">必填</th>
+<th align="left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">code</td>
+<td align="left">Number</td>
+<td align="center">是</td>
+<td align="left">200=&gt;成功，-9999=&gt;失败</td>
+</tr>
+<tr>
+<td align="left">message</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">返回信息</td>
+</tr>
+<tr>
+<td align="left">data</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">请求成功时，才返回</td>
+</tr>
+<tr>
+<td align="left">        mid</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">商户ID</td>
+</tr>
+<tr>
+<td align="left">        no</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">系统订单号</td>
+</tr>
+<tr>
+<td align="left">        order_no</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">商户订单号</td>
+</tr>
+<tr>
+<td align="left">        amount</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">订单金额，单位：元，最多保留2位小数</td>
+</tr>
+<tr>
+<td align="left">        actual_amount</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">实际付款金额</td>
+</tr>
+<tr>
+<td align="left">        fee</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">订单手续费</td>
+</tr>
+<tr>
+<td align="left">        created_time</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">订单创建时间</td>
+</tr>
+<tr>
+<td align="left">        deposit_time</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">订单付款时间</td>
+</tr>
+<tr>
+<td align="left">        notify_time</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">订单回调时间</td>
+</tr>
+<tr>
+<td align="left">        utr</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">utr</td>
+</tr>
+<tr>
+<td align="left">        status</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">订单状态，处理中=&gt;inprogress，成功=&gt;succeeded，失败=&gt;failed</td>
+</tr>
+<tr>
+<td align="left">        fail_reason</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">失败原因</td>
+</tr>
+</tbody>
+</table>
+<h3>返回示例</h3>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;,
+    &quot;data&quot;: {
+        &quot;amount&quot;: 300,
+        &quot;actual_amount&quot;: 300,
+        &quot;fee&quot;: 0,
+        &quot;status&quot;: &quot;failed&quot;,
+        &quot;mid&quot;: 1,
+        &quot;no&quot;: &quot;120210817154327105296902&quot;,
+        &quot;order_no&quot;: &quot;Test1629186205915&quot;,
+        &quot;notify_time&quot;: 1721532280,
+        &quot;deposit_time&quot;: 1721532280,
+        &quot;created_time&quot;: 1721532280,
+        &quot;fail_reason&quot;: &quot;失败原因&quot;
+    }
+}
+
+</code></pre>
+</article>
+    </section>
+  </div>
+</body>
+</html>

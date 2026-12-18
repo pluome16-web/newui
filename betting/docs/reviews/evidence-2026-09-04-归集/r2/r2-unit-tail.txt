@@ -1,0 +1,20 @@
+  ---
+  duration_ms: 0.254959
+  type: 'test'
+  ...
+# Subtest: 提现是两步:先选网络,再显示这条链出什么币
+ok 2513 - 提现是两步:先选网络,再显示这条链出什么币
+  ---
+  duration_ms: 0.172459
+  type: 'test'
+  ...
+1..2513
+# tests 2529
+# suites 5
+# pass 2529
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12555.925416
+EXIT=0

@@ -1,0 +1,7 @@
+# final-typecheck:npm run typecheck
+# (原始全量输出在 worktree 根目录的 t18-ev-final-typecheck.raw,未入库;下面是末尾摘要)
+
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0

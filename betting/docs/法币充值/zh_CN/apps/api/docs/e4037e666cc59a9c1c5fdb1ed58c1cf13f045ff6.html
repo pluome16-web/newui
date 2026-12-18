@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>概述</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>概述</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>代付下单接口</h1>
+<p style="color: #ff4d4f; font-weight: 700;">注意：如果接口返回中未明确给出结果数据，并不代表提单失败。请先联系在线客服确认订单状态，再进行后续处理。</p>
+<h3>请求URL</h3>
+<ul>
+<li>
+<p>https://{api域名}/api/v3/transfers</p>
+</li>
+</ul>
+<h3>请求方式</h3>
+<ul>
+<li>
+<p>application/json   POST</p>
+</li>
+</ul>
+<h3>请求头</h3>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">值</th>
+<th align="left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Authorization</td>
+<td align="left">api-key 720cf440ed3a01f5</td>
+<td align="left">商户API密钥，登录商户后台获取或咨询客服</td>
+</tr>
+<tr>
+<td align="left">Content-Type</td>
+<td align="left">application/json</td>
+<td align="left">application/json</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>请求头设置可参考文档首页“请求头设置示例”截图。</p>
+</blockquote>
+<h3>请求参数</h3>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">类型</th>
+<th align="center">必填</th>
+<th align="left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">mid</td>
+<td align="left">Number</td>
+<td align="center">是</td>
+<td align="left">商户ID</td>
+</tr>
+<tr>
+<td align="left">amount</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">订单金额，单位：元，最多保留2位小数</td>
+</tr>
+<tr>
+<td align="left">order_no</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">商户订单号</td>
+</tr>
+<tr>
+<td align="left">ip</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">客户IP地址，支持Ip6，请携带用户真实ip，否则订单会有刷单风险</td>
+</tr>
+<tr>
+<td align="left">notify_url</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">异步通知地址</td>
+</tr>
+<tr>
+<td align="left">bank_code</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">银行代码，登录商户后台获取或咨询客服</td>
+</tr>
+<tr>
+<td align="left">card_no</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">银行卡卡号，或者 支付宝/微信/数字人名币 账号</td>
+</tr>
+<tr>
+<td align="left">holder_name</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">持卡人姓名</td>
+</tr>
+<tr>
+<td align="left">sign</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">签名</td>
+</tr>
+<tr>
+<td align="left">bank_name</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">银行名称</td>
+</tr>
+<tr>
+<td align="left">bank_branch</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">银行支行</td>
+</tr>
+<tr>
+<td align="left">identity_no</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">身份证号</td>
+</tr>
+<tr>
+<td align="left">withdrawQueryUrl</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">反查链接，如需反查请联系客服开启，如不需要反查，请勿携带此字段</td>
+</tr>
+</tbody>
+</table>
+<h4>对接印度UPI代付</h4>
+<ul>
+<li>
+<p>bank_code=OB</p>
+</li>
+<li>
+<p>bank_name=UPI,固定制</p>
+</li>
+<li>
+<p>bank_branch=随机值</p>
+</li>
+<li>
+<p>card_no=upi账号</p>
+</li>
+<li>
+<p>holder_name=随机值</p>
+</li>
+</ul>
+<h4>对接日本代付,以下三个字段必填</h4>
+<ul>
+<li>
+<p>bank_code=OB</p>
+</li>
+<li>
+<p>bank_name=请填写日本银行名称</p>
+</li>
+<li>
+<p>bank_branch=日本银行支行</p>
+</li>
+</ul>
+<h4>对接巴基斯担代付,以下字段必填</h4>
+<ul>
+<li>
+<p>identity_no=身份证号码</p>
+</li>
+</ul>
+<h4>对接巴西代付,以下字段必填</h4>
+<ul>
+<li>
+<p>identity_no=出款税号</p>
+</li>
+</ul>
+<h3>请求参数示例</h3>
+<pre><code class="language-json">{
+    &quot;mid&quot;: &quot;1&quot;,
+    &quot;amount&quot;: &quot;300.00&quot;,
+    &quot;order_no&quot;: &quot;Test1629186205915&quot;,
+    &quot;bank_code&quot;: &quot;ABC&quot;,
+    &quot;holder_name&quot;: &quot;test&quot;,
+    &quot;card_no&quot;: &quot;622848085*84935*671&quot;,
+    &quot;ip&quot;: &quot;127.0.0.1&quot;,
+    &quot;notify_url&quot;: &quot;http://localhost:8088/notify&quot;,
+    &quot;sign&quot;: &quot;q1ANw2987a1Y647PTJ4MFOARVnc=&quot;
+}
+</code></pre>
+<h3>返回参数</h3>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">类型</th>
+<th align="center">必填</th>
+<th align="left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">code</td>
+<td align="left">Number</td>
+<td align="center">是</td>
+<td align="left">200=&gt;成功，-9999=&gt;失败</td>
+</tr>
+<tr>
+<td align="left">message</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">返回信息</td>
+</tr>
+<tr>
+<td align="left">data</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">请求成功时，才返回</td>
+</tr>
+<tr>
+<td align="left">        no</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">系统订单号</td>
+</tr>
+<tr>
+<td align="left">        order_no</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">商户订单号</td>
+</tr>
+</tbody>
+</table>
+<h3>返回示例</h3>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;,
+    &quot;data&quot;: {
+        &quot;no&quot;: &quot;3202108171643502213746&quot;,
+        &quot;order_no&quot;: &quot;1427547422346711040&quot;
+    }
+}
+
+</code></pre>
+</article>
+    </section>
+  </div>
+</body>
+</html>

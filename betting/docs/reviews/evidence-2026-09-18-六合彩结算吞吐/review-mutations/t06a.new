@@ -1,0 +1,3 @@
+      // review-falsify:组事务开头的共享锁复判拆掉
+      const fresh = await tx.lotteryDrawEffect.createManyAndReturn({
+        data: group.map((w) => ({ tenantId, drawId, userId: w.userId, kind: kindWin })),

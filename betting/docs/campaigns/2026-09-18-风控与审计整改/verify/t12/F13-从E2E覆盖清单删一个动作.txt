@@ -1,0 +1,34 @@
+证伪 F13 · 从E2E覆盖清单删一个动作
+文件:scripts/e2e-approval-wiring-http.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  'user.passwordReset', ] as const;
+  新:] as const;
+判据:单测 test/approvalWiring.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 2 个红的用例,只列前 2 个)
+not ok 1 - 覆盖清单:审批注册表的每个动作,行为用例(走真实路由的 E2E)里都声明了覆盖(新增动作没补用例 = 红并点名)
+  error: |-
+    这些审批动作在注册表里,却没有在 scripts/e2e-approval-wiring-http.ts 的 COVERED_APPROVAL_ACTIONS 里声明覆盖 —— 它们「闸开 / 批准 / 闸关」三态没有行为用例(只靠读源码证明不了接线):user.passwordReset
+    + actual - expected
+    
+    + [
+    +   'user.passwordReset'
+    + ]
+    - []
+    
+not ok 2 - 覆盖清单:声明的每个动作在脚本里都真的写了场景(只有声明没有场景,是写在清单里的覆盖,不是覆盖)
+  error: |-
+    写了场景、却没在覆盖清单里声明的动作(清单与场景要同一份):user.passwordReset
+    + actual - expected
+    
+    + [
+    +   'user.passwordReset'
+    + ]
+    - []
+    
+# tests 19
+# pass 17
+# fail 2
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

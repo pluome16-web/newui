@@ -1,0 +1,340 @@
+diff --git a/scripts/e2e-promo-caps.ts b/scripts/e2e-promo-caps.ts
+index d60023a1..4266ad2f 100644
+--- a/scripts/e2e-promo-caps.ts
++++ b/scripts/e2e-promo-caps.ts
+@@ -268,6 +268,9 @@ async function main() {
+       assert.equal(cardB?.state, 'full', '新玩家没被标「名额已满」—— 他充完一分拿不到,而卡片写着「去充值」');
+       assert.match(String(cardB?.stateNote), /人数已满|名额/, '没告诉玩家为什么参加不了');
+       assert.doesNotMatch(String(cardB?.stateNote), /\d/, '玩家文案里出现了平台的内部额度');
++      const guest = (await listPlayerPromotions(t.id, null)).find((p) => p.id === rule.id);
++      assert.equal(guest?.state, 'full');
++      assert.match(guest?.stateNote ?? '', /登录后查看已有资格/);
+       ok('⑧ 玩家页:新玩家标「名额已满」,老玩家照常可领');
+     }
+ 
+diff --git a/src/app/promotions/PromotionsClient.tsx b/src/app/promotions/PromotionsClient.tsx
+index 399bfe2a..12e05645 100644
+--- a/src/app/promotions/PromotionsClient.tsx
++++ b/src/app/promotions/PromotionsClient.tsx
+@@ -20,9 +20,10 @@ export interface PromoView {
+   kind: 'deposit' | 'cashback' | 'bet' | 'challenge' | 'boost';
+   name: string;
+   description: string | null;
+-  state: 'available' | 'running' | 'participated' | 'full';
++  state: 'available' | 'running' | 'participated' | 'full' | 'outside';
+   /** 「为什么参加不了」那一句(目前只有 `full` 有)。措辞由服务端给,页面不自己拼。 */
+   stateNote: string | null;
++  participation: 'deposit' | 'bet' | null;
+   terms: {
+     percent: number | null; maxBonus: string | null; minDeposit: string | null;
+     wageringMultiplier: number | null; expiryDays: number | null;
+@@ -68,6 +69,7 @@ const STATE_BADGE: Record<PromoView['state'], { label: string; tone: 'tag' | 'up
+   participated: { label: '已参与', tone: 'dim' },
+   // 「名额已满」而不是「已结束」:活动还在跑,只是这个玩家参加不了 ——
+   // 说成「已结束」的话,明天可能重新有名额(每日上限那一档)的玩家就不会再来看。
++  outside: { label: '未到参与时段', tone: 'dim' },
+   full: { label: '名额已满', tone: 'dim' },
+ };
+ 
+@@ -94,7 +96,7 @@ function gameHrefOf(code: string | null | undefined): string {
+ function Card({ p }: { p: PromoView }) {
+   // 「发完了」与「已参与」都灰显:两者都不是玩家现在能动的活动。
+   // **灰显而不是消失** —— 消失会让玩家以为活动没了,跑去问客服。
+-  const dim = p.state === 'participated' || p.state === 'full';
++  const dim = p.state === 'participated' || p.state === 'full' || p.state === 'outside';
+   return (
+     <div className={`glass rounded-3xl p-4 ${dim ? 'opacity-60' : ''}`}>
+       <div className="flex items-center gap-2.5">
+@@ -203,14 +205,14 @@ function Card({ p }: { p: PromoView }) {
+         </div>
+       ) : null}
+ 
+-      {p.state === 'available' && p.kind === 'deposit' ? (
++      {p.state === 'available' && (p.kind === 'deposit' || (p.kind === 'boost' && p.participation === 'deposit')) ? (
+         <div className="mt-3">
+-          <Link href="/wallet" className="au-btn text-xs">去充值</Link>
++          <Link href="/wallet/deposit" className="au-btn text-xs">去充值</Link>
+         </div>
+       ) : null}
+       {/* **投注类的下一个动作是下注,不是充值**:限定了游戏就直接进那一页,
+           没限定就进游戏厅。给它「去充值」的按钮等于把玩家引到一个不会触发活动的地方。 */}
+-      {p.state === 'available' && p.kind === 'bet' ? (
++      {p.state === 'available' && (p.kind === 'bet' || (p.kind === 'boost' && p.participation === 'bet')) ? (
+         <div className="mt-3">
+           {/* **地址走 gameHrefOf 这一份判定** —— 六合彩玩法码形如 `hk6:tema`,
+               照抄 `/games/<code>` 会落到一个 404(2026-08-08 实机撞到;挑战类早就
+@@ -234,7 +236,7 @@ function Card({ p }: { p: PromoView }) {
+       ) : null}
+       {/* 名额发完了。**必须说出来,而且不给「去充值」按钮** —— 照常给按钮的形态是
+           玩家充完一分没拿到,而页面从头到尾看起来都正常。 */}
+-      {p.state === 'full' && p.stateNote ? (
++      {(p.state === 'full' || p.state === 'outside') && p.stateNote ? (
+         <p className="mt-3 text-xs" style={{ color: 'var(--au-sub)' }}>{p.stateNote}</p>
+       ) : null}
+     </div>
+diff --git a/src/app/promotions/page.tsx b/src/app/promotions/page.tsx
+index ec23f126..fc3b1740 100644
+--- a/src/app/promotions/page.tsx
++++ b/src/app/promotions/page.tsx
+@@ -27,6 +27,7 @@ export default async function PromotionsPage() {
+   const views: PromoView[] = promos.map((p) => ({
+     id: p.id, kind: p.kind, name: p.name, description: p.description, state: p.state,
+     stateNote: p.stateNote,
++    participation: p.participation,
+     terms: {
+       // **分 → 美元走共享换算**(`toCopyTerms`),与后台「玩家会看到什么」预览同一份。
+       // 各写一遍的形态是两处显示的钱不一样,而金额是玩家最不该看到分歧的东西。
+diff --git a/src/lib/promoDailyWindow.ts b/src/lib/promoDailyWindow.ts
+index 984546ce..ff935690 100644
+--- a/src/lib/promoDailyWindow.ts
++++ b/src/lib/promoDailyWindow.ts
+@@ -110,7 +110,7 @@ export function scheduleText(
+     if (norm(sched.daily.fromMin) === norm(sched.daily.toMin)) {
+       // 整天:不说时段,免得写出「00:00 到 00:00」这种看不懂的话。
+     } else if (norm(sched.daily.toMin) < norm(sched.daily.fromMin)) {
+-      parts.push(`${from} 到次日 ${to}`);
++      parts.push(sched.weekdays?.length ? `当天 00:00 到 ${to}、${from} 到 24:00` : `${from} 到次日 ${to}`);
+     } else {
+       parts.push(`${from} 到 ${to}`);
+     }
+diff --git a/src/lib/promoPlayer.ts b/src/lib/promoPlayer.ts
+index 4e38c216..d23ba47d 100644
+--- a/src/lib/promoPlayer.ts
++++ b/src/lib/promoPlayer.ts
+@@ -1,3 +1,4 @@
++import { inSchedule } from './promoDailyWindow';
+ import 'server-only';
+ import type { PromoRule } from '@prisma/client';
+ import { prisma } from './prisma';
+@@ -14,7 +15,7 @@ import { tenantTzOffsetMin } from './tenant';
+ import { reportTzOf } from './reportTz';
+ import { tzDayStartUtc } from './reportWindow';
+ import { fromMinorUnits, ACCOUNT_CURRENCY } from './money';
+-import { eventTermLines, gameLabel, type ScopeNames } from './promoPlayerTerms';
++import { eventTermLines, participationTerms, gameLabel, type ScopeNames } from './promoPlayerTerms';
+ 
+ // 玩家侧促销的**单一读侧解析器**(2c C6)。
+ //
+@@ -47,7 +48,8 @@ export type PromoState =
+   /** 活动的总量闸满了,这个玩家参加不了(批 3)。**必须是一个显式状态** ——
+    *  不做这一档的形态是卡片照写「去充值」,玩家充完一分没拿到,而页面上一切正常。
+    *  与 `participated` 分开:那是「你领完了」,这是「活动发完了」,玩家的下一步不一样。 */
+-  | 'full';
++  | 'full'
++  | 'outside';
+ // **没有 'ended'**(2026-07-25 产品决定):已结束的活动不进玩家列表。
+ // 原设计留了「已结束」灰卡「可回溯」,但玩家侧没有"回溯"这个需求 —— 一张点不动、
+ // 参加不了的卡只会挤占真正能参加的活动。运营侧的回溯在后台规则列表里,那里才需要。
+@@ -61,6 +63,7 @@ export interface PlayerPromotion {
+   state: PromoState;
+   /** 状态为什么是这样的那一句(目前只有 `full` 会有)。null = 不用解释。 */
+   stateNote: string | null;
++  participation: 'deposit' | 'bet' | null;
+   /** 展示条款(仅取玩家该知道的;金额为分,字符串防 JSON 精度)。 */
+   terms: {
+     percent: number | null;
+@@ -270,12 +273,12 @@ export function betTermsOf(spec: RuleSpec) {
+   };
+ }
+ 
+-function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: number, cashbackBasis: bigint | null, challengeState: { count: number; amountCents: bigint } | null = null, capBlocked: CapBlock | null = null, scopeNames: ScopeNames = {}): PlayerPromotion {
++function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: number, cashbackBasis: bigint | null, challengeState: { count: number; amountCents: bigint } | null = null, capBlocked: CapBlock | null = null, scopeNames: ScopeNames = {}, offsetMin = 0, guest = false): PlayerPromotion {
+   const kind: PromoKind = promoKindOf(spec);
+   const endsAt = spec.window.endsAt ? new Date(spec.window.endsAt) : null;
+   const perUserMax = spec.limits.perUser?.max ?? null;
+   const perUserPeriod = perUserMax != null ? (spec.limits.perUser?.period ?? 'lifetime') : null;
+-  const bet = kind === 'bet' ? betTermsOf(spec) : null;
++  const bet = (kind === 'bet' || (kind === 'boost' && spec.trigger.kind === 'event' && spec.trigger.event === 'bet.settled')) ? betTermsOf(spec) : null;
+   const chal = kind === 'challenge' ? betTermsOf(spec) : null; // 门槛条件的反解与投注类同形
+   const challengeTerms: ChallengeTerms = kind === 'challenge'
+     ? challengeTermsOf(spec)
+@@ -289,6 +292,7 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
+   // 两句话指向的下一步不同(前者让他去等,后者让他去看自己的奖金)。
+   if (perUserMax != null && userGrantCount >= perUserMax) state = 'participated';
+   else if (capBlocked) state = 'full';
++  else if ((spec.window.startsAt && now < new Date(spec.window.startsAt)) || !inSchedule(now, offsetMin, spec.window)) state = 'outside';
+   else state = kind === 'cashback' ? 'running' : 'available';
+ 
+   const t = specTerms(spec);
+@@ -317,7 +321,8 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
+     id: r.id, kind, name: r.displayName, description: r.description, state,
+     // 「为什么参加不了」那一句。**措辞单源 `capPlayerLine`**,而且与给运营的那句
+     // 刻意不同 —— 运营要看见「上限多少已用多少」,玩家不该看到平台的内部额度。
+-    stateNote: capBlocked ? capPlayerLine(capBlocked) : null,
++    stateNote: capBlocked ? (guest && capBlocked === 'total-users' ? '新参与名额已满，登录后查看已有资格。' : capPlayerLine(capBlocked)) : state === 'outside' ? '当前不在活动参与时段内，请在上述时段参与。' : null,
++    participation: spec.trigger.kind === 'event' ? (spec.trigger.event === 'deposit.credited' ? 'deposit' : 'bet') : null,
+     terms: {
+       percent: t.percent,
+       maxBonusCents: t.maxBonusCents,
+@@ -336,7 +341,7 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
+       boostKind: kind === 'boost' && spec.actions[0].type === 'grantRateBoost' ? spec.actions[0].params.boostKind : null,
+       boostBps: kind === 'boost' && spec.actions[0].type === 'grantRateBoost' ? spec.actions[0].params.boostBps : null,
+       // 金额换算走 money.ts 那一份(玩家端不碰 BigInt) —— 注入而不是在纯层里再写一遍
+-      eventTerms: eventTermLines(spec.conditions, (c) => `$${fromMinorUnits(BigInt(c), ACCOUNT_CURRENCY)}`, scopeNames).map((l) => l.text),
++      eventTerms: [...participationTerms(spec), ...eventTermLines(spec.conditions, (c) => `$${fromMinorUnits(BigInt(c), ACCOUNT_CURRENCY)}`, scopeNames).map((l) => l.text)],
+       ...challengeTerms,
+       period: kind === 'cashback' && spec.trigger.kind === 'sweep' ? spec.trigger.period : null,
+       cashPayout: kind === 'cashback' ? t.cash : null,
+@@ -444,8 +449,8 @@ export async function listPlayerPromotions(tenantId: string, userId: string | nu
+     const caps = capsFromLimits(p.spec.spec.limits);
+     return caps ? [{ id: p.rule.id, caps }] : [];
+   });
+-  const capBy = userId && capRules.length
+-    ? await playerCapBlocks(tenantId, userId, capRules, offsetMin, now)
++  const capBy = capRules.length
++    ? await playerCapBlocks(tenantId, userId ?? '', capRules, offsetMin, now)
+     : new Map<string, CapBlock>();
+ 
+   // ── 分类 / 场馆的**名字**(批 3)────────────────────────────────────────
+@@ -464,7 +469,7 @@ export async function listPlayerPromotions(tenantId: string, userId: string | nu
+ 
+   return sort(usable.map((p) => {
+     const period = p.spec.spec.trigger.kind === 'sweep' ? p.spec.spec.trigger.period : 'WEEKLY';
+-    return ruleToPromo(p.rule, p.spec.spec, now, countBy.get(p.rule.id) ?? 0, basis.get(period) ?? null, progressBy.get(p.rule.id) ?? null, capBy.get(p.rule.id) ?? null, scopeNames);
++    return ruleToPromo(p.rule, p.spec.spec, now, countBy.get(p.rule.id) ?? 0, basis.get(period) ?? null, progressBy.get(p.rule.id) ?? null, capBy.get(p.rule.id) ?? null, scopeNames, offsetMin, !userId);
+   }));
+ }
+ 
+@@ -487,7 +492,7 @@ async function cashbackBasisFor(tenantId: string, userId: string, periods: strin
+ function sort(list: PlayerPromotion[]): PlayerPromotion[] {
+   // 「发完了」排在「已参与」前面:前者玩家还可能想再看看条款、等明天,
+   // 后者是他已经拿到手的,信息价值最低。
+-  const rank: Record<PromoState, number> = { available: 0, running: 1, full: 2, participated: 3 };
++  const rank: Record<PromoState, number> = { available: 0, running: 1, outside: 2, full: 3, participated: 4 };
+   return [...list].sort((a, b) => rank[a.state] - rank[b.state]);
+ }
+ 
+diff --git a/src/lib/promoPlayerTerms.ts b/src/lib/promoPlayerTerms.ts
+index 2f435fd7..1d12bb81 100644
+--- a/src/lib/promoPlayerTerms.ts
++++ b/src/lib/promoPlayerTerms.ts
+@@ -1,3 +1,6 @@
++import type { RuleSpec } from './promoRules';
++import { scheduleText } from './promoDailyWindow';
++import { describeWithdrawalBlock } from './promoWithdrawalSpec';
+ import { CONDITION_FIELD_META, CONDITION_OPS, optionLabel } from './specFieldMeta';
+ import { CHALLENGE_ALL_GAMES, DEPOSIT_CURRENCY_OPTIONS, DEPOSIT_NETWORK_OPTIONS, GAME_PROVIDER_OPTIONS } from './promoBlocks';
+ 
+@@ -234,3 +237,18 @@ function rewrite(c: Cond, fmt: MoneyFmt, names?: ScopeNames): string | null {
+       return null;
+   }
+ }
++
++/** 玩家与后台预览共用；星期按站点当地 00:00 换日。 */
++export function participationTerms(spec: RuleSpec): string[] {
++  const out: string[] = [];
++  const schedule = scheduleText(spec.window);
++  if (schedule) out.push(`参与时段：${schedule}（按站点时间，每天 00:00 重新判断星期）`);
++  if (spec.actions[0]?.type === 'grantRateBoost') {
++    out.push(spec.trigger.kind === 'event'
++      ? spec.trigger.event === 'deposit.credited' ? '符合条件的充值到账后获得比例加成。' : '满足下列投注条件后获得比例加成。'
++      : '按活动周期结算，符合条件后获得比例加成，无需手动领取。');
++  }
++  out.push(...describeWithdrawalBlock(spec.withdrawal).map((line) => `提现附加条件：${line}`));
++  if (spec.withdrawal?.review) out.push('人工稽核期间可以申请提现，由运营审核。');
++  return out;
++}
+diff --git a/test/promoBetTrigger.test.ts b/test/promoBetTrigger.test.ts
+index a2ef6e45..0e2da3a4 100644
+--- a/test/promoBetTrigger.test.ts
++++ b/test/promoBetTrigger.test.ts
+@@ -226,9 +226,9 @@ test('玩家可见面:客户端筛选器覆盖全部品类', () => {
+   // CTA 分支:投注类不许指向充值页(那是把玩家引到一个不会触发活动的地方)
+   // **锚要唯一**:`p.kind === 'bet' ?` 在图标那行也出现,拿它切片会切到图标块 ——
+   // 「守卫按名字匹配时,先问这个名字是不是别处的前缀」(frontend-aurora 那条的同款)。
+-  const ctaAt = src.indexOf("p.state === 'available' && p.kind === 'bet'");
++  const ctaAt = src.indexOf("p.state === 'available' && (p.kind === 'bet'");
+   assert.ok(ctaAt > 0, '投注类 CTA 分支不见了 —— 玩家看不到任何行动入口');
+-  const cta = src.slice(ctaAt, ctaAt + 500);
++  const cta = src.slice(ctaAt, ctaAt + 700);
+   assert.ok(/\/games/.test(cta), '投注类 CTA 必须指向游戏(厅或具体游戏页)');
+   assert.ok(!/\/wallet/.test(cta), '投注类 CTA 不得指向充值页');
+ });
+diff --git a/test/promoCapSpec.test.ts b/test/promoCapSpec.test.ts
+index d1bd2239..c24fb809 100644
+--- a/test/promoCapSpec.test.ts
++++ b/test/promoCapSpec.test.ts
+@@ -278,7 +278,7 @@ test('接线:玩家页取了总量闸,且两个状态的判定顺序没反', ()
+   // 这条一动不动。源码守卫分不出「同一个符号此刻指的是什么」(纪律 ②ˣ),
+   // 那一半只能靠真库跑:`scripts/e2e-promo-caps.ts` ⑧。
+   const src = readFileSync(join(ROOT, 'src/lib/promoPlayer.ts'), 'utf8');
+-  assert.match(src, /await playerCapBlocks\(tenantId, userId, capRules, offsetMin, now\)/,
++  assert.match(src, /await playerCapBlocks\(tenantId, userId \?\? '', capRules, offsetMin, now\)/,
+     '玩家页没取总量闸 —— `full` 这个状态永远不会出现,而卡片照写「去充值」');
+   // **顺序承重**:先判「他自己领满了」,再判「活动发完了」。反过来的话,
+   // 一个已经领满的人会看到「名额已满」,而他该看到的是「你已经参加过了」。
+@@ -290,10 +290,10 @@ test('接线:玩家页取了总量闸,且两个状态的判定顺序没反', ()
+ 
+ test('接线:玩家卡片上,名额满了不许再给「去充值」按钮', () => {
+   const src = readFileSync(join(ROOT, 'src/app/promotions/PromotionsClient.tsx'), 'utf8');
+-  assert.match(src, /p\.state === 'full' && p\.stateNote/,
++  assert.match(src, /p\.state === 'full' \|\| p\.state === 'outside'\) && p\.stateNote/,
+     '卡片没有「名额已满」这一档 —— 玩家看不出自己为什么参加不了');
+   // CTA 的渲染条件一律是 `state === 'available'`,所以 full 天然拿不到按钮;
+   // 这条钉的是**那个条件不许被放宽**(改成 `!== 'participated'` 之类的形态最常见)。
+-  const ctas = src.match(/p\.state === 'available' && p\.kind === '\w+'/g) ?? [];
++  const ctas = src.match(/p\.state === 'available' && \(?p\.kind === '\w+'/g) ?? [];
+   assert.equal(ctas.length, 3, 'CTA 的渲染条件变了 —— 确认「名额已满」的卡片仍然拿不到按钮');
+ });
+diff --git a/test/promoDailyWindow.test.ts b/test/promoDailyWindow.test.ts
+index 56e1d4a7..f1d234a4 100644
+--- a/test/promoDailyWindow.test.ts
++++ b/test/promoDailyWindow.test.ts
+@@ -203,7 +203,7 @@ test('底栏那句话与玩家/回读同一个措辞来源', () => {
+   const gl = { ...emptyGlobals(), dailyFromMin: 22 * 60, dailyToMin: 2 * 60, weekdays: [6] as const };
+   assert.equal(windowScheduleText(gl), scheduleText({ daily: { fromMin: 1320, toMin: 120 }, weekdays: [6] }),
+     '底栏自己拼了一句 —— 同一条活动会在三个地方说三种时间');
+-  assert.match(windowScheduleText(gl)!, /次日/, '跨夜没说「次日」,运营会以为自己配错了');
++  assert.match(windowScheduleText(gl)!, /当天 00:00 到 02:00、22:00 到 24:00/, '有限定星期时必须说清当天两段，不承诺次日资格');
+   assert.equal(windowScheduleText(emptyGlobals()), null, '什么都没配却说出了一句时段');
+ });
+ 
+@@ -228,3 +228,12 @@ test('接线:限领周期的档位从事实源取,界面不许再手抄一份',
+   // 证据:事实源确实比手抄那版多一档,所以这条守卫守的是真实差异,不是形式。
+   assert.ok(LIMIT_PERIOD_OPTIONS.some((o) => o.value === 'month'), '事实源里没有「每月」,这条守卫在空转');
+ });
++
++
++test('周末夜场在站点周一零点截止，不沿用周日资格', () => {
++  const s = { weekdays: [0, 6], daily: { fromMin: 1320, toMin: 120 } };
++  assert.equal(inSchedule(at('2026-09-13T23:59:00+08:00'), TZ, s), true);
++  assert.equal(inSchedule(at('2026-09-14T00:00:00+08:00'), TZ, s), false);
++  assert.equal(inSchedule(at('2026-09-14T01:59:00+08:00'), TZ, s), false);
++  assert.match(scheduleText(s)!, /当天 00:00 到 02:00、22:00 到 24:00/);
++});
+diff --git a/test/promoPlayerTerms.test.ts b/test/promoPlayerTerms.test.ts
+index a6b8ef09..8577072b 100644
+--- a/test/promoPlayerTerms.test.ts
++++ b/test/promoPlayerTerms.test.ts
+@@ -2,10 +2,10 @@ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { readFileSync } from 'node:fs';
+ import { join } from 'node:path';
+-import { EVENT_FIELDS_BY_TRIGGER, TRIGGER_EVENTS_2A } from '../src/lib/promoRules';
++import { RuleSpecSchema, EVENT_FIELDS_BY_TRIGGER, TRIGGER_EVENTS_2A } from '../src/lib/promoRules';
+ import { CONDITION_FIELDS } from '../src/lib/promoFields';
+ import { CHALLENGE_ALL_GAMES } from '../src/lib/promoBlocks';
+-import { eventTermLines, gameLabel } from '../src/lib/promoPlayerTerms';
++import { eventTermLines, participationTerms, gameLabel } from '../src/lib/promoPlayerTerms';
+ 
+ // 玩家侧条款渲染(PRD 2026-08-08 §3.5)。**这是放开 AI 的硬前置。**
+ //
+@@ -234,3 +234,18 @@ test('玩家活动卡的文案只有一份实现,而且两个消费方都在调
+   assert.match(promoPlayer, /function previewCard[\s\S]{0,400}ruleToPromo\(/,
+     '预览没有调 ruleToPromo —— 它一旦自己翻一遍,预览就在描述一个不存在的玩家页');
+ });
++
++
++test('参与前展示零点换日和三项提现条件', () => {
++  const spec = RuleSpecSchema.parse({
++    trigger: { kind: 'event', event: 'deposit.credited' },
++    window: { startsAt: null, endsAt: null, weekdays: [0, 6], daily: { fromMin: 1320, toMin: 120 } },
++    conditions: [], limits: {}, budgetRef: { kind: 'rule', mode: 'strict' },
++    actions: [{ type: 'grantLockedBonus', amount: { kind: 'fixed', amountCents: '1000' }, params: { maxConvertCents: null, expiryDays: 7, wageringMultiplier: 1, wageringBasis: 'BONUS', wageringScope: 'ALL_GAMES' } }],
++    withdrawal: { review: { days: 7 }, wagering: { basis: 'BONUS', multiplier: 3 }, timeLock: { hours: 1 } },
++  });
++  const text = participationTerms(spec).join('\n');
++  assert.match(text, /00:00 重新判断星期/);
++  assert.match(text, /7 天/); assert.match(text, /3 倍/); assert.match(text, /1 小时/);
++  assert.match(text, /可以申请提现/);
++});

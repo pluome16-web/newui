@@ -1,0 +1,186 @@
+## F1-3-drawExposure换回手写
+改动:src/lib/lotteryReports.ts
+  - drawId: draw.id, ...validLotteryBetWhere() },
+  + drawId: draw.id, status: { notIn: ['VOIDED', 'CANCELED'] } },
+EXIT=1 · 恢复后 cmp=OK
+# pass 17
+# fail 2
+
+not ok:
+not ok 16 - ④-b **src/lib/lotteryReports.ts · drawExposure 接的是有效注谓词** —— ③ 盘中敞口看板
+not ok 19 - ④-c **src/ 里不许再出现手写的「撤单与作废成对排除」** —— 一律走 lotteryValidBet(自身除外)
+
+完整输出:
+TAP version 13
+# Subtest: 有效注 · PENDING 计入
+ok 1 - 有效注 · PENDING 计入
+  ---
+  duration_ms: 0.511583
+  type: 'test'
+  ...
+# Subtest: 有效注 · WON 计入
+ok 2 - 有效注 · WON 计入
+  ---
+  duration_ms: 0.095458
+  type: 'test'
+  ...
+# Subtest: 有效注 · LOST 计入
+ok 3 - 有效注 · LOST 计入
+  ---
+  duration_ms: 0.081125
+  type: 'test'
+  ...
+# Subtest: 有效注 · DRAWN 计入
+ok 4 - 有效注 · DRAWN 计入
+  ---
+  duration_ms: 0.043208
+  type: 'test'
+  ...
+# Subtest: 有效注 · CANCELED 不计入
+ok 5 - 有效注 · CANCELED 不计入
+  ---
+  duration_ms: 0.039375
+  type: 'test'
+  ...
+# Subtest: 有效注 · VOIDED 不计入
+ok 6 - 有效注 · VOIDED 不计入
+  ---
+  duration_ms: 0.030666
+  type: 'test'
+  ...
+# Subtest: **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+ok 7 - **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+  ---
+  duration_ms: 0.372125
+  type: 'test'
+  ...
+# Subtest: 排除清单由全集表推出,且恰好是撤单与作废
+ok 8 - 排除清单由全集表推出,且恰好是撤单与作废
+  ---
+  duration_ms: 0.045083
+  type: 'test'
+  ...
+# Subtest: where 片段每次给新对象 —— 调用方改了不会污染下一次
+ok 9 - where 片段每次给新对象 —— 调用方改了不会污染下一次
+  ---
+  duration_ms: 0.222875
+  type: 'test'
+  ...
+# Subtest: **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+ok 10 - **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+  ---
+  duration_ms: 0.746166
+  type: 'test'
+  ...
+# Subtest: **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+ok 11 - **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+  ---
+  duration_ms: 0.353333
+  type: 'test'
+  ...
+# Subtest: **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+ok 12 - **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+  ---
+  duration_ms: 0.146292
+  type: 'test'
+  ...
+# Subtest: ④-a **替换前后逐位等价**:schema 里每一个注单状态,旧的两种手写判定与有效注谓词说法一致
+ok 13 - ④-a **替换前后逐位等价**:schema 里每一个注单状态,旧的两种手写判定与有效注谓词说法一致
+  ---
+  duration_ms: 0.076291
+  type: 'test'
+  ...
+# Subtest: ④-b **src/lib/lottery.ts · placeBets 接的是有效注谓词** —— ① 下注时单选项上限累计(风控闸)
+ok 14 - ④-b **src/lib/lottery.ts · placeBets 接的是有效注谓词** —— ① 下注时单选项上限累计(风控闸)
+  ---
+  duration_ms: 0.617459
+  type: 'test'
+  ...
+# Subtest: ④-b **src/lib/lottery.ts · finalizeDraw 接的是有效注谓词** —— ② 结算收尾回写期次的注数 / 投注额 / 派彩
+ok 15 - ④-b **src/lib/lottery.ts · finalizeDraw 接的是有效注谓词** —— ② 结算收尾回写期次的注数 / 投注额 / 派彩
+  ---
+  duration_ms: 0.597167
+  type: 'test'
+  ...
+# Subtest: ④-b **src/lib/lotteryReports.ts · drawExposure 接的是有效注谓词** —— ③ 盘中敞口看板
+not ok 16 - ④-b **src/lib/lotteryReports.ts · drawExposure 接的是有效注谓词** —— ③ 盘中敞口看板
+  ---
+  duration_ms: 1.834334
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas--claude-worktrees-affectionate-tesla-7c4f6d/52ffdc32-cf83-4df0-a1e9-3311e8d02487/scratchpad/falsify-wt/test/lotteryValidBet.test.ts:3:4567'
+  failureType: 'testCodeFailure'
+  error: |-
+    src/lib/lotteryReports.ts:38 drawExposure(③ 盘中敞口看板):取注单的 findMany 没带 ...validLotteryBetWhere()
+    + actual - expected
+    
+    + '取注单的 findMany 没带 ...validLotteryBetWhere()'
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: '取注单的 findMany 没带 ...validLotteryBetWhere()'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas--claude-worktrees-affectionate-tesla-7c4f6d/52ffdc32-cf83-4df0-a1e9-3311e8d02487/scratchpad/falsify-wt/test/lotteryValidBet.test.ts:185:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ④-b **src/app/api/admin/lottery/route.ts · GET 接的是有效注谓词** —— ④ 期次列表的注数 / 投注额 / 派彩实时聚合
+ok 17 - ④-b **src/app/api/admin/lottery/route.ts · GET 接的是有效注谓词** —— ④ 期次列表的注数 / 投注额 / 派彩实时聚合
+  ---
+  duration_ms: 0.285875
+  type: 'test'
+  ...
+# Subtest: ④-c 判定器自检:两种手写形状都认、调换顺序也认、注释与专门数撤单不认
+ok 18 - ④-c 判定器自检:两种手写形状都认、调换顺序也认、注释与专门数撤单不认
+  ---
+  duration_ms: 0.496708
+  type: 'test'
+  ...
+# Subtest: ④-c **src/ 里不许再出现手写的「撤单与作废成对排除」** —— 一律走 lotteryValidBet(自身除外)
+not ok 19 - ④-c **src/ 里不许再出现手写的「撤单与作废成对排除」** —— 一律走 lotteryValidBet(自身除外)
+  ---
+  duration_ms: 115.863958
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas--claude-worktrees-affectionate-tesla-7c4f6d/52ffdc32-cf83-4df0-a1e9-3311e8d02487/scratchpad/falsify-wt/test/lotteryValidBet.test.ts:3:7740'
+  failureType: 'testCodeFailure'
+  error: |-
+    这些地方又手写了「撤单与作废成对排除」:
+      src/lib/lotteryReports.ts:45(where 里 notIn 两值)
+    改成 ...validLotteryBetWhere()(where 片段)或 if (!isValidLotteryBet(status))(分组后跳过)。口径只有 src/lib/lotteryValidBet.ts 那一张全集表 —— 注单状态多一个值时,手写的这份不会跟着改。
+    + actual - expected
+    
+    + [
+    +   'src/lib/lotteryReports.ts:45(where 里 notIn 两值)'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'src/lib/lotteryReports.ts:45(where 里 notIn 两值)'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas--claude-worktrees-affectionate-tesla-7c4f6d/52ffdc32-cf83-4df0-a1e9-3311e8d02487/scratchpad/falsify-wt/test/lotteryValidBet.test.ts:243:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 17
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 533.242917

@@ -1,0 +1,413 @@
+TAP version 13
+# Subtest: ①a pageGuard 结论不变:风控策略页(settings.manage · tenantOnly) × 未登录 → /admin/login
+ok 1 - ①a pageGuard 结论不变:风控策略页(settings.manage · tenantOnly) × 未登录 → /admin/login
+  ---
+  duration_ms: 23.513542
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:风控策略页(settings.manage · tenantOnly) × 平台超管 → /platform
+ok 2 - ①a pageGuard 结论不变:风控策略页(settings.manage · tenantOnly) × 平台超管 → /platform
+  ---
+  duration_ms: 0.231166
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:风控策略页(settings.manage · tenantOnly) × 平台普通角色 → /platform
+ok 3 - ①a pageGuard 结论不变:风控策略页(settings.manage · tenantOnly) × 平台普通角色 → /platform
+  ---
+  duration_ms: 0.1185
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:风控策略页(settings.manage · tenantOnly) × 租户超管 → pass
+ok 4 - ①a pageGuard 结论不变:风控策略页(settings.manage · tenantOnly) × 租户超管 → pass
+  ---
+  duration_ms: 0.097708
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:风控策略页(settings.manage · tenantOnly) × 租户运营_仅用户与权限和审计 → /admin
+ok 5 - ①a pageGuard 结论不变:风控策略页(settings.manage · tenantOnly) × 租户运营_仅用户与权限和审计 → /admin
+  ---
+  duration_ms: 0.246
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:租户操作员页(operators.manage · side=tenant) × 未登录 → /admin/login
+ok 6 - ①a pageGuard 结论不变:租户操作员页(operators.manage · side=tenant) × 未登录 → /admin/login
+  ---
+  duration_ms: 0.046125
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:租户操作员页(operators.manage · side=tenant) × 平台超管 → /platform
+ok 7 - ①a pageGuard 结论不变:租户操作员页(operators.manage · side=tenant) × 平台超管 → /platform
+  ---
+  duration_ms: 0.056334
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:租户操作员页(operators.manage · side=tenant) × 平台普通角色 → /platform
+ok 8 - ①a pageGuard 结论不变:租户操作员页(operators.manage · side=tenant) × 平台普通角色 → /platform
+  ---
+  duration_ms: 0.054208
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:租户操作员页(operators.manage · side=tenant) × 租户超管 → pass
+ok 9 - ①a pageGuard 结论不变:租户操作员页(operators.manage · side=tenant) × 租户超管 → pass
+  ---
+  duration_ms: 0.255833
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:租户操作员页(operators.manage · side=tenant) × 租户运营_仅用户与权限和审计 → pass
+ok 10 - ①a pageGuard 结论不变:租户操作员页(operators.manage · side=tenant) × 租户运营_仅用户与权限和审计 → pass
+  ---
+  duration_ms: 0.308666
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:租户审计页(audit.view · side=tenant) × 未登录 → /admin/login
+ok 11 - ①a pageGuard 结论不变:租户审计页(audit.view · side=tenant) × 未登录 → /admin/login
+  ---
+  duration_ms: 0.055166
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:租户审计页(audit.view · side=tenant) × 平台超管 → /platform
+ok 12 - ①a pageGuard 结论不变:租户审计页(audit.view · side=tenant) × 平台超管 → /platform
+  ---
+  duration_ms: 0.109708
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:租户审计页(audit.view · side=tenant) × 平台普通角色 → /platform
+ok 13 - ①a pageGuard 结论不变:租户审计页(audit.view · side=tenant) × 平台普通角色 → /platform
+  ---
+  duration_ms: 0.095125
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:租户审计页(audit.view · side=tenant) × 租户超管 → pass
+ok 14 - ①a pageGuard 结论不变:租户审计页(audit.view · side=tenant) × 租户超管 → pass
+  ---
+  duration_ms: 0.048875
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:租户审计页(audit.view · side=tenant) × 租户运营_仅用户与权限和审计 → pass
+ok 15 - ①a pageGuard 结论不变:租户审计页(audit.view · side=tenant) × 租户运营_仅用户与权限和审计 → pass
+  ---
+  duration_ms: 0.038167
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:审批待办页(无权限键 · side=tenant) × 未登录 → /admin/login
+ok 16 - ①a pageGuard 结论不变:审批待办页(无权限键 · side=tenant) × 未登录 → /admin/login
+  ---
+  duration_ms: 0.036
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:审批待办页(无权限键 · side=tenant) × 平台超管 → /platform
+ok 17 - ①a pageGuard 结论不变:审批待办页(无权限键 · side=tenant) × 平台超管 → /platform
+  ---
+  duration_ms: 0.047209
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:审批待办页(无权限键 · side=tenant) × 平台普通角色 → /platform
+ok 18 - ①a pageGuard 结论不变:审批待办页(无权限键 · side=tenant) × 平台普通角色 → /platform
+  ---
+  duration_ms: 0.038584
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:审批待办页(无权限键 · side=tenant) × 租户超管 → pass
+ok 19 - ①a pageGuard 结论不变:审批待办页(无权限键 · side=tenant) × 租户超管 → pass
+  ---
+  duration_ms: 0.033375
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:审批待办页(无权限键 · side=tenant) × 租户运营_仅用户与权限和审计 → pass
+ok 20 - ①a pageGuard 结论不变:审批待办页(无权限键 · side=tenant) × 租户运营_仅用户与权限和审计 → pass
+  ---
+  duration_ms: 0.033
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台操作员页(operators.manage · side=platform) × 未登录 → /platform/login
+ok 21 - ①a pageGuard 结论不变:平台操作员页(operators.manage · side=platform) × 未登录 → /platform/login
+  ---
+  duration_ms: 0.03175
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台操作员页(operators.manage · side=platform) × 平台超管 → pass
+ok 22 - ①a pageGuard 结论不变:平台操作员页(operators.manage · side=platform) × 平台超管 → pass
+  ---
+  duration_ms: 0.079375
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台操作员页(operators.manage · side=platform) × 平台普通角色 → /platform
+ok 23 - ①a pageGuard 结论不变:平台操作员页(operators.manage · side=platform) × 平台普通角色 → /platform
+  ---
+  duration_ms: 0.059333
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台操作员页(operators.manage · side=platform) × 租户超管 → /admin
+ok 24 - ①a pageGuard 结论不变:平台操作员页(operators.manage · side=platform) × 租户超管 → /admin
+  ---
+  duration_ms: 0.038625
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台操作员页(operators.manage · side=platform) × 租户运营_仅用户与权限和审计 → /admin
+ok 25 - ①a pageGuard 结论不变:平台操作员页(operators.manage · side=platform) × 租户运营_仅用户与权限和审计 → /admin
+  ---
+  duration_ms: 0.038708
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台租户页(tenants.manage · 未声明 side) × 未登录 → /admin/login
+ok 26 - ①a pageGuard 结论不变:平台租户页(tenants.manage · 未声明 side) × 未登录 → /admin/login
+  ---
+  duration_ms: 0.035584
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台租户页(tenants.manage · 未声明 side) × 平台超管 → pass
+ok 27 - ①a pageGuard 结论不变:平台租户页(tenants.manage · 未声明 side) × 平台超管 → pass
+  ---
+  duration_ms: 0.033166
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台租户页(tenants.manage · 未声明 side) × 平台普通角色 → /platform
+ok 28 - ①a pageGuard 结论不变:平台租户页(tenants.manage · 未声明 side) × 平台普通角色 → /platform
+  ---
+  duration_ms: 0.04375
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台租户页(tenants.manage · 未声明 side) × 租户超管 → /admin
+ok 29 - ①a pageGuard 结论不变:平台租户页(tenants.manage · 未声明 side) × 租户超管 → /admin
+  ---
+  duration_ms: 0.043417
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台租户页(tenants.manage · 未声明 side) × 租户运营_仅用户与权限和审计 → /admin
+ok 30 - ①a pageGuard 结论不变:平台租户页(tenants.manage · 未声明 side) × 租户运营_仅用户与权限和审计 → /admin
+  ---
+  duration_ms: 0.069458
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台审计页(audit.view · side=platform) × 未登录 → /platform/login
+ok 31 - ①a pageGuard 结论不变:平台审计页(audit.view · side=platform) × 未登录 → /platform/login
+  ---
+  duration_ms: 0.042208
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台审计页(audit.view · side=platform) × 平台超管 → pass
+ok 32 - ①a pageGuard 结论不变:平台审计页(audit.view · side=platform) × 平台超管 → pass
+  ---
+  duration_ms: 0.058583
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台审计页(audit.view · side=platform) × 平台普通角色 → pass
+ok 33 - ①a pageGuard 结论不变:平台审计页(audit.view · side=platform) × 平台普通角色 → pass
+  ---
+  duration_ms: 0.039459
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台审计页(audit.view · side=platform) × 租户超管 → /admin
+ok 34 - ①a pageGuard 结论不变:平台审计页(audit.view · side=platform) × 租户超管 → /admin
+  ---
+  duration_ms: 0.070041
+  type: 'test'
+  ...
+# Subtest: ①a pageGuard 结论不变:平台审计页(audit.view · side=platform) × 租户运营_仅用户与权限和审计 → /admin
+ok 35 - ①a pageGuard 结论不变:平台审计页(audit.view · side=platform) × 租户运营_仅用户与权限和审计 → /admin
+  ---
+  duration_ms: 0.130834
+  type: 'test'
+  ...
+# Subtest: ①b 没权限仍被挡,且弹回时带了原因:租户运营(无 settings.manage)进风控策略页 → /admin?why=permission&denied=…
+ok 36 - ①b 没权限仍被挡,且弹回时带了原因:租户运营(无 settings.manage)进风控策略页 → /admin?why=permission&denied=…
+  ---
+  duration_ms: 0.60425
+  type: 'test'
+  ...
+# Subtest: ①c 带原因只发生在「权限不够」这一支:未登录 / 走错侧的弹回地址上没有任何查询参数
+ok 37 - ①c 带原因只发生在「权限不够」这一支:未登录 / 走错侧的弹回地址上没有任何查询参数
+  ---
+  duration_ms: 0.127833
+  type: 'test'
+  ...
+# Subtest: ①d 被拒地址不在菜单登记表里时,只带 why(不把任意路径写进地址)
+ok 38 - ①d 被拒地址不在菜单登记表里时,只带 why(不把任意路径写进地址)
+  ---
+  duration_ms: 0.072875
+  type: 'test'
+  ...
+# Subtest: ①e 放行的人不带任何参数(pageGuard 返回操作员本人,不是弹回)
+ok 39 - ①e 放行的人不带任何参数(pageGuard 返回操作员本人,不是弹回)
+  ---
+  duration_ms: 0.1055
+  type: 'test'
+  ...
+# Subtest: ②a accessVerdict 结论不变:身份 × 地址
+ok 40 - ②a accessVerdict 结论不变:身份 × 地址
+  ---
+  duration_ms: 0.178375
+  type: 'test'
+  ...
+# Subtest: ③a tenant 首页:租户运营(无 dashboard.view) → **不抛错**、渲染说明页,不渲染概览
+not ok 41 - ③a tenant 首页:租户运营(无 dashboard.view) → **不抛错**、渲染说明页,不渲染概览
+  ---
+  duration_ms: 8737.170875
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a6a32a03eb72a7635/test/adminAdmissionBehavior.test.ts:2:9995'
+  failureType: 'testCodeFailure'
+  error: '没有渲染说明页'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a6a32a03eb72a7635/test/adminAdmissionBehavior.test.ts:164:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ③a platform 首页:平台普通角色(无 dashboard.view) → **不抛错**、渲染说明页,不渲染概览
+not ok 42 - ③a platform 首页:平台普通角色(无 dashboard.view) → **不抛错**、渲染说明页,不渲染概览
+  ---
+  duration_ms: 2.898166
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a6a32a03eb72a7635/test/adminAdmissionBehavior.test.ts:2:9995'
+  failureType: 'testCodeFailure'
+  error: '没有渲染说明页'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a6a32a03eb72a7635/test/adminAdmissionBehavior.test.ts:164:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ③b tenant 首页:租户超管(有 dashboard.view)→ 仍渲染原概览,**不是**恒显示说明页
+ok 43 - ③b tenant 首页:租户超管(有 dashboard.view)→ 仍渲染原概览,**不是**恒显示说明页
+  ---
+  duration_ms: 2.157291
+  type: 'test'
+  ...
+# Subtest: ③b platform 首页:平台超管(有 dashboard.view)→ 仍渲染原概览,**不是**恒显示说明页
+ok 44 - ③b platform 首页:平台超管(有 dashboard.view)→ 仍渲染原概览,**不是**恒显示说明页
+  ---
+  duration_ms: 1.58225
+  type: 'test'
+  ...
+# Subtest: ③c 被弹回后的首页:有参数才渲染提示条,提示条的话来自登记表;有权限的操作员也照样带提示(不影响概览)
+ok 45 - ③c 被弹回后的首页:有参数才渲染提示条,提示条的话来自登记表;有权限的操作员也照样带提示(不影响概览)
+  ---
+  duration_ms: 54.2935
+  type: 'test'
+  ...
+# Subtest: ③d 一个可见菜单项都没有的账号:说明页只剩说明与「联系管理员」,没有按钮
+ok 46 - ③d 一个可见菜单项都没有的账号:说明页只剩说明与「联系管理员」,没有按钮
+  ---
+  duration_ms: 2.006459
+  type: 'test'
+  ...
+# Subtest: ①a 权限不够:地址上带 why=permission;被拒地址恰好是本侧菜单登记的路径才带 denied
+ok 47 - ①a 权限不够:地址上带 why=permission;被拒地址恰好是本侧菜单登记的路径才带 denied
+  ---
+  duration_ms: 0.956375
+  type: 'test'
+  ...
+# Subtest: ①b 被拒地址不在本侧菜单登记表里(含脚本 / 超长串 / 外链 / 另一侧的地址)→ 一律不写进地址,只留 why
+ok 48 - ①b 被拒地址不在本侧菜单登记表里(含脚本 / 超长串 / 外链 / 另一侧的地址)→ 一律不写进地址,只留 why
+  ---
+  duration_ms: 0.40025
+  type: 'test'
+  ...
+# Subtest: ①c 走错门:落点是自己那侧首页,只带 why=side,**不带被拒地址**(话术是固定的)
+ok 49 - ①c 走错门:落点是自己那侧首页,只带 why=side,**不带被拒地址**(话术是固定的)
+  ---
+  duration_ms: 0.094667
+  type: 'test'
+  ...
+# Subtest: ①d 读回(正向):登记表里的路径 → 出对应中文名与所需权限的中文名
+ok 50 - ①d 读回(正向):登记表里的路径 → 出对应中文名与所需权限的中文名
+  ---
+  duration_ms: 0.140917
+  type: 'test'
+  ...
+# Subtest: ①e 读回(正向):菜单项认多个权限(开奖管理)→ 列全,并说「中的任一项权限」
+ok 51 - ①e 读回(正向):菜单项认多个权限(开奖管理)→ 列全,并说「中的任一项权限」
+  ---
+  duration_ms: 0.162041
+  type: 'test'
+  ...
+# Subtest: ①f 读回(**反向**):登记表里没有的路径 → 通用话,且**不含参数原文**
+ok 52 - ①f 读回(**反向**):登记表里没有的路径 → 通用话,且**不含参数原文**
+  ---
+  duration_ms: 0.079333
+  type: 'test'
+  ...
+# Subtest: ①g 读回:why 缺省或认不出 → null(不渲染,不占位);数组形态也不认
+ok 53 - ①g 读回:why 缺省或认不出 → null(不渲染,不占位);数组形态也不认
+  ---
+  duration_ms: 0.101917
+  type: 'test'
+  ...
+# Subtest: ①h 走错门话术:平台账号说「属于租户后台」;**租户账号的话术不出现「平台」**(不向租户透露平台后台存在)
+ok 54 - ①h 走错门话术:平台账号说「属于租户后台」;**租户账号的话术不出现「平台」**(不向租户透露平台后台存在)
+  ---
+  duration_ms: 0.085666
+  type: 'test'
+  ...
+# Subtest: ①i 每个登记的菜单项:编码 → 读回 → 文案里有它的中文名与它认的每个权限名;租户侧文案不出现「平台」
+ok 55 - ①i 每个登记的菜单项:编码 → 读回 → 文案里有它的中文名与它认的每个权限名;租户侧文案不出现「平台」
+  ---
+  duration_ms: 0.966459
+  type: 'test'
+  ...
+# Subtest: ①j 没有 dashboard.view:落点是**他自己能用的第一个菜单项**,不是首页自己
+ok 56 - ①j 没有 dashboard.view:落点是**他自己能用的第一个菜单项**,不是首页自己
+  ---
+  duration_ms: 0.394625
+  type: 'test'
+  ...
+# Subtest: ①k 一个可见项都没有 → landing 为 null(页面只显示说明与「联系管理员」);落点不会跨侧
+ok 57 - ①k 一个可见项都没有 → landing 为 null(页面只显示说明与「联系管理员」);落点不会跨侧
+  ---
+  duration_ms: 0.088083
+  type: 'test'
+  ...
+# Subtest: ②a pageGuard:权限不够那一支带原因;未登录 / 走错侧那两支不带
+ok 58 - ②a pageGuard:权限不够那一支带原因;未登录 / 走错侧那两支不带
+  ---
+  duration_ms: 0.56375
+  type: 'test'
+  ...
+# Subtest: ②b AdminRootLayout:只有走错门那一支带 why=side;未登录 / 强制改密 / 强制两步验证三种弹回不带参数
+ok 59 - ②b AdminRootLayout:只有走错门那一支带 why=side;未登录 / 强制改密 / 强制两步验证三种弹回不带参数
+  ---
+  duration_ms: 0.438917
+  type: 'test'
+  ...
+# Subtest: ②c accessVerdict 的返回值没被改:走错门仍然只回自己那侧首页(参数在调用处拼)
+ok 60 - ②c accessVerdict 的返回值没被改:走错门仍然只回自己那侧首页(参数在调用处拼)
+  ---
+  duration_ms: 0.204042
+  type: 'test'
+  ...
+# Subtest: ③-tenant:首页先判「查看概览」权限(不再抛 FORBIDDEN),没有就渲染说明页;读 ?why= 渲染可关闭提示
+ok 61 - ③-tenant:首页先判「查看概览」权限(不再抛 FORBIDDEN),没有就渲染说明页;读 ?why= 渲染可关闭提示
+  ---
+  duration_ms: 0.213875
+  type: 'test'
+  ...
+# Subtest: ③-platform:首页先判「查看概览」权限(不再抛 FORBIDDEN),没有就渲染说明页;读 ?why= 渲染可关闭提示
+ok 62 - ③-platform:首页先判「查看概览」权限(不再抛 FORBIDDEN),没有就渲染说明页;读 ?why= 渲染可关闭提示
+  ---
+  duration_ms: 0.114
+  type: 'test'
+  ...
+# Subtest: ③c 说明页与提示条是 client 组件,不 import 判定层(客户端不许沾 server-only 的引用闭包),提示条可关闭
+ok 63 - ③c 说明页与提示条是 client 组件,不 import 判定层(客户端不许沾 server-only 的引用闭包),提示条可关闭
+  ---
+  duration_ms: 0.502083
+  type: 'test'
+  ...
+1..63
+# tests 63
+# suites 0
+# pass 61
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9559.761208
+EXIT=1

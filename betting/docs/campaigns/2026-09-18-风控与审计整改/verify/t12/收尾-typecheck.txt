@@ -1,0 +1,6 @@
+收尾 · npm run typecheck(最终提交 c7bc8958 之上的 worktree)
+
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0

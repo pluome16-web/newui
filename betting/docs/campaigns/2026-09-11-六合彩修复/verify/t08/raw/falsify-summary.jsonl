@@ -1,0 +1,8 @@
+{"case": "F1-截止换回裸DatePicker", "exit": 1, "notOk": ["not ok 8 - 守卫① 建期弹窗「截止投注时间」必须用按租户时区的组件,不许裸 DatePicker", "not ok 10 - 守卫① 豁免:「开奖日期」保持只选日期、按 UTC+8,不许换成按租户时区的组件"], "expectNamed": false, "restoredIdentical": true}
+{"case": "F2-开盘换回裸DatePicker", "exit": 1, "notOk": ["not ok 9 - 守卫① 建期弹窗「开盘时间」必须用按租户时区的组件,不许裸 DatePicker", "not ok 10 - 守卫① 豁免:「开奖日期」保持只选日期、按 UTC+8,不许换成按租户时区的组件"], "expectNamed": false, "restoredIdentical": true}
+{"case": "F3-默认模板读顶层五行", "exit": 1, "notOk": ["not ok 11 - 守卫② 默认赔率模板的编辑器不许读配置顶层的 wuxing / zodiacNumbers"], "expectNamed": true, "restoredIdentical": true}
+{"case": "F4-本期赔率读顶层五行", "exit": 1, "notOk": ["not ok 12 - 守卫② 本期赔率的编辑器不许读配置顶层的 wuxing / zodiacNumbers"], "expectNamed": true, "restoredIdentical": true}
+{"case": "F5-冲正提示写死", "exit": 1, "notOk": ["not ok 14 - 守卫③ 冲正成功提示接上了失败次数(按接口回包算,不写死一句)"], "expectNamed": true, "restoredIdentical": true}
+{"case": "F6-冲正提示不带失败次数", "exit": 1, "notOk": ["not ok 6 - 冲正提示:场馆解析失败 >0 多一句并换成警示,=0 一个字不多"], "expectNamed": true, "restoredIdentical": true}
+{"case": "F7-组件直接toISOString", "exit": 1, "notOk": ["not ok 7 - 组件:按 useAdminTime 的租户偏移换算,不许把选择器的 dayjs 直接 toISOString"], "expectNamed": true, "restoredIdentical": true}
+{"case": "F8-换算偏移方向写反", "exit": 1, "notOk": ["not ok 1 - 租户墙钟 → UTC:同日 / 跨日 / 跨年 / 负偏移 / 半小时偏移", "not ok 2 - UTC → 租户墙钟:与上面互逆,跨日时日期跟着变"], "expectNamed": true, "restoredIdentical": true}

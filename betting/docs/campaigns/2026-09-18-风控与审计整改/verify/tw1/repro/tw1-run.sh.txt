@@ -1,0 +1,18 @@
+#!/bin/bash
+# TW1 实机包装:设好测试库环境后 exec 传进来的命令。不打印任何值。
+ENVF=/Users/luckin/Documents/AI/betting-saas/.env
+_get() { grep -E "^$1=" "$ENVF" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+_DB=$(_get DATABASE_URL)
+export DATABASE_URL=$(printf '%s' "$_DB" | sed -E 's#/betting(\?|$)#/betting_test\1#')
+export AUTH_SECRET=$(_get AUTH_SECRET)
+export CUSTODY_ENC_KEY=$(_get CUSTODY_ENC_KEY)
+export DEFAULT_TENANT_SLUG=tw1-live
+export PLATFORM_ADMIN_HOST=
+export APP_URL=http://localhost:3131
+unset _DB
+export PATH=/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a64fcfbbd0e25a9e7/node_modules/.bin:$PATH
+case "$DATABASE_URL" in
+  *"/betting_test?"*|*"/betting_test") ;;
+  *) echo "库址不是 betting_test,拒绝运行" >&2; exit 3 ;;
+esac
+exec "$@"

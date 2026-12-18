@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<!-- ============================================================
+     NFGG · 新风格规范 · 可切换演示页（自包含单文件）
+     7 主色 × 明/暗 · 4 气质 · 4 华文字体 —— 全部收进右下角「演示」面板
+     ============================================================ -->
+<html lang="zh-CN" data-theme="1" data-mode="dark" data-mood="clean" data-font="sans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NFGG · 新风格规范演示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   1 · TOKENS —— 主色 / 明暗 / 气质 / 字体，全部 data-* 驱动
+   ============================================================ */
+
+/* ---- 主色 7 套（--p 主色，--on-p 主色上文字） ---- */
+:root[data-theme="1"]{--p:#2F6BFF;--on-p:#fff;--pname:"曜蓝";}
+:root[data-theme="2"]{--p:#0891B2;--on-p:#fff;--pname:"青碧";}
+:root[data-theme="3"]{--p:#6D4AFF;--on-p:#fff;--pname:"品紫";}
+:root[data-theme="4"]{--p:#E5397A;--on-p:#fff;--pname:"玫红";}
+:root[data-theme="5"]{--p:#F59E0B;--on-p:#3A2A00;--pname:"琥珀";}
+:root[data-theme="6"]{--p:#059669;--on-p:#fff;--pname:"翠绿";}
+:root[data-theme="7"]{--p:#E5484D;--on-p:#fff;--pname:"朱赤";}
+
+/* 主色派生（明暗通用，用 color-mix 由 --p 生成深浅） */
+:root{
+  --p-soft:color-mix(in srgb,var(--p) 14%,transparent);
+  --p-softer:color-mix(in srgb,var(--p) 8%,transparent);
+  --p-strong:color-mix(in srgb,var(--p) 82%,#000);
+  --p-tint:color-mix(in srgb,var(--p) 22%,var(--border));
+  --ok:#16A34A; --warn:#F59E0B; --danger:#E5484D; --info:#2F6BFF;
+}
+
+/* ---- 明 / 暗 中性阶 ---- */
+:root[data-mode="light"]{
+  --bg:#F5F7FB; --surface:#FFFFFF; --surface-2:#EEF1F7;
+  --text:#141824; --text-2:#5B6577; --text-3:#8A93A6;
+  --border:rgba(18,24,40,.10); --border-2:rgba(18,24,40,.20);
+  --sh:rgba(28,38,74,.16);
+  color-scheme:light;
+}
+:root[data-mode="dark"]{
+  --bg:#0B0D14; --surface:#141824; --surface-2:#1C2130;
+  --text:#EDF0F7; --text-2:#98A2B8; --text-3:#6B7488;
+  --border:rgba(255,255,255,.10); --border-2:rgba(255,255,255,.18);
+  --sh:rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+
+/* ---- 气质 4 套（圆角 / 描边 / 面板 / 模糊 / 阴影 / 标题字重） ---- */
+:root[data-mood="clean"]{
+  --r-sm:8px;--r:12px;--r-lg:16px;--r-xl:20px;--r-pill:999px;
+  --bw:1px;--bd:var(--border);
+  --panel:var(--surface);--blur:0px;
+  --elev-1:0 1px 2px var(--sh),0 6px 16px -8px var(--sh);
+  --elev-2:0 14px 36px -14px var(--sh);
+  --hw:700;
+}
+:root[data-mood="glass"]{
+  --r-sm:10px;--r:14px;--r-lg:20px;--r-xl:26px;--r-pill:999px;
+  --bw:1px;--bd:var(--border);
+  --panel:color-mix(in srgb,var(--surface) 60%,transparent);--blur:18px;
+  --elev-1:0 10px 30px -12px var(--sh);
+  --elev-2:0 26px 64px -22px var(--sh);
+  --hw:700;
+}
+:root[data-mood="soft"]{
+  --r-sm:12px;--r:18px;--r-lg:24px;--r-xl:30px;--r-pill:999px;
+  --bw:1px;--bd:color-mix(in srgb,var(--border) 55%,transparent);
+  --panel:var(--surface);--blur:0px;
+  --elev-1:0 8px 22px -10px var(--sh),0 2px 6px -4px var(--sh);
+  --elev-2:0 20px 48px -18px var(--sh);
+  --hw:700;
+}
+:root[data-mood="sharp"]{
+  --r-sm:3px;--r:5px;--r-lg:7px;--r-xl:9px;--r-pill:6px;
+  --bw:1.5px;--bd:var(--border-2);
+  --panel:var(--surface);--blur:0px;
+  --elev-1:0 3px 10px -6px var(--sh);
+  --elev-2:0 8px 20px -10px var(--sh);
+  --hw:800;
+}
+
+/* ---- 字体 4 套（华文优先） ---- */
+:root[data-font="sans"] {--ff:"Inter",-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;}
+:root[data-font="noto"] {--ff:"Noto Sans SC","Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;}
+:root[data-font="serif"]{--ff:"Noto Serif SC","Songti SC","STSong",Georgia,serif;}
+:root[data-font="round"]{--ff:"ZCOOL KuaiLe","Noto Sans SC","PingFang SC",system-ui,sans-serif;}
+
+/* ============================================================
+   2 · BASE
+   ============================================================ */
+*{margin:0;padding:0;box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{font-family:var(--ff);background:var(--bg);color:var(--text);line-height:1.6;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  transition:background .4s,color .4s;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer;}
+input,textarea,select{font-family:inherit;}
+::selection{background:var(--p-soft);}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:99px;border:2px solid var(--bg);}
+.wrap{width:min(1160px,92vw);margin-inline:auto;}
+.num{font-variant-numeric:tabular-nums;}
+.muted{color:var(--text-2);}
+
+/* 排版原语 */
+.t-display{font-size:clamp(34px,4.6vw,54px);font-weight:800;line-height:1.05;letter-spacing:-.5px;}
+h1,.t-h1{font-size:clamp(26px,3vw,34px);font-weight:var(--hw);line-height:1.15;letter-spacing:-.2px;}
+h2,.t-h2{font-size:24px;font-weight:var(--hw);line-height:1.25;}
+h3,.t-h3{font-size:19px;font-weight:var(--hw);}
+h4,.t-h4{font-size:16px;font-weight:var(--hw);}
+.t-body{font-size:15px;}
+.t-sm{font-size:13px;}
+.t-cap{font-size:12px;color:var(--text-2);letter-spacing:.3px;}
+.grad{background:linear-gradient(100deg,var(--p),color-mix(in srgb,var(--p) 55%,var(--text)));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+/* ============================================================
+   3 · COMPONENTS
+   ============================================================ */
+
+/* 顶栏 */
+.nav{position:sticky;top:0;z-index:40;background:var(--panel);border-bottom:var(--bw) solid var(--bd);
+  backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));}
+.nav-in{display:flex;align-items:center;gap:20px;height:64px;}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:.5px;}
+.brand .logo{width:34px;height:34px;border-radius:var(--r-sm);display:grid;place-items:center;color:var(--on-p);
+  background:linear-gradient(135deg,var(--p),color-mix(in srgb,var(--p) 60%,#000));font-weight:800;}
+.nav-links{display:flex;gap:4px;margin-left:8px;}
+.nav-links a{padding:8px 14px;border-radius:var(--r-sm);font-size:14.5px;font-weight:600;color:var(--text-2);transition:.2s;}
+.nav-links a:hover{color:var(--text);background:var(--surface-2);}
+.nav-links a.on{color:var(--p);background:var(--p-soft);}
+.nav-right{margin-left:auto;display:flex;gap:10px;align-items:center;}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;position:relative;overflow:hidden;
+  font-weight:600;font-size:14.5px;border-radius:var(--r);padding:10px 18px;white-space:nowrap;
+  border:var(--bw) solid transparent;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s;}
+.btn:active{transform:translateY(1px);}
+.btn-p{background:var(--p);color:var(--on-p);box-shadow:var(--elev-1);}
+.btn-p:hover{background:var(--p-strong);}
+.btn-sec{background:var(--p-soft);color:var(--p);}
+.btn-sec:hover{background:color-mix(in srgb,var(--p) 20%,transparent);}
+.btn-out{background:transparent;border-color:var(--bd);color:var(--text);}
+.btn-out:hover{border-color:var(--p);color:var(--p);}
+.btn-ghost{background:transparent;color:var(--text-2);}
+.btn-ghost:hover{background:var(--surface-2);color:var(--text);}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-lg{padding:13px 24px;font-size:16px;border-radius:var(--r-lg);}
+.btn-sm{padding:7px 13px;font-size:13px;border-radius:var(--r-sm);}
+.btn:disabled,.btn.disabled{opacity:.5;pointer-events:none;}
+.btn.loading{color:transparent!important;}
+.btn.loading::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;
+  border:2px solid color-mix(in srgb,var(--on-p) 45%,transparent);border-top-color:var(--on-p);animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* 卡片 / 面板 */
+.card{background:var(--panel);border:var(--bw) solid var(--bd);border-radius:var(--r-lg);padding:20px;
+  box-shadow:var(--elev-1);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));
+  transition:transform .25s,box-shadow .25s,border-color .25s;}
+.card.hoverable:hover{transform:translateY(-4px);box-shadow:var(--elev-2);border-color:var(--p-tint);}
+.card-ic{width:46px;height:46px;border-radius:var(--r);display:grid;place-items:center;font-size:22px;
+  background:var(--p-soft);color:var(--p);}
+.stat-n{font-size:30px;font-weight:800;letter-spacing:-.5px;}
+.grid{display:grid;gap:16px;}
+.g3{grid-template-columns:repeat(3,1fr);}
+.g4{grid-template-columns:repeat(4,1fr);}
+.g2{grid-template-columns:repeat(2,1fr);}
+
+/* 徽章 / 标签 / chip */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill);
+  background:var(--p-soft);color:var(--p);}
+.badge.g{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok);}
+.badge.w{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);}
+.badge.d{background:color-mix(in srgb,var(--danger) 15%,transparent);color:var(--danger);}
+.tag{display:inline-flex;align-items:center;font-size:12px;padding:3px 10px;border-radius:var(--r-sm);
+  background:var(--surface-2);color:var(--text-2);border:var(--bw) solid var(--bd);}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 15px;border-radius:var(--r-pill);
+  font-size:13.5px;font-weight:600;color:var(--text-2);background:var(--surface-2);border:var(--bw) solid var(--bd);
+  cursor:pointer;transition:.2s;}
+.chip:hover{color:var(--text);}
+.chip.on{background:var(--p);color:var(--on-p);border-color:transparent;}
+
+/* Tabs */
+.tabs{display:inline-flex;gap:2px;padding:4px;background:var(--surface-2);border-radius:var(--r-pill);border:var(--bw) solid var(--bd);}
+.tab{padding:8px 18px;border-radius:var(--r-pill);font-size:14px;font-weight:600;color:var(--text-2);transition:.2s;}
+.tab.on{background:var(--p);color:var(--on-p);}
+
+/* 表单 */
+.field{margin-bottom:14px;}
+.field>label{display:block;font-size:13px;color:var(--text-2);margin-bottom:7px;font-weight:600;}
+.inp{width:100%;height:44px;border-radius:var(--r);background:var(--surface-2);border:var(--bw) solid var(--bd);
+  color:var(--text);font-size:14.5px;padding:0 14px;outline:none;transition:.2s;}
+textarea.inp{height:auto;padding:12px 14px;resize:vertical;min-height:88px;}
+.inp:focus{border-color:var(--p);background:var(--surface);box-shadow:0 0 0 3px var(--p-soft);}
+.inp::placeholder{color:var(--text-3);}
+.inp.err{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 15%,transparent);}
+.err-msg{color:var(--danger);font-size:12px;margin-top:6px;}
+select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--text-3) 50%),linear-gradient(135deg,var(--text-3) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 19px,calc(100% - 13px) 19px;background-size:5px 5px;background-repeat:no-repeat;}
+.switch{position:relative;display:inline-flex;width:46px;height:26px;flex:none;cursor:pointer;}
+.switch input{position:absolute;opacity:0;}
+.switch .tr{position:absolute;inset:0;border-radius:99px;background:var(--surface-2);border:var(--bw) solid var(--bd);transition:.2s;}
+.switch .tr::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--text-3);transition:.2s;}
+.switch input:checked+.tr{background:var(--p);border-color:transparent;}
+.switch input:checked+.tr::after{left:22px;background:#fff;}
+.check,.radio{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:14px;}
+.check input,.radio input{position:absolute;opacity:0;}
+.check .bx{width:19px;height:19px;border-radius:var(--r-sm);border:1.5px solid var(--border-2);display:grid;place-items:center;color:#fff;transition:.15s;}
+.radio .bx{border-radius:50%;}
+.check input:checked+.bx,.radio input:checked+.bx{background:var(--p);border-color:transparent;}
+.check input:checked+.bx::after{content:"✓";font-size:12px;font-weight:800;}
+.radio input:checked+.bx::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff;}
+.search{position:relative;}
+.search .si{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-3);}
+.search .inp{padding-left:40px;}
+
+/* 表格 */
+.tbl{width:100%;border-collapse:collapse;font-size:14px;}
+.tbl th,.tbl td{text-align:left;padding:13px 14px;border-bottom:var(--bw) solid var(--bd);}
+.tbl th{font-size:12px;font-weight:700;color:var(--text-2);letter-spacing:.5px;text-transform:uppercase;}
+.tbl tbody tr{transition:.15s;}
+.tbl tbody tr:hover{background:var(--surface-2);}
+.tbl td.num{font-variant-numeric:tabular-nums;}
+
+/* 列表行 */
+.row{display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:var(--bw) solid var(--bd);}
+.row:last-child{border-bottom:0;}
+.avatar{border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--on-p);flex:none;
+  background:linear-gradient(135deg,var(--p),color-mix(in srgb,var(--p) 55%,#000));}
+.avatar.sm{width:34px;height:34px;font-size:13px;}
+.avatar.md{width:44px;height:44px;font-size:16px;}
+.avatar.lg{width:64px;height:64px;font-size:24px;}
+
+/* 进度 */
+.prog{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;}
+.prog i{display:block;height:100%;border-radius:99px;background:var(--p);transition:width .5s;}
+
+/* 提示条 / alert */
+.notice{display:flex;gap:11px;align-items:flex-start;padding:13px 15px;border-radius:var(--r);font-size:14px;
+  border:var(--bw) solid var(--bd);background:var(--surface-2);}
+.notice .i{flex:none;font-size:17px;}
+.notice.info{background:var(--p-softer);border-color:var(--p-tint);}
+.notice.ok{background:color-mix(in srgb,var(--ok) 9%,transparent);border-color:color-mix(in srgb,var(--ok) 35%,transparent);}
+.notice.warn{background:color-mix(in srgb,var(--warn) 10%,transparent);border-color:color-mix(in srgb,var(--warn) 35%,transparent);}
+.notice.danger{background:color-mix(in srgb,var(--danger) 9%,transparent);border-color:color-mix(in srgb,var(--danger) 35%,transparent);}
+
+/* 分页 / 面包屑 / 步骤 */
+.pager{display:flex;gap:6px;}
+.pager button{min-width:36px;height:36px;padding:0 10px;border-radius:var(--r-sm);font-weight:600;font-size:13.5px;
+  color:var(--text-2);background:var(--surface);border:var(--bw) solid var(--bd);transition:.2s;}
+.pager button:hover{color:var(--p);border-color:var(--p);}
+.pager button.on{background:var(--p);color:var(--on-p);border-color:transparent;}
+.pager button:disabled{opacity:.4;pointer-events:none;}
+.crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);}
+.crumb b{color:var(--text);}.crumb .s{opacity:.5;}
+.steps{display:flex;align-items:center;gap:0;}
+.step{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--text-2);}
+.step .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;
+  background:var(--surface-2);border:var(--bw) solid var(--bd);}
+.step.on .n{background:var(--p);color:var(--on-p);border-color:transparent;}
+.step.on{color:var(--text);font-weight:600;}
+.step .line{width:44px;height:2px;background:var(--bd);margin:0 12px;}
+
+/* 空态 / 骨架 / spinner */
+.empty{text-align:center;padding:40px 20px;}
+.empty .e{font-size:42px;opacity:.5;margin-bottom:12px;}
+.empty h4{margin-bottom:5px;}
+.empty p{color:var(--text-2);font-size:13.5px;max-width:300px;margin:0 auto 16px;}
+.skel{position:relative;overflow:hidden;background:var(--surface-2);border-radius:8px;}
+.skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text) 8%,transparent),transparent);animation:sh 1.4s infinite;}
+@keyframes sh{100%{transform:translateX(100%);}}
+.skel.line{height:12px;margin:8px 0;}
+.spinner{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--p);animation:spin .7s linear infinite;display:inline-block;}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);z-index:120;
+  background:var(--text);color:var(--bg);font-size:14px;font-weight:600;padding:12px 20px;border-radius:var(--r-pill);
+  box-shadow:var(--elev-2);opacity:0;pointer-events:none;transition:.35s;}
+.toast.show{opacity:1;transform:translateX(-50%);}
+
+/* Modal */
+.modal{position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:20px;opacity:0;pointer-events:none;transition:.3s;}
+.modal.open{opacity:1;pointer-events:auto;}
+.modal .mask{position:absolute;inset:0;background:color-mix(in srgb,#000 55%,transparent);backdrop-filter:blur(3px);}
+.modal .box{position:relative;width:min(440px,100%);background:var(--surface);border:var(--bw) solid var(--bd);
+  border-radius:var(--r-xl);box-shadow:var(--elev-2);padding:26px;transform:translateY(16px) scale(.98);transition:.3s;}
+.modal.open .box{transform:none;}
+.modal .x{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  color:var(--text-2);background:var(--surface-2);}
+
+/* ============================================================
+   4 · 演示切换面板
+   ============================================================ */
+.demo-btn{position:fixed;right:22px;bottom:24px;z-index:130;display:inline-flex;align-items:center;gap:9px;
+  height:52px;padding:0 22px;border-radius:var(--r-pill);font-weight:700;font-size:15px;color:var(--on-p);
+  background:linear-gradient(135deg,var(--p),color-mix(in srgb,var(--p) 60%,#000));
+  box-shadow:0 12px 30px -8px color-mix(in srgb,var(--p) 70%,transparent);transition:transform .2s;}
+.demo-btn:hover{transform:translateY(-2px) scale(1.02);}
+.demo-btn .dot{width:8px;height:8px;border-radius:50%;background:currentColor;animation:blink 1.5s infinite;}
+@keyframes blink{50%{opacity:.35;}}
+.demo-panel{position:fixed;right:22px;bottom:88px;z-index:131;width:min(340px,90vw);
+  background:var(--surface);border:var(--bw) solid var(--bd);border-radius:var(--r-xl);box-shadow:var(--elev-2);
+  padding:18px;opacity:0;transform:translateY(12px) scale(.97);pointer-events:none;transition:.28s;}
+.demo-panel.open{opacity:1;transform:none;pointer-events:auto;}
+.demo-panel h5{font-size:11px;letter-spacing:1.5px;color:var(--text-2);text-transform:uppercase;margin:14px 0 9px;font-weight:700;}
+.demo-panel h5:first-child{margin-top:0;}
+.dp-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.dp-title b{font-size:15px;}
+.dp-close{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--text-2);background:var(--surface-2);}
+.sw-row{display:flex;gap:9px;flex-wrap:wrap;}
+.sw-c{width:30px;height:30px;border-radius:50%;cursor:pointer;position:relative;transition:transform .15s;border:2px solid transparent;}
+.sw-c:hover{transform:scale(1.12);}
+.sw-c.on{border-color:var(--text);}
+.sw-c.on::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;
+  text-shadow:0 1px 2px rgba(0,0,0,.5);}
+.seg{display:flex;gap:6px;flex-wrap:wrap;}
+.seg button{flex:1;min-width:64px;padding:9px 8px;border-radius:var(--r-sm);font-size:13px;font-weight:600;
+  color:var(--text-2);background:var(--surface-2);border:var(--bw) solid var(--bd);transition:.18s;}
+.seg button.on{background:var(--p);color:var(--on-p);border-color:transparent;}
+.seg button:hover:not(.on){color:var(--text);}
+
+/* ============================================================
+   5 · 页面样例（Web 布局 + H5 手机框）
+   ============================================================ */
+section{padding:52px 0;border-top:var(--bw) solid var(--bd);}
+.sec-h{margin-bottom:26px;}
+.sec-h .k{font-size:12px;font-weight:800;letter-spacing:3px;color:var(--p);text-transform:uppercase;}
+.sec-h h2{margin-top:6px;}
+.sec-h p{color:var(--text-2);margin-top:6px;font-size:14.5px;}
+.demo-box{border:var(--bw) dashed var(--bd);border-radius:var(--r-lg);padding:22px;background:var(--surface-2);}
+.stack{display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+
+/* Web 后台样例 */
+.app{display:grid;grid-template-columns:220px 1fr;border:var(--bw) solid var(--bd);border-radius:var(--r-lg);overflow:hidden;background:var(--surface);min-height:340px;}
+.app-side{background:var(--surface-2);border-right:var(--bw) solid var(--bd);padding:16px;}
+.app-side .mi{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:var(--r-sm);font-size:13.5px;color:var(--text-2);font-weight:600;margin-bottom:2px;}
+.app-side .mi.on{background:var(--p-soft);color:var(--p);}
+.app-main{padding:20px;}
+
+/* H5 手机框 */
+.phone{width:300px;height:600px;border-radius:38px;padding:12px;background:var(--surface-2);border:var(--bw) solid var(--bd);box-shadow:var(--elev-2);margin:0 auto;flex:none;}
+.phone .scr{width:100%;height:100%;border-radius:28px;overflow:hidden;background:var(--bg);position:relative;display:flex;flex-direction:column;}
+.h5-top{padding:16px 16px 12px;background:var(--panel);border-bottom:var(--bw) solid var(--bd);}
+.h5-body{flex:1;overflow:auto;padding:14px;}
+.h5-tab{display:flex;border-top:var(--bw) solid var(--bd);background:var(--panel);}
+.h5-tab a{flex:1;text-align:center;padding:9px 0 12px;font-size:10px;color:var(--text-3);}
+.h5-tab a .ic{font-size:19px;display:block;margin-bottom:2px;}
+.h5-tab a.on{color:var(--p);}
+.h5-card{background:var(--surface);border:var(--bw) solid var(--bd);border-radius:var(--r);padding:13px;margin-bottom:11px;box-shadow:var(--elev-1);}
+
+@media(max-width:900px){.g3,.g4{grid-template-columns:repeat(2,1fr);}.app{grid-template-columns:1fr;}.app-side{display:none;}.nav-links{display:none;}}
+@media(max-width:560px){.g2,.g3,.g4{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<!-- ===== 顶栏 ===== -->
+<nav class="nav"><div class="wrap nav-in">
+  <div class="brand"><span class="logo">N</span>NFGG</div>
+  <div class="nav-links"><a class="on">概览</a><a>组件</a><a>模板</a><a>规范</a></div>
+  <div class="nav-right">
+    <button class="btn btn-ghost btn-sm">登录</button>
+    <button class="btn btn-p btn-sm">注册</button>
+  </div>
+</div></nav>
+
+<div class="wrap">
+  <!-- ===== Hero / 排版 ===== -->
+  <section style="border-top:0;padding-top:44px">
+    <div class="sec-h">
+      <span class="k">Design System</span>
+      <h1 class="t-display">NFGG · <span class="grad">新风格规范</span></h1>
+      <p style="max-width:560px">一套可切换的通用设计语言：<b>7 主色 × 明/暗</b>、<b>4 种气质</b>、<b>4 套华文字体</b>。点击右下角「演示」实时切换，观察同一套界面在不同组合下的表现。所有取值均为 token，交给 AI 即可照此执行 H5 与 Web 端设计。</p>
+    </div>
+    <div class="card" style="display:flex;flex-wrap:wrap;gap:26px;align-items:baseline">
+      <div class="t-display grad">Aa 永</div>
+      <div><div class="t-h1">标题 H1 · 大字重</div><div class="t-cap">clamp(26–34) / weight var</div></div>
+      <div><div class="t-h3">小标题 H3</div><div class="t-cap">19 / 字重随气质</div></div>
+      <div><div class="t-body">正文 Body 15px，行高 1.6，适配华文阅读密度。</div><div class="t-cap">辅助说明 Caption 12px · <span class="num">1,234,567.89</span></div></div>
+    </div>
+  </section>
+
+  <!-- ===== 主色与状态 ===== -->
+  <section>
+    <div class="sec-h"><span class="k">Color</span><h2>主色与语义色</h2><p>当前主色：<b class="grad" id="pname">曜蓝</b>——共 7 套，每套自带明暗两态；语义色（成功/警告/危险/信息）跨主色固定。</p></div>
+    <div class="grid g4" style="margin-bottom:16px">
+      <div class="card" style="padding:0;overflow:hidden"><div style="height:70px;background:var(--p)"></div><div style="padding:12px"><b>主色 --p</b><div class="t-cap">品牌主色</div></div></div>
+      <div class="card" style="padding:0;overflow:hidden"><div style="height:70px;background:var(--p-soft)"></div><div style="padding:12px"><b>--p-soft</b><div class="t-cap">14% 浅底</div></div></div>
+      <div class="card" style="padding:0;overflow:hidden"><div style="height:70px;background:var(--p-strong)"></div><div style="padding:12px"><b>--p-strong</b><div class="t-cap">加深 hover</div></div></div>
+      <div class="card" style="padding:0;overflow:hidden"><div style="height:70px;background:var(--surface-2)"></div><div style="padding:12px"><b>--surface-2</b><div class="t-cap">次级面</div></div></div>
+    </div>
+    <div class="stack"><span class="badge">主色 Badge</span><span class="badge g">成功</span><span class="badge w">警告</span><span class="badge d">危险</span>
+      <span class="tag">默认标签</span><span class="tag">Tag</span></div>
+  </section>
+
+  <!-- ===== 按钮 ===== -->
+  <section>
+    <div class="sec-h"><span class="k">Button</span><h2>按钮</h2><p>五种层级 × 三种尺寸 × 状态（默认/禁用/加载）。</p></div>
+    <div class="demo-box"><div class="stack" style="margin-bottom:14px">
+      <button class="btn btn-p">主要按钮</button>
+      <button class="btn btn-sec">次要按钮</button>
+      <button class="btn btn-out">描边按钮</button>
+      <button class="btn btn-ghost">文字按钮</button>
+      <button class="btn btn-danger">危险按钮</button>
+    </div><div class="stack">
+      <button class="btn btn-p btn-lg">大号</button>
+      <button class="btn btn-p">标准</button>
+      <button class="btn btn-p btn-sm">小号</button>
+      <button class="btn btn-p disabled">禁用</button>
+      <button class="btn btn-p loading" style="width:96px">加载</button>
+    </div></div>
+  </section>
+
+  <!-- ===== 表单 输入输出 ===== -->
+  <section>
+    <div class="sec-h"><span class="k">Form</span><h2>输入 · 输出</h2><p>输入框 / 下拉 / 文本域 / 搜索 / 开关 / 勾选 / 单选 + 校验态。</p></div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="field"><label>用户名</label><input class="inp" placeholder="请输入用户名"></div>
+        <div class="field"><label>邮箱（校验错误示例）</label><input class="inp err" value="not-an-email"><div class="err-msg">邮箱格式不正确</div></div>
+        <div class="field"><label>选择</label><select class="inp"><option>选项一</option><option>选项二</option></select></div>
+        <div class="field search"><label>搜索</label><span class="si" style="top:38px">🔍</span><input class="inp" placeholder="搜索关键词…"></div>
+      </div>
+      <div class="card">
+        <div class="field"><label>备注</label><textarea class="inp" placeholder="多行文本…"></textarea></div>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:6px">
+          <label style="display:flex;align-items:center;justify-content:space-between"><span class="t-sm">开启通知</span><span class="switch"><input type="checkbox" checked><span class="tr"></span></span></label>
+          <div class="stack" style="gap:20px">
+            <label class="check"><input type="checkbox" checked><span class="bx"></span>记住我</label>
+            <label class="check"><input type="checkbox"><span class="bx"></span>订阅</label>
+          </div>
+          <div class="stack" style="gap:20px">
+            <label class="radio"><input type="radio" name="r" checked><span class="bx"></span>方案 A</label>
+            <label class="radio"><input type="radio" name="r"><span class="bx"></span>方案 B</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 卡片 / 数据 ===== -->
+  <section>
+    <div class="sec-h"><span class="k">Card & Data</span><h2>卡片与数据</h2><p>信息卡、统计卡、进度、头像列表、表格。</p></div>
+    <div class="grid g3" style="margin-bottom:16px">
+      <div class="card hoverable"><div class="card-ic">📊</div><div class="stat-n num" style="margin-top:12px">128,640</div><div class="muted t-sm">累计用户 <span class="badge g">↑ 8.2%</span></div></div>
+      <div class="card hoverable"><div class="card-ic">⚡</div><div class="stat-n num" style="margin-top:12px">99.98<span style="font-size:18px">%</span></div><div class="muted t-sm">服务可用率</div><div class="prog" style="margin-top:12px"><i style="width:99%"></i></div></div>
+      <div class="card hoverable"><div class="card-ic">🗂️</div><div class="stat-n num" style="margin-top:12px">1,204</div><div class="muted t-sm">在库条目 <span class="badge">NEW</span></div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h4 style="margin-bottom:8px">成员列表</h4>
+        <div class="row"><span class="avatar md">A</span><div style="flex:1"><b>Aria Chen</b><div class="t-cap">产品设计</div></div><span class="badge g">在线</span></div>
+        <div class="row"><span class="avatar md">K</span><div style="flex:1"><b>Kai Wang</b><div class="t-cap">前端工程</div></div><span class="tag">离开</span></div>
+        <div class="row"><span class="avatar md">M</span><div style="flex:1"><b>Mei Lin</b><div class="t-cap">运营</div></div><span class="badge">邀请中</span></div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="tbl"><thead><tr><th>订单</th><th>状态</th><th class="num">金额</th></tr></thead>
+        <tbody>
+          <tr><td>#10241</td><td><span class="badge g">已完成</span></td><td class="num">¥ 1,280</td></tr>
+          <tr><td>#10242</td><td><span class="badge w">处理中</span></td><td class="num">¥ 640</td></tr>
+          <tr><td>#10243</td><td><span class="badge d">已取消</span></td><td class="num">¥ 0</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 导航 / 分段 ===== -->
+  <section>
+    <div class="sec-h"><span class="k">Navigation</span><h2>导航与分段</h2></div>
+    <div class="demo-box"><div class="stack" style="gap:22px;margin-bottom:18px">
+      <div class="tabs"><span class="tab on">全部</span><span class="tab">进行中</span><span class="tab">已完成</span></div>
+      <div class="stack"><span class="chip on">推荐</span><span class="chip">最新</span><span class="chip">热门</span></div>
+    </div>
+    <div class="stack" style="gap:26px">
+      <div class="crumb"><a>首页</a><span class="s">/</span><a>模块</a><span class="s">/</span><b>详情</b></div>
+      <div class="steps"><span class="step on"><span class="n">1</span>信息</span><span class="line"></span><span class="step on"><span class="n">2</span>校验</span><span class="line"></span><span class="step"><span class="n">3</span>完成</span></div>
+      <div class="pager"><button disabled>‹</button><button class="on">1</button><button>2</button><button>3</button><button>›</button></div>
+    </div></div>
+  </section>
+
+  <!-- ===== 反馈 / 弹窗 / 状态 ===== -->
+  <section>
+    <div class="sec-h"><span class="k">Feedback</span><h2>反馈 · 弹窗 · 状态</h2><p>提示条、Toast、弹窗、空态、骨架屏、加载。</p></div>
+    <div class="grid g2" style="margin-bottom:16px">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="notice info"><span class="i">ℹ️</span><div>信息提示：这是一条常规说明。</div></div>
+        <div class="notice ok"><span class="i">✅</span><div>操作成功：内容已保存。</div></div>
+        <div class="notice warn"><span class="i">⚠️</span><div>注意：部分字段尚未填写。</div></div>
+        <div class="notice danger"><span class="i">⛔</span><div>错误：请求失败，请重试。</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="stack"><button class="btn btn-p" onclick="openModal()">打开弹窗</button><button class="btn btn-out" onclick="toast('已保存 ✓')">触发 Toast</button></div>
+        <div class="card" style="padding:14px"><div class="stack" style="gap:12px"><span class="spinner"></span><span class="t-sm muted">加载中…</span></div>
+          <div class="skel line" style="width:70%"></div><div class="skel line" style="width:90%"></div><div class="skel line" style="width:50%"></div></div>
+        <div class="card empty" style="padding:24px"><div class="e">📭</div><h4>暂无数据</h4><p>这里还没有内容，去创建第一条吧。</p><button class="btn btn-sec btn-sm">立即创建</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Web 布局样例 ===== -->
+  <section>
+    <div class="sec-h"><span class="k">Web Layout</span><h2>Web 端页面样例</h2><p>侧边导航 + 内容区的典型后台/控制台布局。</p></div>
+    <div class="app">
+      <div class="app-side">
+        <div class="brand" style="font-size:15px;margin-bottom:16px"><span class="logo" style="width:28px;height:28px">N</span>控制台</div>
+        <div class="mi on">📊 概览</div><div class="mi">🗂️ 内容</div><div class="mi">👥 成员</div><div class="mi">⚙️ 设置</div>
+      </div>
+      <div class="app-main">
+        <div class="crumb" style="margin-bottom:14px"><a>控制台</a><span class="s">/</span><b>概览</b></div>
+        <div class="grid g3" style="margin-bottom:16px">
+          <div class="card"><div class="t-cap">今日访问</div><div class="stat-n num">3,482</div></div>
+          <div class="card"><div class="t-cap">转化率</div><div class="stat-n num">6.4%</div></div>
+          <div class="card"><div class="t-cap">收入</div><div class="stat-n num">¥ 24.8k</div></div>
+        </div>
+        <div class="card"><h4 style="margin-bottom:10px">最近活动</h4>
+          <div class="row" style="padding:10px 0"><span class="avatar sm">L</span><div style="flex:1"><b class="t-sm">Lynn</b> 更新了内容</div><span class="t-cap">刚刚</span></div>
+          <div class="row" style="padding:10px 0"><span class="avatar sm">R</span><div style="flex:1"><b class="t-sm">Ryan</b> 新增成员</div><span class="t-cap">2 小时前</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== H5 样例 ===== -->
+  <section>
+    <div class="sec-h"><span class="k">H5 Mobile</span><h2>H5 移动端样例</h2><p>顶栏 + 卡片流 + 底部 TabBar 的移动布局。</p></div>
+    <div class="phone"><div class="scr">
+      <div class="h5-top"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:17px">发现</b><span class="avatar sm">Z</span></div>
+        <div class="search" style="margin-top:12px"><span class="si">🔍</span><input class="inp" style="height:38px" placeholder="搜索…"></div></div>
+      <div class="h5-body">
+        <div class="stack" style="gap:8px;margin-bottom:12px"><span class="chip on" style="height:30px">全部</span><span class="chip" style="height:30px">推荐</span><span class="chip" style="height:30px">最新</span></div>
+        <div class="h5-card"><div style="display:flex;gap:11px"><div class="card-ic" style="width:40px;height:40px;font-size:18px">🎯</div><div style="flex:1"><b class="t-sm">精选内容标题</b><div class="t-cap" style="margin-top:2px">一句话摘要说明，两行以内。</div></div></div></div>
+        <div class="h5-card"><div style="display:flex;gap:11px"><div class="card-ic" style="width:40px;height:40px;font-size:18px">📦</div><div style="flex:1"><b class="t-sm">第二条卡片</b><div class="t-cap" style="margin-top:2px">列表卡片支持左图右文。</div></div><span class="badge">NEW</span></div></div>
+        <div class="h5-card"><div class="stack" style="justify-content:space-between"><div><b class="t-sm">进度任务</b><div class="t-cap">今日 3/5</div></div><button class="btn btn-p btn-sm">去完成</button></div><div class="prog" style="margin-top:10px"><i style="width:60%"></i></div></div>
+      </div>
+      <div class="h5-tab"><a class="on"><span class="ic">🏠</span>首页</a><a><span class="ic">🔍</span>发现</a><a><span class="ic">🔔</span>消息</a><a><span class="ic">👤</span>我的</a></div>
+    </div></div>
+  </section>
+
+  <footer style="padding:34px 0;border-top:var(--bw) solid var(--bd);color:var(--text-2);font-size:13px;text-align:center">
+    NFGG · 新风格规范 —— 前端视觉/交互设计样稿，示例数据均为占位。点击右下角「演示」切换主色 / 气质 / 字体。
+  </footer>
+</div>
+
+<!-- ===== 演示切换 ===== -->
+<button class="demo-btn" id="demoBtn"><span class="dot"></span>演示</button>
+<div class="demo-panel" id="demoPanel">
+  <div class="dp-title"><b>🎛 风格切换演示</b><span class="dp-close" id="dpClose">✕</span></div>
+  <h5>主色 · 7 套</h5>
+  <div class="sw-row" id="swColors"></div>
+  <h5>明暗</h5>
+  <div class="seg" id="segMode"><button data-v="light">☀️ 明亮</button><button data-v="dark" class="on">🌙 暗黑</button></div>
+  <h5>气质 · 4 种</h5>
+  <div class="seg" id="segMood"><button data-v="clean" class="on">简约</button><button data-v="glass">玻璃</button><button data-v="soft">柔和</button><button data-v="sharp">硬朗</button></div>
+  <h5>字体 · 华文 4 套</h5>
+  <div class="seg" id="segFont"><button data-v="sans" class="on">系统黑体</button><button data-v="noto">思源黑</button><button data-v="serif">思源宋</button><button data-v="round">站酷快乐</button></div>
+</div>
+
+<!-- 弹窗 + Toast -->
+<div class="modal" id="modal"><div class="mask" onclick="closeModal()"></div>
+  <div class="box"><span class="x" onclick="closeModal()">✕</span>
+    <h3 style="margin-bottom:8px">弹出框标题</h3>
+    <p class="muted t-sm" style="margin-bottom:18px">这是一个标准对话框：标题 + 说明 + 操作区。遮罩点击、右上角关闭均可退出。</p>
+    <div class="field"><label>输入项</label><input class="inp" placeholder="在弹窗里也能输入…"></div>
+    <div class="stack" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-p" onclick="closeModal();toast('已确认 ✓')">确认</button></div>
+  </div>
+</div>
+<div class="toast" id="toast">已保存 ✓</div>
+<script>
+const root=document.documentElement;
+const PALETTE=[
+  ['1','#2F6BFF','曜蓝'],['2','#0891B2','青碧'],['3','#6D4AFF','品紫'],
+  ['4','#E5397A','玫红'],['5','#F59E0B','琥珀'],['6','#059669','翠绿'],['7','#E5484D','朱赤']
+];
+/* 主色圆点 */
+const swWrap=document.getElementById('swColors');
+PALETTE.forEach(([id,hex,name])=>{
+  const b=document.createElement('button');
+  b.className='sw-c'+(root.dataset.theme===id?' on':'');
+  b.style.background=hex;b.title=name;b.dataset.id=id;
+  b.onclick=()=>{root.dataset.theme=id;
+    [...swWrap.children].forEach(c=>c.classList.toggle('on',c===b));
+    document.getElementById('pname').textContent=name;};
+  swWrap.appendChild(b);
+});
+/* 分段切换（明暗/气质/字体） */
+function seg(elId,attr){
+  const el=document.getElementById(elId);
+  el.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+    root.dataset[attr]=btn.dataset.v;
+    el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===btn));
+  });
+}
+seg('segMode','mode');seg('segMood','mood');seg('segFont','font');
+/* 面板开合 */
+const panel=document.getElementById('demoPanel');
+document.getElementById('demoBtn').onclick=()=>panel.classList.toggle('open');
+document.getElementById('dpClose').onclick=()=>panel.classList.remove('open');
+/* 弹窗 / Toast */
+const modal=document.getElementById('modal'),toastEl=document.getElementById('toast');
+function openModal(){modal.classList.add('open');}
+function closeModal(){modal.classList.remove('open');}
+function toast(m){toastEl.textContent=m;toastEl.classList.add('show');
+  clearTimeout(toastEl._t);toastEl._t=setTimeout(()=>toastEl.classList.remove('show'),1900);}
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();panel.classList.remove('open');}});
+</script>
+</body>
+</html>

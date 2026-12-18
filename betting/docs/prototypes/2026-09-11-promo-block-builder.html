@@ -1,0 +1,738 @@
+<title>营销活动积木台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* ── 原型 · 营销活动积木台(PRD 2026-09-11-promo-block-builder)──────────────
+     骨架类前缀 pb-。落地时收进 globals.css,块头部写「原型类名 → 实现类名」映射表。
+     外壳(侧栏 / 顶栏 / 页头)只是 ProLayout 的示意,不是设计对象;设计对象是画布。 */
+  :root{
+    --ground:#f4f5f9; --card:#ffffff; --raised:#f9fafc;
+    --ink:#1a2233; --ink-2:#5b6478; --ink-3:#8b93a7;
+    --line:#e4e7ef; --line-strong:#d5d9e4;
+    --primary:#6d5df6; --primary-weak:#efedff; --primary-ink:#ffffff;
+    --shell:#1a2233; --shell-ink:#c9d1e3; --shell-ink-strong:#ffffff; --shell-line:#273349;
+    --good:#1f9d55; --good-weak:#e6f6ec; --warn:#b7791f; --warn-weak:#fdf3e0; --bad:#d6404b; --bad-weak:#fdeceb;
+    --shadow:0 1px 2px rgba(26,34,51,.05), 0 10px 28px rgba(26,34,51,.07);
+    /* 画布是单一世界:深底,两种主题下都一样 */
+    --cv-bg:#0e1322; --cv-grid:rgba(140,160,255,.07); --cv-surface:#161c2e; --cv-surface-2:#1c2338;
+    --cv-line:#283150; --cv-line-strong:#354064; --cv-ink:#e9edf8; --cv-ink-2:#98a3c0; --cv-ink-3:#6c7695;
+    --l-trigger:#f5a524; --l-cond:#22c7c2; --l-task:#8b7dff; --l-reward:#34d399; --l-withdraw:#fb7185;
+    --s-filled:#7c8cff; --s-ok:#34d399; --s-guess:#f5c542; --s-missing:#f87171;
+    --radius:12px; --radius-sm:8px;
+    --sans:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --ground:#12161f; --card:#1a1f2b; --raised:#1f2532;
+      --ink:#e6e9f2; --ink-2:#a0a8bc; --ink-3:#6f778c;
+      --line:#2a3140; --line-strong:#354054;
+      --primary:#8b7dff; --primary-weak:#242238;
+      --good:#4ec26a; --good-weak:#182a1e; --warn:#e6a63a; --warn-weak:#2c2416; --bad:#f16a73; --bad-weak:#3a1d20;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.28);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#12161f; --card:#1a1f2b; --raised:#1f2532;
+    --ink:#e6e9f2; --ink-2:#a0a8bc; --ink-3:#6f778c;
+    --line:#2a3140; --line-strong:#354054;
+    --primary:#8b7dff; --primary-weak:#242238;
+    --good:#4ec26a; --good-weak:#182a1e; --warn:#e6a63a; --warn-weak:#2c2416; --bad:#f16a73; --bad-weak:#3a1d20;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.28);
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.5}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  button:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  /* ── 外壳示意 ── */
+  .pb-shell{display:grid;grid-template-columns:224px 1fr;min-height:100vh}
+  .pb-sider{background:var(--shell);color:var(--shell-ink);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+  .pb-brand{color:var(--shell-ink-strong);font-weight:700;letter-spacing:.04em;padding:8px 12px 16px;font-size:14px}
+  .pb-brand small{display:block;font-weight:400;color:var(--shell-ink);font-size:11px;letter-spacing:.02em}
+  .pb-group{font-size:11px;color:var(--cv-ink-3);padding:10px 12px 4px;letter-spacing:.06em}
+  .pb-menu{padding:7px 12px;border-radius:6px;color:var(--shell-ink);display:flex;gap:8px;align-items:center}
+  .pb-menu.on{background:var(--primary);color:#fff}
+  .pb-main{display:flex;flex-direction:column;min-width:0}
+  .pb-top{height:48px;background:var(--shell);border-left:1px solid var(--shell-line);display:flex;align-items:center;gap:18px;padding:0 20px;color:var(--shell-ink);font-size:12px}
+  .pb-top .todo{display:flex;gap:14px}
+  .pb-top .todo b{color:var(--shell-ink-strong);font-weight:500}
+  .pb-top .todo .cnt{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#e0445a;color:#fff;font-size:11px;text-align:center;margin-left:4px}
+  .pb-top .spacer{flex:1}
+  .pb-content{padding:20px 16px 28px;display:flex;flex-direction:column;gap:14px;min-width:0}
+
+  .pb-pagehead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  .pb-pagehead h1{margin:0;font-size:18px;font-weight:700;text-wrap:balance}
+  .pb-pagehead p{margin:4px 0 0;color:var(--ink-2)}
+  .pb-crumb{color:var(--ink-3);font-size:12px;margin-bottom:6px}
+  .pb-status{display:flex;align-items:center;gap:8px;color:var(--ink-2);font-size:12px;padding-top:6px}
+  .pb-status .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+
+  /* ── AI 条 ── */
+  .pb-ai{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+  .pb-ai .spark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--primary),#22c7c2);display:grid;place-items:center;color:#fff;font-weight:700;font-family:var(--mono);font-size:12px}
+  .pb-ai .box{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .pb-ai input{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--raised);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:9px 12px}
+  .pb-ai input::placeholder{color:var(--ink-3)}
+  .pb-ai .eg{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--ink-3)}
+  .pb-ai .eg button{border:1px dashed var(--line-strong);border-radius:999px;padding:2px 10px;color:var(--ink-2)}
+  .pb-ai .eg button:hover{border-color:var(--primary);color:var(--primary)}
+  .pb-ai .go{background:var(--primary);color:var(--primary-ink);padding:10px 16px;border-radius:var(--radius-sm);font-weight:500;white-space:nowrap}
+  .pb-ai .go[disabled]{opacity:.5;cursor:default}
+  .pb-ai .note{grid-column:1/-1;font-size:12px;color:var(--ink-2);display:flex;gap:8px;align-items:center;min-height:18px}
+  .pb-ai .note.busy::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--primary);border-right-color:transparent;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ── 三栏 ── */
+  .pb-builder{display:grid;grid-template-columns:216px minmax(0,1fr) 320px;gap:14px;align-items:start}
+  .pb-palette,.pb-rail{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .pb-palette{padding:12px 10px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  .pal-h{font-size:12px;color:var(--ink-2);display:flex;justify-content:space-between;align-items:center;padding:6px 6px 8px}
+  .pal-h .sw{width:8px;height:8px;border-radius:2px}
+  .pal-g{margin-bottom:10px}
+  .pal-sub{font-size:11px;color:var(--ink-3);padding:4px 6px 2px;letter-spacing:.04em}
+  .pal-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid transparent;cursor:grab;user-select:none}
+  .pal-item:hover{background:var(--raised);border-color:var(--line)}
+  .pal-item .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;color:#fff;flex:none}
+  .pal-item .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pal-item .add{color:var(--ink-3);font-family:var(--mono);padding:0 4px;border-radius:4px}
+  .pal-item .add:hover{color:var(--primary);background:var(--primary-weak)}
+  .pal-item .bt{font-size:10px;color:var(--ink-3);border:1px solid var(--line);border-radius:4px;padding:0 4px;flex:none}
+  .pal-item.off{opacity:.85;cursor:not-allowed}
+  .pal-item.off .ic{background:var(--ink-3)!important}
+  .pal-item.off .nm{color:var(--ink-3)}
+  .pal-item.off .add{visibility:hidden}
+  .pal-item .why{display:block;font-size:10.5px;color:var(--warn);line-height:1.3;white-space:normal;font-weight:500}
+
+  /* ── 画布 ── */
+  .pb-canvas{background:var(--cv-bg);color:var(--cv-ink);border-radius:var(--radius);padding:16px 16px 14px;min-height:560px;position:relative;overflow:hidden;
+    background-image:linear-gradient(var(--cv-grid) 1px,transparent 1px),linear-gradient(90deg,var(--cv-grid) 1px,transparent 1px);background-size:24px 24px;background-position:-1px -1px}
+  .cv-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px}
+  .cv-title{font-family:var(--mono);font-size:12px;color:var(--cv-ink-2);letter-spacing:.06em;text-transform:uppercase}
+  .legend{display:flex;gap:12px;font-size:11px;color:var(--cv-ink-2);flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:2px solid transparent}
+  .legend .f i{border-color:var(--s-filled)} .legend .o i{border-color:var(--s-ok)} .legend .g i{border-color:var(--s-guess);border-style:dashed} .legend .m i{border-color:var(--s-missing)}
+
+  .lanes{display:flex;flex-direction:column;position:relative}
+  .lanes::before{content:"";position:absolute;left:19px;top:22px;bottom:22px;width:2px;background:linear-gradient(var(--l-trigger),var(--l-cond),var(--l-task),var(--l-reward),var(--l-withdraw));opacity:.55;border-radius:2px}
+  .lane{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;padding:10px 0;position:relative}
+  .lane + .lane{border-top:1px dashed var(--cv-line)}
+  .lane-lab{display:flex;gap:10px;align-items:flex-start;padding-left:8px}
+  .lane-lab .node{width:22px;height:22px;border-radius:50%;border:2px solid var(--c);background:var(--cv-bg);display:grid;place-items:center;font-size:11px;color:var(--c);flex:none;font-family:var(--mono);position:relative;z-index:1}
+  .lane-lab .t{font-weight:500;font-size:13px;color:var(--cv-ink)}
+  .lane-lab .r{font-size:11px;color:var(--cv-ink-3);line-height:1.35;margin-top:2px}
+  .lane-lab .bt{display:inline-block;font-size:10px;border:1px solid var(--cv-line-strong);color:var(--cv-ink-3);border-radius:4px;padding:0 4px;margin-top:4px;font-family:var(--mono)}
+  .track{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;min-height:56px;border-radius:10px;padding:4px;transition:background .15s,box-shadow .15s}
+  .track.can{background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--c)}
+  .track.no{opacity:.35}
+  .slot{flex:0 0 auto;min-width:150px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--cv-line-strong);border-radius:10px;color:var(--cv-ink-3);font-size:12px;padding:0 12px;min-height:56px}
+  .slot:hover{color:var(--cv-ink-2);border-color:var(--cv-ink-3)}
+  .slot.locked{border-style:solid;border-color:var(--cv-line)}
+
+  .blk{position:relative;flex:0 0 auto;width:212px;min-height:56px;background:var(--cv-surface);border:2px solid var(--s);border-radius:10px;padding:8px 10px 8px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;box-shadow:0 6px 18px rgba(0,0,0,.28);animation:pop .22s ease-out}
+  .blk::before{content:"";position:absolute;left:-2px;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:var(--c)}
+  .blk[data-state="guess"]{border-style:dashed}
+  .blk[data-state="missing"]{background:linear-gradient(0deg,rgba(248,113,113,.08),rgba(248,113,113,.08)),var(--cv-surface)}
+  .blk .t{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--cv-ink-2)}
+  .blk .t .ic{width:16px;height:16px;border-radius:4px;background:var(--c);color:#0e1322;display:grid;place-items:center;font-size:10px;font-weight:700}
+  .blk .v{font-size:13px;color:var(--cv-ink);font-weight:500;line-height:1.35;overflow-wrap:break-word}
+  .blk .v .num{font-weight:600}
+  .blk .badge{position:absolute;top:-9px;right:8px;font-size:10px;padding:1px 6px;border-radius:999px;background:var(--s);color:#0e1322;font-weight:700;font-family:var(--mono);letter-spacing:.02em}
+  .blk .ok1{margin-top:2px;align-self:flex-start;font-size:11px;color:#0e1322;background:var(--s-guess);border-radius:6px;padding:1px 8px;font-weight:600}
+  .blk .ok1:hover{filter:brightness(1.08)}
+  .blk.dragging{opacity:.5}
+  .blk.ro{cursor:default;opacity:.85}
+  @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+  .conn{flex:0 0 14px;align-self:center;height:2px;background:var(--cv-line-strong);border-radius:2px;position:relative}
+  .conn::after{content:"";position:absolute;right:-2px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--cv-line-strong)}
+
+  .bar{margin-top:14px;border-top:1px solid var(--cv-line);padding-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .bar .lab{font-family:var(--mono);font-size:11px;color:var(--cv-ink-3);letter-spacing:.06em;text-transform:uppercase;margin-right:2px}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--s,var(--cv-line-strong));border-radius:999px;padding:5px 11px;background:var(--cv-surface);color:var(--cv-ink);font-size:12px;cursor:pointer;position:relative}
+  .chip[data-state="guess"]{border-style:dashed}
+  .chip .k{color:var(--cv-ink-3)}
+  .chip .badge{position:absolute;top:-8px;right:6px;font-size:9px;padding:0 5px;border-radius:999px;background:var(--s);color:#0e1322;font-weight:700;font-family:var(--mono)}
+  .chip .req{color:var(--s-missing);font-family:var(--mono);font-size:10px}
+
+  /* ── 编辑卡 ── */
+  .pop{position:absolute;z-index:20;width:280px;background:var(--cv-surface-2);border:1px solid var(--cv-line-strong);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.45);padding:12px;color:var(--cv-ink);display:none}
+  .pop.show{display:block}
+  .pop h4{margin:0 0 8px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+  .pop h4 .x{color:var(--cv-ink-3)}
+  .pop .hint{font-size:11px;color:var(--cv-ink-3);margin:-4px 0 8px}
+  .pop label{display:block;font-size:11px;color:var(--cv-ink-2);margin:8px 0 3px}
+  .pop input,.pop select{width:100%;font:inherit;font-size:13px;color:var(--cv-ink);background:var(--cv-bg);border:1px solid var(--cv-line-strong);border-radius:7px;padding:6px 8px}
+  .pop .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pop .acts{display:flex;justify-content:space-between;margin-top:12px}
+  .pop .save{background:var(--primary);color:#fff;border-radius:7px;padding:6px 14px;font-weight:500}
+  .pop .del{color:var(--s-missing);font-size:12px}
+  .pop .guessnote{font-size:11px;color:var(--s-guess);margin-top:6px}
+
+  /* ── 右栏 ── */
+  .pb-rail{padding:0;position:sticky;top:12px;display:flex;flex-direction:column;max-height:calc(100vh - 24px);overflow:auto}
+  .rail-sec{padding:12px 14px;border-bottom:1px solid var(--line)}
+  .rail-sec:last-child{border-bottom:0}
+  .rail-h{font-size:12px;color:var(--ink-2);display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;letter-spacing:.02em}
+  .rail-h .tag{font-size:10px;color:var(--ink-3);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-family:var(--mono)}
+  .sum{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+  .sum li{display:grid;grid-template-columns:52px 1fr;gap:8px;font-size:12.5px}
+  .sum li .k{color:var(--ink-3)}
+  .sum li .v{color:var(--ink)}
+  .sum li .v.empty{color:var(--ink-3);font-style:normal}
+  .iss{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+  .iss li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:6px 8px;border-radius:8px;background:var(--bad-weak);color:var(--ink);cursor:pointer}
+  .iss li.w{background:var(--warn-weak)}
+  .iss li i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--bad);margin-top:6px}
+  .iss li.w i{background:var(--warn)}
+  .iss .none{background:var(--good-weak);color:var(--good);cursor:default}
+  .iss .none i{background:var(--good)}
+  .dry{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .dry .tile{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .dry .tile .k{font-size:11px;color:var(--ink-3)}
+  .dry .tile .n{font-family:var(--mono);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+  .dry .foot{grid-column:1/-1;font-size:11px;color:var(--ink-3);display:flex;justify-content:space-between;align-items:center}
+  .dry .foot button{color:var(--primary);font-size:11px}
+  .pcard{border-radius:12px;padding:12px;background:linear-gradient(135deg,#eef0ff,#f6fbff);border:1px solid #dfe3ff;color:#1a2233}
+  .pcard .ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .pcard .ph b{font-size:14px}
+  .pcard .st{font-size:11px;color:#3b5bdb;background:#e3e9ff;border-radius:999px;padding:1px 8px}
+  .pcard .hl{margin:8px 0 6px;font-size:12.5px}
+  .pcard .chips{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#5b6478}
+  .pcard .cond{margin-top:8px;background:#e9edff;border-radius:8px;padding:7px 10px;font-size:12px}
+  .pcard .cond b{display:block;font-weight:500;color:#5b6478;margin-bottom:2px}
+  .pcard .cta{margin-top:10px;display:inline-block;background:#5b73ff;color:#fff;border-radius:999px;padding:6px 16px;font-size:12px;font-weight:500}
+  .pcard .hidden{font-size:12px;color:#8b93a7}
+  .rail-acts{display:flex;flex-direction:column;gap:8px}
+  .btn{border-radius:8px;padding:9px 12px;font-weight:500;text-align:center;border:1px solid var(--line-strong);color:var(--ink)}
+  .btn.p{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn small{display:block;font-weight:400;font-size:11px;opacity:.85}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--shell);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
+
+  .log{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+  .log li{display:grid;grid-template-columns:58px 1fr;gap:8px;font-size:12px;color:var(--ink-2);line-height:1.4}
+  .log li .t{font-family:var(--mono);color:var(--ink-3);font-size:11px;padding-top:1px}
+
+  .modal{position:fixed;inset:0;background:rgba(14,19,34,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .modal.show{display:flex}
+  .mcard{width:520px;max-width:100%;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.35);padding:20px 22px}
+  .mcard h3{margin:0 0 4px;font-size:16px}
+  .mlead{margin:0 0 14px;color:var(--ink-2)}
+  .mrow{display:grid;grid-template-columns:76px 1fr;gap:10px;padding:8px 10px;border-radius:8px;font-size:13px}
+  .mrow + .mrow{margin-top:4px}
+  .mrow .k{color:var(--ink-3)}
+  .mrow.bad{background:var(--bad-weak)} .mrow.bad .v{color:var(--bad);font-weight:600} .mrow.bad .k{color:var(--bad)}
+  .mrow.ok{background:var(--good-weak)} .mrow.ok .v{color:var(--good);font-weight:500}
+  .mfoot{margin:12px 0 0;font-size:12px;color:var(--ink-3)}
+  .macts{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+  .macts .btn{padding:8px 16px}
+
+  .narrow{display:none;padding:40px 20px;color:var(--ink-2);text-align:center}
+  @media (max-width:1100px){.pb-builder,.pb-ai{display:none}.narrow{display:block}}
+  @media (prefers-reduced-motion:reduce){.blk{animation:none}.pb-ai .note.busy::before{animation:none}}
+</style>
+
+<div class="pb-shell">
+  <aside class="pb-sider" aria-hidden="true">
+    <div class="pb-brand">FGG 后台<small>租户 · test1</small></div>
+    <div class="pb-group">营销</div>
+    <div class="pb-menu on">▣ 营销活动</div>
+    <div class="pb-menu">▤ 奖金发放记录</div>
+    <div class="pb-menu">▥ Banner 配置</div>
+    <div class="pb-group">资金</div>
+    <div class="pb-menu">▧ 提现审核</div>
+    <div class="pb-menu">▨ 风控告警</div>
+  </aside>
+  <div class="pb-main">
+    <header class="pb-top" aria-hidden="true">
+      <div class="todo"><span><b>提现待审核</b><span class="cnt">3</span></span><span><b>待我审批</b><span class="cnt">1</span></span></div>
+      <div class="spacer"></div><span>UTC+8</span><span>ops@test1</span>
+    </header>
+    <div class="pb-content">
+      <div class="pb-pagehead">
+        <div>
+          <div class="pb-crumb">营销活动 › 新建</div>
+          <h1 id="pgTitle">新建活动</h1>
+          <p>把积木拖进轨道,或者先跟 AI 说一句;右边随时看它会怎么发钱、玩家会看到什么。</p>
+        </div>
+        <div class="pb-status"><span class="dot"></span><span id="statusText">草稿 · 未保存</span></div>
+      </div>
+
+      <section class="pb-ai" aria-label="AI 摆积木">
+        <div class="spark">AI</div>
+        <div class="box">
+          <input id="aiInput" placeholder="说一句你想做的活动,比如:新用户首充送 100%,最高 100 美元,打码 10 倍">
+          <div class="eg">试试:
+            <button type="button" data-eg="新用户首充送 100%,最高 100 美元,打码 10 倍,7 天有效,每人一次">新用户首充送 100%</button>
+            <button type="button" data-eg="VIP 3 以上的玩家每周按净亏返 8% 现金,单期最高 200 美元">VIP 周亏损返现</button>
+            <button type="button" data-eg="老虎机连赢 5 把送 20 美元锁定奖金,每天最多 3 次,提现要人工审核">老虎机连赢挑战</button>
+          </div>
+        </div>
+        <button class="go" id="aiGo" type="button">让 AI 摆好</button>
+        <div class="note" id="aiNote">大模型已配置 · 摆好的积木里,你原话说过的是绿色,AI 替你补的是黄色,黄的要你点一下。</div>
+      </section>
+
+      <div class="narrow">积木台需要在电脑上配置(后台最小宽度 1350)。</div>
+
+      <div class="pb-builder">
+        <aside class="pb-palette" id="palette" aria-label="积木面板"></aside>
+
+        <main class="pb-canvas" id="canvas">
+          <div class="cv-head">
+            <div class="cv-title">Rule canvas · 一条活动 = 五条轨道</div>
+            <div class="legend">
+              <span class="f"><i></i>你填的</span><span class="o"><i></i>AI 摆的,核对到原话</span><span class="g"><i></i>AI 补的,要点头</span><span class="m"><i></i>缺值 / 不合法</span>
+            </div>
+          </div>
+          <div class="lanes" id="lanes"></div>
+          <div class="bar" id="bar"></div>
+          <div class="pop" id="pop" role="dialog" aria-label="编辑积木"></div>
+        </main>
+
+        <aside class="pb-rail" aria-label="活动摘要">
+          <div class="rail-sec">
+            <div class="rail-h">这条活动会怎么发钱 <span class="tag">人话回读</span></div>
+            <ul class="sum" id="summary"></ul>
+          </div>
+          <div class="rail-sec">
+            <div class="rail-h">还缺什么 <span class="tag" id="issueCount">0</span></div>
+            <ul class="iss" id="issues"></ul>
+          </div>
+          <div class="rail-sec">
+            <div class="rail-h">预演 <span class="tag">读的是 生产库 · 只读</span></div>
+            <div class="dry" id="dry"></div>
+          </div>
+          <div class="rail-sec">
+            <div class="rail-h">玩家会看到什么 <span class="tag">/promotions</span></div>
+            <div id="pcard"></div>
+          </div>
+          <div class="rail-sec">
+            <div class="rail-h">操作日志 <span class="tag">每一步都记</span></div>
+            <ul class="log" id="log"><li><span class="t">—</span><span>还没有动作。加块、改值、AI 摆、点头、提交都会记下是谁在什么时候做的。</span></li></ul>
+          </div>
+          <div class="rail-sec rail-acts">
+            <button class="btn" id="btnDraft" type="button">保存草稿<small>预算没填也能存,但启用会被拦</small></button>
+            <button class="btn p" id="btnConfirm" type="button">确认并保存<small id="confirmSub">没有待点头的积木时可用</small></button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="提交前确认">
+  <div class="mcard">
+    <h3>提交前确认 · 资金要点</h3>
+    <p class="mlead">这条活动会真的发钱。下面几项请再看一眼,尤其第一行。</p>
+    <div class="mrows"></div>
+    <p class="mfoot"></p>
+    <div class="macts"><button class="btn mcancel" type="button">回去改</button><button class="btn p msub" type="button">已知悉,提交</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  const $ = (s, el=document) => el.querySelector(s);
+  const money = c => '$' + (Number(c)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+  // ── 轨道 ────────────────────────────────────────────────────────────────
+  const LANES = [
+    {key:'trigger', name:'触发', rule:'恰好 1 块 · 活动什么时候启动', c:'var(--l-trigger)', n:'1'},
+    {key:'cond',    name:'条件', rule:'0 块或多块,多块 = 同时满足', c:'var(--l-cond)', n:'2'},
+    {key:'task',    name:'任务', rule:'最多 1 块 · 只在「每注结算」下', c:'var(--l-task)', n:'3'},
+    {key:'reward',  name:'奖励', rule:'恰好 1 块奖金 · 可再加 1 块加成', c:'var(--l-reward)', n:'4'},
+    {key:'withdraw',name:'出款', rule:'0 到 3 块 · 不放 = 与今天一样', c:'var(--l-withdraw)', n:'5', batch:'批 3'},
+  ];
+  const OPS = [['gte','不低于'],['lte','不高于'],['eq','等于'],['ne','不等于']];
+  const IN = 'in';
+
+  // ── 积木目录(落地时来自 specFieldMeta,这里只是原型的示意)────────────
+  const CAT = {
+    t_deposit:{lane:'trigger',label:'充值到账',ic:'⇩',fields:[],sum:()=>'玩家充值到账时',player:'deposit'},
+    t_bet:{lane:'trigger',label:'每注结算',ic:'◎',fields:[],sum:()=>'玩家每一注结算时',player:'bet'},
+    t_sweep:{lane:'trigger',label:'周期结算',ic:'↻',fields:[{k:'period',l:'周期',kind:'enum',o:[['DAILY','每日'],['WEEKLY','每周']],d:'WEEKLY'},{k:'min',l:'参与门槛(本期净亏 ≥)',kind:'money',d:'1000'}],sum:v=>`按${v.period==='DAILY'?'日':'周'}结算,净亏满 ${money(v.min)} 的玩家参与`,player:'cashback'},
+    t_manual:{lane:'trigger',label:'运营手动',ic:'✎',fields:[],sum:()=>'由运营在后台指定玩家发放',player:'manual'},
+
+    c_vip:{lane:'cond',g:'会员',label:'VIP 等级',ic:'V',fields:[{k:'op',l:'比较',kind:'op',d:'gte'},{k:'v',l:'等级',kind:'count',u:'级',d:'3'}],sum:v=>`VIP 等级${opw(v.op)} ${v.v} 级`},
+    c_days:{lane:'cond',g:'会员',label:'注册天数',ic:'D',fields:[{k:'op',l:'比较',kind:'op',d:'lte'},{k:'v',l:'天数',kind:'count',u:'天',d:'7'}],sum:v=>`注册${opw(v.op)} ${v.v} 天`},
+    c_band:{lane:'cond',g:'会员',label:'价值档',ic:'S',fields:[{k:'v',l:'档位(多选,逗号分隔)',kind:'text',d:'S,A'}],sum:v=>`价值档属于 ${v.v}`},
+    c_life:{lane:'cond',g:'会员',label:'生命周期',ic:'L',fields:[{k:'v',l:'阶段',kind:'enum',o:[['new','新手'],['active','活跃'],['dormant','沉睡'],['churned','流失']],d:'new'}],sum:v=>`生命周期为「${lab(CAT.c_life,'v',v.v)}」`},
+    c_streak:{lane:'cond',g:'会员',label:'连续签到',ic:'✓',fields:[{k:'op',l:'比较',kind:'op',d:'gte'},{k:'v',l:'天数',kind:'count',u:'天',d:'7'}],sum:v=>`连续签到${opw(v.op)} ${v.v} 天`},
+    c_tag:{lane:'cond',g:'会员',label:'玩家标签',ic:'#',fields:[{k:'v',l:'标签',kind:'text',d:'tg-group'}],sum:v=>`带标签「${v.v}」`},
+    c_country:{lane:'cond',g:'会员',label:'国家地区',ic:'⌖',fields:[{k:'v',l:'国家码(逗号分隔)',kind:'text',d:'TH,VN'}],sum:v=>`国家属于 ${v.v}`},
+    c_status:{lane:'cond',g:'会员',label:'账号状态',ic:'◉',fields:[{k:'v',l:'状态',kind:'enum',o:[['ACTIVE','正常'],['FROZEN','冻结']],d:'ACTIVE'}],sum:v=>`账号状态为「${lab(CAT.c_status,'v',v.v)}」`},
+
+    c_amount:{lane:'cond',g:'财务',label:'本次充值金额',ic:'$',needs:['t_deposit'],fields:[{k:'op',l:'比较',kind:'op',d:'gte'},{k:'v',l:'金额',kind:'money',d:'1000'}],sum:v=>`本次充值${opw(v.op)} ${money(v.v)}`},
+    c_index:{lane:'cond',g:'财务',label:'第几笔充值',ic:'№',needs:['t_deposit'],fields:[{k:'op',l:'比较',kind:'op',d:'eq'},{k:'v',l:'第几笔',kind:'count',u:'笔',d:'1'}],sum:v=>v.op==='eq'&&String(v.v)==='1'?'只认账户首充':`第几笔充值${opw(v.op)} ${v.v}`},
+    c_method:{lane:'cond',g:'财务',label:'支付方式',ic:'₿',needs:['t_deposit'],b:'批 2',fields:[{k:'v',l:'方式',kind:'enum',o:[['crypto','加密货币'],['fiat','法币']],d:'crypto'}],sum:v=>`用${lab(CAT.c_method,'v',v.v)}充值`},
+    c_network:{lane:'cond',g:'财务',label:'充值网络',ic:'⛓',needs:['t_deposit'],b:'批 2',fields:[{k:'v',l:'链',kind:'enum',o:[['TRON','TRON'],['ETH','Ethereum'],['BSC','BSC']],d:'TRON'}],sum:v=>`走 ${v.v} 链`},
+    c_currency:{lane:'cond',g:'财务',label:'充值币种',ic:'¤',needs:['t_deposit'],b:'批 2',fields:[{k:'v',l:'币种',kind:'text',d:'USDT'}],sum:v=>`充 ${v.v}`},
+
+    c_game:{lane:'cond',g:'游戏',label:'游戏',ic:'▦',needs:['t_bet'],fields:[{k:'v',l:'游戏(多选,逗号分隔)',kind:'text',d:'dice,limbo'}],sum:v=>`只算 ${v.v} 的注`},
+    c_provider:{lane:'cond',g:'游戏',label:'厂商',ic:'⌂',needs:['t_bet'],b:'批 2',fields:[{k:'v',l:'厂商',kind:'enum',o:[['pg','PG'],['jili','JILI'],['inhouse','自研']],d:'pg'}],sum:v=>`只算 ${lab(CAT.c_provider,'v',v.v)} 的游戏`},
+    c_category:{lane:'cond',g:'游戏',label:'分类',ic:'▤',needs:['t_bet'],b:'批 2',fields:[{k:'v',l:'一级分类',kind:'enum',o:[['egame','电子'],['live','真人'],['lottery','彩票'],['inhouse','原创']],d:'egame'}],sum:v=>`只算「${lab(CAT.c_category,'v',v.v)}」分类`},
+    c_venue:{lane:'cond',g:'游戏',label:'场馆',ic:'▣',needs:['t_bet'],b:'批 2',fields:[{k:'v',l:'场馆',kind:'text',d:'pg-egame'}],sum:v=>`只算场馆「${v.v}」`},
+
+    c_bet:{lane:'cond',g:'投注',label:'本注投注额',ic:'¢',needs:['t_bet'],fields:[{k:'op',l:'比较',kind:'op',d:'gte'},{k:'v',l:'金额',kind:'money',d:'100'}],sum:v=>`单注${opw(v.op)} ${money(v.v)}`},
+    c_win:{lane:'cond',g:'投注',label:'是否中奖',ic:'★',needs:['t_bet'],fields:[{k:'v',l:'',kind:'enum',o:[['true','只在中奖时'],['false','只在输时']],d:'true'}],sum:v=>v.v==='true'?'只在这一注中奖时':'只在这一注输时'},
+    c_mult:{lane:'cond',g:'投注',label:'赔付倍数',ic:'×',needs:['t_bet'],fields:[{k:'op',l:'比较',kind:'op',d:'gte'},{k:'v',l:'倍数',kind:'count',u:'倍',d:'10'}],sum:v=>`赔付${opw(v.op)} ${v.v} 倍`},
+
+    k_winstreak:{lane:'task',label:'连赢 N 把',ic:'⟰',needs:['t_bet'],fields:[{k:'n',l:'连赢',kind:'count',u:'把',d:'5'}],sum:v=>`连赢 ${v.n} 把`},
+    k_losestreak:{lane:'task',label:'连输 N 把',ic:'⟱',needs:['t_bet'],fields:[{k:'n',l:'连输',kind:'count',u:'把',d:'5'}],sum:v=>`连输 ${v.n} 把(需最低单注)`},
+    k_active:{lane:'task',label:'活跃 N 天',ic:'▥',needs:['t_bet'],fields:[{k:'n',l:'天数',kind:'count',u:'天',d:'3'}],sum:v=>`活跃满 ${v.n} 天`},
+    k_sum:{lane:'task',label:'周期累计',ic:'Σ',needs:['t_bet'],fields:[{k:'basis',l:'口径',kind:'enum',o:[['amount','投注金额'],['count','投注次数']],d:'amount'},{k:'period',l:'窗口',kind:'enum',o:[['day','当天'],['week','当周'],['month','当月']],d:'week'},{k:'n',l:'目标',kind:'count',d:'50000'}],sum:v=>`${lab(CAT.k_sum,'period',v.period)}${v.basis==='amount'?'投注满 '+money(v.n):'投注满 '+v.n+' 次'}`},
+    k_milestone:{lane:'task',label:'里程碑',ic:'⚑',needs:['t_bet'],fields:[{k:'n',l:'累计次数',kind:'count',u:'次',d:'100'}],sum:v=>`累计投注 ${v.n} 次`},
+
+    r_locked:{lane:'reward',label:'锁定奖金',ic:'◈',fields:[
+      {k:'formula',l:'金额怎么算',kind:'enum',o:[['fixed','固定金额'],['percentOf','按比例(封顶)'],['tiered','按金额分档'],['ladder','按第几笔递减']],d:'percentOf'},
+      {k:'percent',l:'比例',kind:'percent',d:'100'},{k:'cap',l:'单笔封顶',kind:'money',d:'10000'},{k:'fixed',l:'固定金额',kind:'money',d:'2000'},
+      {k:'mult',l:'打码倍数',kind:'count',u:'倍',d:'10'},{k:'basis',l:'打码基准',kind:'enum',o:[['BONUS','按奖金'],['DEPOSIT','按充值额'],['DEPOSIT_PLUS_BONUS','按充值 + 奖金']],d:'BONUS'},
+      {k:'scope',l:'打码贡献',kind:'enum',o:[['ALL_GAMES','全部游戏 100%'],['GAME_PLANE','按游戏配置比例']],d:'GAME_PLANE'},{k:'expiry',l:'有效期',kind:'count',u:'天',d:'7'},{k:'maxConvert',l:'最多转真金(0 = 不限)',kind:'money',d:'0'}],
+      sum:v=>`${fml(v)},锁定奖金 · 打码 ${v.mult}× ${lab(CAT.r_locked,'basis',v.basis)} · ${v.expiry} 天有效`,brief:v=>`${fml(v)} · 打码 ${v.mult}×`},
+    r_cash:{lane:'reward',label:'免打码现金',ic:'◇',needs:['t_sweep','t_manual'],fields:[{k:'formula',l:'金额怎么算',kind:'enum',o:[['fixed','固定金额'],['percentOf','按比例(封顶)']],d:'percentOf'},{k:'percent',l:'比例',kind:'percent',d:'8'},{k:'cap',l:'单期封顶',kind:'money',d:'20000'},{k:'fixed',l:'固定金额',kind:'money',d:'1000'}],sum:v=>`${fml(v)},免打码现金直接进余额`,brief:v=>`${fml(v)} · 免打码`},
+    r_boost_rebate:{lane:'reward',label:'返水加成',ic:'▲',b:'批 4',fields:[{k:'bps',l:'加成(万分比)',kind:'count',u:'bps',d:'20'},{k:'days',l:'有效',kind:'count',u:'天',d:'7'}],sum:v=>`返水费率 +${v.bps} bps,持续 ${v.days} 天`,brief:v=>`返水 +${v.bps} bps`},
+    r_boost_ref:{lane:'reward',label:'返佣加成',ic:'▲',b:'批 4',fields:[{k:'bps',l:'加成(万分比)',kind:'count',u:'bps',d:'50'},{k:'days',l:'有效',kind:'count',u:'天',d:'30'}],sum:v=>`推荐人佣金 +${v.bps} bps,持续 ${v.days} 天`,brief:v=>`返佣 +${v.bps} bps`},
+
+    w_review:{lane:'withdraw',label:'人工稽核',ic:'⚑',b:'批 3',fields:[{k:'days',l:'义务期',kind:'count',u:'天',d:'30'}],sum:v=>`拿到奖金后 ${v.days} 天内,提现进人工稽核并在风控页提醒`},
+    w_wager:{lane:'withdraw',label:'打码倍数',ic:'×',b:'批 3',fields:[{k:'basis',l:'基数',kind:'enum',o:[['BONUS','奖金'],['DEPOSIT_PLUS_BONUS','触发充值 + 奖金']],d:'DEPOSIT_PLUS_BONUS'},{k:'x',l:'倍数',kind:'count',u:'倍',d:'1'}],sum:v=>`投注累计满 ${lab(CAT.w_wager,'basis',v.basis)} × ${v.x} 才能提现`},
+    w_lock:{lane:'withdraw',label:'时间锁',ic:'◷',b:'批 3',fields:[{k:'h',l:'小时',kind:'count',u:'小时',d:'24'}],sum:v=>`拿到奖金后 ${v.h} 小时内不可提现`},
+  };
+  function opw(op){ return ({gte:'不低于',lte:'不高于',eq:'等于',ne:'不等于'})[op] || op; }
+  function lab(def,k,v){ const f=def.fields.find(x=>x.k===k); const o=f&&f.o&&f.o.find(x=>x[0]===String(v)); return o?o[1]:v; }
+  function fml(v){
+    if(v.formula==='fixed') return `固定 ${money(v.fixed)}`;
+    if(v.formula==='percentOf') return `按 ${v.percent}% 送,单笔最高 ${money(v.cap)}`;
+    if(v.formula==='tiered') return `按充值金额分档送`;
+    if(v.formula==='ladder') return `前几笔递减送,最高 ${money(v.cap)}`;
+    return '';
+  }
+  const GLOBAL_DEF = {
+    name:{l:'活动名称(玩家可见)',kind:'text',d:''},
+    startsAt:{l:'开始时间',kind:'text',d:''}, endsAt:{l:'结束时间',kind:'text',d:''},
+    perUser:{l:'每人限领',kind:'count',u:'次',d:''}, period:{l:'限领周期',kind:'enum',o:[['lifetime','终身'],['day','每天'],['week','每周'],['month','每月']],d:'lifetime'},
+    budget:{l:'活动预算(累计毛发放额)',kind:'money',d:''}, priority:{l:'优先级(充值类互斥时谁先)',kind:'count',d:'100'},
+    visible:{l:'在玩家活动页展示',kind:'enum',o:[['true','展示'],['false','不展示']],d:'true'},
+  };
+
+  // ── 状态 ─────────────────────────────────────────────────────────────────
+  let seq = 0;
+  const S = { lanes:{trigger:[],cond:[],task:[],reward:[],withdraw:[]}, g:{}, gs:{}, gguess:{} };
+  Object.keys(GLOBAL_DEF).forEach(k=>{ S.g[k]=GLOBAL_DEF[k].d; S.gs[k]='empty'; });
+
+  const triggerType = () => S.lanes.trigger[0] && S.lanes.trigger[0].type;
+  function allowed(type){
+    const d=CAT[type]; if(!d.needs) return {ok:true};
+    const t=triggerType();
+    if(!t) return {ok:false,why:'先放一块触发积木'};
+    return d.needs.includes(t) ? {ok:true} : {ok:false,why:`只在「${d.needs.map(x=>CAT[x].label).join(' / ')}」触发下可用`};
+  }
+  function laneRoom(lane,type){
+    const L=S.lanes[lane];
+    if(lane==='trigger') return L.length===0 || '触发只能有一块,先删掉现有的';
+    if(lane==='task') return L.length===0 || '任务最多一块';
+    if(lane==='reward'){ const isBoost=type.startsWith('r_boost'); const has=L.some(b=>b.type.startsWith('r_boost')===isBoost); return !has || (isBoost?'加成最多一块':'奖金只能有一块,先删掉现有的'); }
+    if(lane==='withdraw') return !L.some(b=>b.type===type) || '同一种出款条件只放一块';
+    return true;
+  }
+  function defaults(type){ const v={}; CAT[type].fields.forEach(f=>{ v[f.k]=f.d; }); return v; }
+  function addBlock(type, values, state, guessed){
+    const d=CAT[type]; const room=laneRoom(d.lane,type); if(room!==true){ toast(room); return null; }
+    const a=allowed(type); if(!a.ok){ toast(a.why); return null; }
+    const b={id:'b'+(++seq),type,values:Object.assign(defaults(type),values||{}),state:state||'filled',guessed:guessed||[]};
+    S.lanes[d.lane].push(b); render(); return b;
+  }
+  function removeBlock(id){ const b=findBlock(id); for(const k in S.lanes){ S.lanes[k]=S.lanes[k].filter(x=>x.id!==id); } render(); if(b) log(`删了「${CAT[b.type].label}」`); }
+  function findBlock(id){ for(const k in S.lanes){ const b=S.lanes[k].find(x=>x.id===id); if(b) return b; } return null; }
+  function missingOf(b){ return CAT[b.type].fields.filter(f=>shown(b,f) && (b.values[f.k]===''||b.values[f.k]==null)).map(f=>f.l); }
+  function shown(b,f){
+    if(b.type==='r_locked'||b.type==='r_cash'){
+      const fm=b.values.formula;
+      if(f.k==='percent'||f.k==='cap') return fm==='percentOf'||fm==='ladder';
+      if(f.k==='fixed') return fm==='fixed';
+      if(f.k==='basis' && b.type==='r_locked') return triggerType()==='t_deposit';
+    }
+    return true;
+  }
+  function stateOf(b){ if(missingOf(b).length) return 'missing'; return b.state; }
+
+  // ── 渲染:面板 ────────────────────────────────────────────────────────────
+  function renderPalette(){
+    const el=$('#palette'); el.innerHTML='';
+    LANES.forEach(L=>{
+      const g=document.createElement('div'); g.className='pal-g';
+      g.innerHTML=`<div class="pal-h"><span>${L.name}${L.batch?` <span class="bt">${L.batch}</span>`:''}</span><span class="sw" style="background:${L.c}"></span></div>`;
+      const types=Object.keys(CAT).filter(t=>CAT[t].lane===L.key);
+      const groups=[...new Set(types.map(t=>CAT[t].g||''))];
+      groups.forEach(gn=>{
+        if(gn){ const s=document.createElement('div'); s.className='pal-sub'; s.textContent=gn; g.appendChild(s); }
+        types.filter(t=>(CAT[t].g||'')===gn).forEach(t=>{
+          const d=CAT[t]; const a=allowed(t);
+          const it=document.createElement('div'); it.className='pal-item'+(a.ok?'':' off'); it.draggable=a.ok; it.dataset.type=t;
+          it.title=a.ok?'拖到轨道里,或点 +':a.why;
+          it.innerHTML=`<span class="ic" style="background:${L.c}">${d.ic}</span><span class="nm">${d.label}${a.ok?'':`<small class="why">${a.why}</small>`}</span>${d.b?`<span class="bt">${d.b}</span>`:''}<button class="add" type="button" aria-label="添加 ${d.label}">+</button>`;
+          it.querySelector('.add').addEventListener('click',e=>{ e.stopPropagation(); if(addBlock(t)) log(`加了「${d.label}」`); });
+          if(!a.ok){ const why=()=>toast(`「${d.label}」现在放不进去:${a.why}`); it.addEventListener('click',why); it.addEventListener('mousedown',why); }
+          it.addEventListener('dragstart',e=>{ if(!a.ok){ e.preventDefault(); return; } e.dataTransfer.setData('text/plain','new:'+t); markLanes(d.lane); });
+          it.addEventListener('dragend',()=>markLanes(null));
+          g.appendChild(it);
+        });
+      });
+      el.appendChild(g);
+    });
+  }
+  function markLanes(lane){
+    document.querySelectorAll('.track').forEach(tr=>{ tr.classList.remove('can','no'); if(lane){ tr.classList.add(tr.dataset.lane===lane?'can':'no'); } });
+  }
+
+  // ── 渲染:轨道 ────────────────────────────────────────────────────────────
+  function renderLanes(){
+    const el=$('#lanes'); el.innerHTML='';
+    LANES.forEach(L=>{
+      const lane=document.createElement('div'); lane.className='lane'; lane.style.setProperty('--c',L.c);
+      lane.innerHTML=`<div class="lane-lab"><span class="node">${L.n}</span><div><div class="t">${L.name}</div><div class="r">${L.rule}</div>${L.batch?`<span class="bt">${L.batch} 开放</span>`:''}</div></div><div class="track" data-lane="${L.key}"></div>`;
+      const tr=lane.querySelector('.track');
+      S.lanes[L.key].forEach((b,i)=>{
+        if(i>0){ const c=document.createElement('span'); c.className='conn'; tr.appendChild(c); }
+        tr.appendChild(blockEl(b,L));
+      });
+      const slot=document.createElement('button'); slot.type='button'; slot.className='slot';
+      slot.innerHTML=`<span>+</span><span>${S.lanes[L.key].length?'再加一块':'拖到这里,或从左边点 +'}</span>`;
+      slot.addEventListener('click',()=>{ const first=$('#palette .pal-g:nth-child('+(LANES.indexOf(L)+1)+') .pal-item:not(.off)'); if(first) first.scrollIntoView({block:'nearest'}); toast(`从左边「${L.name}」组里挑一块`); });
+      tr.appendChild(slot);
+      tr.addEventListener('dragover',e=>{ const t=e.dataTransfer.types.includes('text/plain'); if(t){ e.preventDefault(); } });
+      tr.addEventListener('drop',e=>{
+        e.preventDefault(); const data=e.dataTransfer.getData('text/plain'); markLanes(null);
+        if(data.startsWith('new:')){ const t=data.slice(4); if(CAT[t].lane!==L.key){ toast(`「${CAT[t].label}」属于「${LANES.find(x=>x.key===CAT[t].lane).name}」轨道`); return; } if(addBlock(t)) log(`加了「${CAT[t].label}」`); }
+        else if(data.startsWith('move:')){ const id=data.slice(5); const b=findBlock(id); if(!b||CAT[b.type].lane!==L.key) return; const arr=S.lanes[L.key]; const from=arr.indexOf(b); const target=e.target.closest('.blk'); let to=target?arr.findIndex(x=>x.id===target.dataset.id):arr.length-1; arr.splice(from,1); arr.splice(to,0,b); render(); }
+      });
+      el.appendChild(lane);
+    });
+  }
+  function blockEl(b,L){
+    const d=CAT[b.type]; const st=stateOf(b);
+    const el=document.createElement('div'); el.className='blk'; el.dataset.id=b.id; el.dataset.state=st; el.tabIndex=0; el.draggable=true;
+    el.style.setProperty('--c',L.c); el.style.setProperty('--s',`var(--s-${st==='filled'?'filled':st==='ok'?'ok':st==='guess'?'guess':'missing'})`);
+    const miss=missingOf(b);
+    const v = miss.length ? `还没填:${miss.join('、')}` : ((d.brief||d.sum)(b.values));
+    const badge = st==='ok'?'AI · 核对到原话':st==='guess'?`AI 补的:${b.guessed.join('、')||'请核对'}`:st==='missing'?'缺值':'';
+    el.innerHTML=`<div class="t"><span class="ic">${d.ic}</span>${d.label}</div><div class="v">${v}</div>${badge?`<span class="badge">${badge}</span>`:''}${st==='guess'?'<button class="ok1" type="button">就这样 ✓</button>':''}`;
+    el.addEventListener('click',e=>{ if(e.target.classList.contains('ok1')){ b.state='filled'; render(); toast('已确认'); log(`点头「${d.label}」(AI 补的)`); return; } openPop(b,el); });
+    el.addEventListener('keydown',e=>{ if(e.key==='Enter'){ openPop(b,el); } if(e.key==='Delete'||e.key==='Backspace'){ removeBlock(b.id); } });
+    el.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain','move:'+b.id); el.classList.add('dragging'); });
+    el.addEventListener('dragend',()=>el.classList.remove('dragging'));
+    return el;
+  }
+
+  // ── 渲染:底栏 ────────────────────────────────────────────────────────────
+  function renderBar(){
+    const el=$('#bar'); el.innerHTML='<span class="lab">时间 · 限领 · 预算 · 展示</span>';
+    const t=triggerType();
+    const items=[
+      ['name','名称',S.g.name||'未命名'],
+      ['startsAt','开始',S.g.startsAt||'立即'],['endsAt','结束',S.g.endsAt||'不自动结束'],
+      ['perUser','每人',S.g.perUser?`${S.g.perUser} 次 · ${lab({fields:[{k:'period',o:GLOBAL_DEF.period.o}]},'period',S.g.period)}`:'不限'],
+      ['budget','预算',S.g.budget?money(S.g.budget):''],
+    ];
+    if(t==='t_deposit') items.push(['priority','优先级',S.g.priority]);
+    items.push(['visible','玩家页',S.g.visible==='true'?'展示':'不展示']);
+    items.forEach(([k,kl,v])=>{
+      const c=document.createElement('button'); c.type='button'; c.className='chip';
+      const st=S.gs[k]==='guess'?'guess':S.gs[k]==='ok'?'ok':(k==='budget'&&!S.g.budget)?'missing':(S.g[k]!==GLOBAL_DEF[k].d?'filled':'empty');
+      c.dataset.state=st; if(st!=='empty') c.style.setProperty('--s',`var(--s-${st})`);
+      c.innerHTML=`<span class="k">${kl}</span><span>${v||'<span class="req">必填</span>'}</span>${st==='guess'?`<span class="badge">AI 补的</span>`:st==='ok'?`<span class="badge">原话</span>`:''}`;
+      c.addEventListener('click',()=>openGlobalPop(k,c));
+      el.appendChild(c);
+    });
+  }
+
+  // ── 编辑卡 ────────────────────────────────────────────────────────────────
+  const pop=$('#pop');
+  function place(anchor){
+    const cv=$('#canvas').getBoundingClientRect(); const r=anchor.getBoundingClientRect();
+    let left=r.left-cv.left, top=r.bottom-cv.top+8; if(left+290>cv.width) left=cv.width-290; pop.style.left=left+'px'; pop.style.top=top+'px';
+  }
+  function field(f,val,name){
+    if(f.kind==='op') return `<label>${f.l}</label><select name="${name}">${OPS.map(o=>`<option value="${o[0]}" ${o[0]===val?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+    if(f.kind==='enum') return `<label>${f.l}</label><select name="${name}">${f.o.map(o=>`<option value="${o[0]}" ${String(o[0])===String(val)?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+    if(f.kind==='money') return `<label>${f.l}(美元)</label><input class="num" name="${name}" inputmode="decimal" value="${val===''||val==null?'':(Number(val)/100)}">`;
+    return `<label>${f.l}${f.u?`(${f.u})`:''}</label><input class="${f.kind==='count'||f.kind==='percent'?'num':''}" name="${name}" value="${val==null?'':val}">`;
+  }
+  function openPop(b,anchor){
+    const d=CAT[b.type];
+    pop.innerHTML=`<h4>${d.label}<button class="x" type="button" aria-label="关闭">✕</button></h4><div class="hint">${LANES.find(x=>x.key===d.lane).name}轨道 · ${d.b?d.b+' 才有 · ':''}改完会重新校验并刷新右栏</div>${d.fields.filter(f=>shown(b,f)).map(f=>field(f,b.values[f.k],f.k)).join('')||'<div class="hint">这块积木没有参数。</div>'}${b.state==='guess'?`<div class="guessnote">AI 补的:${b.guessed.join('、')}。保存即视为你确认。</div>`:''}<div class="acts"><button class="del" type="button">删除这块</button><button class="save" type="button">保存</button></div>`;
+    pop.classList.add('show'); place(anchor);
+    pop.querySelector('.x').onclick=closePop;
+    pop.querySelector('.del').onclick=()=>{ closePop(); removeBlock(b.id); };
+    pop.querySelector('.save').onclick=()=>{ const was=b.state; pop.querySelectorAll('[name]').forEach(inp=>{ const f=d.fields.find(x=>x.k===inp.name); let v=inp.value.trim(); if(f.kind==='money') v=v===''?'':String(Math.round(Number(v)*100)); b.values[inp.name]=v; }); b.state='filled'; closePop(); render(); log(`改了「${d.label}」${was==='guess'?'(原为 AI 补的)':''}`); };
+    pop.querySelectorAll('select[name="formula"]').forEach(s=>s.addEventListener('change',()=>{ b.values.formula=s.value; openPop(b,anchor); }));
+  }
+  function openGlobalPop(k,anchor){
+    const f=Object.assign({k},GLOBAL_DEF[k]);
+    let extra=''; if(k==='perUser') extra=field(Object.assign({k:'period'},GLOBAL_DEF.period),S.g.period,'period');
+    pop.innerHTML=`<h4>${f.l}<button class="x" type="button" aria-label="关闭">✕</button></h4>${k==='budget'?'<div class="hint">按累计毛发放额算,只增不减;没收或过期不退回额度。不填能存草稿,启用会被拦。</div>':''}${k==='startsAt'||k==='endsAt'?'<div class="hint">按租户时区。留空 = '+(k==='startsAt'?'立即生效':'不自动结束')+'。</div>':''}${field(f,S.g[k],k)}${extra}${S.gs[k]==='guess'?'<div class="guessnote">AI 补的值。保存即视为你确认。</div>':''}<div class="acts"><span></span><button class="save" type="button">保存</button></div>`;
+    pop.classList.add('show'); place(anchor);
+    pop.querySelector('.x').onclick=closePop;
+    pop.querySelector('.save').onclick=()=>{ pop.querySelectorAll('[name]').forEach(inp=>{ let v=inp.value.trim(); const def=GLOBAL_DEF[inp.name]; if(def.kind==='money') v=v===''?'':String(Math.round(Number(v)*100)); S.g[inp.name]=v; S.gs[inp.name]='filled'; }); closePop(); render(); log(`改了「${f.l}」`); };
+  }
+  function closePop(){ pop.classList.remove('show'); }
+  document.addEventListener('click',e=>{ if(pop.classList.contains('show') && !pop.contains(e.target) && !e.target.closest('.blk') && !e.target.closest('.chip')) closePop(); });
+
+  // ── 右栏 ─────────────────────────────────────────────────────────────────
+  function issues(){
+    const out=[]; const t=triggerType(); const R=S.lanes.reward.find(b=>!b.type.startsWith('r_boost'));
+    if(!t) out.push({s:'bad',m:'还没有触发积木:活动不知道什么时候启动',go:'trigger'});
+    if(!R) out.push({s:'bad',m:'还没有奖励积木:活动不知道发什么',go:'reward'});
+    if(S.lanes.task.length && t!=='t_bet') out.push({s:'bad',m:'任务只能挂在「每注结算」触发下',go:'task'});
+    if(R && R.type==='r_cash' && (t==='t_deposit'||t==='t_bet')) out.push({s:'bad',m:'充值与投注奖励一律须打码,不能发免打码现金(ADR-24)',go:'reward'});
+    for(const k in S.lanes) S.lanes[k].forEach(b=>{ const m=missingOf(b); if(m.length) out.push({s:'bad',m:`「${CAT[b.type].label}」还没填:${m.join('、')}`,go:k}); const a=allowed(b.type); if(!a.ok) out.push({s:'bad',m:`「${CAT[b.type].label}」${a.why}`,go:k}); });
+    if(t==='t_bet' && !S.g.perUser) out.push({s:'bad',m:'每注结算触发必须设每人限领:触发权在玩家手里且零成本',go:'bar'});
+    if(t==='t_bet' && !S.g.startsAt) out.push({s:'bad',m:'每注结算触发必须设开始时间:没有起点会把存量历史注单全判进窗口',go:'bar'});
+    if(!S.g.budget) out.push({s:'warn',m:'活动预算没填:能存草稿,但启用会被拦,启用了也一分不发',go:'bar'});
+    if(!S.g.name) out.push({s:'warn',m:'活动还没有名字',go:'bar'});
+    const guess=countGuess(); if(guess) out.push({s:'warn',m:`还有 ${guess} 处是 AI 补的,等你点头`,go:null});
+    return out;
+  }
+  function countGuess(){ let n=0; for(const k in S.lanes) S.lanes[k].forEach(b=>{ if(b.state==='guess') n++; }); for(const k in S.gs) if(S.gs[k]==='guess') n++; return n; }
+  function renderRail(){
+    const t=triggerType(); const conds=S.lanes.cond; const task=S.lanes.task[0]; const R=S.lanes.reward.find(b=>!b.type.startsWith('r_boost')); const boost=S.lanes.reward.find(b=>b.type.startsWith('r_boost')); const W=S.lanes.withdraw;
+    const li=(k,v,empty)=>`<li><span class="k">${k}</span><span class="v${empty?' empty':''}">${v}</span></li>`;
+    const sum=$('#summary'); sum.innerHTML=[
+      li('何时',t?CAT[t].sum(S.lanes.trigger[0].values):'(还没定)',!t),
+      li('给谁',conds.length?conds.map(b=>missingOf(b).length?`${CAT[b.type].label}(未填)`:CAT[b.type].sum(b.values)).join(';'):'所有玩家(高风险玩家一律不发,这条是引擎硬闸)',!conds.length),
+      li('要做',task?CAT[task.type].sum(task.values):'不需要完成任务',!task),
+      li('发什么',R?(missingOf(R).length?'奖励还没填完':CAT[R.type].sum(R.values))+(boost?';另加 '+CAT[boost.type].sum(boost.values):''):'(还没定)',!R),
+      li('出款',W.length?W.map(b=>CAT[b.type].sum(b.values)).join(';'):'与平常一样(锁定奖金打完码才能提,本活动不加条件)',!W.length),
+      li('时间',`${S.g.startsAt||'立即'} 到 ${S.g.endsAt||'不自动结束'}`),
+      li('限领',S.g.perUser?`每人 ${S.g.perUser} 次,${lab({fields:[{k:'period',o:GLOBAL_DEF.period.o}]},'period',S.g.period)}`:'不限次数',!S.g.perUser),
+      li('预算',S.g.budget?`累计发满 ${money(S.g.budget)} 即停`:'未设置:启用会一分不发',!S.g.budget),
+    ].join('');
+    const is=issues(); $('#issueCount').textContent=is.length;
+    const iel=$('#issues'); iel.innerHTML=is.length?is.map(i=>`<li class="${i.s==='warn'?'w':''}" data-go="${i.go||''}"><i></i><span>${i.m}</span></li>`).join(''):'<li class="none"><i></i><span>都齐了。可以预演,也可以直接保存。</span></li>';
+    iel.querySelectorAll('li[data-go]').forEach(li=>li.addEventListener('click',()=>{ const g=li.dataset.go; if(!g) return; const el=g==='bar'?$('#bar'):document.querySelector(`.track[data-lane="${g}"]`); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); el.animate([{boxShadow:'0 0 0 2px var(--s-missing)'},{boxShadow:'none'}],{duration:900}); } }));
+    // 预演(示例数字)
+    const dry=$('#dry'); const bad=is.some(i=>i.s==='bad');
+    if(bad||!t){ dry.innerHTML=`<div class="foot"><span>配置齐了才能预演</span></div>`; }
+    else if(t==='t_manual'){ dry.innerHTML=`<div class="foot"><span>手动发放没有触发事实,算不出来</span></div>`; }
+    else{
+      const hits=t==='t_deposit'?38:t==='t_bet'?412:126; let per=0;
+      if(R){ const v=R.values; per = v.formula==='fixed'?Number(v.fixed): v.formula==='percentOf'?Math.min(Number(v.cap), Math.round((t==='t_deposit'?4200:t==='t_bet'?180:2600)*Number(v.percent)/100)): 1500; }
+      const blocked=S.g.perUser?Math.round(hits*0.18):0; const paid=hits-blocked;
+      dry.innerHTML=`<div class="tile"><div class="k">昨天会命中</div><div class="n">${hits}<span style="font-size:11px;font-weight:400"> 笔</span></div></div><div class="tile"><div class="k">预计发出</div><div class="n">${money(paid*per)}</div></div><div class="tile"><div class="k">被限领拦下</div><div class="n">${blocked}</div></div><div class="tile"><div class="k">被预算拦下</div><div class="n">${S.g.budget&&paid*per>Number(S.g.budget)?Math.ceil((paid*per-Number(S.g.budget))/Math.max(per,1)):0}</div></div><div class="foot"><span>示例数字 · 落地时来自 promoDryRun</span><button type="button">用近 7 天再算</button></div>`;
+    }
+    // 玩家卡
+    const pc=$('#pcard');
+    if(!t||!R){ pc.innerHTML='<div class="pcard"><div class="hidden">触发和奖励都定了,这里才有玩家卡。</div></div>'; }
+    else if(t==='t_manual'||S.g.visible!=='true'){ pc.innerHTML=`<div class="pcard"><div class="hidden">${t==='t_manual'?'手动发放的活动不出现在玩家活动页。':'你把「玩家页」设成了不展示,玩家看不到这张卡。'}</div></div>`; }
+    else{
+      const v=R.values; const cat=CAT[t].player; const name=S.g.name||'未命名活动';
+      const head = cat==='deposit' ? `充值按 ${v.percent||''}% 赠送锁定奖金,单笔最高 ${v.cap?money(v.cap):'—'}。`
+        : cat==='bet' ? (task?`${CAT[task.type].sum(task.values)},送 ${fml(v)}。`:`每一注按 ${fml(v)} 加奖。`)
+        : `按周期结算净亏损的 ${v.percent||''}%,${R.type==='r_cash'?'直接返还到余额':'返还为锁定奖金'}。`;
+      const chips=[]; if(R.type==='r_locked'){ chips.push(`打码 ${v.mult}×`); chips.push(`${v.expiry} 天有效`); } else chips.push('返现金 · 免打码');
+      if(S.g.perUser) chips.push(`每人 ${S.g.perUser} 次${S.g.period!=='lifetime'?'('+lab({fields:[{k:'period',o:GLOBAL_DEF.period.o}]},'period',S.g.period)+')':''}`);
+      if(W.length) chips.push(W.some(b=>b.type==='w_review')?'提现需人工审核':'提现有条件');
+      const condLines=conds.filter(b=>!missingOf(b).length&&!b.type.startsWith('c_vip')&&!['c_band','c_life','c_tag','c_streak','c_days','c_country','c_status'].includes(b.type)).map(b=>'· '+CAT[b.type].sum(b.values));
+      const cta = cat==='deposit'?'去充值':cat==='bet'?'去游戏':'';
+      pc.innerHTML=`<div class="pcard"><div class="ph"><b>${name}</b><span class="st">${cat==='cashback'?'进行中':'可参与'}</span></div><div class="hl">${head}</div><div class="chips">${chips.map(c=>`<span>${c}</span>`).join('')}</div>${condLines.length?`<div class="cond"><b>参与条件</b>${condLines.join('<br>')}</div>`:''}${cta?`<span class="cta">${cta}</span>`:''}</div>`;
+    }
+    // 按钮
+    const bad2=is.some(i=>i.s==='bad'); const g=countGuess();
+    $('#btnDraft').disabled=bad2; $('#btnConfirm').disabled=bad2||g>0||!S.g.budget;
+    $('#confirmSub').textContent = bad2?'先把红色的项补齐':g>0?`还有 ${g} 处等你点头`:!S.g.budget?'预算填了才能确认':'保存后是草稿,启用走原来的闸';
+  }
+
+  function render(){ renderPalette(); renderLanes(); renderBar(); renderRail(); }
+
+  // ── AI 摆积木(原型脚本;落地时是 draftSpec → decompile → specConfirm 上色)──
+  const SCRIPTS = {
+    first:{ name:'新用户首充 100% 送', blocks:[
+      ['t_deposit',{}, 'ok'],
+      ['c_index',{op:'eq',v:'1'},'ok'],
+      ['c_days',{op:'lte',v:'30'},'guess',['注册天数 ≤ 30 天,算作「新用户」']],
+      ['r_locked',{formula:'percentOf',percent:'100',cap:'10000',mult:'10',basis:'BONUS',scope:'GAME_PLANE',expiry:'7',maxConvert:'0'},'guess',['打码基准按奖金','贡献范围按游戏配置','最多转真金不限']],
+    ], g:{name:['ok'], perUser:['1','ok'], period:['lifetime','ok'], startsAt:['','guess'], endsAt:['','guess'], priority:['200','guess'], visible:['true','guess']}},
+    vip:{ name:'VIP 周亏损返现', blocks:[
+      ['t_sweep',{period:'WEEKLY',min:'1000'},'guess',['参与门槛净亏满 $10']],
+      ['c_vip',{op:'gte',v:'3'},'ok'],
+      ['r_cash',{formula:'percentOf',percent:'8',cap:'20000'},'ok'],
+    ], g:{name:['ok'], startsAt:['','guess'], endsAt:['','guess'], visible:['true','guess']}},
+    slots:{ name:'老虎机连赢 5 把', blocks:[
+      ['t_bet',{},'ok'],
+      ['c_category',{v:'egame'},'ok'],
+      ['k_winstreak',{n:'5'},'ok'],
+      ['r_locked',{formula:'fixed',fixed:'2000',mult:'1',basis:'BONUS',scope:'GAME_PLANE',expiry:'30',maxConvert:'0'},'guess',['打码 1 倍','30 天有效','贡献范围按游戏配置']],
+      ['w_review',{days:'30'},'guess',['稽核义务期 30 天']],
+    ], g:{name:['ok'], perUser:['3','ok'], period:['day','ok'], startsAt:[today(),'guess'], endsAt:['','guess'], visible:['true','guess']}},
+  };
+  function today(){ const d=new Date(); return d.toISOString().slice(0,10); }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function runAi(text){
+    const key = /首充|新用户|新人/.test(text)?'first':/亏损|返现|净亏/.test(text)?'vip':/连赢|老虎机|电子/.test(text)?'slots':'first';
+    const sc=SCRIPTS[key]; const note=$('#aiNote'); const go=$('#aiGo'); go.disabled=true; note.className='note busy'; note.textContent='AI 正在摆积木…';
+    for(const k in S.lanes) S.lanes[k]=[]; Object.keys(GLOBAL_DEF).forEach(k=>{ S.g[k]=GLOBAL_DEF[k].d; S.gs[k]='empty'; }); render(); closePop();
+    let i=0; const step=()=>{
+      if(i<sc.blocks.length){ const [t,v,st,gs]=sc.blocks[i++]; addBlock(t,v,st,gs); setTimeout(step,reduce?0:260); return; }
+      S.g.name=sc.name; S.gs.name='ok';
+      for(const k in sc.g){ if(k==='name') continue; const [v,st]=sc.g[k]; S.g[k]=v; S.gs[k]=st; }
+      render();
+      const g=countGuess(); const ok=sc.blocks.filter(b=>b[2]==='ok').length+Object.values(sc.g).filter(x=>x[x.length-1]==='ok').length;
+      note.className='note'; note.innerHTML=`摆好了:<b>${ok}</b> 处核对到你的原话(绿),<b>${g}</b> 处是 AI 补的(黄),请逐个点头或改掉。预算它不猜,要你自己填。`;
+      $('#statusText').textContent='草稿 · AI 摆的,未保存'; go.disabled=false;
+      log(`AI 摆积木:${ok} 处核对到原话,${g} 处 AI 补的`);
+    };
+    setTimeout(step,reduce?0:500);
+  }
+  $('#aiGo').addEventListener('click',()=>{ const v=$('#aiInput').value.trim(); if(!v){ toast('先说一句你想做的活动'); return; } runAi(v); });
+  $('#aiInput').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#aiGo').click(); });
+  document.querySelectorAll('[data-eg]').forEach(b=>b.addEventListener('click',()=>{ $('#aiInput').value=b.dataset.eg; runAi(b.dataset.eg); }));
+
+  $('#btnDraft').addEventListener('click',()=>{ $('#statusText').textContent='草稿 · 已保存 v1'; toast('已保存为草稿。启用在列表页,预算没填会被拦。'); log('保存草稿 v1'); });
+
+  // ── 提交前二次确认(资金要点)──────────────────────────────────────────
+  const modal=$('#modal');
+  $('#btnConfirm').addEventListener('click',()=>{
+    const R=S.lanes.reward.find(b=>!b.type.startsWith('r_boost')); const W=S.lanes.withdraw; const review=W.find(b=>b.type==='w_review');
+    const t=triggerType();
+    const rows=[
+      review?['人工稽核','ok',`有。拿到奖金后 ${review.values.days} 天内,参与者的提现进人工稽核,并在风控页提醒`]
+            :['人工稽核','bad',W.length?'没有。本活动参与者的提现不会额外稽核,只受其它出款条件约束':'没有。本活动没有任何出款条件,参与者的提现走平常的自动放行规则'],
+      ['发什么','',R?CAT[R.type].sum(R.values):'—'],
+      ['预算','',S.g.budget?`累计发满 ${money(S.g.budget)} 即停`:'未设置'],
+      ['限领','',S.g.perUser?`每人 ${S.g.perUser} 次 · ${lab({fields:[{k:'period',o:GLOBAL_DEF.period.o}]},'period',S.g.period)}`:'不限次数'],
+      ['何时给谁','',(t?CAT[t].sum(S.lanes.trigger[0].values):'—')+(S.lanes.cond.length?';'+S.lanes.cond.map(b=>CAT[b.type].sum(b.values)).join(';'):'')],
+      ['玩家页','',S.g.visible==='true'?'展示':'不展示'],
+    ];
+    const guessed=[]; for(const k in S.lanes) S.lanes[k].forEach(b=>{ if(b.state==='guess') guessed.push(CAT[b.type].label); });
+    modal.querySelector('.mrows').innerHTML=rows.map(([k,s,v])=>`<div class="mrow ${s}"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+    modal.querySelector('.mfoot').textContent = review ? '这些会连同当前配置指纹一起写进操作日志。' : '「没有人工稽核」这一项会连同当前配置指纹一起写进操作日志,以后能查到是谁在什么时候确认的。';
+    modal.dataset.review=review?'1':'0';
+    modal.classList.add('show'); modal.querySelector('.msub').focus();
+  });
+  modal.querySelector('.mcancel').addEventListener('click',()=>modal.classList.remove('show'));
+  modal.addEventListener('click',e=>{ if(e.target===modal) modal.classList.remove('show'); });
+  modal.querySelector('.msub').addEventListener('click',()=>{
+    modal.classList.remove('show'); $('#statusText').textContent='草稿 · 已保存 v1 · 可启用';
+    toast('已提交。保存走的是与手工建活动同一条接口。');
+    log(modal.dataset.review==='1'?'提交(已确认资金要点;有人工稽核)':'提交(已知悉:未设人工稽核)');
+  });
+
+  // ── 操作日志(原型里只记本页动作;落地时是 AuditLog)────────────────────
+  const LOG=[];
+  function log(what){
+    const d=new Date(); const t=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+    LOG.unshift({t,what}); if(LOG.length>8) LOG.pop();
+    const el=$('#log'); if(el) el.innerHTML=LOG.map(x=>`<li><span class="t">${x.t}</span><span>ops@test1 · ${x.what}</span></li>`).join('');
+  }
+
+  let tt; function toast(m){ const el=$('#toast'); el.textContent=m; el.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove('show'),2200); }
+
+  // ── 首屏:一条运营手工摆到一半的活动 ──────────────────────────────────────
+  addBlock('t_deposit',{}); addBlock('c_index',{op:'eq',v:'1'}); addBlock('c_amount',{op:'gte',v:'1000'});
+  addBlock('r_locked',{formula:'percentOf',percent:'100',cap:'10000',mult:'10',basis:'BONUS',scope:'GAME_PLANE',expiry:'7',maxConvert:'0'});
+  S.g.name='新用户充值100%送'; S.g.perUser='1'; S.g.period='lifetime'; S.g.priority='200';
+  render();
+})();
+</script>

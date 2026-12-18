@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>General Rules</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>General Rules</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>General Rules</h1>
+<h2>Protocol Specifications</h2>
+<ul>
+<li>
+<p>Transport Protocol: HTTPS transmission required</p>
+</li>
+<li>
+<p>Submission Method: POST requests with application/json format</p>
+</li>
+<li>
+<p>Character Encoding: UTF-8</p>
+</li>
+<li>
+<p>Signature Algorithm: HMAC SHA1</p>
+</li>
+<li><a href="https://1024tools.com/hmac" target="_blank">Signature Verification Link</a></li>
+</ul>
+<h2>Parameter Standards</h2>
+<ul>
+<li>
+<p>Transaction Amount: Denominated in CNY, maximum 2 decimal places</p>
+</li>
+<li>
+<p>Request Timestamp: Current 10-digit UNIX timestamp</p>
+</li>
+<li>
+<p>Channel Code: Obtain from merchant backend</p>
+</li>
+<li>
+<p>Client IP: User's IP address</p>
+</li>
+<li>
+<p>Merchant ID: Included in request payload (obtain from merchant backend or contact support)</p>
+</li>
+<li>
+<p>Merchant API Key: Passed in request header (obtain from merchant backend or contact support)</p>
+</li>
+<li>
+<p>Merchant Signature Key: Used for signature generation (obtain from merchant backend or contact support)</p>
+</li>
+</ul>
+<h2>Signature Algorithm</h2>
+<ol>
+<li>
+<p>Sort all non-empty parameters in dataset M by ASCII code of parameter names (lexicographical order).</p>
+</li>
+<li>
+<p>Concatenate parameters as URL-encoded key-value pairs (key1=value1&key2=value2...) to form stringA.</p>
+</li>
+<li>
+<p>Encrypt the concatenated stringA using HMAC SHA1 algorithm with Merchant Signature Key to generate stringB.</p>
+</li>
+<li>
+<p>Encode the encrypted stringB using Base64 encoding.</p>
+</li>
+</ol>
+<h4>Important Notes</h4>
+<ul>
+<li>
+<p>Parameters must be sorted by ASCII code of parameter names (lexicographical order).</p>
+</li>
+<li>
+<p>Parameters with empty values are excluded from signature generation. Parameter names are case-sensitive.</p>
+</li>
+<li>
+<p>The 'sign' parameter itself is excluded from signature verification.</p>
+</li>
+<li>
+<p>Recommended practice: Iterate through the entire parameter collection for signature calculation. Avoid individually retrieving parameters by name, as this would require modification when parameters change.</p>
+</li>
+</ul>
+</article>
+    </section>
+  </div>
+</body>
+</html>

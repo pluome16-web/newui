@@ -1,0 +1,5 @@
+# 修复证据
+
+基线3c7f15066eb06480f244940d65a0f09bc1dca493，工作区改动未提交。implementation.patch 仅包含本轮实现及回归检查，不包含其他会话改动。SHA256：69a5c34f93606696dc869fdecddabc140fca7dab334f664dba1caf5da1bc5282
+
+原始检查日志无fixes后缀；修复后日志带fixes。截图在会话内。数据库隔离：本地 betting_test / uat_20260913；没有生产写入。

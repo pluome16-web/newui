@@ -1,0 +1,6 @@
+. ./ttr2-env.sh.log
+AS=$(grep '^AUTH_SECRET=' /Users/luckin/Documents/AI/betting-saas/.env | head -1 | cut -d= -f2-)
+AS=${AS#\"}; AS=${AS%\"}
+export DATABASE_URL="$PRIV_URL" AUTH_SECRET="$AS" DEFAULT_TENANT_SLUG=ttr-seed PLATFORM_ADMIN_HOST= TRUSTED_PROXY=1 APP_URL=http://localhost:3071
+echo $$ > ttr2-dev.pid.log
+exec npx next dev -p 3071

@@ -1,0 +1,80 @@
+TAP version 13
+# Subtest: 未来判定按租户墙钟:租户已经过了午夜,「今天」就是租户的今天
+ok 1 - 未来判定按租户墙钟:租户已经过了午夜,「今天」就是租户的今天
+  ---
+  duration_ms: 1.15625
+  type: 'test'
+  ...
+# Subtest: 未来判定跨日:同一个此刻,UTC+8 的租户已是 09-14,UTC−5 的租户还在 09-13
+ok 2 - 未来判定跨日:同一个此刻,UTC+8 的租户已是 09-14,UTC−5 的租户还在 09-13
+  ---
+  duration_ms: 0.117542
+  type: 'test'
+  ...
+# Subtest: 未来判定与运行环境的时区无关
+ok 3 - 未来判定与运行环境的时区无关
+  ---
+  duration_ms: 11.186042
+  type: 'test'
+  ...
+# Subtest: 组件:disableFuture 按租户偏移判,不许拿浏览器本地 dayjs 和 Date.now() 直接比
+ok 4 - 组件:disableFuture 按租户偏移判,不许拿浏览器本地 dayjs 和 Date.now() 直接比
+  ---
+  duration_ms: 0.511458
+  type: 'test'
+  ...
+# Subtest: 组件:不传 disableFuture 时 T08 两处行为不变(截止 / 开盘本来就要选未来)
+ok 5 - 组件:不传 disableFuture 时 T08 两处行为不变(截止 / 开盘本来就要选未来)
+  ---
+  duration_ms: 0.367125
+  type: 'test'
+  ...
+# Subtest: 提现「链下付款」付款时间:用按租户时区的组件并禁选未来,不许裸 DatePicker
+ok 6 - 提现「链下付款」付款时间:用按租户时区的组件并禁选未来,不许裸 DatePicker
+  ---
+  duration_ms: 0.801291
+  type: 'test'
+  ...
+# Subtest: 提现「链下付款」提交:付款时间原样交出 ISO 串,不再 toISOString
+ok 7 - 提现「链下付款」提交:付款时间原样交出 ISO 串,不再 toISOString
+  ---
+  duration_ms: 0.454458
+  type: 'test'
+  ...
+# Subtest: 全后台守卫的判定:showTime 的裸选择器会红,只选日期 / 注释里 / 组件自己不红
+ok 8 - 全后台守卫的判定:showTime 的裸选择器会红,只选日期 / 注释里 / 组件自己不红
+  ---
+  duration_ms: 1.399166
+  type: 'test'
+  ...
+# Subtest: 全后台守卫:「日期 + 时刻」一律用 TenantDateTimePicker,不许裸 DatePicker showTime
+not ok 9 - 全后台守卫:「日期 + 时刻」一律用 TenantDateTimePicker,不许裸 DatePicker showTime
+  ---
+  duration_ms: 110.910292
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas--claude-worktrees-charming-chandrasekhar-cd4a3a/d709ceac-0b1c-411b-85c6-37d4e538f130/scratchpad/wt-falsify/test/adminTenantDateTimeInput.test.ts:2:13078'
+  failureType: 'testCodeFailure'
+  error: '扫描面塌了:只扫到 47 个后台 .tsx'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas--claude-worktrees-charming-chandrasekhar-cd4a3a/d709ceac-0b1c-411b-85c6-37d4e538f130/scratchpad/wt-falsify/test/adminTenantDateTimeInput.test.ts:170:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 8
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1333.195084

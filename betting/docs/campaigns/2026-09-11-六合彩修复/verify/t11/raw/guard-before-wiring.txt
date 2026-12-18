@@ -1,0 +1,140 @@
+TAP version 13
+# Subtest: 有效注 · PENDING 计入
+ok 1 - 有效注 · PENDING 计入
+  ---
+  duration_ms: 0.547833
+  type: 'test'
+  ...
+# Subtest: 有效注 · WON 计入
+ok 2 - 有效注 · WON 计入
+  ---
+  duration_ms: 0.046334
+  type: 'test'
+  ...
+# Subtest: 有效注 · LOST 计入
+ok 3 - 有效注 · LOST 计入
+  ---
+  duration_ms: 0.084209
+  type: 'test'
+  ...
+# Subtest: 有效注 · DRAWN 计入
+ok 4 - 有效注 · DRAWN 计入
+  ---
+  duration_ms: 0.045167
+  type: 'test'
+  ...
+# Subtest: 有效注 · CANCELED 不计入
+ok 5 - 有效注 · CANCELED 不计入
+  ---
+  duration_ms: 0.039125
+  type: 'test'
+  ...
+# Subtest: 有效注 · VOIDED 不计入
+ok 6 - 有效注 · VOIDED 不计入
+  ---
+  duration_ms: 0.033041
+  type: 'test'
+  ...
+# Subtest: **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+ok 7 - **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+  ---
+  duration_ms: 0.35825
+  type: 'test'
+  ...
+# Subtest: 排除清单由全集表推出,且恰好是撤单与作废
+ok 8 - 排除清单由全集表推出,且恰好是撤单与作废
+  ---
+  duration_ms: 0.046708
+  type: 'test'
+  ...
+# Subtest: where 片段每次给新对象 —— 调用方改了不会污染下一次
+ok 9 - where 片段每次给新对象 —— 调用方改了不会污染下一次
+  ---
+  duration_ms: 0.212292
+  type: 'test'
+  ...
+# Subtest: **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+not ok 10 - **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+  ---
+  duration_ms: 1.935791
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-kare-e87e61/test/lotteryValidBet.test.ts:2:4892'
+  failureType: 'testCodeFailure'
+  error: |-
+    src/lib/playerStats.ts 的 playerStats 统计六合彩时没带 validLotteryBetWhere():撤单与作废(含冲正)的注会被算进玩家「我的数据」的注单数与盈亏
+      lotteryBet.aggregate({ _sum: { amountCents: true, payoutCents: true }, _count: true, where: { ...scope, createdAt: inWindow }, })
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    lotteryBet.aggregate({
+          _sum: { amountCents: true, payoutCents: true }, _count: true,
+          where: { ...scope, createdAt: inWindow },
+        })
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-kare-e87e61/test/lotteryValidBet.test.ts:91:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+not ok 11 - **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+  ---
+  duration_ms: 0.641958
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-kare-e87e61/test/lotteryValidBet.test.ts:2:4892'
+  failureType: 'testCodeFailure'
+  error: |-
+    src/lib/tenantDashboard.ts 的 buildTop 统计六合彩时没带 validLotteryBetWhere():撤单与作废(含冲正)的注会被算进后台首页今日输赢榜的「主玩品类」
+      lotteryBet.groupBy({ by: ['userId'], where: { tenantId, userId: { in: ids }, createdAt: { gte: w.from, lt: w.to } }, _sum: { amountCents: true } })
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: "lotteryBet.groupBy({ by: ['userId'], where: { tenantId, userId: { in: ids }, createdAt: { gte: w.from, lt: w.to } }, _sum: { amountCents: true } })"
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-kare-e87e61/test/lotteryValidBet.test.ts:91:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+not ok 12 - **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+  ---
+  duration_ms: 0.343958
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-kare-e87e61/test/lotteryValidBet.test.ts:2:4892'
+  failureType: 'testCodeFailure'
+  error: |-
+    src/lib/profile360.ts 的 preferenceTop3 统计六合彩时没带 validLotteryBetWhere():撤单与作废(含冲正)的注会被算进玩家画像「主玩 Top3」
+      lotteryBet.aggregate({ _sum: { amountCents: true }, where: { tenantId, userId, createdAt: { gte: since } } })
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'lotteryBet.aggregate({ _sum: { amountCents: true }, where: { tenantId, userId, createdAt: { gte: since } } })'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-kare-e87e61/test/lotteryValidBet.test.ts:91:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 9
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 548.39775

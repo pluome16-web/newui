@@ -1,0 +1,60 @@
+// TW1 实机:用真接口造出「审计详情」与「审批历史」要看的行(全走真路由,不直接写库)。
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const SP = '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/13e7ce04-5b81-4cb6-a34a-65491c7ead9d/scratchpad';
+const fx = JSON.parse(readFileSync(`${SP}/tw1-fixture.json`, 'utf8'));
+const BASE = 'http://localhost:3131';
+const out = [];
+const log = (k, v) => { out.push(`${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`); };
+
+async function call(method, path, cookie, body) {
+  const r = await fetch(BASE + path, {
+    method,
+    headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await r.text();
+  let json = null; try { json = JSON.parse(text); } catch { /* csv 等 */ }
+  return { status: r.status, text, json };
+}
+
+// 1) 导出审计日志 ×2(无筛选 / 带筛选)—— 写 audit.export
+const e1 = await call('GET', '/api/admin/audit/export', fx.cookieA);
+log('导出(无筛选)', { status: e1.status, head: e1.text.slice(0, 80).replace(/\r?\n/g, ' ') });
+const e2 = await call('GET', '/api/admin/audit/export?actor=tw1-a@e2e.local&action=admin.login', fx.cookieA);
+log('导出(带筛选)', { status: e2.status });
+
+// 2) 把受害算子锁掉:连输 5 次密码 —— 写 admin.login_locked
+for (let i = 0; i < 5; i++) {
+  const r = await call('POST', '/api/admin/auth/login', null, { email: fx.victim, password: `wrong-${i}`, side: 'admin' });
+  log(`登录失败 #${i + 1}`, r.status);
+}
+
+// 3) 租户设置保存(含大奖倍率与品牌名 + 其它此前没有中文名的键)—— 写 tenant.update
+const s1 = await call('PUT', '/api/admin/tenant', fx.cookieA, {
+  brandName: '甲站(走查改名)', bigWinMultiplier: 61,
+  loginAlert: { maxPerDay: 4, retentionDays: 90 },
+  vip: { weeklyStipendDay: 3, birthdayMinSetDays: 20, rewards: { levelUp: { wagerX: 2, expiryDays: 30 } } },
+  referralMinDepositCents: 1000, referralRateLevels: 2,
+  rebate: { enabled: true, mode: 'matrix' },
+});
+log('租户设置保存', { status: s1.status, err: s1.json?.error ?? null, applied: s1.json?.data?.applied });
+
+// 4) 放松管控:新地址冷静期 24 → 0。审批闸开着 → 转审批(pending_approval)
+const s2 = await call('PUT', '/api/admin/tenant', fx.cookieA, { withdrawal: { addressCooldownHours: 0 } });
+log('放松管控保存', { status: s2.status, err: s2.json?.error ?? null, pending: s2.json?.data?.pendingApproval });
+const pendingId = s2.json?.data?.pendingApproval?.id;
+
+// 5) 另一个人批准 → 执行 → 历史里出现「结果说明」
+if (pendingId) {
+  const ap = await call('POST', '/api/admin/approvals', fx.cookieB, { action: 'approve', id: pendingId });
+  log('B 批准', { status: ap.status, body: ap.json });
+}
+
+// 6) 读审批历史(API 看 executedMeta 与 outcomeText)
+const h = await call('GET', '/api/admin/approvals?tab=history', fx.cookieA);
+const rows = h.json?.data?.rows ?? [];
+log('审批历史', rows.map((r) => ({ actionLabel: r.actionLabel, status: r.status, outcomeText: r.outcomeText, executedMeta: r.executedMeta })));
+
+writeFileSync(`${SP}/tw1-drive.txt`, out.join('\n') + '\n');
+console.log(out.join('\n'));

@@ -1,0 +1,631 @@
+TAP version 13
+# Subtest: 注入点让 writeAudit 抛可读错误 —— 业务事务里的审计写失败会向上冒泡(回滚靠它)
+ok 1 - 注入点让 writeAudit 抛可读错误 —— 业务事务里的审计写失败会向上冒泡(回滚靠它)
+  ---
+  duration_ms: 11.733458
+  type: 'test'
+  ...
+# Subtest: 被拒 / 转审批留痕自己写失败时**吞掉、不抛** —— 拒绝本身不能因为审计故障而变样
+ok 2 - 被拒 / 转审批留痕自己写失败时**吞掉、不抛** —— 拒绝本身不能因为审计故障而变样
+  ---
+  duration_ms: 0.354583
+  type: 'test'
+  ...
+# Subtest: 调额:审计写在业务事务**里面**,且只有这一处、不在事务之后
+ok 3 - 调额:审计写在业务事务**里面**,且只有这一处、不在事务之后
+  ---
+  duration_ms: 0.480833
+  type: 'test'
+  ...
+# Subtest: 调额:加钱与扣钱两条分支共用事务里的这一句审计(不各写一份)
+ok 4 - 调额:加钱与扣钱两条分支共用事务里的这一句审计(不各写一份)
+  ---
+  duration_ms: 0.175667
+  type: 'test'
+  ...
+# Subtest: confirmCryptoDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+ok 5 - confirmCryptoDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+  ---
+  duration_ms: 0.559375
+  type: 'test'
+  ...
+# Subtest: creditCryptoTransfer:收 audit 参数,并在自己的入账事务内、状态改变之后写
+ok 6 - creditCryptoTransfer:收 audit 参数,并在自己的入账事务内、状态改变之后写
+  ---
+  duration_ms: 0.391208
+  type: 'test'
+  ...
+# Subtest: creditFiatDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+ok 7 - creditFiatDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+  ---
+  duration_ms: 0.427125
+  type: 'test'
+  ...
+# Subtest: reverseDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+ok 8 - reverseDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+  ---
+  duration_ms: 0.337833
+  type: 'test'
+  ...
+# Subtest: 自动路径 src/integrations/chainWatcher.ts:入账调用不传 audit(行为一字不变)
+ok 9 - 自动路径 src/integrations/chainWatcher.ts:入账调用不传 audit(行为一字不变)
+  ---
+  duration_ms: 0.828833
+  type: 'test'
+  ...
+# Subtest: 自动路径 src/lib/depositRescan.ts:入账调用不传 audit(行为一字不变)
+ok 10 - 自动路径 src/lib/depositRescan.ts:入账调用不传 audit(行为一字不变)
+  ---
+  duration_ms: 0.537333
+  type: 'test'
+  ...
+# Subtest: 自动路径 src/app/api/integrations/payments/[channel]/route.ts:入账调用不传 audit(行为一字不变)
+ok 11 - 自动路径 src/app/api/integrations/payments/[channel]/route.ts:入账调用不传 audit(行为一字不变)
+  ---
+  duration_ms: 0.290541
+  type: 'test'
+  ...
+# Subtest: 自动路径 src/lib/sgpayCallback.ts:入账调用不传 audit(行为一字不变)
+ok 12 - 自动路径 src/lib/sgpayCallback.ts:入账调用不传 audit(行为一字不变)
+  ---
+  duration_ms: 0.317333
+  type: 'test'
+  ...
+# Subtest: 自动路径 src/lib/sgpayPoll.ts:入账调用不传 audit(行为一字不变)
+ok 13 - 自动路径 src/lib/sgpayPoll.ts:入账调用不传 audit(行为一字不变)
+  ---
+  duration_ms: 0.260542
+  type: 'test'
+  ...
+# Subtest: 人工补记:审计经入账函数的 audit 参数进事务,服务层不再有事务之后的 writeAudit
+ok 14 - 人工补记:审计经入账函数的 audit 参数进事务,服务层不再有事务之后的 writeAudit
+  ---
+  duration_ms: 0.211917
+  type: 'test'
+  ...
+# Subtest: 后台确认到账 / 冲正 / SGPay 反查:四处调用点各自传 audit(不再在事务之后写)
+ok 15 - 后台确认到账 / 冲正 / SGPay 反查:四处调用点各自传 audit(不再在事务之后写)
+  ---
+  duration_ms: 0.465125
+  type: 'test'
+  ...
+# Subtest: 结算导入:逐行一条 settlement.credit,写在该行入账事务内(经 creditFiatDeposit 的 audit 参数)
+ok 16 - 结算导入:逐行一条 settlement.credit,写在该行入账事务内(经 creditFiatDeposit 的 audit 参数)
+  ---
+  duration_ms: 0.247167
+  type: 'test'
+  ...
+# Subtest: 结算导入:循环中途抛错时事务外补 settlement.import.failed 再原样抛(行循环语义不变)
+ok 17 - 结算导入:循环中途抛错时事务外补 settlement.import.failed 再原样抛(行循环语义不变)
+  ---
+  duration_ms: 0.396125
+  type: 'test'
+  ...
+# Subtest: 解绑邮箱:两条审计都在解绑自己的事务里,不许吞失败
+ok 18 - 解绑邮箱:两条审计都在解绑自己的事务里,不许吞失败
+  ---
+  duration_ms: 0.406542
+  type: 'test'
+  ...
+# Subtest: 调额:服务层的业务拒绝写 user.adjust.rejected,并原样再抛(直接点与审批执行共用)
+ok 19 - 调额:服务层的业务拒绝写 user.adjust.rejected,并原样再抛(直接点与审批执行共用)
+  ---
+  duration_ms: 0.159917
+  type: 'test'
+  ...
+# Subtest: users 路由:调额 / 解绑的路由层拒绝各写一条被拒(权限 · 参数 · 越租户 · 没绑邮箱 · 审批提交被拒)
+ok 20 - users 路由:调额 / 解绑的路由层拒绝各写一条被拒(权限 · 参数 · 越租户 · 没绑邮箱 · 审批提交被拒)
+  ---
+  duration_ms: 0.225125
+  type: 'test'
+  ...
+# Subtest: 调额转审批:提交后写 user.adjust.pending_approval(金额 · 原因 · 审批单 id)
+not ok 21 - 调额转审批:提交后写 user.adjust.pending_approval(金额 · 原因 · 审批单 id)
+  ---
+  duration_ms: 1.988167
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8c1b9a26fb24feb4/test/auditSameTx.test.ts:2:18918'
+  failureType: 'testCodeFailure'
+  error: '调额转审批没有留痕'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    if (pending) {
+          
+          
+          
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8c1b9a26fb24feb4/test/auditSameTx.test.ts:247:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 手工补记:服务层拒绝与「没真的入账」各写 deposit.manualCredit.rejected
+ok 22 - 手工补记:服务层拒绝与「没真的入账」各写 deposit.manualCredit.rejected
+  ---
+  duration_ms: 0.349667
+  type: 'test'
+  ...
+# Subtest: 补记路由:参数 · 网络 · 提交审批被拒各写一条被拒;转审批写 pending_approval
+ok 23 - 补记路由:参数 · 网络 · 提交审批被拒各写一条被拒;转审批写 pending_approval
+  ---
+  duration_ms: 0.513834
+  type: 'test'
+  ...
+# Subtest: 确认到账 / 冲正 / 反查路由:每一处拒绝返回之前都写被拒(状态码与文案不变)
+ok 24 - 确认到账 / 冲正 / 反查路由:每一处拒绝返回之前都写被拒(状态码与文案不变)
+  ---
+  duration_ms: 0.287916
+  type: 'test'
+  ...
+# Subtest: writeAuditBestEffort 吞掉自己的失败;被拒 / 转审批 helper 走它,不走会抛的 writeAudit
+ok 25 - writeAuditBestEffort 吞掉自己的失败;被拒 / 转审批 helper 走它,不走会抛的 writeAudit
+  ---
+  duration_ms: 0.170667
+  type: 'test'
+  ...
+# Subtest: 成功那条资金类审计一律不用尽力而为版本(写不进去必须回滚业务)
+ok 26 - 成功那条资金类审计一律不用尽力而为版本(写不进去必须回滚业务)
+  ---
+  duration_ms: 0.626334
+  type: 'test'
+  ...
+# Subtest: 提现的幂等键不在提交函数里生成
+ok 27 - 提现的幂等键不在提交函数里生成
+  ---
+  duration_ms: 3.541209
+  type: 'test'
+  ...
+# Subtest: 手工补记:原因必填、有单笔上限、挂了审批闸
+ok 28 - 手工补记:原因必填、有单笔上限、挂了审批闸
+  ---
+  duration_ms: 25.968167
+  type: 'test'
+  ...
+# Subtest: 单笔上限:0 = 不限,超了才拦
+ok 29 - 单笔上限:0 = 不限,超了才拦
+  ---
+  duration_ms: 1.203375
+  type: 'test'
+  ...
+# Subtest: 补记上限有配置入口(否则是个没人能改的死数)
+ok 30 - 补记上限有配置入口(否则是个没人能改的死数)
+  ---
+  duration_ms: 4.810417
+  type: 'test'
+  ...
+# Subtest: 提现默认要求支付密码
+ok 31 - 提现默认要求支付密码
+  ---
+  duration_ms: 1.035208
+  type: 'test'
+  ...
+# Subtest: 提现规则的默认值全仓只有一份(谁再抄一遍就红)
+ok 32 - 提现规则的默认值全仓只有一份(谁再抄一遍就红)
+  ---
+  duration_ms: 630.600375
+  type: 'test'
+  ...
+# Subtest: 提现规则表单用的就是那一份常量(不是自己另编一套兜底)
+ok 33 - 提现规则表单用的就是那一份常量(不是自己另编一套兜底)
+  ---
+  duration_ms: 0.367542
+  type: 'test'
+  ...
+# Subtest: 冻结口径本身:申请了还没到终态的都算(不是只算待审核)
+ok 34 - 冻结口径本身:申请了还没到终态的都算(不是只算待审核)
+  ---
+  duration_ms: 0.134334
+  type: 'test'
+  ...
+# Subtest: 冻结中提现:钱包页服务端首屏走共享状态集
+ok 35 - 冻结中提现:钱包页服务端首屏走共享状态集
+  ---
+  duration_ms: 0.761458
+  type: 'test'
+  ...
+# Subtest: 冻结中提现:余额刷新接口走共享状态集
+ok 36 - 冻结中提现:余额刷新接口走共享状态集
+  ---
+  duration_ms: 0.538083
+  type: 'test'
+  ...
+# Subtest: 余额卡那一行的标题走共享常量,且不再自称「审核中」
+ok 37 - 余额卡那一行的标题走共享常量,且不再自称「审核中」
+  ---
+  duration_ms: 0.208334
+  type: 'test'
+  ...
+# Subtest: 调整用户余额:留痕写在服务层(审批那条路才有)
+ok 38 - 调整用户余额:留痕写在服务层(审批那条路才有)
+  ---
+  duration_ms: 0.124
+  type: 'test'
+  ...
+# Subtest: 调整用户余额:路由里不许再留一份(留了就是两条路各写各的)
+ok 39 - 调整用户余额:路由里不许再留一份(留了就是两条路各写各的)
+  ---
+  duration_ms: 0.192292
+  type: 'test'
+  ...
+# Subtest: 手工补记充值:留痕写在服务层(审批那条路才有)
+ok 40 - 手工补记充值:留痕写在服务层(审批那条路才有)
+  ---
+  duration_ms: 0.115958
+  type: 'test'
+  ...
+# Subtest: 手工补记充值:路由里不许再留一份(留了就是两条路各写各的)
+ok 41 - 手工补记充值:路由里不许再留一份(留了就是两条路各写各的)
+  ---
+  duration_ms: 0.079958
+  type: 'test'
+  ...
+# Subtest: 调额的审计在幂等短路时不写(否则审计笔数比真实发生的多)
+ok 42 - 调额的审计在幂等短路时不写(否则审计笔数比真实发生的多)
+  ---
+  duration_ms: 0.131125
+  type: 'test'
+  ...
+# Subtest: 对账页读的是本租户那一行,不是全平台汇总
+ok 43 - 对账页读的是本租户那一行,不是全平台汇总
+  ---
+  duration_ms: 0.189792
+  type: 'test'
+  ...
+# Subtest: 逐租户结论真的被算出来并落库(算了没写 = 页面永远「还没跑过」)
+ok 44 - 逐租户结论真的被算出来并落库(算了没写 = 页面永远「还没跑过」)
+  ---
+  duration_ms: 2.444208
+  type: 'test'
+  ...
+# Subtest: 逐租户判定复用同一个 auditVerdict,不另写一套
+ok 45 - 逐租户判定复用同一个 auditVerdict,不另写一套
+  ---
+  duration_ms: 0.154542
+  type: 'test'
+  ...
+# Subtest: 充值 / 对账 / 玩家状态都在共享注册表里(否则页面会显示英文枚举)
+ok 46 - 充值 / 对账 / 玩家状态都在共享注册表里(否则页面会显示英文枚举)
+  ---
+  duration_ms: 0.145334
+  type: 'test'
+  ...
+# Subtest: 第三张色表已删,没人再自配色
+ok 47 - 第三张色表已删,没人再自配色
+  ---
+  duration_ms: 0.049583
+  type: 'test'
+  ...
+# Subtest: 充值订单页的状态走注册表
+ok 48 - 充值订单页的状态走注册表
+  ---
+  duration_ms: 0.167917
+  type: 'test'
+  ...
+# Subtest: 交易记录页按行的种类选状态键(一列里有两种状态机)
+ok 49 - 交易记录页按行的种类选状态键(一列里有两种状态机)
+  ---
+  duration_ms: 0.108208
+  type: 'test'
+  ...
+# Subtest: 冲正的分录类型是固定标识,不是运营填的字
+ok 50 - 冲正的分录类型是固定标识,不是运营填的字
+  ---
+  duration_ms: 0.356542
+  type: 'test'
+  ...
+# Subtest: 冲正原因一路透到玩家眼前(写了没人读 = 白写)
+ok 51 - 冲正原因一路透到玩家眼前(写了没人读 = 白写)
+  ---
+  duration_ms: 0.309708
+  type: 'test'
+  ...
+# Subtest: 绕过订单与幂等锚的记账原语没有回来
+ok 52 - 绕过订单与幂等锚的记账原语没有回来
+  ---
+  duration_ms: 0.103583
+  type: 'test'
+  ...
+# Subtest: 走浮点的金额换算函数没有回来
+ok 53 - 走浮点的金额换算函数没有回来
+  ---
+  duration_ms: 0.089917
+  type: 'test'
+  ...
+# Subtest: 提现页的比例按钮走整数,不碰浮点
+ok 54 - 提现页的比例按钮走整数,不碰浮点
+  ---
+  duration_ms: 0.170917
+  type: 'test'
+  ...
+# Subtest: 对不上的账户有地方看(否则「N 个对不上」是个无法行动的数字)
+ok 55 - 对不上的账户有地方看(否则「N 个对不上」是个无法行动的数字)
+  ---
+  duration_ms: 0.245667
+  type: 'test'
+  ...
+# Subtest: \#12 过期未支付的法币单真的会被翻成 EXPIRED(字段与枚举不能只写不用)
+ok 56 - \#12 过期未支付的法币单真的会被翻成 EXPIRED(字段与枚举不能只写不用)
+  ---
+  duration_ms: 0.571416
+  type: 'test'
+  ...
+# Subtest: \#15 出款确认一轮有上限,且没轮到的会报出来
+ok 57 - \#15 出款确认一轮有上限,且没轮到的会报出来
+  ---
+  duration_ms: 0.16725
+  type: 'test'
+  ...
+# Subtest: \#16 链下架之后不再发这条链的充值地址
+ok 58 - \#16 链下架之后不再发这条链的充值地址
+  ---
+  duration_ms: 0.337125
+  type: 'test'
+  ...
+# Subtest: \#17 三条入账路径都会通知玩家(同一件事不许有时通知有时不通知)
+ok 59 - \#17 三条入账路径都会通知玩家(同一件事不许有时通知有时不通知)
+  ---
+  duration_ms: 0.34475
+  type: 'test'
+  ...
+# Subtest: \#18 充值订单页的状态筛选覆盖全部档位(手写必然漏)
+ok 60 - \#18 充值订单页的状态筛选覆盖全部档位(手写必然漏)
+  ---
+  duration_ms: 0.482958
+  type: 'test'
+  ...
+# Subtest: \#19 冲正弹窗的金额走后台共享外壳
+ok 61 - \#19 冲正弹窗的金额走后台共享外壳
+  ---
+  duration_ms: 0.311292
+  type: 'test'
+  ...
+# Subtest: \#8 负债 = 钱包余额 + 未决提现,且两块都说得出来
+ok 62 - \#8 负债 = 钱包余额 + 未决提现,且两块都说得出来
+  ---
+  duration_ms: 0.448875
+  type: 'test'
+  ...
+# Subtest: \#8 负债合计真的把未决提现加上了(这条证伪时抓到过一次空转)
+ok 63 - \#8 负债合计真的把未决提现加上了(这条证伪时抓到过一次空转)
+  ---
+  duration_ms: 0.287042
+  type: 'test'
+  ...
+# Subtest: \#8 负债只有一个取数点(对账页与偿付能力不许各查各的)
+ok 64 - \#8 负债只有一个取数点(对账页与偿付能力不许各查各的)
+  ---
+  duration_ms: 0.271542
+  type: 'test'
+  ...
+# Subtest: \#27 托管密文解不开时回落,不把整条链路带崩
+ok 65 - \#27 托管密文解不开时回落,不把整条链路带崩
+  ---
+  duration_ms: 0.600542
+  type: 'test'
+  ...
+# Subtest: 未设支付密码的玩家在提现页被提前引导,而不是提交后吃 428
+ok 66 - 未设支付密码的玩家在提现页被提前引导,而不是提交后吃 428
+  ---
+  duration_ms: 0.158833
+  type: 'test'
+  ...
+# Subtest: 提现规则在提交前就下发给玩家
+ok 67 - 提现规则在提交前就下发给玩家
+  ---
+  duration_ms: 0.276083
+  type: 'test'
+  ...
+# Subtest: 手续费预估走后端同一个纯函数,不在前端重写
+ok 68 - 手续费预估走后端同一个纯函数,不在前端重写
+  ---
+  duration_ms: 0.176166
+  type: 'test'
+  ...
+# Subtest: 玩家看到的到账金额与链上打出去的由同一个函数算
+ok 69 - 玩家看到的到账金额与链上打出去的由同一个函数算
+  ---
+  duration_ms: 0.1485
+  type: 'test'
+  ...
+# Subtest: 收款地址的增与删走同一道支付密码闸
+ok 70 - 收款地址的增与删走同一道支付密码闸
+  ---
+  duration_ms: 0.126
+  type: 'test'
+  ...
+# Subtest: 三个资金列表都不再硬截断 100 条
+ok 71 - 三个资金列表都不再硬截断 100 条
+  ---
+  duration_ms: 0.310375
+  type: 'test'
+  ...
+# Subtest: 分页参数认不出来时回落第一页,不是筛空也不是报错
+ok 72 - 分页参数认不出来时回落第一页,不是筛空也不是报错
+  ---
+  duration_ms: 0.416292
+  type: 'test'
+  ...
+# Subtest: 日期边界按租户时区解释,且结束那天是含当天的
+ok 73 - 日期边界按租户时区解释,且结束那天是含当天的
+  ---
+  duration_ms: 1.207583
+  type: 'test'
+  ...
+# Subtest: 两源合并的分页每源取 skip+take,不是 take、也不是固定 100
+ok 74 - 两源合并的分页每源取 skip+take,不是 take、也不是固定 100
+  ---
+  duration_ms: 0.248875
+  type: 'test'
+  ...
+# Subtest: 三个后台列表页都用受控的服务端分页
+ok 75 - 三个后台列表页都用受控的服务端分页
+  ---
+  duration_ms: 0.598416
+  type: 'test'
+  ...
+# Subtest: 一个国库地址都没有时,对账页把「核对不生效」说出来
+ok 76 - 一个国库地址都没有时,对账页把「核对不生效」说出来
+  ---
+  duration_ms: 0.287542
+  type: 'test'
+  ...
+# Subtest: 托管页不许再承诺一个不会来的提示
+ok 77 - 托管页不许再承诺一个不会来的提示
+  ---
+  duration_ms: 0.414208
+  type: 'test'
+  ...
+# Subtest: 本批的新文件都在扫描面里(防「我扫了 200 个文件」却没扫到要守的那个)
+ok 78 - 本批的新文件都在扫描面里(防「我扫了 200 个文件」却没扫到要守的那个)
+  ---
+  duration_ms: 80.15675
+  type: 'test'
+  ...
+# Subtest: 建单必须带上出款代币,不许缺了还建出来
+ok 79 - 建单必须带上出款代币,不许缺了还建出来
+  ---
+  duration_ms: 0.599875
+  type: 'test'
+  ...
+# Subtest: 出款四处一律读单据上钉住的币,不读当前配置
+ok 80 - 出款四处一律读单据上钉住的币,不读当前配置
+  ---
+  duration_ms: 4.035167
+  type: 'test'
+  ...
+# Subtest: 钉不到币的历史单不派单、不确认,而且留痕
+ok 81 - 钉不到币的历史单不派单、不确认,而且留痕
+  ---
+  duration_ms: 1.795666
+  type: 'test'
+  ...
+# Subtest: 每条链至多一个出款代币 —— 由部分唯一索引保证,不是应用层校验
+ok 82 - 每条链至多一个出款代币 —— 由部分唯一索引保证,不是应用层校验
+  ---
+  duration_ms: 3.378542
+  type: 'test'
+  ...
+# Subtest: ① 登录键:大小写与首尾空白都不影响「是不是同一个人」
+ok 83 - ① 登录键:大小写与首尾空白都不影响「是不是同一个人」
+  ---
+  duration_ms: 0.720291
+  type: 'test'
+  ...
+# Subtest: ② 展示写法:保留大小写,只去首尾空白
+ok 84 - ② 展示写法:保留大小写,只去首尾空白
+  ---
+  duration_ms: 0.156458
+  type: 'test'
+  ...
+# Subtest: ③ 用 toLowerCase 而不是 toLocaleLowerCase —— 不变式的语言环境必须固定
+ok 85 - ③ 用 toLowerCase 而不是 toLocaleLowerCase —— 不变式的语言环境必须固定
+  ---
+  duration_ms: 1.722375
+  type: 'test'
+  ...
+# Subtest: ④ 后台账号邮箱同口径 —— 玩家邮箱早就存小写了,这是把最后一处补齐
+ok 86 - ④ 后台账号邮箱同口径 —— 玩家邮箱早就存小写了,这是把最后一处补齐
+  ---
+  duration_ms: 0.135583
+  type: 'test'
+  ...
+# Subtest: ⑤ 形态规则三处共用一份 —— 各写一遍必漂
+ok 87 - ⑤ 形态规则三处共用一份 —— 各写一遍必漂
+  ---
+  duration_ms: 0.137125
+  type: 'test'
+  ...
+# Subtest: ⑥ 接线:每个精确匹配点都规范化了,一处都不能漏
+ok 88 - ⑥ 接线:每个精确匹配点都规范化了,一处都不能漏
+  ---
+  duration_ms: 3.196917
+  type: 'test'
+  ...
+# Subtest: ⑦ 展示写法不许被登录键覆盖 —— 这是本次改动最容易造成的数据损失
+ok 89 - ⑦ 展示写法不许被登录键覆盖 —— 这是本次改动最容易造成的数据损失
+  ---
+  duration_ms: 0.741958
+  type: 'test'
+  ...
+# Subtest: 后台能改玩家主数据的动作只有 setTelegram 这一个
+ok 90 - 后台能改玩家主数据的动作只有 setTelegram 这一个
+  ---
+  duration_ms: 0.673667
+  type: 'test'
+  ...
+# Subtest: 后台的写库语句里不许出现账号名 / 邮箱 / 昵称
+ok 91 - 后台的写库语句里不许出现账号名 / 邮箱 / 昵称
+  ---
+  duration_ms: 0.69225
+  type: 'test'
+  ...
+# Subtest: 改 Telegram 要把**改前值**写进审计
+ok 92 - 改 Telegram 要把**改前值**写进审计
+  ---
+  duration_ms: 0.524917
+  type: 'test'
+  ...
+# Subtest: Telegram 的取值口径三处同源,不许各写一个 64
+ok 93 - Telegram 的取值口径三处同源,不许各写一个 64
+  ---
+  duration_ms: 0.785417
+  type: 'test'
+  ...
+# Subtest: 抽屉换人时清掉 Telegram 草稿 —— 否则会把 A 的联系方式存到 B 头上
+ok 94 - 抽屉换人时清掉 Telegram 草稿 —— 否则会把 A 的联系方式存到 B 头上
+  ---
+  duration_ms: 1.035959
+  type: 'test'
+  ...
+# Subtest: 存完 Telegram 要同时更新抽屉和列表两处
+ok 95 - 存完 Telegram 要同时更新抽屉和列表两处
+  ---
+  duration_ms: 0.945792
+  type: 'test'
+  ...
+# Subtest: 空态要认得**每一维**筛选 —— 少一维就会说「本租户没有玩家」
+ok 96 - 空态要认得**每一维**筛选 —— 少一维就会说「本租户没有玩家」
+  ---
+  duration_ms: 0.466041
+  type: 'test'
+  ...
+# Subtest: 注册路由只查账号重名,不查邮箱/Telegram 是否被占用(ADR-43)
+ok 97 - 注册路由只查账号重名,不查邮箱/Telegram 是否被占用(ADR-43)
+  ---
+  duration_ms: 0.456834
+  type: 'test'
+  ...
+# Subtest: 邮箱唯一性仍然存在,只是判在「验证通过」那一刻
+ok 98 - 邮箱唯一性仍然存在,只是判在「验证通过」那一刻
+  ---
+  duration_ms: 0.303375
+  type: 'test'
+  ...
+# Subtest: 解绑邮箱只能清空,不能改绑到指定地址
+ok 99 - 解绑邮箱只能清空,不能改绑到指定地址
+  ---
+  duration_ms: 0.211458
+  type: 'test'
+  ...
+# Subtest: 解绑走独立权限,不与「封禁用户」合并
+ok 100 - 解绑走独立权限,不与「封禁用户」合并
+  ---
+  duration_ms: 0.15875
+  type: 'test'
+  ...
+1..100
+# tests 100
+# suites 0
+# pass 99
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10833.586916
+EXIT=1

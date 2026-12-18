@@ -1,0 +1,2 @@
+    if (!updated.has(b.id)) continue; // 别的调用已经改掉了(或本来就不是待结算):不入账、不打码、不发事件
+    settled.push(b);

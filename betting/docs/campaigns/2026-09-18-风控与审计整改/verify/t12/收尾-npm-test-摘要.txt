@@ -1,0 +1,16 @@
+收尾 · npm test(最终提交 c7bc8958 之上的 worktree;完整 TAP 日志在 .log(被忽略),这里只留汇总)
+# tests 6744
+# suites 6
+# pass 6744
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+EXIT=0
+
+基线对比(同一台机器,先在 2628edf2 的独立 worktree 上跑了一遍全量再删掉该 worktree):
+  · 基线 # tests 6658 / # fail 0  →  本树 # tests 6744 / # fail 0,差 +86
+  · +81 = test/fundsEntrances.test.ts 新文件(A 检查器 7 条 · B1-B3 三条 · B4 正向按 (入口, 闸, 层) 逐条 · B5 引用先例表逐条 · B6 · C1-C3)
+  · +3  = test/approvalWiring.test.ts 净增(拿掉拼接文本 grep 那 1 条,换成覆盖清单守卫 3 条 + 读取器自检 1 条)
+  · +2  = test/e2eCleanupGuard.test.ts(新 E2E 脚本登记进「收尾已接上 e2eCleanup」表,该守卫按登记表逐个脚本各出一条)
+  · 0   = testDbGate / regressionCoverage / e2eSharedDbScope 条数不变(新脚本在它们里按登记表判定,都绿)

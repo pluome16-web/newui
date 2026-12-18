@@ -1,0 +1,20 @@
+注入:「持续」列改成页面自己 Date.now() 算相对时间(服务端直出与浏览器首渲染必然算出不同值)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 9 - ② 页面:「持续」那一格两档都只渲染一段文字(元素数量不许随数据变)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:7510'
+    '「持续」列没调纯层那个函数 —— 页面又自己算了一遍口径'
+    name: 'AssertionError'
+    title: '持续',
+not ok 28 - ⑤ 页面首渲染不自己取「此刻」(服务端直出与浏览器算出不同值 = 水合失败)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:26392'
+    '页面里出现了 Date.now() —— 相对时间的基准必须由服务端给(读侧的 ago 毫秒)'
+    name: 'AssertionError'
+    'use client';
+
+# tests 28
+# pass 26
+# fail 2
+
+EXIT=1

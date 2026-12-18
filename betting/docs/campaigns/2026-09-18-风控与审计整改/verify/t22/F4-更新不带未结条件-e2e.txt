@@ -1,0 +1,8 @@
+注入:src/lib/risk.ts raiseBehaviorCase 的条件更新去掉 status: 'OPEN'(读与写之间被结掉的案件会被改到)
+命令:npx tsx scripts/e2e-risk-case.ts(betting_test)
+
+红的那几条(核过:报错点名了被拆掉的那一项):
+✗ ③′结案与命中交错:这一次命中落在**新开的**案件上(共 2 行、未结 1 行) — 1 行 · 未结 0
+
+恢复:cp 备份回写并回读确认 = OK
+EXIT=1

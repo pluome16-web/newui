@@ -1,0 +1,15 @@
+注入:riskListOrder 两档都去掉末尾的 id(同一时刻建出的一簇失去确定次序)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 4 - ① 翻页稳定:同一时刻建出的一簇也有确定次序,两页之间不重不丢
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:4240'
+    |-
+    OPEN 的排序末尾没有补 id —— 同一簇在两页之间会重复或丢失
+    'createdAt' !== 'id'
+
+# tests 28
+# pass 27
+# fail 1
+
+EXIT=1

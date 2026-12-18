@@ -1,0 +1,1415 @@
+/* 《幸运转盘 Lucky Wheel》—— 蓝白主题
+   移植自原工程 docs/小游戏/web/src/games/LuckyWheel/LuckyWheel.css(PRD 2026-09-19-minigames-wheel-chohan §3.5)。
+   作用域口径(守卫会扫):每条选择器都在 .lw-root 之下;@keyframes 一律 lw- 前缀(关键帧是全局的,撞名静默覆盖);
+   玩家可见字号不小于 12px。写死的颜色是游戏美术内容,不随昼夜变(PO 已批)。
+   素材在 public/minigames-assets/luckywheel/,清单见文件末尾。
+
+   ⚠ 转盘几何:
+     --lw-size        转盘外框边长
+     --lw-rim-gold    内外金边厚度
+     --lw-rim-band    中间灯槽厚度
+     --lw-disc-inset  盘面内缩,略小于「金边+灯槽」,让内金边盖住盘沿 */
+
+.lw-root {
+  --lw-blue: #1677ff;
+  --lw-blue-deep: #0b4fc4;
+  --lw-blue-ink: #0a3c94;
+  --lw-sector-a: #1358cf;
+  --lw-sector-b: #3193f7;
+  --lw-gold: #ffc93c;
+  --lw-gold-deep: #e2960f;
+  --lw-green: #12b06f;
+  --lw-green-deep: #0d8e58;
+  /* 星耀档主色 */
+  --lw-starlight: #9a4df0;
+  --lw-ink: #17335f;
+  --lw-mute: #7d93b5;
+  --lw-card: #ffffff;
+  /* 转盘外框。外圈：8px 金边 + 30px 灯槽 + 8px 内金边 */
+  --lw-size: min(96vw, 440px);
+  --lw-rim-gold: 8px;
+  --lw-rim-band: 30px;
+  --lw-disc-inset: calc(var(--lw-rim-gold) + var(--lw-rim-band) - 4px);
+  /* 转盘上方留给指针的余量 */
+  --lw-stage-pad: clamp(16px, 3.5vh, 30px);
+  --lw-label-inset: 10%;
+  /* 金币位的圆心到盘沿的距离。约等于半径的 56%，正好落在中心钮与奖额文字中间 —— 
+     贴太近会被中心钮的白圈压住，贴太远又会和文字挤在一起 */
+  --lw-coin-inset: 25%;
+
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  /* clip 而不是 hidden:hidden 的容器仍可被程序滚动(点击焦点会把它横向滚走),猜单双实机撞到过 */
+  overflow: hidden;
+  overflow: clip;
+  box-sizing: border-box;
+  padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+  color: var(--lw-ink);
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  min-height: 100dvh;
+  user-select: none;
+  /* 天空底图。渐变留作兜底：图没加载出来时页面不该变成白板 */
+  background:
+    url('/minigames-assets/luckywheel/lw-bg.webp') center top / cover no-repeat,
+    linear-gradient(180deg, #eaf5ff 0%, #e3f0fd 42%, #d7e9fb 100%);
+  background-color: #e3f0fd;
+}
+
+.lw-root * {
+  box-sizing: border-box;
+}
+
+/* ================================================================ 顶栏 */
+.lw-root .lw-topbar {
+  flex: 0 0 auto;
+  width: min(100%, 520px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 14px;
+  background: var(--lw-card);
+  box-shadow: 0 2px 10px rgba(22, 74, 150, 0.1);
+}
+
+.lw-root .lw-wallet {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  transform-origin: 50% 50%;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.24s ease;
+}
+/* 进账中：整块放大发光，压在顶栏其它内容之上 */
+.lw-root .lw-wallet.is-hot {
+  transform: scale(1.12);
+  filter: drop-shadow(0 0 12px rgba(255, 190, 60, 0.85));
+  z-index: 4;
+}
+
+.lw-root .lw-wallet-num {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--lw-ink);
+  min-width: 14px;
+  display: inline-block;
+  transform-origin: 50% 50%;
+}
+.lw-root .lw-wallet.is-hot .lw-wallet-num {
+  color: #e2960f;
+  text-shadow: 0 0 10px rgba(255, 200, 60, 0.8);
+  /* 每落一片弹一次：React 靠 key 变化重放这段动画 */
+  animation: lw-wallet-pop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes lw-wallet-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.26); color: #ffb300; }
+  100% { transform: scale(1); }
+}
+
+/* 进账时向外扩散的金光圈 */
+.lw-root .lw-wallet-ring {
+  position: absolute;
+  inset: -18% -8%;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 200, 60, 0.9);
+  opacity: 0;
+  pointer-events: none;
+}
+.lw-root .lw-wallet.is-hot .lw-wallet-ring {
+  animation: lw-wallet-ring 0.9s ease-out infinite;
+}
+@keyframes lw-wallet-ring {
+  0% { opacity: 0.85; transform: scale(0.86); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+/* 余额与价格前面的小金币，和盘面上的是同一张图 */
+.lw-root .lw-coin-ico {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  display: inline-block;
+  background: url('/minigames-assets/luckywheel/lw-coin.webp') center / contain no-repeat;
+}
+
+.lw-root .lw-refresh {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  padding: 0;
+  margin-left: 2px;
+  background: transparent;
+  cursor: pointer;
+  color: var(--lw-mute);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.lw-root .lw-refresh:active {
+  transform: rotate(-120deg);
+  transition: transform 0.3s ease;
+}
+
+
+/* 胶囊按钮底板。
+   素材是一枚固定尺寸的胶囊（源图高 120，左右各 60 是半圆帽），
+   直接拉伸会把圆角压扁，所以走 border-image 的九宫格：
+   上下不切（slice 0）、左右切 60，中间那条横向拉伸。
+   border-image-width 必须等于「60 × 按钮高 / 120」= 按钮高的一半，
+   这样圆帽才不变形 —— 所以每个用它的按钮都得有确定的高度。 */
+.lw-root .lw-cap {
+  border: 0 solid transparent;
+  background: none;
+  box-shadow: none;
+  border-image-slice: 0 60 fill;
+  border-image-repeat: stretch;
+  cursor: pointer;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.lw-root .lw-cap:active {
+  transform: translateY(1px);
+}
+
+.lw-root .lw-bet {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 20px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(6, 70, 44, 0.45);
+  border-image-source: url('/minigames-assets/luckywheel/lw-cap-green.webp');
+  border-image-width: 0 20px;
+}
+
+/* ================================================================ 档位页签 */
+.lw-root .lw-tiers {
+  flex: 0 0 auto;
+  width: min(100%, 520px);
+  display: grid;
+  /* minmax(0, 1fr):字号下限提到 12px 后,1fr 的最小宽度被内容撑到 107px,375 屏三张放不下、最后一张被裁掉 */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lw-root .lw-tier {
+  min-width: 0;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  padding: 7px 6px;
+  background: var(--lw-card);
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+/* 档位徽章。三档只换这一个变量，其余样式共用 */
+.lw-root .lw-tier-badge {
+  width: 30px;
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  background: var(--lw-badge) center / contain no-repeat;
+}
+.lw-root .lw-tier-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+  min-width: 0;
+}
+.lw-root .lw-tier-name {
+  font-size: 14px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.lw-root .lw-tier-cost {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.lw-root .lw-tone-silver {
+  --lw-badge: url('/minigames-assets/luckywheel/lw-badge-silver.webp');
+  border-color: #bcd2ec;
+  color: var(--lw-blue);
+}
+.lw-root .lw-tone-gold {
+  --lw-badge: url('/minigames-assets/luckywheel/lw-badge-gold.webp');
+  border-color: #f0bd63;
+  color: #d78d12;
+}
+.lw-root .lw-tone-star {
+  --lw-badge: url('/minigames-assets/luckywheel/lw-badge-star.webp');
+  border-color: #c9a2f7;
+  color: #8b3ee6;
+}
+
+/* 选中态：整块实心，和设计稿一致 —— 页签的选中必须一眼可见，
+   不能只靠描边加粗，那在小屏上几乎看不出来 */
+.lw-root .lw-tier.is-active {
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(14, 70, 160, 0.28);
+}
+.lw-root .lw-tier.is-active.lw-tone-silver {
+  background: linear-gradient(180deg, #3d92ff 0%, var(--lw-blue) 60%, #0f62dd 100%);
+}
+.lw-root .lw-tier.is-active.lw-tone-gold {
+  background: linear-gradient(180deg, #ffc861 0%, #f0a41f 60%, #d88a08 100%);
+}
+.lw-root .lw-tier.is-active.lw-tone-star {
+  background: linear-gradient(180deg, #b877ff 0%, var(--lw-starlight) 60%, #7b2fd0 100%);
+}
+.lw-root .lw-tier.is-active .lw-tier-badge {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+.lw-root .lw-tier:active {
+  transform: scale(0.98);
+}
+
+/* ================================================================ 抽数
+   位置在转盘<b>下方</b>（DOM 顺序也是），紧挨着底部信息条。
+   它是整页唯一要反复点的选项，放在拇指区比放在顶部顺手得多。 */
+.lw-root .lw-modes {
+  flex: 0 0 auto;
+  width: min(100%, 520px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.lw-root .lw-mode {
+  height: 46px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--lw-blue);
+  border-image-source: url('/minigames-assets/luckywheel/lw-cap-plain.webp');
+  border-image-width: 0 23px;
+}
+.lw-root .lw-mode-dot {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  background: url('/minigames-assets/luckywheel/lw-dot-off.webp') center / contain no-repeat;
+}
+.lw-root .lw-mode.is-active {
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(6, 40, 100, 0.45);
+  border-image-source: url('/minigames-assets/luckywheel/lw-cap-blue.webp');
+}
+.lw-root .lw-mode.is-active .lw-mode-dot {
+  background-image: url('/minigames-assets/luckywheel/lw-dot-on.webp');
+}
+
+/* ================================================================ 转盘 */
+.lw-root .lw-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  /* 上下都留出指针的高度：指针探出盘外，贴着档位页签会打架 */
+  padding: var(--lw-stage-pad) 0 4px;
+}
+
+.lw-root .lw-wheel {
+  position: relative;
+  width: var(--lw-size);
+  height: var(--lw-size);
+  flex: 0 0 auto;
+  z-index: 2;
+}
+
+/* 外圈三层环（CSS）。压在盘面之上，内金边盖住盘沿接缝。
+   圆环用 content-box xor mask 掏空，filter:drop-shadow 才会跟着环形走。 */
+.lw-root .lw-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 50%;
+}
+.lw-root .lw-rim::before,
+.lw-root .lw-rim::after,
+.lw-root .lw-rim-metal {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+/* 最外层金边：顶亮底暗 + 朝上的白光 */
+.lw-root .lw-rim::before {
+  content: '';
+  inset: 0;
+  z-index: 0;
+  padding: var(--lw-rim-gold);
+  background: linear-gradient(180deg, #fee56c 0%, #f1a52d 100%);
+  filter:
+    drop-shadow(0 -5px 8px rgba(255, 255, 255, 0.72))
+    drop-shadow(0 -1px 2px rgba(255, 250, 230, 0.9))
+    drop-shadow(0 8px 14px rgba(12, 60, 130, 0.22));
+}
+/* 内圈金边：和外层反过来，顶暗底亮 */
+.lw-root .lw-rim::after {
+  content: '';
+  inset: calc(var(--lw-rim-gold) + var(--lw-rim-band));
+  z-index: 0;
+  padding: var(--lw-rim-gold);
+  background: linear-gradient(180deg, #f1a52d 0%, #fee56c 100%);
+}
+/* 中间灯槽：淡蓝灰金属 */
+.lw-root .lw-rim-metal {
+  display: block;
+  inset: var(--lw-rim-gold);
+  z-index: 1;
+  padding: var(--lw-rim-band);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.42) 0%, transparent 46%),
+    linear-gradient(180deg, #e8eef6 0%, #c5d0de 48%, #8e9eae 100%);
+}
+
+/* 平面灯珠。--lw-lit 由 Wheel 的 rAF 写，0 熄 1 亮。
+   正圆平涂，不要球面高光；亮起靠多层黄光 box-shadow + ::after 光晕。 */
+.lw-root .lw-bulbs {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.lw-root .lw-bulb {
+  position: absolute;
+  width: calc(var(--lw-rim-band) * 0.72);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  --lw-lit: 0;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, #fff4c0 calc(var(--lw-lit) * 100%), #eef2f6) 0%,
+      color-mix(in srgb, #ffd24a calc(var(--lw-lit) * 100%), #d0d7e0) 62%,
+      color-mix(in srgb, #f0ae1c calc(var(--lw-lit) * 100%), #a8b3c0) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.28 + var(--lw-lit) * 0.4)),
+    0 0 calc(var(--lw-lit) * 8px) rgba(255, 244, 180, calc(var(--lw-lit) * 1)),
+    0 0 calc(var(--lw-lit) * 18px) rgba(255, 210, 50, calc(var(--lw-lit) * 0.95)),
+    0 0 calc(var(--lw-lit) * 36px) rgba(255, 176, 24, calc(var(--lw-lit) * 0.8)),
+    0 0 calc(var(--lw-lit) * 56px) rgba(255, 148, 10, calc(var(--lw-lit) * 0.45));
+}
+.lw-root .lw-bulb::after {
+  content: '';
+  position: absolute;
+  inset: -110%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 228, 110, calc(var(--lw-lit) * 0.85)) 0%,
+    rgba(255, 196, 40, calc(var(--lw-lit) * 0.5)) 32%,
+    rgba(255, 160, 20, calc(var(--lw-lit) * 0.22)) 52%,
+    transparent 70%
+  );
+  mix-blend-mode: plus-lighter;
+  pointer-events: none;
+}
+.lw-root .lw-bulbs[data-tone='gold'] .lw-bulb {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.28 + var(--lw-lit) * 0.4)),
+    0 0 calc(var(--lw-lit) * 10px) rgba(255, 244, 180, calc(var(--lw-lit) * 1)),
+    0 0 calc(var(--lw-lit) * 22px) rgba(255, 201, 60, calc(var(--lw-lit) * 0.95)),
+    0 0 calc(var(--lw-lit) * 42px) rgba(255, 176, 20, calc(var(--lw-lit) * 0.85)),
+    0 0 calc(var(--lw-lit) * 64px) rgba(226, 150, 15, calc(var(--lw-lit) * 0.5));
+}
+.lw-root .lw-bulbs[data-tone='grand'] .lw-bulb {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.35 + var(--lw-lit) * 0.4)),
+    0 0 calc(var(--lw-lit) * 12px) #fff6c8,
+    0 0 calc(var(--lw-lit) * 26px) rgba(255, 210, 50, calc(var(--lw-lit) * 1)),
+    0 0 calc(var(--lw-lit) * 48px) rgba(255, 176, 20, calc(var(--lw-lit) * 0.9)),
+    0 0 calc(var(--lw-lit) * 72px) rgba(255, 148, 10, calc(var(--lw-lit) * 0.55));
+}
+
+/* 盘面。background-image 由 Wheel.jsx 按扇区数生成，这里只管形与光 */
+.lw-root .lw-disc {
+  position: absolute;
+  inset: var(--lw-disc-inset);
+  border-radius: 50%;
+  overflow: hidden;
+  will-change: transform;
+}
+/* 中心往外的一层淡高光，让盘面不是一张纯平的色块 */
+.lw-root .lw-disc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.2) 0%, transparent 46%);
+  pointer-events: none;
+}
+
+.lw-root .lw-slice {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--lw-a));
+  pointer-events: none;
+}
+
+/* 奖额文字：贴着盘沿，随扇区一起转，所以底部那几格是倒着的 —— 设计稿就是这样 */
+.lw-root .lw-slice-amount {
+  position: absolute;
+  left: 50%;
+  top: var(--lw-label-inset);
+  transform: translateX(-50%);
+  font-size: clamp(12px, 3.2vw, 15px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.2px;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(6, 40, 100, 0.5);
+}
+.lw-root .lw-slice-grand .lw-slice-amount {
+  color: #fff3c4;
+  text-shadow: 0 0 6px rgba(255, 200, 60, 0.85), 0 1px 2px rgba(6, 40, 100, 0.5);
+}
+
+/* 金币位 */
+.lw-root .lw-slice-coin {
+  position: absolute;
+  left: 50%;
+  top: var(--lw-coin-inset);
+  transform: translate(-50%, -50%);
+  width: clamp(23px, 10.5%, 40px);
+  aspect-ratio: 1;
+  background: url('/minigames-assets/luckywheel/lw-coin.webp') center / contain no-repeat;
+}
+
+/* 指针位高亮：不跟着盘转，永远罩住 12 点那一格 */
+.lw-root .lw-aim-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 3;
+  background: conic-gradient(from -18deg, rgba(255, 255, 255, 0.26) 0deg 36deg, transparent 36deg 360deg);
+}
+
+/* 指针（素材）。尖端朝下，正好落在盘面外缘 —— 位置由 top 的负值控制，
+   素材换了记得重新对一次：指针没对准，玩家就会觉得"停的格子不对"。 */
+.lw-root .lw-pointer {
+  position: absolute;
+  left: 50%;
+  top: -6%;
+  width: 17%;
+  aspect-ratio: 220 / 287;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: url('/minigames-assets/luckywheel/lw-pointer.webp') center / contain no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(12, 60, 130, 0.3));
+}
+
+/* 中心抽奖钮。
+   底图放在 ::before 而不是按钮本身：按下态要换图、星耀档要做色相偏移，
+   这些都不能连着文字一起做 —— 文字跟着变色就不对了。 */
+.lw-root .lw-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 26%;
+  aspect-ratio: 1;
+  border: 0;
+  background: none;
+  z-index: 4;
+  cursor: pointer;
+  font: inherit;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.12s ease;
+}
+.lw-root .lw-hub::before {
+  content: '';
+  position: absolute;
+  inset: -14%;
+  z-index: -1;
+  background: var(--lw-hub-art, url('/minigames-assets/luckywheel/lw-hub-blue.webp')) center / contain no-repeat;
+  filter: drop-shadow(0 4px 8px rgba(10, 50, 120, 0.3));
+}
+.lw-root .lw-hub:active:not(:disabled)::before {
+  background-image: var(--lw-hub-art-press, url('/minigames-assets/luckywheel/lw-hub-blue-press.webp'));
+}
+.lw-root .lw-hub-count {
+  text-shadow: 0 1px 2px rgba(4, 34, 90, 0.5);
+  font-size: clamp(17px, 4.6vw, 23px);
+  font-weight: 900;
+  line-height: 1;
+}
+.lw-root .lw-hub-label {
+  text-shadow: 0 1px 2px rgba(4, 34, 90, 0.5);
+  font-size: clamp(13px, 3.6vw, 17px);
+  font-weight: 900;
+  line-height: 1.1;
+}
+.lw-root .lw-hub:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.95);
+}
+.lw-root .lw-hub:disabled {
+  cursor: default;
+  filter: saturate(0.7) brightness(0.92);
+}
+
+/* ================================================================ 底座装饰 */
+.lw-root .lw-podium {
+  position: relative;
+  width: calc(var(--lw-size) * 1.18);
+  max-width: 100%;
+  aspect-ratio: 1100 / 220;
+  /* 往上收一截，让盘底压在礼盒堆上 —— 中间那段素材是空的，正好让转盘坐进去 */
+  margin-top: calc(var(--lw-size) * -0.1);
+  flex: 0 0 auto;
+  z-index: 1;
+  background: url('/minigames-assets/luckywheel/lw-podium.webp') center bottom / contain no-repeat;
+}
+
+/* ================================================================ 侧边挂角 */
+.lw-root .lw-side-tabs {
+  position: absolute;
+  left: 0;
+  top: 42%;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lw-root .lw-side-tab {
+  border: 0;
+  padding: 10px 8px;
+  border-radius: 0 10px 10px 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #19c37d 0%, var(--lw-green) 60%, var(--lw-green-deep) 100%);
+  box-shadow: 2px 2px 8px rgba(10, 90, 60, 0.3);
+}
+.lw-root .lw-odds-side {
+  color: #6a3a00;
+  background: linear-gradient(180deg, #ffd56a 0%, var(--lw-gold) 55%, var(--lw-gold-deep) 100%);
+  box-shadow: 2px 2px 8px rgba(140, 80, 0, 0.28);
+}
+.lw-root .lw-fair-side {
+  color: #fff;
+  background: linear-gradient(180deg, #4d9fff 0%, var(--lw-blue) 55%, var(--lw-blue-deep) 100%);
+  box-shadow: 2px 2px 8px rgba(10, 60, 140, 0.3);
+}
+
+/* ---- 公平性弹窗 ---- */
+.lw-root .lw-fair {
+  width: min(100%, 420px);
+  max-height: 82vh;
+  overflow-y: auto;
+  gap: 10px;
+}
+.lw-root .lw-fair-steps {
+  margin: 0;
+  padding-left: 1.15em;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--lw-ink);
+}
+.lw-root .lw-fair-steps li { margin-bottom: 5px; }
+.lw-root .lw-fair-steps code {
+  font-size: 12px;
+  background: #eaf3ff;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+.lw-root .lw-fair-section {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--lw-blue-ink);
+}
+.lw-root .lw-fair-block { display: flex; flex-direction: column; gap: 4px; }
+.lw-root .lw-fair-hash {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid #d5e4f7;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--lw-ink);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.lw-root .lw-fair-hash code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--lw-blue-ink);
+}
+.lw-root .lw-fair-actions { display: flex; gap: 8px; }
+.lw-root .lw-fair-btn {
+  flex: 1;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #3d92ff 0%, var(--lw-blue) 60%, #0f62dd 100%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.lw-root .lw-fair-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.lw-root .lw-fair-history ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lw-root .lw-fair-history li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  color: var(--lw-ink);
+}
+.lw-root .lw-fair-history button {
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid #9ec2f0;
+  background: #eaf3ff;
+  color: var(--lw-blue-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lw-root .lw-fair-result { display: flex; flex-direction: column; gap: 5px; }
+.lw-root .lw-fair-banner {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 14px;
+  text-align: center;
+}
+.lw-root .lw-fair-banner.is-ok { background: #e8fff2; color: #0d8e58; }
+.lw-root .lw-fair-banner.is-bad { background: #ffe8ec; color: #c41e3a; }
+.lw-root .lw-fair-check {
+  display: flex;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  color: var(--lw-ink);
+}
+.lw-root .lw-fair-check span { display: flex; flex-direction: column; gap: 2px; }
+.lw-root .lw-fair-check em { font-style: normal; opacity: 0.65; font-size: 12px; }
+.lw-root .lw-fair-check.is-ok .lw-fair-check-mark { color: #0d8e58; font-weight: 900; }
+.lw-root .lw-fair-check.is-bad .lw-fair-check-mark { color: #c41e3a; font-weight: 900; }
+.lw-root .lw-fair-msg { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.45; }
+.lw-root .lw-fair-msg.is-ok { color: #0d8e58; }
+.lw-root .lw-fair-msg.is-bad { color: #c41e3a; }
+.lw-root .lw-fair-dim {
+  margin: 0;
+  font-size: 12px;
+  color: var(--lw-mute);
+  line-height: 1.5;
+}
+.lw-root .lw-fair-dim code {
+  font-size: 12px;
+  background: #eaf3ff;
+  padding: 0 3px;
+  border-radius: 3px;
+}
+
+/* ================================================================ 底部信息条 */
+.lw-root .lw-foot {
+  flex: 0 0 auto;
+  width: min(100%, 520px);
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: #4b6b96;
+  /* 压在天空图上，纯灰字会糊掉，垫一层白描边把它托起来 */
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+.lw-root .lw-foot-item b {
+  color: var(--lw-ink);
+  font-weight: 900;
+}
+
+/* ================================================================ 提示条 */
+.lw-root .lw-banner {
+  position: absolute;
+  left: 50%;
+  top: 86px;
+  transform: translateX(-50%);
+  z-index: 40;
+  max-width: 86%;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(12, 52, 116, 0.92);
+  box-shadow: 0 6px 16px rgba(10, 50, 120, 0.3);
+  white-space: nowrap;
+}
+
+/* ================================================================ 派彩飞行
+   整层 fixed 铺满视口：徽章要从转盘中心飞到顶栏，跨了好几个定位祖先，
+   任何一层 overflow: hidden 都会把它裁掉。 */
+.lw-root .lw-fly-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+.lw-root .lw-fly-piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  offset-rotate: 0deg;
+  offset-distance: 0%;
+  will-change: offset-distance;
+  animation: lw-fly var(--f-dur) cubic-bezier(0.22, 0.61, 0.36, 1) var(--f-delay) both;
+}
+@keyframes lw-fly {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+/* 不支持 offset-path 的浏览器：退化成直线飞行，效果依然成立 */
+@supports not (offset-path: path('M0 0 L1 1')) {
+  .lw-root .lw-fly-piece { animation-name: lw-fly-linear; }
+  @keyframes lw-fly-linear {
+    from { transform: translate3d(var(--f-x0), var(--f-y0), 0); }
+    to { transform: translate3d(var(--f-x1), var(--f-y1), 0); }
+  }
+}
+/* 尺寸与投影归 CSS；淡入 / 缩放 / 自旋 / 落袋由 framer-motion 接管 */
+.lw-root .lw-fly-skin {
+  display: block;
+  width: var(--f-size);
+  height: auto;
+  margin: calc(var(--f-size) / -2) 0 0 calc(var(--f-size) / -2);
+  filter: drop-shadow(0 3px 8px rgba(10, 50, 110, 0.35)) drop-shadow(0 0 10px rgba(255, 210, 90, 0.55));
+  will-change: transform, opacity;
+}
+
+/* ================================================================ 单抽奖牌
+   居中由这层负责（它不参与 framer 动画），牌子自己只管动。 */
+.lw-root .lw-winpop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.lw-root .lw-winpop {
+  pointer-events: auto;
+  max-width: 80%;
+  padding: 14px 26px;
+  border-radius: 16px;
+  text-align: center;
+  cursor: pointer;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, #e8f2ff 100%);
+  box-shadow: 0 10px 26px rgba(10, 50, 120, 0.35);
+  border: 2px solid var(--lw-gold);
+}
+.lw-root .lw-winpop-tag {
+  display: block;
+  font-size: 12px;
+  color: var(--lw-mute);
+  margin-bottom: 2px;
+}
+.lw-root .lw-winpop-amount {
+  font-size: 30px;
+  font-weight: 900;
+  color: #e2960f;
+  line-height: 1.1;
+}
+.lw-root .lw-winpop-grand {
+  border-color: #ff8a2b;
+}
+.lw-root .lw-winpop-grand .lw-winpop-amount {
+  color: #f2560f;
+}
+
+/* ================================================================ 弹层 */
+.lw-root .lw-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 34, 78, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.lw-root .lw-sheet {
+  width: min(100%, 380px);
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+  box-shadow: 0 16px 40px rgba(6, 34, 84, 0.35);
+}
+.lw-root .lw-sheet-title {
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--lw-ink);
+}
+
+.lw-root .lw-sheet-total {
+  text-align: center;
+  padding: 12px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff8e2 0%, #ffeec2 100%);
+  border: 1px solid #f4d58a;
+}
+.lw-root .lw-sheet-total-tag {
+  display: block;
+  font-size: 12px;
+  color: #a97b1b;
+}
+.lw-root .lw-sheet-total-amount {
+  display: block;
+  font-size: 32px;
+  font-weight: 900;
+  color: #e2960f;
+  line-height: 1.2;
+}
+.lw-root .lw-sheet-total-cost {
+  display: block;
+  font-size: 12px;
+  color: var(--lw-mute);
+}
+
+.lw-root .lw-sheet-list {
+  margin: 0;
+  padding: 0 2px;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+.lw-root .lw-sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #dfeaf8;
+}
+.lw-root .lw-sheet-coin {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  background: url('/minigames-assets/luckywheel/lw-coin.webp') center / contain no-repeat;
+}
+.lw-root .lw-sheet-amount {
+  flex: 1 1 auto;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--lw-ink);
+}
+.lw-root .lw-sheet-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lw-mute);
+}
+.lw-root .lw-sheet-row.lw-rank-big {
+  border-color: #f4d58a;
+  background: #fffaf0;
+}
+.lw-root .lw-sheet-row.lw-rank-grand {
+  border-color: #ffab5e;
+  background: #fff4e6;
+}
+.lw-root .lw-sheet-row.lw-rank-grand .lw-sheet-amount {
+  color: #e2600f;
+}
+
+.lw-root .lw-sheet-ok {
+  flex: 0 0 auto;
+  height: 50px;
+  font-size: 15px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(6, 40, 100, 0.45);
+  border-image-source: url('/minigames-assets/luckywheel/lw-cap-blue.webp');
+  border-image-width: 0 25px;
+}
+
+.lw-root .lw-help-list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #3a5a86;
+}
+.lw-root .lw-help-tiers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lw-root .lw-help-tier {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #dfeaf8;
+  font-size: 13px;
+}
+.lw-root .lw-help-tier-name {
+  flex: 0 0 auto;
+  font-weight: 900;
+}
+.lw-root .lw-help-tier-cost {
+  flex: 1 1 auto;
+  color: var(--lw-mute);
+}
+.lw-root .lw-help-tier-range {
+  font-weight: 700;
+  color: var(--lw-ink);
+}
+
+.lw-root .lw-sheet-odds {
+  width: min(100%, 400px);
+  max-height: 86vh;
+  overflow-y: auto;
+}
+.lw-root .lw-odds-hero {
+  text-align: center;
+  padding: 10px 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff8e2 0%, #ffeec2 100%);
+  border: 1px solid #f4d58a;
+}
+.lw-root .lw-odds-hero-tag {
+  display: block;
+  font-size: 12px;
+  color: #a97b1b;
+}
+.lw-root .lw-odds-hero-rtp {
+  display: block;
+  font-size: 28px;
+  font-weight: 900;
+  color: #e2960f;
+  line-height: 1.2;
+}
+.lw-root .lw-odds-hero-edge {
+  display: block;
+  font-size: 12px;
+  color: var(--lw-mute);
+}
+.lw-root .lw-odds-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.lw-root .lw-odds-tab {
+  height: 32px;
+  border: 1px solid #dfeaf8;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--lw-mute);
+  cursor: pointer;
+}
+.lw-root .lw-odds-tab.is-on {
+  color: var(--lw-blue-ink);
+  border-color: #9ec4ff;
+  background: #eaf3ff;
+}
+.lw-root .lw-odds-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.lw-root .lw-odds-head,
+.lw-root .lw-odds-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 0.8fr;
+  gap: 6px;
+  padding: 7px 10px;
+  font-size: 13px;
+  align-items: center;
+}
+.lw-root .lw-odds-head {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--lw-mute);
+  padding-bottom: 2px;
+}
+.lw-root .lw-odds-row {
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #dfeaf8;
+  font-weight: 700;
+}
+.lw-root .lw-odds-row span:last-child {
+  text-align: right;
+}
+.lw-root .lw-odds-row.is-win {
+  background: #f3fff8;
+  border-color: #b7ebc8;
+}
+.lw-root .lw-odds-row.is-lose {
+  color: var(--lw-ink);
+}
+.lw-root .lw-odds-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--lw-mute);
+}
+
+.lw-root .lw-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--lw-ink);
+  background: rgba(234, 245, 255, 0.75);
+}
+
+/* ================================================================ 档位主题
+   选中黄金 / 钻石时，盘面与中心钮跟着换色 —— 玩家切档要有整体反馈，
+   只换页签颜色会让人怀疑自己没点上 */
+.lw-root.lw-theme-gold {
+  --lw-sector-a: #a35f00;
+  --lw-sector-b: #f7bb3c;
+}
+.lw-root.lw-theme-gold {
+  --lw-hub-art: url('/minigames-assets/luckywheel/lw-hub-gold.webp');
+  --lw-hub-art-press: url('/minigames-assets/luckywheel/lw-hub-gold.webp');
+}
+
+.lw-root.lw-theme-star {
+  --lw-sector-a: #6b28c4;
+  --lw-sector-b: #a45cf2;
+}
+/* 星耀档的紫色中心钮是拿蓝色那颗单独染出来的（只旋偏蓝的像素，金框不动）。
+   别改回 filter: hue-rotate —— 滤镜挑不出颜色，会把金框一起转绿。 */
+.lw-root.lw-theme-star {
+  --lw-hub-art: url('/minigames-assets/luckywheel/lw-hub-purple.webp');
+  --lw-hub-art-press: url('/minigames-assets/luckywheel/lw-hub-purple-press.webp');
+}
+.lw-root.lw-theme-star .lw-hub::before {
+  filter: drop-shadow(0 4px 8px rgba(70, 20, 130, 0.3));
+}
+
+/* ================================================================ 自适应 */
+/* 窄屏顶栏:返回 · 标题 · 余额 · 充值挤在一行,标题先让位(可截断),余额与充值不许被挤掉 */
+@media (max-width: 400px) {
+  .lw-root .lw-topbar {
+    gap: 6px;
+    padding: 10px 8px;
+  }
+  .lw-root .lw-bet {
+    padding: 9px 13px;
+    font-size: 13px;
+  }
+  .lw-root .lw-wallet-num {
+    font-size: 15px;
+  }
+}
+
+@media (max-height: 720px) {
+  .lw-root {
+    gap: 8px;
+    --lw-size: min(80vw, 340px);
+  }
+  .lw-root .lw-podium {
+    height: 56px;
+  }
+}
+
+@media (min-width: 560px) {
+  .lw-root {
+    --lw-size: 400px;
+  }
+}
+
+/* 尊重系统的减少动态效果：盘还是要转（不转就没法玩），但装饰性过渡全停 */
+@media (prefers-reduced-motion: reduce) {
+  .lw-root .lw-tier,
+.lw-root .lw-mode,
+.lw-root .lw-hub,
+.lw-root .lw-refresh:active {
+    transition: none;
+  }
+  /* 飞行与余额弹跳全停。盘还是要转 —— 不转就没法玩了 */
+  .lw-root .lw-fly-piece,
+.lw-root .lw-fly-skin,
+.lw-root .lw-wallet-ring,
+.lw-root .lw-wallet.is-hot .lw-wallet-num {
+    animation: none !important;
+  }
+  .lw-root .lw-wallet.is-hot {
+    transform: none;
+  }
+  .lw-root .lw-refresh:active {
+    transform: none;
+  }
+}
+
+/* ================================================================ 素材清单
+   全部在 public/minigames-assets/luckywheel/ 下,只拷了用到的:
+
+     lw-bg.webp             页面天空底图(唯一不透明的一张)
+     lw-pointer.webp        顶部指针,尖端朝下
+     lw-coin.webp           扇区金币,兼做顶栏与结算行的小图标
+     lw-hub-blue.webp       中心钮常态(白银档)
+     lw-hub-blue-press.webp 中心钮按下态
+     lw-hub-gold.webp       中心钮(黄金档)
+     lw-hub-purple(-press).webp  中心钮(星耀档)
+     lw-badge-silver/gold/star.webp   三档徽章(也是派彩飞行的那一片)
+     lw-cap-green/blue/plain.webp     胶囊按钮底板,高 120、左右各 60 的圆帽
+     lw-dot-off/on.webp     抽数按钮上的单选圆点
+     lw-podium.webp         底部礼盒金币堆,中间是空的,给转盘坐进去
+     lw-cash.wav / lw-coin.wav        进账音
+
+   改盘面尺寸只需要动 --lw-size;金边/灯槽厚度动 --lw-rim-gold / --lw-rim-band,
+   --lw-disc-inset 已由这两个变量推出来。 */
+
+/* ================================================================ 平台接入后新增
+   原设计顶栏是「余额 · 说明 · 充值」;接进平台后改成「返回 · 标题 · 余额 · 充值」,
+   说明挪到侧边「活动规则」。 */
+.lw-root .lw-back {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: #eaf3ff;
+  color: var(--lw-blue-ink);
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.lw-root .lw-back:active {
+  transform: scale(0.94);
+}
+.lw-root .lw-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--lw-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lw-root .lw-wallet-num {
+  font-variant-numeric: tabular-nums;
+}
+.lw-root .lw-refresh:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.lw-root .lw-side-tab.is-muted {
+  color: #e8eef6;
+  background: linear-gradient(180deg, #9aa9bb 0%, #7d8ea3 60%, #66778c 100%);
+  box-shadow: 2px 2px 8px rgba(40, 60, 90, 0.3);
+}
+
+/* 加载失败:拿不到奖金表就不许开局(前端不留兜底奖金表) */
+.lw-root .lw-error {
+  margin: auto 0;
+  width: min(100%, 360px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 16px 18px;
+  border-radius: 18px;
+  text-align: center;
+  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+  box-shadow: 0 10px 26px rgba(6, 34, 84, 0.2);
+}
+.lw-root .lw-error-msg {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--lw-ink);
+}
+.lw-root .lw-error .lw-sheet-ok {
+  width: 100%;
+}
+
+/* 走 ui/Modal 的弹层:portal 挂在 body 上,内容外面再包一层 .lw-root.lw-portal,
+   作用域样式才匹配得上。这一层只借变量与字体,不要根节点的铺满、底图与内边距。 */
+.lw-root.lw-portal {
+  min-height: 0;
+  display: block;
+  padding: 0;
+  gap: 0;
+  overflow: visible;
+  background: none;
+  user-select: text;
+}
+.lw-root.lw-portal .lw-sheet {
+  width: 100%;
+  max-height: none;
+  box-shadow: none;
+  border: 1px solid #dfeaf8;
+}
+.lw-root .lw-help-rtp {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.lw-root .lw-help-rtp li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #dfeaf8;
+  font-size: 12px;
+  color: var(--lw-mute);
+}
+.lw-root .lw-help-rtp b {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--lw-ink);
+  font-variant-numeric: tabular-nums;
+}
+.lw-root .lw-fair-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  border: 1px solid #d5e4f7;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 12px;
+  color: var(--lw-mute);
+}
+.lw-root .lw-fair-kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lw-root .lw-fair-kv code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--lw-blue-ink);
+  word-break: break-all;
+  user-select: all;
+}
+.lw-root .lw-fair-copy {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #9ec2f0;
+  background: #eaf3ff;
+  color: var(--lw-blue-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lw-root .lw-fair-history li {
+  flex-wrap: wrap;
+}
+.lw-root .lw-fair-round {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.lw-root .lw-fair-round em {
+  font-style: normal;
+  color: var(--lw-mute);
+  font-variant-numeric: tabular-nums;
+}
+.lw-root .lw-fair-verdict {
+  flex: 1 0 100%;
+  font-weight: 800;
+}
+.lw-root .lw-fair-verdict.is-ok { color: #0d8e58; }
+.lw-root .lw-fair-verdict.is-bad { color: #c41e3a; }
+/* 放在基础规则之后:同优先级下后写的赢 */
+@media (max-width: 400px) {
+  .lw-root .lw-title {
+    font-size: 14px;
+  }
+}

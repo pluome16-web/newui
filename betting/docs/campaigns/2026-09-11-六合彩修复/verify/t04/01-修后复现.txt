@@ -1,0 +1,5 @@
+DB 里超期的待审核期数(全库): 1
+tick 摘要: {"closed":0,"opened":0,"resumed":0,"laneErrors":0,"settleErrors":0,"staleClosed":77,"staleEntered":1,"staleSettling":0,"venueResolveErrors":0,"venueFirstError":null,"firstError":null}
+摘要里有 staleEntered 字段吗: true
+降级判定: 77 期封盘超过 2 小时还没录开奖号 —— 玩家注单停在「待开奖」、投注款一直冻着,到「开奖管理」录入开奖号码,或到「期次管理」申请作废(需另一名审核人确认);1 期录完开奖号超过 2 小时还没审核通过(停在「待审核」)—— 玩家注单停在「待开奖」、投注款一直冻着,到「开奖管理」审核通过(不能是录号人本人),或到「期次管理」申请作废(需另一名审核人确认)。一直凑不齐审核人时,先看六合彩配置里的「开奖审核所需人数」是否超过了有审核权的人数减一(录号人不能审核自己录的期次)
+判定里提到「待审核」吗: true

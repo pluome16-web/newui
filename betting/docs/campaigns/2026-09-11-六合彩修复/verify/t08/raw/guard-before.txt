@@ -1,0 +1,217 @@
+093cd8e8 六合彩修复 T18 已合(02d764e6):CHANGELOG;交接文档核对条件按运营年界;台账 D-223(年界判定收紧:中间缺年也拒,建期与导入一起,并入 T15 返修 §8.3)
+TAP version 13
+# Subtest: 租户墙钟 → UTC:同日 / 跨日 / 跨年 / 负偏移 / 半小时偏移
+ok 1 - 租户墙钟 → UTC:同日 / 跨日 / 跨年 / 负偏移 / 半小时偏移
+  ---
+  duration_ms: 0.642875
+  type: 'test'
+  ...
+# Subtest: UTC → 租户墙钟:与上面互逆,跨日时日期跟着变
+ok 2 - UTC → 租户墙钟:与上面互逆,跨日时日期跟着变
+  ---
+  duration_ms: 0.588541
+  type: 'test'
+  ...
+# Subtest: 与运行环境的时区 / 夏令时无关(纽约拨快那一小时里的墙钟也一样)
+ok 3 - 与运行环境的时区 / 夏令时无关(纽约拨快那一小时里的墙钟也一样)
+  ---
+  duration_ms: 3.76475
+  type: 'test'
+  ...
+# Subtest: 默认模板的标签按今天生效的那一年,不读配置顶层的五行
+ok 4 - 默认模板的标签按今天生效的那一年,不读配置顶层的五行
+  ---
+  duration_ms: 0.473542
+  type: 'test'
+  ...
+# Subtest: 本期赔率的标签按这一期的开奖日期(空则退截止时间那一天),不是今天
+ok 5 - 本期赔率的标签按这一期的开奖日期(空则退截止时间那一天),不是今天
+  ---
+  duration_ms: 0.458167
+  type: 'test'
+  ...
+# Subtest: 冲正提示:场馆解析失败 >0 多一句并换成警示,=0 一个字不多
+ok 6 - 冲正提示:场馆解析失败 >0 多一句并换成警示,=0 一个字不多
+  ---
+  duration_ms: 0.170458
+  type: 'test'
+  ...
+# Subtest: 组件:按 useAdminTime 的租户偏移换算,不许把选择器的 dayjs 直接 toISOString
+ok 7 - 组件:按 useAdminTime 的租户偏移换算,不许把选择器的 dayjs 直接 toISOString
+  ---
+  duration_ms: 0.496209
+  type: 'test'
+  ...
+# Subtest: 守卫① 建期弹窗「截止投注时间」必须用按租户时区的组件,不许裸 DatePicker
+not ok 8 - 守卫① 建期弹窗「截止投注时间」必须用按租户时区的组件,不许裸 DatePicker
+  ---
+  duration_ms: 1.540416
+  type: 'test'
+  location: '<临时worktree>/test/lotteryAdminTzInput.test.ts:2:9833'
+  failureType: 'testCodeFailure'
+  error: '截止投注时间没用 TenantDateTimePicker'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    name="closeAt" label="截止投注时间" rules={[{ required: true }]}>
+                <DatePicker showTime style={{ width: '100%' }} />
+              
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (<临时worktree>/test/lotteryAdminTzInput.test.ts:141:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 守卫① 建期弹窗「开盘时间」必须用按租户时区的组件,不许裸 DatePicker
+not ok 9 - 守卫① 建期弹窗「开盘时间」必须用按租户时区的组件,不许裸 DatePicker
+  ---
+  duration_ms: 0.399292
+  type: 'test'
+  location: '<临时worktree>/test/lotteryAdminTzInput.test.ts:2:10608'
+  failureType: 'testCodeFailure'
+  error: '开盘时间没用 TenantDateTimePicker'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    name="openAt" label="开盘时间(可选)" extra="留空 = 排到它时(上期封盘后)立即开盘">
+                <DatePicker showTime style={{ width: '100%' }} />
+              
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (<临时worktree>/test/lotteryAdminTzInput.test.ts:147:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 守卫① 豁免:「开奖日期」保持只选日期、按 UTC+8,不许换成按租户时区的组件
+not ok 10 - 守卫① 豁免:「开奖日期」保持只选日期、按 UTC+8,不许换成按租户时区的组件
+  ---
+  duration_ms: 0.676375
+  type: 'test'
+  location: '<临时worktree>/test/lotteryAdminTzInput.test.ts:2:11273'
+  failureType: 'testCodeFailure'
+  error: |-
+    建期弹窗里出现了开奖日期之外的裸 DatePicker
+    
+    3 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (<临时worktree>/test/lotteryAdminTzInput.test.ts:160:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 守卫② 默认赔率模板的编辑器不许读配置顶层的 wuxing / zodiacNumbers
+not ok 11 - 守卫② 默认赔率模板的编辑器不许读配置顶层的 wuxing / zodiacNumbers
+  ---
+  duration_ms: 0.207792
+  type: 'test'
+  location: '<临时worktree>/test/lotteryAdminTzInput.test.ts:2:12638'
+  failureType: 'testCodeFailure'
+  error: '默认模板编辑器又读配置顶层的五行 / 生肖号码 —— 跨春节后标签是旧年的'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    <OddsEditor plays={cfg.plays} canEdit={canManage} onSave={save} saveLabel="保存默认模板"
+            zodiacNumbers={cfg.zodiacNumbers} wuxing={cfg.wuxing} 
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (<临时worktree>/test/lotteryAdminTzInput.test.ts:168:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 守卫② 本期赔率的编辑器不许读配置顶层的 wuxing / zodiacNumbers
+not ok 12 - 守卫② 本期赔率的编辑器不许读配置顶层的 wuxing / zodiacNumbers
+  ---
+  duration_ms: 0.308833
+  type: 'test'
+  location: '<临时worktree>/test/lotteryAdminTzInput.test.ts:2:14041'
+  failureType: 'testCodeFailure'
+  error: '本期赔率编辑器又读配置顶层的五行 / 生肖号码'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    <OddsEditor
+                  plays={mergedDrawPlays(oddsFor, cfg)}
+                  canEdit={canManage} onSave={saveDrawOdds} saveLabel={notYetOpen(oddsFor.status) ? '暂存草稿' : '保存本期赔率'}
+                  onPublish={notYetOpen(oddsFor.status) ? publishDraw : undefined}
+                  zodiacNumbers={cfg?.zodiacNumbers} wuxing={cfg?.wuxing} 
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (<临时worktree>/test/lotteryAdminTzInput.test.ts:179:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 守卫② 后台渲染赔率编辑器的地方只有这两处(第三处出现时要先过上面两条)
+ok 13 - 守卫② 后台渲染赔率编辑器的地方只有这两处(第三处出现时要先过上面两条)
+  ---
+  duration_ms: 81.621083
+  type: 'test'
+  ...
+# Subtest: 守卫③ 冲正成功提示接上了失败次数(按接口回包算,不写死一句)
+not ok 14 - 守卫③ 冲正成功提示接上了失败次数(按接口回包算,不写死一句)
+  ---
+  duration_ms: 0.616834
+  type: 'test'
+  location: '<临时worktree>/test/lotteryAdminTzInput.test.ts:2:15705'
+  failureType: 'testCodeFailure'
+  error: '冲正成功提示没有按回包里的场馆解析失败次数算'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    key="reverse"
+                      title="整期冲正该已结算期?"
+                      description={<div style={{ maxWidth: 340 }}>将<b>回收所有派彩</b>、<b>退还所有本金</b>(赢家已花掉的派彩会记为欠款/负余额),并反转本期返佣与 VIP 经验;注单置作废、期次置「已冲正」。<b>本期每个玩家都会收到一条站内信</b>。实时返水能自动核减的已自动核减;只有<b>存量计提行</b>与<b>该日已日结</b>的那部分要人工处理,真出现时会站内信提醒运营。此操作不可撤销。</div>}
+                      okText="确认冲正" okButtonProps={{ danger: true }} cancelText="取消"
+                      onConfirm={() => act(d.id, 'reverse', '已整期冲正:回收派彩、退还本金、反转返佣/XP,已通知本期玩家')}
+                    >
+                      <Button danger size="small">冲正</Button>
+                    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (<临时worktree>/test/lotteryAdminTzInput.test.ts:194:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 8
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 713.2045
+EXIT=1

@@ -1,0 +1,17 @@
+子shell内 CUSTODY_ENC_KEY 变量数=0
+▶ typecheck … ✓ 21.6s
+▶ 单测 … ✓ 43.4s
+▶ E2E 共享夹具 … ✓ 1.0s
+▶ SGPay 法币充值 E2E … ❌
+
+Error: CUSTODY_ENC_KEY 未配置 —— 收款 xpub / 邮箱密码 / 客服与 LLM 密钥都无法加密入库。请在部署环境里配置(任意足够长的随机字符串即可);**不要回退用 AUTH_SECRET**,那会让「更换 AUTH_SECRET」变成一个让所有密文永久解不开的动作。
+    at encKey (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/src/lib/secretBox.ts:53:11)
+    at encryptSecret (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/src/lib/secretBox.ts:78:22)
+    at <anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/scripts/e2e-fiat-sgpay.ts:164:15)
+    at <anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/src/lib/tenant.ts:204:11)
+    at async Proxy._transactionWithCallback (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/node_modules/@prisma/client/runtime/library.js:130:7722)
+    at async updateTenantConfig (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/src/lib/tenant.ts:199:19)
+    at async main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/scripts/e2e-fiat-sgpay.ts:175:5)
+
+
+失败于「SGPay 法币充值 E2E」。

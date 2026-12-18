@@ -1,0 +1,81 @@
+{
+  "width": 1920,
+  "results": [
+    {
+      "tab": "彩种与限额",
+      "measure": [
+        {
+          "tableStyleWidth": "",
+          "ths": [
+            [
+              "玩法",
+              214
+            ],
+            [
+              "开放",
+              138
+            ],
+            [
+              "单注最低($)",
+              333
+            ],
+            [
+              "单注最高($,0=不限)",
+              421
+            ],
+            [
+              "单选项接单上限($,0=不限)",
+              543
+            ]
+          ],
+          "rows": [
+            49,
+            49,
+            49
+          ],
+          "placeholderRowH": null,
+          "scrollW": 1649,
+          "clientW": 1649,
+          "hScroll": false
+        }
+      ]
+    },
+    {
+      "tab": "默认赔率模板",
+      "measure": [
+        {
+          "tableStyleWidth": "",
+          "ths": [
+            [
+              "选项",
+              1334
+            ],
+            [
+              "赔率(倍)",
+              120
+            ],
+            [
+              "赔率毫值(×1000)",
+              180
+            ],
+            [
+              "",
+              15
+            ]
+          ],
+          "rows": [
+            49,
+            49,
+            49
+          ],
+          "placeholderRowH": null,
+          "scrollW": 1634,
+          "clientW": 1634,
+          "hScroll": false
+        }
+      ]
+    }
+  ],
+  "allConsole": [],
+  "fp": 0
+}

@@ -1,0 +1,1 @@
+      const toSend = group.filter((w) => !legacyWin.has(w.userId)); // review-falsify:不再只对新写锚的人发

@@ -1,0 +1,58 @@
+name: 排查 · 配了多个奖励动作的活动(手动 · 只读)
+
+# ⚠️ **这不是发布路径**,也**不改任何东西** —— 它只查、只打印(2026-09-13 装)。
+#
+# ── 为什么要有它 ────────────────────────────────────────────────────────────
+# 积木台批 1(2026-09-11)给活动配置加了一道闸:**一条活动只能有一个奖励动作**(ADR-51)。
+# 加闸之前,这种配置的行为是「界面上显示发两笔、引擎只发第一笔、零报错」;
+# 加闸之后它被判成配置不合法、**该活动停止发放**并进异常计数。
+# 停发是有意的(停发看得见,少发看不见),但**得知道停了哪几条**。
+#
+# 交接文档要求「只在这一批上线前跑一次」,而那批 2026-09-11 就已经上线,
+# **那个窗口已经过去了** —— 所以现在跑的意义变了:不再是"预告会停哪几条",
+# 而是**查有没有活动已经因此停发**。它只读,补跑没有任何风险。
+#
+# 此前这条在生产上**没有入口**:命令走 `tsx`(devDependency),Fly 容器里没有;
+# 本地跑要把 Neon 连接串弄进自己的 shell(那个坑见 `backfill-playerno.yml` 头部)。
+#
+# **手动触发**:Gitea 网页 → Actions → 本 workflow → "Run workflow"。
+#
+# ── ⚠️ 这个 job 变红**不一定是故障** ───────────────────────────────────────
+# 脚本的退出码就是结论,这是它的设计:
+#   · **绿(退出码 0)= 没有这种活动**,不用做任何事;
+#   · **红(退出码 1)= 查到了**,日志里逐条列出是哪几个租户的哪几条活动。
+#     那时**逐条决定**(改成单个奖励 / 拆成两条 / 结束它),**不要批量改**。
+# 换句话说:红是「有事要你看」,不是「流水线坏了」。
+# 刻意**不加** `continue-on-error` —— 加了就把唯一的信号抹平成一片绿,
+# 而这一页上没有别的东西会告诉你"查到了"。
+on:
+  workflow_dispatch:
+
+concurrency:
+  # 只读,并发跑两份也不会错;但同时跑两份的日志会让人分不清看的是哪一次。
+  group: check-multi-action-rules
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        continue-on-error: true # 同 deploy.yml:版本钉不住是小事,堵死入口是大事
+        with:
+          node-version: 20
+          cache: npm
+      - name: 打印实际用的 node/npm 版本
+        run: node -v && npm -v
+      - name: 装依赖
+        # tsx 是 devDependency,`npm ci` 默认装 dev 依赖 —— 少了它这个脚本跑不起来。
+        run: bash scripts/ci-npm-ci.sh  # npm ci + 缓存损坏自愈,见该脚本头部
+      - name: 生成 Prisma 客户端
+        # 这个脚本自己 `new PrismaClient()`,没有生成的 client 会红在「找不到」上,
+        # 那是环境问题却会被读成"查出问题了"。generate 只读 schema,不需要 DATABASE_URL。
+        run: npx prisma generate
+      - name: 排查(只读 · 退出码 1 = 查到了,不是故障)
+        run: npx tsx scripts/check-multi-action-rules.ts
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}

@@ -1,0 +1,356 @@
+TAP version 13
+# Subtest: 注入点让 writeAudit 抛可读错误 —— 业务事务里的审计写失败会向上冒泡(回滚靠它)
+ok 1 - 注入点让 writeAudit 抛可读错误 —— 业务事务里的审计写失败会向上冒泡(回滚靠它)
+  ---
+  duration_ms: 11.300958
+  type: 'test'
+  ...
+# Subtest: 被拒 / 转审批留痕自己写失败时**吞掉、不抛** —— 拒绝本身不能因为审计故障而变样
+ok 2 - 被拒 / 转审批留痕自己写失败时**吞掉、不抛** —— 拒绝本身不能因为审计故障而变样
+  ---
+  duration_ms: 0.366458
+  type: 'test'
+  ...
+# Subtest: 调额:审计写在业务事务**里面**,且只有这一处、不在事务之后
+ok 3 - 调额:审计写在业务事务**里面**,且只有这一处、不在事务之后
+  ---
+  duration_ms: 0.467209
+  type: 'test'
+  ...
+# Subtest: 调额:加钱与扣钱两条分支共用事务里的这一句审计(不各写一份)
+ok 4 - 调额:加钱与扣钱两条分支共用事务里的这一句审计(不各写一份)
+  ---
+  duration_ms: 0.1685
+  type: 'test'
+  ...
+# Subtest: confirmCryptoDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+ok 5 - confirmCryptoDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+  ---
+  duration_ms: 0.506917
+  type: 'test'
+  ...
+# Subtest: creditCryptoTransfer:收 audit 参数,并在自己的入账事务内、状态改变之后写
+ok 6 - creditCryptoTransfer:收 audit 参数,并在自己的入账事务内、状态改变之后写
+  ---
+  duration_ms: 0.669542
+  type: 'test'
+  ...
+# Subtest: creditFiatDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+ok 7 - creditFiatDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+  ---
+  duration_ms: 0.445709
+  type: 'test'
+  ...
+# Subtest: reverseDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+ok 8 - reverseDeposit:收 audit 参数,并在自己的入账事务内、状态改变之后写
+  ---
+  duration_ms: 0.392167
+  type: 'test'
+  ...
+# Subtest: 自动路径 src/integrations/chainWatcher.ts:入账调用不传 audit(行为一字不变)
+ok 9 - 自动路径 src/integrations/chainWatcher.ts:入账调用不传 audit(行为一字不变)
+  ---
+  duration_ms: 1.299834
+  type: 'test'
+  ...
+# Subtest: 自动路径 src/lib/depositRescan.ts:入账调用不传 audit(行为一字不变)
+ok 10 - 自动路径 src/lib/depositRescan.ts:入账调用不传 audit(行为一字不变)
+  ---
+  duration_ms: 0.666667
+  type: 'test'
+  ...
+# Subtest: 自动路径 src/app/api/integrations/payments/[channel]/route.ts:入账调用不传 audit(行为一字不变)
+ok 11 - 自动路径 src/app/api/integrations/payments/[channel]/route.ts:入账调用不传 audit(行为一字不变)
+  ---
+  duration_ms: 0.299291
+  type: 'test'
+  ...
+# Subtest: 自动路径 src/lib/sgpayCallback.ts:入账调用不传 audit(行为一字不变)
+ok 12 - 自动路径 src/lib/sgpayCallback.ts:入账调用不传 audit(行为一字不变)
+  ---
+  duration_ms: 0.379334
+  type: 'test'
+  ...
+# Subtest: 自动路径 src/lib/sgpayPoll.ts:入账调用不传 audit(行为一字不变)
+ok 13 - 自动路径 src/lib/sgpayPoll.ts:入账调用不传 audit(行为一字不变)
+  ---
+  duration_ms: 0.397459
+  type: 'test'
+  ...
+# Subtest: 人工补记:审计经入账函数的 audit 参数进事务,服务层不再有事务之后的 writeAudit
+ok 14 - 人工补记:审计经入账函数的 audit 参数进事务,服务层不再有事务之后的 writeAudit
+  ---
+  duration_ms: 0.254375
+  type: 'test'
+  ...
+# Subtest: 后台确认到账 / 冲正 / SGPay 反查:四处调用点各自传 audit(不再在事务之后写)
+ok 15 - 后台确认到账 / 冲正 / SGPay 反查:四处调用点各自传 audit(不再在事务之后写)
+  ---
+  duration_ms: 0.288584
+  type: 'test'
+  ...
+# Subtest: 结算导入:逐行一条 settlement.credit,写在该行入账事务内(经 creditFiatDeposit 的 audit 参数)
+ok 16 - 结算导入:逐行一条 settlement.credit,写在该行入账事务内(经 creditFiatDeposit 的 audit 参数)
+  ---
+  duration_ms: 0.327958
+  type: 'test'
+  ...
+# Subtest: 结算导入:循环中途抛错时事务外补 settlement.import.failed 再原样抛(行循环语义不变)
+ok 17 - 结算导入:循环中途抛错时事务外补 settlement.import.failed 再原样抛(行循环语义不变)
+  ---
+  duration_ms: 0.841458
+  type: 'test'
+  ...
+# Subtest: 解绑邮箱:两条审计都在解绑自己的事务里,不许吞失败
+ok 18 - 解绑邮箱:两条审计都在解绑自己的事务里,不许吞失败
+  ---
+  duration_ms: 0.58575
+  type: 'test'
+  ...
+# Subtest: 调额:服务层的业务拒绝写 user.adjust.rejected,并原样再抛(直接点与审批执行共用)
+ok 19 - 调额:服务层的业务拒绝写 user.adjust.rejected,并原样再抛(直接点与审批执行共用)
+  ---
+  duration_ms: 0.164167
+  type: 'test'
+  ...
+# Subtest: users 路由:调额 / 解绑的路由层拒绝各写一条被拒(权限 · 参数 · 越租户 · 没绑邮箱 · 审批提交被拒)
+ok 20 - users 路由:调额 / 解绑的路由层拒绝各写一条被拒(权限 · 参数 · 越租户 · 没绑邮箱 · 审批提交被拒)
+  ---
+  duration_ms: 0.236583
+  type: 'test'
+  ...
+# Subtest: 调额转审批:提交后写 user.adjust.pending_approval(金额 · 原因 · 审批单 id)
+ok 21 - 调额转审批:提交后写 user.adjust.pending_approval(金额 · 原因 · 审批单 id)
+  ---
+  duration_ms: 0.161666
+  type: 'test'
+  ...
+# Subtest: 手工补记:服务层拒绝与「没真的入账」各写 deposit.manualCredit.rejected
+ok 22 - 手工补记:服务层拒绝与「没真的入账」各写 deposit.manualCredit.rejected
+  ---
+  duration_ms: 0.173125
+  type: 'test'
+  ...
+# Subtest: 补记路由:参数 · 网络 · 提交审批被拒各写一条被拒;转审批写 pending_approval
+ok 23 - 补记路由:参数 · 网络 · 提交审批被拒各写一条被拒;转审批写 pending_approval
+  ---
+  duration_ms: 0.15025
+  type: 'test'
+  ...
+# Subtest: 确认到账 / 冲正 / 反查路由:每一处拒绝返回之前都写被拒(状态码与文案不变)
+not ok 24 - 确认到账 / 冲正 / 反查路由:每一处拒绝返回之前都写被拒(状态码与文案不变)
+  ---
+  duration_ms: 2.115917
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8c1b9a26fb24feb4/test/auditSameTx.test.ts:2:22253'
+  failureType: 'testCodeFailure'
+  error: '入账 / 冲正函数抛的业务拒绝(状态不对等)没有留痕'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    } catch (e) {
+        if (e instanceof DepositError) {
+          return jsonError(e.message, 400);
+        }
+        
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8c1b9a26fb24feb4/test/auditSameTx.test.ts:285:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: writeAuditBestEffort 吞掉自己的失败;被拒 / 转审批 helper 走它,不走会抛的 writeAudit
+ok 25 - writeAuditBestEffort 吞掉自己的失败;被拒 / 转审批 helper 走它,不走会抛的 writeAudit
+  ---
+  duration_ms: 0.23325
+  type: 'test'
+  ...
+# Subtest: 成功那条资金类审计一律不用尽力而为版本(写不进去必须回滚业务)
+ok 26 - 成功那条资金类审计一律不用尽力而为版本(写不进去必须回滚业务)
+  ---
+  duration_ms: 0.658291
+  type: 'test'
+  ...
+# Subtest: FP-04 落点:src/components/wallet/DepositForm.tsx 的玩家文案不许指方位(移动端右下角是底部 Tab 的「我的」)
+ok 27 - FP-04 落点:src/components/wallet/DepositForm.tsx 的玩家文案不许指方位(移动端右下角是底部 Tab 的「我的」)
+  ---
+  duration_ms: 1.600292
+  type: 'test'
+  ...
+# Subtest: FP-04 落点:src/components/account/ProfileForm.tsx 的玩家文案不许指方位(移动端右下角是底部 Tab 的「我的」)
+ok 28 - FP-04 落点:src/components/account/ProfileForm.tsx 的玩家文案不许指方位(移动端右下角是底部 Tab 的「我的」)
+  ---
+  duration_ms: 0.4415
+  type: 'test'
+  ...
+# Subtest: FP-04 落点:src/app/forgot-password/ForgotClient.tsx 的玩家文案不许指方位(移动端右下角是底部 Tab 的「我的」)
+ok 29 - FP-04 落点:src/app/forgot-password/ForgotClient.tsx 的玩家文案不许指方位(移动端右下角是底部 Tab 的「我的」)
+  ---
+  duration_ms: 0.438792
+  type: 'test'
+  ...
+# Subtest: FP-04 落点:src/app/api/account/profile/route.ts 的玩家文案不许指方位(移动端右下角是底部 Tab 的「我的」)
+ok 30 - FP-04 落点:src/app/api/account/profile/route.ts 的玩家文案不许指方位(移动端右下角是底部 Tab 的「我的」)
+  ---
+  duration_ms: 0.352291
+  type: 'test'
+  ...
+# Subtest: FP-04 落点:充值页三处「未开放 / 卡单」文案各自不指方位
+ok 31 - FP-04 落点:充值页三处「未开放 / 卡单」文案各自不指方位
+  ---
+  duration_ms: 0.378833
+  type: 'test'
+  ...
+# Subtest: FP-04 落点:生日锁定那句话,页面与接口逐字相同
+ok 32 - FP-04 落点:生日锁定那句话,页面与接口逐字相同
+  ---
+  duration_ms: 0.17375
+  type: 'test'
+  ...
+# Subtest: FP-04 落点:忘记密码页有移动端客服入口(那一页没有登录弹窗,也没有个人中心)
+ok 33 - FP-04 落点:忘记密码页有移动端客服入口(那一页没有登录弹窗,也没有个人中心)
+  ---
+  duration_ms: 0.252584
+  type: 'test'
+  ...
+# Subtest: FP-04 数同类:玩家端源码里不许再出现「右下角」的客服指引
+ok 34 - FP-04 数同类:玩家端源码里不许再出现「右下角」的客服指引
+  ---
+  duration_ms: 111.794167
+  type: 'test'
+  ...
+# Subtest: FP-13 口径:超容量的值不许拿去画二维码(`qrcode.react` 是渲染期 throw)
+ok 35 - FP-13 口径:超容量的值不许拿去画二维码(`qrcode.react` 是渲染期 throw)
+  ---
+  duration_ms: 0.457875
+  type: 'test'
+  ...
+# Subtest: FP-13 口径:按**字节**算,不按字符数
+ok 36 - FP-13 口径:按**字节**算,不按字符数
+  ---
+  duration_ms: 0.327291
+  type: 'test'
+  ...
+# Subtest: FP-13 接线:二维码有三级降级(图片 → 自己画 → 说人话给链接)
+ok 37 - FP-13 接线:二维码有三级降级(图片 → 自己画 → 说人话给链接)
+  ---
+  duration_ms: 0.372416
+  type: 'test'
+  ...
+# Subtest: FP-05 口径:同一张单,锁价不同 → 统计跟着锁价走
+ok 38 - FP-05 口径:同一张单,锁价不同 → 统计跟着锁价走
+  ---
+  duration_ms: 0.316084
+  type: 'test'
+  ...
+# Subtest: FP-05 口径:静态汇率表给出的是**第三个**数 —— 这就是原来那个失真的来源
+ok 39 - FP-05 口径:静态汇率表给出的是**第三个**数 —— 这就是原来那个失真的来源
+  ---
+  duration_ms: 0.11775
+  type: 'test'
+  ...
+# Subtest: FP-05 口径:算不出来的单**单列**,绝不静默按静态表补上
+ok 40 - FP-05 口径:算不出来的单**单列**,绝不静默按静态表补上
+  ---
+  duration_ms: 0.061667
+  type: 'test'
+  ...
+# Subtest: FP-05 接线:读侧走锁价口径,并把「算不出来的笔数」下发到页面
+ok 41 - FP-05 接线:读侧走锁价口径,并把「算不出来的笔数」下发到页面
+  ---
+  duration_ms: 0.278709
+  type: 'test'
+  ...
+# Subtest: FP-07 口径:天数按自然天算;没有时间戳 ≠ 0 天
+ok 42 - FP-07 口径:天数按自然天算;没有时间戳 ≠ 0 天
+  ---
+  duration_ms: 0.908375
+  type: 'test'
+  ...
+# Subtest: FP-07 口径:超过阈值算旧;**没有时间戳也算旧**(fail-closed)
+ok 43 - FP-07 口径:超过阈值算旧;**没有时间戳也算旧**(fail-closed)
+  ---
+  duration_ms: 0.102625
+  type: 'test'
+  ...
+# Subtest: FP-07 口径:时间戳只在牌价的值**真的变了**时才往前推
+ok 44 - FP-07 口径:时间戳只在牌价的值**真的变了**时才往前推
+  ---
+  duration_ms: 0.056375
+  type: 'test'
+  ...
+# Subtest: FP-07 接线:保存走纯层判定,并把时间戳落进配置
+ok 45 - FP-07 接线:保存走纯层判定,并把时间戳落进配置
+  ---
+  duration_ms: 0.443958
+  type: 'test'
+  ...
+# Subtest: FP-07 落点①:配置面显示「已 N 天未变更」
+ok 46 - FP-07 落点①:配置面显示「已 N 天未变更」
+  ---
+  duration_ms: 0.437209
+  type: 'test'
+  ...
+# Subtest: FP-07 落点②:超阈值时在充值订单页挂提醒(与配置面是两个时刻,不是一屏两处)
+ok 47 - FP-07 落点②:超阈值时在充值订单页挂提醒(与配置面是两个时刻,不是一屏两处)
+  ---
+  duration_ms: 0.861416
+  type: 'test'
+  ...
+# Subtest: FP-07 口径:没启用 SGPay 的租户不许报「牌价旧了」
+ok 48 - FP-07 口径:没启用 SGPay 的租户不许报「牌价旧了」
+  ---
+  duration_ms: 0.1745
+  type: 'test'
+  ...
+# Subtest: FP-12:充值订单表每一列都写了宽度,且都取自档位常量
+ok 49 - FP-12:充值订单表每一列都写了宽度,且都取自档位常量
+  ---
+  duration_ms: 0.746042
+  type: 'test'
+  ...
+# Subtest: FP-12:`scroll.x` = 各列宽之和(两边用不同来源算,不许自证)
+ok 50 - FP-12:`scroll.x` = 各列宽之和(两边用不同来源算,不许自证)
+  ---
+  duration_ms: 0.863458
+  type: 'test'
+  ...
+# Subtest: FP-12:不许再用 `max-content`,操作列必须 fixed right
+ok 51 - FP-12:不许再用 `max-content`,操作列必须 fixed right
+  ---
+  duration_ms: 0.19875
+  type: 'test'
+  ...
+# Subtest: FP-15:`via` 的联合类型只有一份,且含 requery / manual
+ok 52 - FP-15:`via` 的联合类型只有一份,且含 requery / manual
+  ---
+  duration_ms: 1.058625
+  type: 'test'
+  ...
+# Subtest: FP-15:后台两个人工入账动作各自传自己的来源(不是 webhook)
+ok 53 - FP-15:后台两个人工入账动作各自传自己的来源(不是 webhook)
+  ---
+  duration_ms: 0.168708
+  type: 'test'
+  ...
+# Subtest: FP-15:加成员不改任何资金行为 —— 只有 settlement 那一档决定对账状态
+ok 54 - FP-15:加成员不改任何资金行为 —— 只有 settlement 那一档决定对账状态
+  ---
+  duration_ms: 0.331
+  type: 'test'
+  ...
+1..54
+# tests 54
+# suites 0
+# pass 53
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 344.257083
+EXIT=1

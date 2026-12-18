@@ -1,0 +1,139 @@
+TAP version 13
+# Subtest: 六态齐:三终态 + 跳转/指引/获取失败/占位
+ok 1 - 六态齐:三终态 + 跳转/指引/获取失败/占位
+  ---
+  duration_ms: 0.761083
+  type: 'test'
+  ...
+# Subtest: 接口把「无表单」细分成可重试/占位:两个路由各自都读 lastSubmitError
+not ok 2 - 接口把「无表单」细分成可重试/占位:两个路由各自都读 lastSubmitError
+  ---
+  duration_ms: 2.236625
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/9d2dd35c-a23c-4ed9-981e-325bf74ae028/scratchpad/wt-t02/test/depositFiatFlow.test.ts:2:1772'
+  failureType: 'testCodeFailure'
+  error: 'src/app/api/wallet/deposits/route.ts 没按「无表单 + 有 lastSubmitError」算 retryable —— 10105 的占位单会拿到一颗必然再撞 10105 的重试按钮'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import { requireUser } from '@/lib/auth';
+    import { prisma } from '@/lib/prisma';
+    import { fromMinorUnits, ACCOUNT_CURRENCY } from '@/lib/money';
+    import { jsonOk, handleError } from '@/lib/api';
+    import { SGPAY_CHANNEL, sanitizePayForm, recordedArrival, type SgpayPayForm } from '@/lib/sgpaySpec';
+    
+    
+    
+    export async function GET(req: Request) {
+      try {
+        const user = await requireUser();
+        const limit = Math.min(Math.max(Number(new URL(req.url).searchParams.get('limit')) || 20, 1), 50);
+        const orders = await prisma.depositOrder.findMany({
+          where: { tenantId: user.tenantId, userId: user.id },
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+        });
+        return jsonOk({
+          orders: orders.map((o) => ({
+            id: o.id,
+            method: o.method,
+            status: o.status,
+            
+            
+            
+            ...(o.channel === SGPAY_CHANNEL ? (() => {
+              const m = (o.metadata as Record<string, unknown> | null) ?? {};
+              return {
+                channel: SGPAY_CHANNEL,
+                
+                
+                orderId: o.id,
+                gateway: typeof m.gateway === 'string' ? m.gateway : null,
+                lockedRate: typeof m.lockedRate === 'string' ? m.lockedRate : null,
+                expiresAt: o.expiresAt,
+                payForm: m.payForm ? sanitizePayForm(m.payForm as SgpayPayForm) : null,
+                pendingForm: !m.payForm,
+                
+                
+                retryable: !m.payForm,
+                
+                
+                paidAmount: recordedArrival(m)?.receivedAmount ?? null,
+                
+                
+                creditBlocked: m.creditBlocked != null,
+              };
+            })() : {}),
+            reconStatus: o.reconStatus,
+            requestedCurrency: o.requestedCurrency,
+            requestedAmount: o.requestedAmount,
+            usdCredited: o.creditedUsdCents > 0n ? fromMinorUnits(o.creditedUsdCents, ACCOUNT_CURRENCY) : null,
+            address: o.address,
+            txHash: o.txHash,
+            createdAt: o.createdAt,
+            creditedAt: o.creditedAt,
+            settledAt: o.settledAt,
+          })),
+        });
+      } catch (e) {
+        return handleError(e);
+      }
+    }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/9d2dd35c-a23c-4ed9-981e-325bf74ae028/scratchpad/wt-t02/test/depositFiatFlow.test.ts:37:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 形态判定不依赖通道编码(D4:按返回字段非空判)
+ok 3 - 形态判定不依赖通道编码(D4:按返回字段非空判)
+  ---
+  duration_ms: 0.362625
+  type: 'test'
+  ...
+# Subtest: 不可信字段安全:url/qrCodeUrl 走已清洗值,文本走 React 转义(禁 dangerouslySetInnerHTML)
+ok 4 - 不可信字段安全:url/qrCodeUrl 走已清洗值,文本走 React 转义(禁 dangerouslySetInnerHTML)
+  ---
+  duration_ms: 0.090333
+  type: 'test'
+  ...
+# Subtest: 金额展示 font-mono + tabular-nums;走 formatCny/formatUsdCents,不自拼符号
+ok 5 - 金额展示 font-mono + tabular-nums;走 formatCny/formatUsdCents,不自拼符号
+  ---
+  duration_ms: 0.067958
+  type: 'test'
+  ...
+# Subtest: 订单视图可重建:挂载时找在途单 + 轮询刷新订单状态
+ok 6 - 订单视图可重建:挂载时找在途单 + 轮询刷新订单状态
+  ---
+  duration_ms: 0.054209
+  type: 'test'
+  ...
+# Subtest: 按单查询接口给 sgpay 单补了 orderId 别名(与建单响应同口径)
+ok 7 - 按单查询接口给 sgpay 单补了 orderId 别名(与建单响应同口径)
+  ---
+  duration_ms: 0.313083
+  type: 'test'
+  ...
+# Subtest: 首渲染安全:不在渲染路径取 Date.now/Math.random/new Date(水合)
+ok 8 - 首渲染安全:不在渲染路径取 Date.now/Math.random/new Date(水合)
+  ---
+  duration_ms: 0.059959
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 192.58825
+EXIT=1

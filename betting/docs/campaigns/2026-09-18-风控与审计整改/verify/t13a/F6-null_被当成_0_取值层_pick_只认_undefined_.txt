@@ -1,0 +1,94 @@
+证伪 F6 · null 被当成 0(取值层 pick 只认 undefined)
+文件:src/lib/fundsGateValues.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  if (v === undefined || v === null) return dflt;
+  const n = Number(v);
+  新:  if (v === undefined) return dflt;
+  const n = Number(v);
+判据:test/controlWeakening.test.ts + test/fundsGateValues.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 3 个红的用例,只列前 3 个)
+not ok 57 - ③ null 与空串不许被当成 0:留空 = 回退平台默认,不是「取消上限」
+  ---
+  duration_ms: 2.881875
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:19386'
+  failureType: 'testCodeFailure'
+  error: |-
+    null 被当成了 0(不限)—— 留空会被误报成取消上限
+    + actual - expected
+    
+    + [
+    +   'gameLimits.maxBetCents'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'gameLimits.maxBetCents'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:287:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+not ok 73 - ② 敞口护栏 / 调额上限:对同一张脏值表,搬运前后取值逐项相同
+  ---
+  duration_ms: 3.917625
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/fundsGateValues.test.ts:2:6891'
+  failureType: 'testCodeFailure'
+  error: |-
+    gameLimits.maxBetCents=null 取值变了
+    
+    0n !== 500000n
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 500000n
+  actual: 0n
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/fundsGateValues.test.ts:144:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+not ok 74 - ③ 历史特性原样保留:空串会被当成 0(= 不限),null 不会(回默认)
+  ---
+  duration_ms: 8.206208
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/fundsGateValues.test.ts:2:8363'
+  failureType: 'testCodeFailure'
+  error: |-
+    null 不再回默认
+    
+    0n !== 500000n
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 500000n
+  actual: 0n
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/fundsGateValues.test.ts:163:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# tests 78
+# pass 75
+# fail 3
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

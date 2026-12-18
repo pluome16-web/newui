@@ -1,0 +1,8 @@
+# F2:登记表删掉 src/lib/adminUserList.ts 那一条 · 期望:红并点名 adminUserList
+# (摘自同目录 F2.log —— 被 .gitignore 忽略的原始输出;下为全部 not ok 行、违规原文、汇总与退出码)
+not ok 2 - 评级数据的读者只许是登记过的文件,且都不在资金 / 圈人路径上
+    未登记的评级读者:src/lib/adminUserList.ts(读到了 import ./scoringSpec、customerScore、effectiveTier、userScore);要读就在 READERS 里登记并写明理由
+# tests 9
+# pass 8
+# fail 1
+EXIT=1

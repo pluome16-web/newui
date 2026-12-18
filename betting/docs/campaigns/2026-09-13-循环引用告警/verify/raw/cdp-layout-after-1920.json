@@ -1,0 +1,37 @@
+[
+  {
+    "path": "/admin/lottery-draws",
+    "finalUrl": "http://localhost:3917/admin/lottery-draws",
+    "width": 1920,
+    "logs": [],
+    "hitsAfterLoad": 0,
+    "hits": [],
+    "evals": {
+      "measure": [
+        {
+          "tableStyleWidth": "auto",
+          "tableMinWidth": "100%",
+          "ths": [
+            122,
+            122,
+            198,
+            198,
+            198,
+            122,
+            122,
+            160,
+            122,
+            122,
+            122
+          ],
+          "rows": [],
+          "placeholderRowH": 215,
+          "colgroup": null,
+          "scrollW": 1607,
+          "clientW": 1607,
+          "hScroll": false
+        }
+      ]
+    }
+  }
+]

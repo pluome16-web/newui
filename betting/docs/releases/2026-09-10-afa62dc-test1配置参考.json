@@ -1,0 +1,867 @@
+{
+  "_说明": "参考件,不自动导入。部署人员对照着在生产后台(场馆页 / 返水规则 / 打码贡献)手工录入。只按白名单导出 rebate / wager / turnoverCoef / vip.rebateClaimMinCents / VIP 等级名称与场馆表;托管、法币支付、大模型、客服接入等含密钥的配置块一律未读取。",
+  "来源": {
+    "库": "本机 betting",
+    "租户slug": "test1",
+    "租户名": "test1-1",
+    "代码提交": "afa62dc",
+    "导出时间": "2026-09-10T14:11:27.618Z"
+  },
+  "vip等级": [
+    {
+      "level": 0,
+      "name": "青铜 Bronze"
+    },
+    {
+      "level": 1,
+      "name": "白银 Silver"
+    },
+    {
+      "level": 2,
+      "name": "黄金 Gold"
+    },
+    {
+      "level": 3,
+      "name": "铂金 Platinum"
+    },
+    {
+      "level": 4,
+      "name": "钻石 Diamond"
+    },
+    {
+      "level": 5,
+      "name": "大师 Master"
+    },
+    {
+      "level": 6,
+      "name": "宗师 Grandmaster"
+    },
+    {
+      "level": 7,
+      "name": "王者 King"
+    },
+    {
+      "level": 8,
+      "name": "传奇 Legend"
+    },
+    {
+      "level": 9,
+      "name": "至尊 Supreme"
+    }
+  ],
+  "返水领取门槛Cents": 1000,
+  "rebate": {
+    "mode": "matrix",
+    "tiers": {
+      "v:DG:live": [
+        {
+          "bps": 100,
+          "minCents": 10000
+        },
+        {
+          "bps": 200,
+          "minCents": 50000
+        }
+      ]
+    },
+    "matrix": {
+      "g:hk6": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "g:dice": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "g:limbo": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "g:plinko": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:DG:live": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:PT:live": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "g:coinflip": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:PT:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:EVOG:live": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:HSW:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:JDB:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:NLC:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:PRGM:live": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:EVOG:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:IOUT:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:JILI:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:NTNT:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:PRGM:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:REDT:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:JDB:fishing": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:JDB:lottery": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:JILI:fishing": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:SPRIBE:egame": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:JDB:boardcard": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:SBOBET:sports": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:JILI:boardcard": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:SPRIBE:lottery": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:cryptogame:cryptoindex": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      },
+      "v:HSW:t_cmtcsea4r00ch1v7d248wmub8": {
+        "0": 100,
+        "1": 200,
+        "2": 300,
+        "3": 400,
+        "4": 500,
+        "5": 600,
+        "6": 700,
+        "7": 800,
+        "8": 900,
+        "9": 1000
+      }
+    },
+    "enabled": true,
+    "excluded": [
+      "plinko",
+      "cg:sanguo"
+    ],
+    "settleMode": {
+      "g:hk6": "realtime",
+      "g:dice": "realtime",
+      "g:limbo": "realtime",
+      "g:plinko": "realtime",
+      "v:DG:live": "realtime",
+      "v:PT:live": "realtime",
+      "g:coinflip": "realtime",
+      "v:PT:egame": "realtime",
+      "v:EVOG:live": "realtime",
+      "v:HSW:egame": "realtime",
+      "v:JDB:egame": "realtime",
+      "v:NLC:egame": "realtime",
+      "v:PRGM:live": "realtime",
+      "v:EVOG:egame": "realtime",
+      "v:IOUT:egame": "realtime",
+      "v:JILI:egame": "realtime",
+      "v:NTNT:egame": "realtime",
+      "v:PRGM:egame": "realtime",
+      "v:REDT:egame": "realtime",
+      "v:JDB:fishing": "realtime",
+      "v:JDB:lottery": "realtime",
+      "v:JILI:fishing": "realtime",
+      "v:SPRIBE:egame": "realtime",
+      "v:JDB:boardcard": "realtime",
+      "v:SBOBET:sports": "realtime",
+      "v:JILI:boardcard": "realtime",
+      "v:SPRIBE:lottery": "realtime",
+      "v:cryptogame:cryptoindex": "realtime",
+      "v:HSW:t_cmtcsea4r00ch1v7d248wmub8": "realtime"
+    },
+    "dailyCapByLevel": [
+      100000,
+      200000,
+      300000,
+      400000,
+      500000,
+      600000,
+      600000,
+      1000000,
+      2000000,
+      4000000
+    ]
+  },
+  "wager": {
+    "byVenue": {
+      "g:coinflip": 4000,
+      "v:SPRIBE:egame": 0,
+      "v:SBOBET:sports": 0,
+      "v:SPRIBE:lottery": 0,
+      "v:cryptogame:cryptoindex": 5000
+    },
+    "excluded": [
+      "dice"
+    ]
+  },
+  "turnoverCoef": {
+    "byGame": {
+      "dice": 5000
+    },
+    "byVenue": {
+      "g:limbo": 5000,
+      "g:coinflip": 5000,
+      "v:EVOG:egame": 8000
+    }
+  },
+  "场馆": [
+    {
+      "key": "v:JDB:boardcard",
+      "name": "棋牌 × JDB",
+      "categoryKey": "boardcard",
+      "rule": "vendor",
+      "vendorKey": "JDB",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 80,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:JILI:boardcard",
+      "name": "棋牌 × JILI",
+      "categoryKey": "boardcard",
+      "rule": "vendor",
+      "vendorKey": "JILI",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 120,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:cryptogame:cryptoindex",
+      "name": "加密指数 × cryptogame",
+      "categoryKey": "cryptoindex",
+      "rule": "vendor",
+      "vendorKey": "cryptogame",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 250,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:EVOG:egame",
+      "name": "电子 × Evolution Gaming",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "EVOG",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 30,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:HSW:egame",
+      "name": "电子 × Hacksaw",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "HSW",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 50,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:IOUT:egame",
+      "name": "电子 × In Out",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "IOUT",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 70,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:JDB:egame",
+      "name": "电子 × JDB",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "JDB",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 90,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:JILI:egame",
+      "name": "电子 × JILI",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "JILI",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 130,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:NLC:egame",
+      "name": "电子 × No Limit City",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "NLC",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 150,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:NTNT:egame",
+      "name": "电子 × NetEnt",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "NTNT",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 160,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:PRGM:egame",
+      "name": "电子 × Pragmatic Play",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "PRGM",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 170,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:PT:egame",
+      "name": "电子 × Playtech",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "PT",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 190,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:REDT:egame",
+      "name": "电子 × Red Tiger",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "REDT",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 210,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:SPRIBE:egame",
+      "name": "电子 × Spribe",
+      "categoryKey": "egame",
+      "rule": "vendor",
+      "vendorKey": "SPRIBE",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 230,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:JDB:fishing",
+      "name": "捕鱼 × JDB",
+      "categoryKey": "fishing",
+      "rule": "vendor",
+      "vendorKey": "JDB",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 100,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:JILI:fishing",
+      "name": "捕鱼 × JILI",
+      "categoryKey": "fishing",
+      "rule": "vendor",
+      "vendorKey": "JILI",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 140,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "g:coinflip",
+      "name": "掷币",
+      "categoryKey": "inhouse",
+      "rule": "game",
+      "vendorKey": null,
+      "gameCode": "coinflip",
+      "subCategoryId": null,
+      "sortOrder": 300,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:DG:live",
+      "name": "真人 × Dream Gaming",
+      "categoryKey": "live",
+      "rule": "vendor",
+      "vendorKey": "DG",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 20,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:EVOG:live",
+      "name": "真人 × Evolution Gaming",
+      "categoryKey": "live",
+      "rule": "vendor",
+      "vendorKey": "EVOG",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 40,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:PRGM:live",
+      "name": "真人 × Pragmatic Play",
+      "categoryKey": "live",
+      "rule": "vendor",
+      "vendorKey": "PRGM",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 180,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:PT:live",
+      "name": "真人 × Playtech",
+      "categoryKey": "live",
+      "rule": "vendor",
+      "vendorKey": "PT",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 200,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:JDB:lottery",
+      "name": "彩票 × JDB",
+      "categoryKey": "lottery",
+      "rule": "vendor",
+      "vendorKey": "JDB",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 110,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:SPRIBE:lottery",
+      "name": "彩票 × Spribe",
+      "categoryKey": "lottery",
+      "rule": "vendor",
+      "vendorKey": "SPRIBE",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 240,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "g:dice",
+      "name": "骰子",
+      "categoryKey": "lottery",
+      "rule": "game",
+      "vendorKey": null,
+      "gameCode": "dice",
+      "subCategoryId": null,
+      "sortOrder": 310,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "g:hk6",
+      "name": "香港六合彩",
+      "categoryKey": "lottery",
+      "rule": "game",
+      "vendorKey": null,
+      "gameCode": "hk6",
+      "subCategoryId": null,
+      "sortOrder": 320,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "g:plinko",
+      "name": "Plinko",
+      "categoryKey": "lottery",
+      "rule": "game",
+      "vendorKey": null,
+      "gameCode": "plinko",
+      "subCategoryId": null,
+      "sortOrder": 340,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:SBOBET:sports",
+      "name": "体育 × SBOBet",
+      "categoryKey": "sports",
+      "rule": "vendor",
+      "vendorKey": "SBOBET",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 220,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "v:HSW:t_cmtcsea4r00ch1v7d248wmub8",
+      "name": "测试分类 × Hacksaw",
+      "categoryKey": "t_cmtcsea4r00ch1v7d248wmub8",
+      "rule": "vendor",
+      "vendorKey": "HSW",
+      "gameCode": null,
+      "subCategoryId": null,
+      "sortOrder": 60,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    },
+    {
+      "key": "g:limbo",
+      "name": "Limbo",
+      "categoryKey": "t_cmtcsea4r00ch1v7d248wmub8",
+      "rule": "game",
+      "vendorKey": null,
+      "gameCode": "limbo",
+      "subCategoryId": null,
+      "sortOrder": 330,
+      "enabled": true,
+      "autoManaged": true,
+      "games": []
+    }
+  ]
+}

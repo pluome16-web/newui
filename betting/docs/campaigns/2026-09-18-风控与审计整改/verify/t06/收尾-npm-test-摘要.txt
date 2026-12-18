@@ -1,0 +1,9 @@
+提交 256e1e9c 上跑 npm test(基点 79dc6001 同命令 # tests 6415;差 +24 = 新文件 test/withdrawalRiskVerdict.test.ts 23 条 + test/withdrawalPassThrough.test.ts 多账号接线 1 条)
+# tests 6439
+# suites 6
+# pass 6439
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+EXIT=0

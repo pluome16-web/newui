@@ -1,0 +1,8 @@
+tsc EXIT=0
+npm test EXIT=0
+# tests 5110
+# pass 5110
+# fail 0
+docs:check EXIT=0
+docs:check 通过 — 清单与代码一致(98 模型 / 194 路由 / 390 lib)。
+SKIP_HTTP=1 test:rewards EXIT=0 · 82 步 ✓ · 0 步 ❌(含 typecheck / 单测 / 六合彩结算 E2E / 客服数据筛选翻页 E2E)

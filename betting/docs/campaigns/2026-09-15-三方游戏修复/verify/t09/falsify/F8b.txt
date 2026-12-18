@@ -1,0 +1,13 @@
+# F8b · 同 F8 的改动,typecheck 是绿的 —— 证明这一形态只有守卫拦得住(期望 EXIT=0)
+# 改动文件:src/lib/unanchoredCredit.ts
+# 改前:'type: riskFlagType(UNANCHORED_CREDIT_FLAG),'
+# 改后:'type: UNANCHORED_CREDIT_FLAG,'
+# 命令:npm run typecheck
+
+
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+
+恢复后 cmp:一致
+EXIT=0

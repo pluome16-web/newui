@@ -1,0 +1,34 @@
+# TTR2 临时复现(不提交):在「服务端刚缓存住 localhost -> 种子租户」的条件下跑获客 E2E。
+#   用法: bash ttr2-repro.sh.log old|new|F1
+#   old = 改前的 e2e-acquisition(HEAD 原文副本 scripts/ttr2-old-acquisition.ts)
+#   new = 本单改后的 scripts/e2e-acquisition.ts
+#   F1  = 证伪副本 scripts/ttr2-f1-acquisition.ts(新写法被改回「改绑 localhost」)
+. ./ttr2-env.sh.log
+MODE=$1
+BASE=http://localhost:3071
+case "$MODE" in
+  old) SCRIPT=scripts/ttr2-old-acquisition.ts ;;
+  new) SCRIPT=scripts/e2e-acquisition.ts ;;
+  F1)  SCRIPT=scripts/ttr2-f1-acquisition.ts ;;
+  *) echo "MODE 必须是 old/new/F1"; exit 2 ;;
+esac
+export DATABASE_URL="$PRIV_URL" BASE_URL="$BASE"
+warm() { curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$BASE/api/auth/register"; }
+loc() { psql "$PRIV_PSQL" -Atc "select coalesce((select t.slug from \"TenantDomain\" d join \"Tenant\" t on t.id=d.\"tenantId\" where d.host='localhost'),'<无此行>')"; }
+
+npx tsx ttr2-seed.ts
+echo "前置: localhost 绑在 $(loc)"
+# 预编译(dev 模式首次请求会编译路由、拖过缓存窗口)
+warm >/dev/null
+curl -s -o /dev/null -X POST "$BASE/api/acq"
+curl -s -o /dev/null "$BASE/"
+echo "等 11 秒,让旧缓存彻底过期……"
+sleep 11
+echo "预热: 服务端此刻缓存住 localhost -> 种子租户(状态码 $(warm))"
+echo "=== 开跑 mode=$MODE ($SCRIPT) ==="
+npx tsx "$SCRIPT"
+RC=$?
+echo "跑后: localhost 绑在 $(loc)"
+echo "跑后: e2e-acq-* 域名残留 $(psql "$PRIV_PSQL" -Atc "select count(*) from \"TenantDomain\" where host like 'e2e-acq-%'")"
+echo "EXIT=$RC"
+exit $RC

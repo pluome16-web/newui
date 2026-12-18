@@ -1,0 +1,53 @@
+name: 回填 · 玩家编号(手动)
+
+# ⚠️ **这不是发布路径**,是一次性运维动作的入口(2026-08-31 装)。
+#
+# ── 为什么要有它 ────────────────────────────────────────────────────────────
+# `npm run playerno:backfill` 必须跑在**生产库**上,而在本地跑意味着有人要把 Neon 的
+# 连接串弄进自己的 shell —— 2026-08-31 实操连撞三种形态,一次都没跑成:
+#   · zsh 的 `read -p` 不是提示符,是「从协程读」,静默读到空值;
+#   · 这个终端跑命令时**不接键盘输入**,交互式 `read` 立刻返回空;
+#   · 改走剪贴板之后,剪贴板被「运行」按钮自己占掉了(读到的是命令本身)。
+# 而 runner 上那个连接串本来就已经存着(`secrets.NEON_DATABASE_URL`)—— 与其让人
+# 反复搬运一个密钥,不如让已经拿着它的那一方去执行。
+# **附带好处:执行留痕在 Actions 日志里** —— 「这条到底跑没跑过」以前事后查不回来。
+#
+# **手动触发**:Gitea 网页 → Actions → 本 workflow → "Run workflow"。
+#
+# **幂等**:已有编号的跳过,可以反复跑;不确定跑没跑就再跑一次。跑完脚本自己复核
+# 「仍无编号 / 形态不合法 / 有没有重号」三个数,不是 0 就非 0 退出(job 变红)——
+# 所以**绿灯 = 真的补齐了**,不是"跑完了"。
+#
+# ⚠️ **前提**:`User.playerNo` 的唯一索引要先建好(见 `docs/handover-deployment.md` §3)。
+# 分配编号时的撞号重试拿这条约束当裁判,没有它重试永远不触发,重号会被静默写进去。
+on:
+  workflow_dispatch:
+
+concurrency:
+  # 同一条回填不许并发跑两份;**绝不 cancel-in-progress** —— 它正在写生产库。
+  group: backfill-playerno
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        continue-on-error: true # 同 deploy.yml:版本钉不住是小事,堵死入口是大事
+        with:
+          node-version: 20
+          cache: npm
+      - name: 打印实际用的 node/npm 版本
+        run: node -v && npm -v
+      - name: 装依赖
+        # tsx 是 devDependency,`npm ci` 默认装 dev 依赖 —— 少了它这条 npm script 跑不起来。
+        run: bash scripts/ci-npm-ci.sh  # npm ci + 缓存损坏自愈,见该脚本头部
+      - name: 生成 Prisma 客户端
+        # 脚本经 src/lib/prisma 用生成的 client;不生成会红在「找不到 @prisma/client」上,
+        # 那是环境问题,却会被读成"脚本坏了"。generate 只读 schema,不需要 DATABASE_URL。
+        run: npx prisma generate
+      - name: 回填玩家编号(生产库)
+        run: npm run playerno:backfill
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}

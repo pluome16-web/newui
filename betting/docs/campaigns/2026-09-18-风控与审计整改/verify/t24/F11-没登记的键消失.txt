@@ -1,0 +1,14 @@
+注入:renderRiskDetail 去掉「没登记的键进展开区」那一段(老数据带的键整个看不见)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 20 - ④ 没登记的键:进展开区、按键名原样,**不进格子也不消失**
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:19886'
+    '没登记的键消失了'
+    name: 'AssertionError'
+
+# tests 28
+# pass 27
+# fail 1
+
+EXIT=1

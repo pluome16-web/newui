@@ -1,0 +1,11 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const SP = '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/13e7ce04-5b81-4cb6-a34a-65491c7ead9d/scratchpad';
+const fx = JSON.parse(readFileSync(`${SP}/tw1-fixture.json`, 'utf8'));
+const r = await fetch('http://localhost:3131/api/admin/audit/export?action=admin.login_locked', { headers: { cookie: fx.cookieA } });
+const t = await r.text();
+writeFileSync(`${SP}/tw1-csv-locked.txt`, t);
+console.log(r.status, r.headers.get('content-type'));
+console.log(t.replace(/﻿/, ''));
+const r2 = await fetch('http://localhost:3131/api/admin/audit/export?action=audit.export', { headers: { cookie: fx.cookieA } });
+console.log(r2.status);
+console.log((await r2.text()).replace(/﻿/, ''));

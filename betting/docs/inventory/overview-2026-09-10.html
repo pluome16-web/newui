@@ -1,0 +1,1039 @@
+<meta charset="utf-8">
+<title>加密博彩 SaaS 项目全景</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root{
+    --ground:#F3F5F8; --panel:#FFFFFF; --panel-2:#F8FAFC; --line:#D9E0E8; --line-2:#EAEFF4;
+    --ink:#17202B; --ink-2:#4E5A6B; --ink-3:#7A8697;
+    --accent:#0E6F86; --accent-soft:#E2F1F5; --accent-ink:#0B5A6D;
+    --done:#1B8A5A; --done-bg:#E4F4EC;
+    --partial:#A9701B; --partial-bg:#FBF0DA;
+    --todo:#5F6D80; --todo-bg:#EAEEF3;
+    --ext:#7B4FB5; --ext-bg:#EFE7F8;
+    --no:#8A8F98; --no-bg:#EFF0F2;
+    --danger:#C2413A; --danger-bg:#FBE7E5;
+    --review:#3B55C4; --review-bg:#E6EAFA;
+    --open:#B04A8A; --open-bg:#F8E6F0;
+    --fig-bg:#FBFCFD; --fig-ink:#17202B;
+    --shadow:0 1px 2px rgba(23,32,43,.05),0 6px 20px -10px rgba(23,32,43,.14);
+    --serif:"Noto Serif SC","Songti SC","STSong",serif;
+    --sans:"Noto Sans SC",-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ground:#0E1319; --panel:#151C25; --panel-2:#1A222D; --line:#26303D; --line-2:#1F2833;
+      --ink:#E5EAF1; --ink-2:#A6B1C0; --ink-3:#727F91;
+      --accent:#4FB3C9; --accent-soft:#12303A; --accent-ink:#8ED3E2;
+      --done:#3FC286; --done-bg:#12312A;
+      --partial:#E0A63C; --partial-bg:#33280F;
+      --todo:#94A1B3; --todo-bg:#1F2733;
+      --ext:#B08CE6; --ext-bg:#2A1F3E;
+      --no:#8B93A0; --no-bg:#222831;
+      --danger:#F07B73; --danger-bg:#3A1A18;
+      --review:#8FA3F0; --review-bg:#1C2444;
+      --open:#E48BC0; --open-bg:#3A1A2C;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#0E1319; --panel:#151C25; --panel-2:#1A222D; --line:#26303D; --line-2:#1F2833;
+    --ink:#E5EAF1; --ink-2:#A6B1C0; --ink-3:#727F91;
+    --accent:#4FB3C9; --accent-soft:#12303A; --accent-ink:#8ED3E2;
+    --done:#3FC286; --done-bg:#12312A;
+    --partial:#E0A63C; --partial-bg:#33280F;
+    --todo:#94A1B3; --todo-bg:#1F2733;
+    --ext:#B08CE6; --ext-bg:#2A1F3E;
+    --no:#8B93A0; --no-bg:#222831;
+    --danger:#F07B73; --danger-bg:#3A1A18;
+    --review:#8FA3F0; --review-bg:#1C2444;
+    --open:#E48BC0; --open-bg:#3A1A2C;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7}
+  a{color:var(--accent-ink);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  code{font-family:var(--mono);font-size:.86em;background:var(--panel-2);border:1px solid var(--line-2);border-radius:4px;padding:0 .35em}
+
+  .shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;max-width:1240px;margin:0 auto;padding:32px 24px 96px}
+  @media (max-width:980px){.shell{grid-template-columns:minmax(0,1fr);gap:0}.toc{display:none}}
+  .toc{position:sticky;top:24px;align-self:start;font-size:13px}
+  .toc .toc-title{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin:0 0 10px}
+  .toc ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+  .toc li a{display:block;padding:5px 0 5px 12px;color:var(--ink-2);border-left:2px solid transparent;margin-left:-2px}
+  .toc li a:hover{color:var(--ink);border-left-color:var(--accent);text-decoration:none}
+  .toc .sub a{padding-left:24px;font-size:12px;color:var(--ink-3)}
+
+  main{min-width:0;max-width:960px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+  h1{font-family:var(--serif);font-size:38px;line-height:1.2;margin:0 0 14px;text-wrap:balance;letter-spacing:-.01em}
+  h2{font-family:var(--serif);font-size:24px;line-height:1.3;margin:0 0 6px;text-wrap:balance}
+  h3{font-size:16px;font-weight:700;margin:28px 0 8px}
+  p{margin:0 0 12px;max-width:68ch}
+  .lede{font-size:17px;color:var(--ink-2);max-width:62ch}
+  section{margin-top:64px;padding-top:24px;border-top:1px solid var(--line)}
+  section:first-of-type{margin-top:28px;border-top:0;padding-top:0}
+  .sec-head{margin-bottom:20px}
+  .sec-head p{color:var(--ink-2)}
+
+  .meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--mono);font-size:12px;color:var(--ink-3);margin:18px 0 0}
+  .meta b{color:var(--ink-2);font-weight:600}
+
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0 0}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;box-shadow:var(--shadow)}
+  .tile .n{font-family:var(--mono);font-size:26px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+  .tile .l{font-size:12.5px;color:var(--ink-2);margin-top:6px}
+  .tile .s{font-size:11.5px;color:var(--ink-3);margin-top:2px}
+
+  .verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:24px}
+  .vcard{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:14px 16px}
+  .vcard.ok{border-left-color:var(--done)}.vcard.warn{border-left-color:var(--partial)}.vcard.ext{border-left-color:var(--ext)}
+  .vcard h4{margin:0 0 6px;font-size:14px}
+  .vcard p{font-size:13.5px;color:var(--ink-2);margin:0}
+
+  .pill{display:inline-block;font-size:11.5px;font-weight:600;line-height:1;padding:5px 8px;border-radius:999px;white-space:nowrap;letter-spacing:.02em}
+  .pill.done{background:var(--done-bg);color:var(--done)}
+  .pill.partial{background:var(--partial-bg);color:var(--partial)}
+  .pill.todo{background:var(--todo-bg);color:var(--todo)}
+  .pill.ext{background:var(--ext-bg);color:var(--ext)}
+  .pill.no{background:var(--no-bg);color:var(--no);text-decoration:line-through}
+  .pill.review{background:var(--review-bg);color:var(--review)}
+  .pill.open{background:var(--open-bg);color:var(--open)}
+  .pill.p0{background:var(--danger-bg);color:var(--danger)}
+  .pill.p1{background:var(--accent-soft);color:var(--accent-ink)}
+  .pill.p2{background:var(--todo-bg);color:var(--todo)}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:var(--ink-2);margin:10px 0 18px;align-items:center}
+
+  figure.fig{margin:22px 0 28px;background:var(--fig-bg);color:var(--fig-ink);border:1px solid var(--line);border-radius:8px;padding:16px 16px 10px;overflow-x:auto}
+  figure.fig pre.mermaid{margin:0;min-width:640px;font-family:var(--sans)}
+  figure.fig figcaption{font-size:13px;color:#4E5A6B;margin-top:12px;padding-top:10px;border-top:1px dashed #D9E0E8;max-width:none}
+  figure.fig figcaption b{color:#17202B}
+  .figgrid{display:grid;grid-template-columns:1fr;gap:0}
+  .note{background:var(--panel-2);border:1px solid var(--line-2);border-radius:6px;padding:12px 14px;font-size:13.5px;color:var(--ink-2);margin:0 0 16px}
+  .note b{color:var(--ink)}
+
+  .flow-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:0 0 8px}
+  .flow-list a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;color:var(--ink);font-size:13.5px}
+  .flow-list a span{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-3);letter-spacing:.06em}
+  .flow-list a:hover{border-color:var(--accent);text-decoration:none}
+
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+  .filters button{font:inherit;font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink-2);cursor:pointer}
+  .filters button[aria-pressed="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+  .filters .sep{width:1px;background:var(--line);margin:0 4px}
+
+  .matrix{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden;box-shadow:var(--shadow)}
+  .mx-group{padding:14px 16px 8px;border-bottom:1px solid var(--line);background:var(--panel-2)}
+  .mx-group h3{margin:0;font-size:14px;display:flex;align-items:center;gap:10px}
+  .mx-group p{margin:4px 0 0;font-size:13px;color:var(--ink-2);max-width:none}
+  .mx-row{display:grid;grid-template-columns:150px 92px minmax(0,1fr);gap:0 14px;padding:11px 16px;border-bottom:1px solid var(--line-2);align-items:start}
+  .mx-row:last-child{border-bottom:0}
+  .mx-row .name{font-weight:600;font-size:14px}
+  .mx-row .name small{display:block;font-weight:400;font-size:11.5px;color:var(--ink-3);font-family:var(--mono)}
+  .mx-row .desc{font-size:13.5px;color:var(--ink-2)}
+  .mx-row .desc .gap{display:block;margin-top:3px;color:var(--ink)}
+  .mx-row .desc .gap::before{content:"缺 · ";color:var(--partial);font-weight:700}
+  .mx-row .desc .gap.blk::before{content:"卡在 · ";color:var(--ext)}
+  .mx-row .desc .gap.risk::before{content:"已知问题 · ";color:var(--danger)}
+  .mx-row .desc .src{display:block;margin-top:5px;font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+  .mx-row[hidden]{display:none}
+  .mx-group[hidden]{display:none}
+  @media (max-width:640px){.mx-row{grid-template-columns:1fr;gap:6px}}
+  .count{font-family:var(--mono);font-size:12px;color:var(--ink-3);margin:8px 0 0}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line-2)}
+  th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);background:var(--panel-2);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tablewrap{overflow-x:auto;margin:0 0 16px}
+
+  .bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--todo-bg);margin:6px 0 4px}
+  .bar i{display:block;height:100%}
+  .bar .d{background:var(--done)}.bar .p{background:var(--partial)}.bar .e{background:var(--ext)}.bar .r{background:var(--review)}.bar .o{background:var(--open)}
+  .barlabel{display:flex;gap:14px;font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+
+  ul.tight{margin:0 0 12px;padding-left:20px}
+  ul.tight li{margin:3px 0}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+  .box h4{margin:0 0 8px;font-size:14px}
+  .box ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink-2)}
+  .box li{margin:4px 0}
+
+  .st{display:inline-block;font-size:11.5px;font-weight:600;line-height:1;padding:5px 8px;border-radius:999px;white-space:nowrap}
+  .st.acc{background:var(--done-bg);color:var(--done)}
+  .st.cond{background:var(--partial-bg);color:var(--partial)}
+  .st.fix{background:var(--accent-soft);color:var(--accent-ink)}
+  .st.aud{background:transparent;color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent)}
+  .st.queue{background:var(--open-bg);color:var(--open)}
+  .st.none{background:var(--todo-bg);color:var(--todo)}
+  .st.part{background:transparent;color:var(--partial);box-shadow:inset 0 0 0 1px var(--partial)}
+  .st.stub{background:var(--no-bg);color:var(--no)}
+  .st.fail{background:var(--danger-bg);color:var(--danger)}
+  .layers{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:4px 0 22px}
+  @media (max-width:900px){.layers{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}
+  .layer{display:flex;flex-direction:column;gap:6px}
+  .layer h5{margin:0 0 2px;font-size:11.5px;letter-spacing:.1em;color:var(--ink-3);font-weight:600}
+  .layer h5 small{font-family:var(--mono);letter-spacing:0;margin-left:4px}
+  .u{display:flex;align-items:baseline;gap:6px;font-size:12.5px;line-height:1.35;padding:6px 8px;border-radius:6px;text-decoration:none;color:var(--ink)}
+  .u:hover{text-decoration:none;filter:brightness(.97)}
+  .u b{font-family:var(--mono);font-size:11px;font-weight:600;opacity:.75;flex:none}
+  .u.acc{background:var(--done-bg)}.u.cond{background:var(--partial-bg)}.u.fix{background:var(--accent-soft)}
+  .u.aud{box-shadow:inset 0 0 0 1px var(--accent)}.u.queue{background:var(--open-bg)}.u.none{background:var(--todo-bg)}
+  .u.part{box-shadow:inset 0 0 0 1px var(--partial)}.u.stub{background:var(--no-bg)}
+  table.audit td:first-child{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-3);width:36px}
+  table.audit td.layer-c{white-space:nowrap;color:var(--ink-2);font-size:12.5px}
+  table.audit td.date{font-family:var(--mono);font-size:12.5px;white-space:nowrap;color:var(--ink-2)}
+  table.audit td.mod{font-weight:600;min-width:150px}
+  table.audit tr.lstart td{border-top:2px solid var(--line)}
+  table.audit tr:target td{background:var(--accent-soft)}
+  table.audit td.note{min-width:320px;color:var(--ink-2)}
+  .statline{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--ink-2);margin:0 0 18px}
+  footer{margin-top:64px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-3);font-family:var(--mono)}
+</style>
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   数据区 —— 改状态只改这里。页面其余部分是通用渲染,加行/删行不用碰 HTML。
+   MATRIX = 模块矩阵(第 3 章):p 档位 p0|p1|p2 · s 状态 done|partial|todo|ext|review|open
+            gaps 每条 [种类, 文本],种类 gap=缺 · blk=卡在 · risk=已知问题 · src=这一行的出处
+   AUDIT  = 盘点进度(第 4 章):照抄 docs/inventory/ledger.md 第一节,那边是事实源,两边要一起改
+            s 状态 acc|cond|fix|aud|queue|none|part|stub
+   最后核对:2026-09-10(状态源 product-architecture 09-09 版 · 台账 09-10 版 · PO 09-10 澄清)
+   ════════════════════════════════════════════════════════════════════ */
+const MATRIX_GROUPS = {"p0": {"title": "上线硬前提与资金底线", "desc": "资金正确性、多租户隔离、失败有信号三条不打折；这一档没做完的项就是「距真金还差什么」。"}, "p1": {"title": "营收 · 留存 · 运营效率", "desc": "全项目完成度最高的一档；缺的集中在亚洲市场几种「玩法型」运营工具与平台向租户收钱那一环。"}, "p2": {"title": "差异化与规模化", "desc": "做不做由商业节奏定；这里也放「先量再定」的性能项。"}};
+const MATRIX = [
+  {"p": "p0", "s": "done", "name": "多租户与白标路由", "sub": "tenant · adminScope", "prev": null, "did": "按 Host 路由租户、域名绑定、后台域名可分离；隔离有常驻守卫（Prisma 集合查询 + 裸 SQL 逐条登记，25 条已登记、未发现越权读）。", "gaps": [], "src": "状态源 §C · 隔离规则 · 盘点台账 #1"},
+  {"p": "p0", "s": "done", "name": "账号与安全", "sub": "auth · 2FA · 找回", "prev": null, "did": "注册验证码、按账号锁定防爆破、TOTP + 10 个恢复码、支付密码、四条密码找回路径、异地/新设备提醒、一键下线全部设备、安全事件站内信 + 邮件。", "gaps": [], "src": "状态源 §A"},
+  {"p": "p0", "s": "done", "name": "双分录账本与钱包", "sub": "ledger · money", "prev": null, "did": "金额全程 BigInt、每条凭证借贷相抵、防穿透、不许跨租户/跨币种、每笔必须表态幂等、热点行改快照（并发吞吐比值 1.01–1.08）、每日账本自洽核对五条。", "gaps": [], "src": "状态源 §E · 资金与账本规则"},
+  {"p": "p0", "s": "done", "name": "加密充值", "sub": "多链 USDT/USDC", "prev": null, "did": "每人固定派生地址、EVM + Tron 到账监听、达确认数自动入账、回溯扫描、手工补记、退单冲正。<b>已主网实测。</b>", "gaps": [], "src": "状态源 §E"},
+  {"p": "p0", "s": "partial", "name": "加密出款", "sub": "signer · payoutWatcher", "prev": null, "did": "EVM 自动出款主网实测（Arbitrum）；防双付、失败退避、STALLED 人工恢复、金库双币预检、人工打款模式。", "gaps": [["gap", "Tron 出款代码齐全但一次真机没跑过（需 Nile 测试网金库）；以太坊主网未实测。"]], "src": "状态源 §E · 路线图 Now #4"},
+  {"p": "p0", "s": "partial", "name": "法币充值 SGPay", "sub": "fiatPay · sgpay", "prev": null, "did": "建单锁牌价、收银台、回调验签 + 兜底轮询、MISMATCH 转人工、玩家六态订单页、28 组 E2E；本地真金联调通过。", "gaps": [["gap", "生产验收 4 笔待随下次发布做；SGPay 出口 IP 授权与收银台白标待对方答复。"]], "src": "状态源 §E · 路线图 Now #1、资金表"},
+  {"p": "p0", "s": "done", "name": "提现审核与限额", "sub": "withdrawals", "prev": null, "did": "申请即冻结、地址白名单 + 冷静期、四条限额、手续费提前告知、原子抢占审核、风控标记需人工、支付密码默认必填、可挂审批闸。", "gaps": [], "src": "状态源 §B、§E"},
+  {"p": "p0", "s": "done", "name": "资金归集 sweep", "sub": "SweepRecord", "prev": null, "did": "EVM 归集清单 + 签名器参考实现 + 回报验真 + 补录扫描 + 后台独立页。", "gaps": [["gap", "Tron 归集真机未验（同上一个前置）。"]], "src": "状态源 §E · 盘点台账 #6"},
+  {"p": "p0", "s": "done", "name": "自研可证明公平游戏", "sub": "src/games", "prev": null, "did": "Dice / Limbo / Coinflip / Plinko，HMAC 种子承诺，玩家自助验证，单笔与派彩上限。", "gaps": [["gap", "RNG/RTP 对抗审计与第三方认证未做（审计 backlog）。"]], "src": "状态源 §A · 路线图审计 backlog #2"},
+  {"p": "p0", "s": "done", "name": "香港六合彩", "sub": "lottery", "prev": null, "did": "12 玩法、赔率与限额租户可配、maker-checker 开奖、自动结算、整期冲正、敞口看板与报表、中奖站内信。", "gaps": [["gap", "单选项接单上限默认不限且建期不提醒；服务层单测零覆盖（只有 E2E）。"]], "src": "状态源 §A、§B · 路线图「六合彩两条」"},
+  {"p": "p0", "s": "done", "name": "三方游戏 · cryptogame", "sub": "12 款加密指数游戏", "prev": null, "did": "无缝钱包四回调、启动、对账、孤儿退款自愈、商业结算层、双向 IP 白名单；联调首日逐笔对账零差异，已上架 test1 租户。", "gaps": [["blk", "双密钥轮换、主动踢人接口列「生产上线前」，已向对方提出。"]], "src": "状态源 §H · 路线图「cryptogame 三条」"},
+  {"p": "p0", "s": "ext", "name": "三方游戏 · EliteHubz", "sub": "2349 款 / 13 厂商", "prev": null, "did": "我方侧全部交付：目录同步、五动词钱包、退款族、无锚入账闸、换票、时钟偏差量测、双密钥、厂牌币种闸、每日拉单勾对、悬单人工作废。", "gaps": [["blk", "生产账号要过对方 QAT；13 家 RNG/RTP 证书、分成率、结算周期对方未答；倍率要在生产开通那天用最小注对一次。"]], "src": "状态源 §A、§H · integrations.md 上线前置"},
+  {"p": "p0", "s": "done", "name": "游戏供应商接入面", "sub": "/platform/providers", "prev": null, "did": "凭据从服务器环境变量搬进平台后台密文存储、一家一卡四态开关、测试连接、关闭即拒新局并告警、在线拨测各一张卡。接第四家是一份被守卫钉住的 16 条清单。", "gaps": [], "src": "状态源 §C、§H"},
+  {"p": "p0", "s": "done", "name": "租户后台核心运营", "sub": "47 页", "prev": null, "did": "概览、用户列表与 360 抽屉、提现审核、充值订单、交易记录、对账、游戏上架三层、Banner、消息中心、审计、RBAC 30 键、操作员两步验证；列表页全部换 ProTable + 服务端分页。", "gaps": [], "src": "状态源 §B · 代码盘点（页面、权限键）"},
+  {"p": "p0", "s": "done", "name": "平台后台", "sub": "22 页", "prev": null, "did": "租户开通与生命周期基础、租户对比健康度、代币目录、偿付能力总览、游戏方结算（多供应商 + 分租户成本分摊）、平台报表十视图、服务状况看每个租户。", "gaps": [], "src": "状态源 §C"},
+  {"p": "p0", "s": "done", "name": "运维可观测", "sub": "services · opsAlert", "prev": null, "did": "扫链/签名器/任务循环心跳、卡单检出、任务降级黄灯、备份看门狗、密文可读性自检、账本漂移告警、告警 webhook 出口。", "gaps": [], "src": "状态源 §C、§F · 调度器任务表"},
+  {"p": "p0", "s": "todo", "name": "地理合规闸", "sub": "geoGate · middleware", "prev": null, "did": "判定纯层与 IP 国家库已就绪，但 <code>BLOCKED_COUNTRIES</code> 为空、matcher 不覆盖 <code>/api/*</code>。", "gaps": [["gap", "启用 + VPN/代理识别；按租户配置辖区（各租户持牌地不同）。纯内部可做。"]], "src": "路线图 Now #3 · 状态源 §A"},
+  {"p": "p0", "s": "todo", "name": "稳定币脱锚熔断", "sub": "rates", "prev": null, "did": "充提只开 USDT/USDC、按 $1 记账；脱锚时没有任何自动动作。", "gaps": [["gap", "方案已定（价格源 / 阈值 / 动作 / 范围四件待拍板），本轮明确不做。"]], "src": "路线图 Now #6 与「脱锚熔断」段"},
+  {"p": "p0", "s": "todo", "name": "金库链上余额监控", "sub": "payout-funds", "prev": null, "did": "偿付能力会报「资不抵债」，出款前会报「这一批不够付」。", "gaps": [["gap", "「金库余额低于水位」这条独立告警没有——付得出和资不抵债是两件事。"]], "src": "路线图 Now #4 第 ③ 件"},
+  {"p": "p0", "s": "open", "name": "充值付款方指纹 + 真实退单回调", "sub": "chargeback", "prev": null, "did": "两件事：① 用通道回传的付款人信息识别「同一个付款人给多个账号充值」；② 通道主动通知「这笔款被退回」时自动冲正并计入风控。今天有的：SGPay 回调的付款人姓名已存进订单并在后台可见；退单只能由运营手动冲正，冲正后按累计次数出风控标记。", "gaps": [["blk", "口径等 SGPay 答复再定（PO 9-10 选 B）。要问：代收回调与订单查询能否回传付款人的账号或卡号；是否提供退单通知接口。"], ["blk", "真实 chargeback 回调 SGPay 目前未提供。"]], "src": "路线图 Now #2 · 代码 risk.ts、sgpayCallback.ts · PO 09-10 选 B"},
+  {"p": "p0", "s": "ext", "name": "上线合规", "sub": "牌照 · RNG-RTP · AML", "prev": null, "did": "多为流程与对外商务，非纯开发。", "gaps": [["blk", "应尽早启动；清单见 compliance.md。KYC 放到后期做（PO 2026-09-10 澄清；仓库里 ADR-31 与退役登记守卫仍写着「永久不做」，文档与守卫要同步改）。"]], "src": "路线图 Now #5 · compliance.md · PO 09-10 澄清"},
+  {"p": "p0", "s": "todo", "name": "下次发布前的运维 SQL", "sub": "Account.ownerKey", "prev": null, "did": "", "gaps": [["risk", "演示环境要先手动跑一段三段式 SQL 再发代码，否则数据库步骤会红、整次发布被挡（8 月 31 日同形态实撞过）。步骤在 handover-deployment.md。"]], "src": "路线图 Now #7 · handover-deployment.md"},
+  {"p": "p0", "s": "todo", "name": "对账页有账本漂移时整页白屏", "sub": "/admin/reconciliation", "prev": null, "did": "", "gaps": [["risk", "任一账户「缓存余额 ≠ 分录求和」时对账页崩溃，而那正是运营唯一该看的页。口径分叉，修法已定位，归对账板块盘点。"]], "src": "路线图 资金 / 风控表"},
+  {"p": "p1", "s": "done", "name": "营销活动引擎 L3", "sub": "promoRules · 积木台(四步向导已退役)", "prev": null, "did": "首充 / 续充 / 阶梯 / 前 N 笔递减 / 亏损返现 / 限时投注加奖 / 手动发放；预算 fail-closed、每人限领周期、互斥优先级、人群定向、单条活动数据下钻、人话回读、玩家活动页。", "gaps": [], "src": "状态源 §D"},
+  {"p": "p1", "s": "done", "name": "奖金打码引擎", "sub": "bonus · WagerEntry", "prev": null, "did": "锁定奖金 FIFO 推进、贡献比例实时读配置、达标转真金、到期没收、六条退钱出口反转打码与经验、已转真金不追讨改告警。", "gaps": [], "src": "状态源 §A（打码实时读配置）、§D"},
+  {"p": "p1", "s": "done", "name": "统一审批闸 maker-checker", "sub": "/admin/approvals", "prev": null, "did": "提现放行 / 调余额 / 启用活动 / 群发四类可要求另一人批准，提交人不能批自己。<b>平台默认关</b>；六合彩开奖仍用自己那套，全站两套审批并存。", "gaps": [], "src": "状态源 §D"},
+  {"p": "p1", "s": "done", "name": "VIP 会员体系", "sub": "vip · vipRewards", "prev": null, "did": "经验终身定级、升级/周/月/生日四件套礼金、周月双门槛可开关、玩家 VIP 中心、后台等级表编辑器、升级礼金每日兜底补发。", "gaps": [], "src": "状态源 §A"},
+  {"p": "p1", "s": "partial", "name": "返水按场馆定价", "sub": "venues · rebate-rules", "prev": null, "did": "场馆页（四种成员规则、自动建行）、返水规则页（矩阵 / 阶梯二选一、日封顶、独立开关）、玩家侧三层比例表；A/B/C 三阶段代码全交付。", "gaps": [["gap", "生产上一次都没跑过存量物化，老配置此刻仍是承重数据；上线必须先物化再部署读侧。"]], "src": "状态源 §A · handover-deployment §3"},
+  {"p": "p1", "s": "done", "name": "打码贡献与有效投注系数按场馆", "sub": "wager-rules · turnover-coef", "prev": null, "did": "行价 + 逐游戏例外，返水 / 打码 / 成长三方共读；改分类当场对齐场馆行；生效值总览把 0 的两个来源分开显示。", "gaps": [["gap", "VIP 经验的入账与冲正没有冻结口径（配置变过则退回的经验不等，根治要动 schema）。"]], "src": "状态源 §A · 路线图「VIP 经验冻结口径」"},
+  {"p": "p1", "s": "done", "name": "推广返佣", "sub": "referrals", "prev": null, "did": "RevShare 按净亏、多级可配、待结算/领取、里程碑奖金、封顶、总开关、撤注冲佣、自推自进关联、二维码、漏斗报表、代理归属回落（30 天窗口）。", "gaps": [], "src": "状态源 §D2"},
+  {"p": "p1", "s": "todo", "name": "推广进阶", "sub": "渠道码 · 排行榜 · CPA", "prev": null, "did": "", "gaps": [["gap", "点击归因 + 渠道码 / 多推广码（代理考核前提，价值 🔴）、推广排行榜；CPA / Hybrid 与分渠道费率已定「暂不做」。"]], "src": "状态源 §D2 · 路线图 Next 营销 A2"},
+  {"p": "p1", "s": "done", "name": "每日签到", "sub": "checkin", "prev": null, "did": "7 天递增、断签重置、后台可配每日金额。", "gaps": [["gap", "补签未做（A1 批）。"]], "src": "状态源 §D · 路线图 Next 营销 A1"},
+  {"p": "p1", "s": "done", "name": "站内信 · 公告 · 群发", "sub": "notifications", "prev": null, "did": "八维度圈人群发（与营销共用同一份维度清单）、效果归因、一律剔除高风险与封禁账号；事务邮件三类在跑。", "gaps": [], "src": "状态源 §G（圈人合流）"},
+  {"p": "p1", "s": "todo", "name": "营销触达渠道", "sub": "Telegram · 营销邮件 · 短信 · 推送", "prev": null, "did": "", "gaps": [["gap", "Telegram 是亚洲触达主渠道且是 AI 精准营销的前置（A4）；营销邮件缺模板 / 退订 / 节流。"]], "src": "路线图 Next 营销 A4 · 状态源末节"},
+  {"p": "p1", "s": "todo", "name": "亚洲玩法型活动", "sub": "转盘 · 宝箱 · 兑换码 · 红包 · 任务中心", "prev": null, "did": "", "gaps": [["gap", "幸运转盘 / 宝箱、兑换码（TG 群拉活核心工具）、红包雨、任务中心、玩家自选 / 不参与优惠。锦标赛 / 成就徽章已下调不排期。"]], "src": "路线图 Next 营销 · 状态源 §D"},
+  {"p": "p1", "s": "review", "name": "报表分析", "sub": "租户 8 视图 · 平台 10 视图", "prev": "已完成", "did": "经营大盘、资金毛利桥（账本口径）、资金流转化、玩家价值 S/A/B/C、留存、活动 ROI、忠诚度成本、渠道效果；平台侧月度可结算 GGR、RTP 异常、集中度、风险敞口、成长曲线。", "gaps": [["gap", "渠道效果没有投放花费一列，算不出真 ROI。"]], "src": "状态源 §B、§C · PO 09-10 标待梳理"},
+  {"p": "p1", "s": "review", "name": "风控体系", "sub": "risk · riskProfile · fundsHold", "prev": "已完成", "did": "规则可配、评分 0–100、多账户关联（IP/UA/共享提现地址）、就地处置、三条下注路径共用单笔上限、后台调额分权与上限、资金保护态两档。", "gaps": [["gap", "对刷 / 薅奖模式检测、设备指纹未做（P2）。"]], "src": "状态源 §F · PO 09-10 标待梳理"},
+  {"p": "p1", "s": "review", "name": "用户画像与圈人", "sub": "profile · segmentSpec", "prev": "已完成", "did": "五轴画像 + 生命周期状态机、因子配置页、6 小时物化、360 抽屉雷达、行为特征进画像、特征库快照与训练集导出。", "gaps": [["gap", "流失预测模型要几个月历史，当前是标注「未经训练」的基线规则。"]], "src": "状态源 §G · PO 09-10 标待梳理"},
+  {"p": "p1", "s": "review", "name": "数据地基与埋点", "sub": "AnalyticsEvent · /admin/analytics", "prev": "已完成", "did": "25 型领域事件流、四个固定视图、获客来源采集（UTM / 推广码 / referrer）、访问维度、每游戏结果字段字典。", "gaps": [["gap", "自助查询面挂起，等运营提出具体问题；三方游戏只有整局事件没有逐注。"]], "src": "状态源 §G · PO 09-10 标待梳理"},
+  {"p": "p1", "s": "review", "name": "AI 客服接入", "sub": "ai-support · 业务数据接口", "prev": "已完成", "did": "玩家端悬浮球、身份带入、AI 可实时反查十类账户数据（只读、按租户签名）、筛选翻页能力声明。", "gaps": [["gap", "知识库自动同步未做（卡对方范围）；移动端收到客服回复没有任何提示（未读点长在对方球上、被我方隐藏）。"]], "src": "状态源 §G ⑥ · PO 09-10 标待梳理"},
+  {"p": "p1", "s": "review", "name": "AI 建活动", "sub": "promo ai-draft", "prev": "部分完成", "did": "一句话生成配置、逐项确认、真实数据试算、额度建议、玩家侧预览。", "gaps": [["gap", "8 月 9 日主动暂停：原话一致性只核对打码一个维度、两处界面改动未实机复验、用 AI 改既有活动没走过实机、自然语言配画像因子无翻译层。"]], "src": "状态源 §G ④「暂停时的未做项」· PO 09-10 标待梳理"},
+  {"p": "p1", "s": "done", "name": "大模型接入管道", "sub": "llm · /admin/llm", "prev": null, "did": "OpenAI / Claude / OpenRouter 三家适配、租户自带密钥自付费、数据红线两道闸、月度用量上限、留痕归档；LLM 画像摘要已上线。", "gaps": [], "src": "状态源 §G"},
+  {"p": "p1", "s": "review", "name": "玩家端设计系统与导航", "sub": "Aurora Glass", "prev": "已完成", "did": "液态玻璃昼夜双模式、全站迁移完毕、个人中心路由分组、首页静态稿 + 主题坞、76 次机械走查。", "gaps": [], "src": "状态源 §A · 玩家端设计规则 · PO 09-10 标待梳理"},
+  {"p": "p1", "s": "review", "name": "游戏方结算（商务账）", "sub": "/platform/provider-settlement", "prev": "已完成", "did": "日对账单冻结、月度应付状态机、分租户成本分摊、多供应商切换、陈年未对上、悬单人工作废。零账本分录。", "gaps": [], "src": "状态源 §C · PO 09-10 标待梳理"},
+  {"p": "p1", "s": "todo", "name": "平台计费与分成", "sub": "商业模式关键", "prev": null, "did": "月度可结算 GGR 已铺地基。", "gaps": [["gap", "每租户费用方案（月费 + GGR 分成 + 保底）、从账本出结算单、逾期只告警不停服。「平台向租户收钱」整环是空的，已拍板暂不做。"]], "src": "路线图 Next 平台 / 商业化"},
+  {"p": "p1", "s": "todo", "name": "告警处置工作台 + 租户生命周期", "sub": "central", "prev": null, "did": "", "gaps": [["gap", "告警认领 / 处置 / 关闭状态机、一键通知租户；TRIAL → ACTIVE → SUSPENDED → CHURNED。"]], "src": "路线图 Next 平台 / 商业化"},
+  {"p": "p1", "s": "todo", "name": "商用化配置化", "sub": "写死 → 租户可配", "prev": null, "did": "", "gaps": [["gap", "充提币种按租户启用、SEO 字段、法币快捷金额档位、按租户模块开关（返佣 / VIP / 签到 / 法币目前恒开）。"]], "src": "路线图 Next 商用化配置化"},
+  {"p": "p2", "s": "partial", "name": "分布式自托管", "sub": "DEPLOYMENT_MODE", "prev": null, "did": "触发器捕获、哈希链上报、中心验链、链上核真伪、license 签发吊销、服务状况归属切换；双进程真实联调跑通。", "gaps": [["gap", "P4 Docker 镜像分发 + 升级代理未做；自托管层零自动回归；切回中心托管后触发器不卸载。"]], "src": "状态源 §C · 路线图 Later · 旧盘点页自托管板块"},
+  {"p": "p2", "s": "todo", "name": "10 万日活规模", "sub": "bench-concurrency · bench-play", "prev": null, "did": "账本热点行已消除；增量代码不许再写无分页全量加载。", "gaps": [["gap", "已知存量两处一次性算全租户（VIP 原始流水聚合、返现净亏聚合）；顺序是先用压测载体量出曲线，再定改哪条，不照假想数字优化。"]], "src": "product-goals 第一节 · 改动纪律「规模」行"},
+  {"p": "p2", "s": "todo", "name": "体育博彩", "sub": "零代码", "prev": null, "did": "", "gaps": [["gap", "全仓无模型无路由无赔率，从零开始（曾被误写成「接口已留」）。"]], "src": "路线图 Later"},
+  {"p": "p2", "s": "todo", "name": "国际化 i18n", "sub": "仅简中", "prev": null, "did": "", "gaps": [["gap", "零，不是部分；等于把全站文案层重写一遍。玩家面预研 PRD 已有。"]], "src": "路线图 Later"},
+  {"p": "p2", "s": "todo", "name": "对刷检测 · 设备指纹 · 加密对账报表", "sub": "风控增强", "prev": null, "did": "", "gaps": [["gap", "跨账户对冲下注模式、设备指纹 SDK、EXTERNAL 累计 vs 链上实收逐笔。"]], "src": "路线图 Next 资金 / 风控表"},
+  {"p": "p2", "s": "todo", "name": "专项审计 backlog", "sub": "6 项", "prev": null, "did": "", "gaps": [["gap", "Web 安全面（CSRF/XSS/限流覆盖，当前限流 33/253 按名单）、可证明公平深审、分布式检测完整性、报表金额剩余、权限键正确性（动作 → 应有权限对照表）、对账板块盘点（前置已解除）。"]], "src": "路线图「审计 backlog」"},
+  {"p": "p2", "s": "todo", "name": "KYC 身份核验", "sub": "后期做", "prev": null, "did": "8 月 3 日删掉的旧桩（零写入却对每个玩家恒定扣分）不恢复；重做是新设计：选商、接入、分层限额、后台人工审核。", "gaps": [["gap", "首期上线不含，首期经营辖区仍须不强制 KYC。"]], "src": "PO 09-10 澄清 · decisions ADR-31 改判段 · 路线图 Later"}
+];
+const AUDIT = [
+  {"n": 1, "name": "隔离与权限", "sub": "多租户 + RBAC + 两侧分离", "layer": "地基", "s": "acc", "date": "09-01", "note": "10 条（9 修 + 1 只做前一半）；实查 582 处集合查询无一处串租户；验收通过。"},
+  {"n": 2, "name": "钱包与账本", "sub": "", "layer": "地基", "s": "cond", "date": "09-01", "note": "L1–L5 已修；随资金板块批 A–G 验收，有条件通过。"},
+  {"n": 3, "name": "领域事件流", "sub": "", "layer": "地基", "s": "acc", "date": "09-02", "note": "9 条全修；验收通过（21/21，8 条守卫逐条证伪，3 条界面实机）。"},
+  {"n": 4, "name": "充值", "sub": "扫链 / 地址派生 / 多币种", "layer": "资金", "s": "cond", "date": "09-01 · 09-02", "note": "验收两次均有条件通过：批 A–G；第二轮 11 条 + 代币目录并入「资金补验」关卡。"},
+  {"n": 5, "name": "提现与出款", "sub": "signer / 托管", "layer": "资金", "s": "cond", "date": "09-01 · 09-03", "note": "验收两次；出款可靠性随归集关卡复验通过。ownerKey 三段式 SQL 仍未在全部环境执行。"},
+  {"n": 6, "name": "归集", "sub": "sweep", "layer": "资金", "s": "acc", "date": "09-02", "note": "首验不通过（txHash 大小写变体可重复记一笔）→ 返修 → 复验通过；4 条小瑕疵进路线图。"},
+  {"n": 7, "name": "对账", "sub": "recon", "layer": "资金", "s": "aud", "date": "09-15", "note": "首次盘点已出(docs/inventory/audit-2026-09-15-对账.md + feature-gap-对账.md,含亚洲盘对账功能设计分析):19 条(🔴2 🟠6 🟡10 ⚪1)。两处资金口子:对账页「导入结算文件」能给没付钱的 SGPay 单和模拟法币单直接入账;核对结论只显示时刻不显示日期,调度停了几天页面照样像今天刚核过。另有:白屏挂在不存在的「对账页重构」上、SGPay 对账移交单五件未进计划源。09-17 两份产出物已提交(f2ac0e75),5 项待 PO 定。 09-21 战役「对账优化」暂停 19 天后复工(D-414):T1 对账体系设计已交付、指挥官核验通过(D-415);实施拆卡 plan v9 待 PO 批(D-418)。"},
+  {"n": 8, "name": "法币充值", "sub": "SGPay", "layer": "资金", "s": "acc", "date": "09-04", "note": "桩 → 真实 + 独立盘点件 + 验收通过（六条判据全满足，14 处证伪全红）。"},
+  {"n": 9, "name": "自研游戏", "sub": "可证明公平 + 结算引擎", "layer": "玩法", "s": "none", "date": "—", "note": "唯一从没盘过的资金相关模块；三条下注链里只剩它没单独盘。"},
+  {"n": 10, "name": "三方游戏", "sub": "cryptogame / EliteHubz", "layer": "玩法", "s": "acc", "date": "09-18", "note": "09-15 首次盘点(audit-2026-09-15-三方游戏.md,32 条)+ EliteHubz 契约对照 → 战役「三方游戏修复」T01–T07 已合入;关卡三场:T01 重判 🟢 · T06 输局补计 🟡 · 收口 🟢。09-16 汇流时又撞出 T06 引入的 P0(整局派彩按精确游戏码聚合,D-277)及 CI 连红四次(D-278~281),均已修。剩协议硬停点:PO 实机走 §4 十条,说「过」才收口。 09-18 PO 实机走查说「过」,战役收口(D-302);遗留三条已进路线图。"},
+  {"n": 11, "name": "六合彩", "sub": "", "layer": "玩法", "s": "cond", "date": "09-11 · 09-14", "note": "09-11 首次盘点(audit-2026-09-11-六合彩.md + feature-gap)→ 战役「六合彩修复」30 单;包 A 关卡 🟡 · 收口关卡原判 🔴(G-1)→ 修后重判 🟡;09-14 PO 实机十条全过,模块收口(D-241)。已开卖期次改不了限额进任务池(D-242)。 09-17 新开战役「六合彩结算吞吐与可续跑」(PRD 已批、自动派单,单期 5 万注结得完不双付),另有六合彩玩家页修复分支在途。"},
+  {"n": 12, "name": "游戏目录 / 分类 / 上架", "sub": "", "layer": "玩法", "s": "aud", "date": "08-29", "note": "代币目录随资金补验验收，有条件通过。"},
+  {"n": 13, "name": "营销与奖金", "sub": "", "layer": "发钱", "s": "part", "date": "09-13", "note": "PO 9-10 定为待盘;09-13 做过一次营销实机自查(audit-2026-09-13-营销实机.md,非独立验收,结论未通过):玩家端四处信息缺口 + 跨午夜口径,PRD promo-uat-display-fixes 已由 PO 确认实施(时间口径选 A)。完整模块盘点仍未做;原八维度大审查是 7 月的,双轨退役后一半结论已过期。"},
+  {"n": 14, "name": "增长与忠诚", "sub": "VIP / 返水 / 签到", "layer": "发钱", "s": "cond", "date": "09-04", "note": "返佣 9-10 已拆出单列（第 15 行）。14 条 + 1 处文档漂移全修；返水按场馆定价 A 阶段验收有条件通过（物化脚本 dry-run 会写生产库，而报告头写「一个字节都没写」）。"},
+  {"n": 15, "name": "返佣", "sub": "推广 / 代理体系", "layer": "发钱", "s": "acc", "date": "09-18", "note": "09-11 首次盘点 11 条(audit-2026-09-11-返佣.md);09-14 跟进修 #10–#14 #17 #19。09-17 计佣模型对标评估(audit-2026-09-17-返佣-计佣模型.md · ADR-52)判现行「逐局正净亏按比例计佣」从根上不可用(自研 5% 要付出平台利润 2.5~5 倍,可小号自推套利),推翻 09-11 盘点 #1 #7 #9 #18;改两轨:全民推广(按有效投注 × 场馆比例日结)已交付收口 e14bf6a2,后续文案改为「每 $10,000 有效投注返」;场馆利润空间 PRD 两轮自审已过、待 PO 审;专业代理(团队净盈利月结)优先级最低未开工。新计佣未走关卡验收。 新计佣第 2、3 项关卡验收:首验 🔴(开关关掉 3 天内重开会补发关闭期佣金)→ 修为关闭期间永不补结 → 复验 🟢,09-18 线上生效。第 4 项起按路线图「推广返佣改造」排期。"},
+  {"n": 16, "name": "报表与概览", "sub": "租户 8 视图 + 平台 10 视图 + 概览 + 对比 + 偿付", "layer": "观测", "s": "none", "date": "—", "note": "读所有人的口径，必须最后盘。"},
+  {"n": 17, "name": "风控与审计", "sub": "", "layer": "观测", "s": "acc", "date": "09-18 · 09-22", "note": "09-18 已盘点(docs/inventory/audit-2026-09-18-风控与审计.md),整改战役进行中(docs/campaigns/2026-09-18-风控与审计整改/) 整改战役三场关卡(批 1 🟡 · 批 2 🟡 · 批 3–5 G3 🟡)→ 09-22 PO 本人手动验收通过(D-428,截至 08c18a42),视为接受三场 🟡 的处置。"},
+  {"n": 18, "name": "通知与站内信", "sub": "含公告 / 邮件", "layer": "观测", "s": "none", "date": "—", "note": "与在途工作零重叠，随时可插。"},
+  {"n": 19, "name": "服务状况 / 定时任务 / 可观测", "sub": "", "layer": "观测", "s": "part", "date": "08-06", "note": "修过静默失败（8 条定时任务登记）；三家拨测已接进服务状况页；页面本身没盘。"},
+  {"n": 20, "name": "用户 / 登录 / 账号安全", "sub": "", "layer": "外围", "s": "aud", "date": "08-30", "note": "两轮。"},
+  {"n": 21, "name": "租户管理 / 系统配置 / 部署指南", "sub": "", "layer": "外围", "s": "part", "date": "09-09", "note": "收口了配置写入口；后台控制台全量扫描 62 个地址 + 5 条弹窗路径，水合类 62 页全清。"},
+  {"n": 22, "name": "AI 客服", "sub": "", "layer": "外围", "s": "queue", "date": "—", "note": "PO 9-11 定按首次盘点处理(范围不因 08-11 那次检查缩小)。运营侧会话查看 / 未读角标已定永久不做(ADR-41)。"},
+  {"n": 23, "name": "分布式自托管", "sub": "", "layer": "外围", "s": "none", "date": "—", "note": "未产品化，优先级最低。"},
+  {"n": 24, "name": "地理合规", "sub": "", "layer": "外围", "s": "stub", "date": "—", "note": "闸未启用，半轮可盘完。"},
+  {"n": 25, "name": "玩家端导航与设计系统", "sub": "", "layer": "专项", "s": "part", "date": "07-26", "note": "76 次机械走查之后改过多次（首页静态稿 / 横向浏览 / 主题坞 / 厅内搜索）。"}
+];
+</script>
+
+
+<div class="shell">
+<nav class="toc" aria-label="目录">
+  <p class="toc-title">目录</p>
+  <ol>
+    <li><a href="#s0">一页看懂</a></li>
+    <li><a href="#s1">系统全景</a></li>
+    <li><a href="#s2">核心流程图</a></li>
+    <li class="sub"><a href="#f-tenant">租户与会话</a></li>
+    <li class="sub"><a href="#f-deposit">加密充值</a></li>
+    <li class="sub"><a href="#f-fiat">法币充值</a></li>
+    <li class="sub"><a href="#f-withdraw">提现与出款</a></li>
+    <li class="sub"><a href="#f-game">自研游戏一注</a></li>
+    <li class="sub"><a href="#f-lottery">六合彩</a></li>
+    <li class="sub"><a href="#f-provider">三方无缝钱包</a></li>
+    <li class="sub"><a href="#f-promo">营销与奖金</a></li>
+    <li class="sub"><a href="#f-loyalty">返水 · VIP · 返佣</a></li>
+    <li class="sub"><a href="#f-risk">风控与资金保护</a></li>
+    <li class="sub"><a href="#f-sweep">归集与偿付</a></li>
+    <li class="sub"><a href="#f-central">自托管中心</a></li>
+    <li class="sub"><a href="#f-jobs">定时任务</a></li>
+    <li><a href="#s3">模块矩阵</a></li>
+    <li><a href="#s-audit">盘点进度</a></li>
+    <li><a href="#s4">距上线还差什么</a></li>
+    <li><a href="#s5">明确不做的</a></li>
+    <li><a href="#s6">工程护栏</a></li>
+  </ol>
+</nav>
+
+<main>
+<section id="s0">
+  <p class="eyebrow">Betting SaaS · 项目全景 · 2026-09-10</p>
+  <h1>一份代码托起多个品牌的加密货币博彩平台</h1>
+  <p class="lede">多租户白标 SaaS：按访问域名把请求路由到各自品牌。玩家端能真的存钱、玩、取钱；租户后台能配、能看、能审；平台后台跨租户监管。当前是<b>功能完整、资金流端到端可验证的 MVP</b>，加密充值与自动出款已在主网实测，法币充值已本地真金联调通过。</p>
+  <div class="meta">
+    <span>首次提交 <b>2026-07-09</b></span>
+    <span>提交数 <b>783</b></span>
+    <span>迭代记录 <b>694 条</b></span>
+    <span>PRD <b>68 份</b></span>
+    <span>设计决策 ADR <b>48 条</b></span>
+    <span>技术栈 <b>Next.js 14 · TypeScript · PostgreSQL/Prisma</b></span>
+  </div>
+
+  <div class="tiles" aria-label="规模数字">
+    <div class="tile"><div class="n">94</div><div class="l">数据模型</div><div class="s">37 个枚举</div></div>
+    <div class="tile"><div class="n">193</div><div class="l">API 接口</div><div class="s">玩家 44 · 后台 113 · 回调/内部 30</div></div>
+    <div class="tile"><div class="n">95</div><div class="l">页面</div><div class="s">玩家 26 · 租户后台 47 · 平台后台 22</div></div>
+    <div class="tile"><div class="n">44</div><div class="l">常驻定时任务</div><div class="s">15 秒到 24 小时不等</div></div>
+    <div class="tile"><div class="n">78</div><div class="l">端到端回归脚本</div><div class="s">走真数据库 · 真账本</div></div>
+    <div class="tile"><div class="n">283</div><div class="l">单测文件</div><div class="s">含数百条源码守卫</div></div>
+  </div>
+
+  <div class="verdict">
+    <div class="vcard ok"><h4>已经成立的</h4><p>账号安全、双分录账本、加密充提（主网）、法币充值（联调通过）、自研 4 款可证明公平游戏 + 香港六合彩、两家三方游戏聚合商、完整的营销/VIP/返水/返佣/签到、租户与平台双后台、风控与资金保护、AI 客服接入。</p></div>
+    <div class="vcard warn"><h4>做了但没收口的</h4><p>返水按场馆定价（生产未物化）、Tron 出款与归集（代码齐、一次真机没跑）、法币生产验收 4 笔（待发布）、AI 建活动（主动暂停在半途）、分布式自托管（缺打包分发）。</p></div>
+    <div class="vcard ext"><h4>卡在外部的</h4><p>EliteHubz 生产账号（对方 QAT）、牌照 / RNG-RTP 认证 / 反洗钱流程、SGPay 真实退单回调、Tron 测试网金库。</p></div>
+    <div class="vcard"><h4>纯内部、上线前必做的</h4><p>地理合规闸启用、稳定币脱锚熔断、金库链上余额监控、下次发布前的一段运维 SQL。都不大，但一个都没做。</p></div>
+  </div>
+</section>
+
+<section id="s1">
+  <div class="sec-head">
+    <p class="eyebrow">01 · 系统全景</p>
+    <h2>三个端、一个资金核心、一圈外部服务</h2>
+    <p>所有钱的变动只能经过同一个记账入口；所有授权后的数据访问都带租户作用域。图里粗线是钱走的路，细线是控制面。</p>
+  </div>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart TB
+  subgraph P["玩家端 · 26 页 · Aurora Glass 设计系统"]
+    P1["注册 / 登录 / 2FA / 找回"]
+    P2["钱包：充值 · 提现 · 流水"]
+    P3["游戏厅：自研 4 款 · 六合彩 · 三方 2000+ 款"]
+    P4["个人中心：VIP · 返水 · 推广 · 奖金 · 签到 · 站内信"]
+  end
+  subgraph T["租户后台 · 47 页 · antd ProLayout"]
+    T1["用户 · 提现审核 · 充值 · 交易 · 对账 · 归集"]
+    T2["游戏上架 · 场馆 · 返水规则 · 打码贡献"]
+    T3["营销活动 · 预算 · 审批闸 · 消息中心"]
+    T4["报表 8 视图 · 风控 · 画像 · 六合彩 · 服务状况"]
+  end
+  subgraph PL["平台后台 · 22 页"]
+    L1["租户开通 · 域名 · 对比健康度"]
+    L2["供应商接入 · 代币目录 · 游戏方结算"]
+    L3["偿付能力 · 全平台报表 10 视图 · 自托管中心"]
+  end
+  subgraph CORE["资金核心 · src/lib"]
+    C1["双分录账本 postJournal<br/>USER · HOUSE · EXTERNAL · BONUS · REFERRAL"]
+    C2["租户解析 Host → tenantId<br/>会话 · RBAC 30 个权限键"]
+    C3["领域事件流 25 型<br/>订阅者：营销执行器 · 返佣 · 埋点"]
+    C4["57 个定时任务"]
+  end
+  subgraph EXT["外部服务"]
+    E1["链上：Alchemy / TronGrid<br/>租户自持 xpub · 签名器持私钥"]
+    E2["SGPay 法币代收"]
+    E3["cryptogame · EliteHubz<br/>无缝钱包回调"]
+    E4["ai-support 客服 · 租户自带 LLM 密钥 · SMTP"]
+  end
+  P ==>|"每一笔钱"| C1
+  T ==>|"审核 · 补记 · 调额"| C1
+  E3 ==>|"扣款 / 派彩 / 退款"| C1
+  E1 -->|"到账监听 · 出款确认"| C1
+  E2 -->|"回调 + 兜底轮询"| C1
+  C1 -->|"事务内 emit"| C3
+  C3 -->|"发奖 · 计佣 · 画像"| C4
+  P --> C2
+  T --> C2
+  PL --> C2
+  PL -.->|"跨租户只读 + 软管控"| T
+  P -.-> E4
+</pre>
+  <figcaption><b>读法。</b>三方游戏方与支付通道都不直接改余额，它们的回调先过签名与幂等，再经同一个记账入口。平台后台对租户只有「看」与「告警」，不碰租户资金。</figcaption>
+  </figure>
+
+  <h3>请求怎么落到租户</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart LR
+  A["浏览器请求<br/>Host: brandA.com"] --> M["middleware<br/>地理闸 · 种访客标识 · 来源采集"]
+  M --> R{"有会话 Cookie？"}
+  R -->|"无（公开页）"| RT["resolveTenant(Host)<br/>本地回退默认租户"]
+  R -->|"有"| S["Session → user.tenantId<br/>这是唯一权威"]
+  RT --> Q["查询一律带 tenantId"]
+  S --> Q
+  AD["后台请求 /admin · /platform"] --> AS["独立会话 bs_admin_session<br/>玩家账号登不进"]
+  AS --> SC["adminScope(权限键)<br/>平台身份 tenantId=null 可跨租户<br/>租户管理员收敛到本租户"]
+  SC --> Q
+</pre>
+  <figcaption><b>铁律。</b>租户来源只有会话或访问域名两条，绝不从请求参数取。常驻守卫扫所有集合型查询，缺租户条件就红；裸 SQL 要逐条登记隔离依据。</figcaption>
+  </figure>
+</section>
+
+<section id="s2">
+  <div class="sec-head">
+    <p class="eyebrow">02 · 核心流程图</p>
+    <h2>十三条承重链路</h2>
+    <p>每张图只画机制：谁触发、经过哪些闸、账本上记什么、在哪里结束。「账本」行里 <code>USER −</code> 表示玩家账户借记（扣钱），<code>USER +</code> 表示贷记（加钱）。</p>
+  </div>
+  <div class="flow-list">
+    <a href="#f-tenant"><span>01</span>租户与会话（见上）</a>
+    <a href="#f-deposit"><span>02</span>加密充值：地址 → 扫链 → 确认 → 入账</a>
+    <a href="#f-fiat"><span>03</span>法币充值 SGPay：收银台 → 回调 / 轮询</a>
+    <a href="#f-withdraw"><span>04</span>提现：申请 → 审核 → 签名器打币 → 链上确认</a>
+    <a href="#f-game"><span>05</span>自研游戏一注的生命周期</a>
+    <a href="#f-lottery"><span>06</span>六合彩期次状态机</a>
+    <a href="#f-provider"><span>07</span>三方无缝钱包（EliteHubz / cryptogame）</a>
+    <a href="#f-promo"><span>08</span>营销引擎与奖金生命周期</a>
+    <a href="#f-loyalty"><span>09</span>返水 · VIP · 返佣：计提与领取</a>
+    <a href="#f-risk"><span>10</span>风控与资金保护态</a>
+    <a href="#f-sweep"><span>11</span>归集与偿付能力</a>
+    <a href="#f-central"><span>12</span>分布式自托管：实例上报中心</a>
+    <a href="#f-jobs"><span>13</span>57 个定时任务地图</a>
+  </div>
+  <span id="f-tenant"></span>
+
+  <h3 id="f-deposit">02 · 加密充值（确认后到账）</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart LR
+  A["玩家选链 + 币<br/>USDT / USDC · EVM 三链 / Tron"] --> B["建单 CREATED<br/>分配专属 HD 派生地址<br/>租户 xpub · 每人固定一个"]
+  B --> C["常驻进程 watch-chain<br/>约 15 秒一轮扫链"]
+  C --> D{"到账且达确认数？"}
+  D -->|"否"| C
+  D -->|"是"| E["confirmCryptoDeposit<br/>幂等锚 txHash:logIndex"]
+  E --> F["账本 DEPOSIT<br/>EXTERNAL − · USER +<br/>折 USD 入账（稳定币按 $1）"]
+  F --> G["事件 deposit.credited"]
+  G --> H["营销执行器：充值奖励"]
+  G --> I["若在负余额保护态且余额转正<br/>同事务自动解除"]
+  B -.->|"超出监听窗口"| J["玩家自助「已转账帮我查」<br/>回溯扫描（按链有深度上限）"]
+  J --> E
+  F -.->|"退单 / 冲正（原因必填）"| K["USER − · EXTERNAL +<br/>允许扣成负数 → 负余额保护态"]
+</pre>
+  <figcaption><b>要点。</b>平台层没有任何私钥，只有派生公钥与记账。以太坊回溯约 30 天，Arbitrum 因出块快只有约 28 小时，页面会把真实深度告诉玩家并指向客服。</figcaption>
+  </figure>
+
+  <h3 id="f-fiat">03 · 法币充值（SGPay 代收）</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart LR
+  A["玩家选通道 + 金额"] --> B["createSgpayOrder<br/>锁定 CNY/USD 牌价 · 2 小时有效<br/>在途 ≤3 单/日 · IP 与 Host 归属闸"]
+  B --> C["SGPay 收银台<br/>跳转型 / 卡号二维码指引型"]
+  C --> D["回调 /api/integrations/payments/sgpay<br/>常数时间验签"]
+  C --> E["兜底轮询 sgpay-order-poll<br/>每 2 分钟反查未终态单"]
+  D --> F["creditFiatDeposit<br/>按锁定牌价折算 · 缺实付或缺牌价拒入账"]
+  E --> F
+  F --> G["账本 DEPOSIT<br/>EXTERNAL − · USER +"]
+  F -->|"实付 ≠ 下单额"| H["reconStatus = MISMATCH<br/>审计 + 站内告警 · 玩家页「已转人工」"]
+  B -.->|"2 小时未付"| I["deposit-expire 标 EXPIRED<br/>迟到付款仍入账"]
+</pre>
+  <figcaption><b>状态。</b>本地真金已走通回调与轮询两条到账路各一笔；生产环境还差 4 笔验收（随下次发布做）。法币提现（代付）明确不做。</figcaption>
+  </figure>
+
+  <h3 id="f-withdraw">04 · 提现与自动出款</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart TB
+  A["玩家申请：网络 + 地址 + 支付密码"] --> B["闸：网络已开放 · 地址白名单/冷静期<br/>限额（最小/最大/日额/日笔）· 密码重置 24h 冷静期<br/>资金保护态"]
+  B --> C["建单事务（玩家级 advisory 锁）<br/>日限额权威复检<br/>账本 WITHDRAWAL：USER −全额 · EXTERNAL +全额"]
+  C --> D["风控逐笔打标 riskReview<br/>大额 / 异常 / 高风险画像"]
+  D --> E{"自动放行？<br/>未打标 · 开关开 · ≤ 自动上限"}
+  E -->|"是"| G["PROCESSING · payout QUEUED"]
+  E -->|"否"| F["PENDING 人工审核<br/>通过要二次确认 · 可挂审批闸"]
+  F -->|"通过"| G
+  F -->|"拒绝（原因必填）"| R["EXTERNAL − · USER + 退全额"]
+  G --> H["签名器 payout-signer 原子领取<br/>过期重领前先探链防双付"]
+  H --> I["Phase-0 预检金库双币<br/>原生币付 gas · 出款币付本金"]
+  I -->|"广播成功"| J["SENT（至多一次）"]
+  J --> K["payoutWatcher 校验 to / token / 金额 / 确认数"]
+  K --> L["CONFIRMED → COMPLETED<br/>手续费 EXTERNAL − · HOUSE +"]
+  I -->|"失败"| M["释放 + 计次<br/>5 分钟 × n 退避"]
+  M -->|"5 次耗尽"| N["STALLED 打款失败·待处理<br/>钱未动 · 告警 · 后台「重新打款」或退回"]
+  M --> H
+</pre>
+  <figcaption><b>要点。</b>已在 Arbitrum 主网实测。app 层零私钥，金库私钥只在签名器；租户可声明「人工打款」模式，系统就拒绝给签名器派单。Tron 出款代码齐全但一次真机没跑过。</figcaption>
+  </figure>
+
+  <h3 id="f-game">05 · 自研游戏一注的生命周期（可证明公平）</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart LR
+  subgraph TX["单个数据库事务 · 原子"]
+    A["事务内复检账号状态<br/>（防冻结落在请求中途）"] --> B["单笔上限 · 潜在派彩上限"]
+    B --> C["HMAC-SHA256(serverSeed, clientSeed:nonce)<br/>Dice / Limbo / Coinflip / Plinko 各自判定"]
+    C --> D["账本 BET：USER − · HOUSE +"]
+    D --> E{"赢？"}
+    E -->|"是"| F["账本 PAYOUT：HOUSE − · USER +"]
+    E -->|"否"| G["落 GameRound · nonce +1"]
+    F --> G
+    G --> H["有效投注 = 注额 × 场馆系数<br/>VIP 经验 · 奖金打码推进"]
+    H --> I["emit bet.settled"]
+  end
+  I --> J["事务后 best-effort<br/>投注风控 · 实时返水计提 · VIP 升级礼金<br/>大奖投注流 · 埋点"]
+  I --> K["订阅者（15 秒批投递）<br/>推广返佣 · 投注触发型活动"]
+</pre>
+  <figcaption><b>要点。</b>返水与返佣不在引擎里直调，全部靠事件订阅；六合彩不共用这套引擎，有自己的结算范式（下一张）。玩家端可自助验证每一局的种子。</figcaption>
+  </figure>
+
+  <h3 id="f-lottery">06 · 香港六合彩期次状态机</h3>
+  <figure class="fig">
+<pre class="mermaid">
+stateDiagram-v2
+  [*] --> DRAFT: 建期（生肖/五行按农历年快照）
+  DRAFT --> SCHEDULED: 运营确认赔率与限额
+  SCHEDULED --> OPEN: 到 openAt 且无在售期
+  OPEN --> CLOSED: lottery-tick 每分钟封盘
+  CLOSED --> ENTERED: 录入 6 正码 + 特码（lottery.enter）
+  ENTERED --> CLOSED: 审核驳回
+  ENTERED --> SETTLING: 审核人数达标（≠录入人）
+  SETTLING --> SETTLED: 分批结算：中奖 PAYOUT · 和局退本金
+  SETTLED --> REVERSED: 整期冲正（录错号码）<br/>回收派彩 + 退本金 + 反转返佣/经验
+  OPEN --> VOIDED: 作废：退全部本金
+  CLOSED --> VOIDED
+  SETTLED --> [*]
+  REVERSED --> [*]
+  VOIDED --> [*]
+</pre>
+  <figcaption><b>要点。</b>投注时一条 BET 扣总额；12 种玩法；同一彩种同时只卖一期；单选项接单上限可配（默认不限，已登记为待提醒项）。整期冲正可把赢家扣成负数，触发负余额保护态。</figcaption>
+  </figure>
+
+  <h3 id="f-provider">07 · 三方无缝钱包（EliteHubz 为主，cryptogame 同构）</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart TB
+  L["玩家点开游戏 → launch<br/>签一枚 ProviderGameToken"] --> A["/auth 换身份 · /balance"]
+  A --> D["/deduct 扣款<br/>USER − · HOUSE +"]
+  D --> W["/win 派彩<br/>HOUSE − · USER +<br/>CompleteRound → emit round.settled"]
+  W --> C["/complete 完结锚"]
+  subgraph GATE["每个动词都过的闸（顺序承重）"]
+    G1["签名 + 时间戳窗 ±120s"] --> G2["幂等：厂商:局号:交易号:类型<br/>撞约束先查归属：自己的回放 · 他人的拒"]
+    G2 --> G3["扣款侧：单笔上限 · 资金保护态 → 202/1011"]
+    G3 --> G4["入账侧：该局已人工作废 → 401<br/>0 元派彩不记账 · 重复 complete 不入账"]
+  end
+  D --- GATE
+  subgraph REF["退款族 · 一次回调 = 一张 ADJUSTMENT"]
+    R1["取消整局 / 取消指定交易 / 收回派彩 / 负数调整<br/>Resettle · Reopen"] --> R2["唯一冲正入口 reverseRoundEffects<br/>退回打码 · VIP 经验 · 返佣 · 返水"]
+  end
+  W -.-> REF
+  subgraph UNA["无前置下注的入账"]
+    U1["/wallet Credit · /promowin · 正数 Adjust"] --> U2{"超阈值？<br/>$500/笔 · $2000/日"}
+    U2 -->|"是"| U3["照常入账 + 挂资金保护态<br/>风控标记 HIGH + 告警 · 只能人工解除"]
+    U2 -->|"否"| U4["照常入账"]
+  end
+  subgraph RECON["对账（账本零副作用）"]
+    K1["每日拉对方注单当第二份账"] --> K2["逐笔勾对最近 3 天<br/>对方有我没有 🔴 · 我有对方没有 🟡 · 金额差 🔴"]
+    K2 --> K3["悬单报表：有下注无下文 > 24h<br/>人工作废（不做自动）"]
+  end
+</pre>
+  <figcaption><b>状态。</b>EliteHubz：2349 款 / 13 厂商入库，五个动钱动词全部实现，退款族与无锚入账闸 9 月 6 日交付，但<b>生产账号卡在对方 QAT</b>。cryptogame：12 款，联调首日 32 笔下注逐笔对账零差异。我方自建的「PP 电子」模拟器已于 9 月 4 日整家退役，真正的 Pragmatic Play 经 EliteHubz 供货。</figcaption>
+  </figure>
+
+  <h3 id="f-promo">08 · 营销引擎与奖金生命周期</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart LR
+  subgraph TRIG["三种触发"]
+    E1["EVENT：deposit.credited / bet.settled"]
+    E2["SWEEP：亏损返现 每小时<br/>周期锚 ISO 自然周 / 自然日"]
+    E3["INVOCATION：手动发放 · AI 建活动保存"]
+  end
+  E1 --> R["规则 DSL（事件 + 条件 + 奖励）<br/>按 priority 选第一条发得出的 · 一笔充值只命中一条"]
+  E2 --> R
+  E3 --> R
+  R --> G1["每人限领（终身 / 日 / 周）"]
+  G1 --> G2["幂等：组级 advisory 锁<br/>RewardGrant promo:rule:order"]
+  G2 --> G3["预算档 budgetRef<br/>未配置 = 停发（fail-closed）"]
+  G3 --> G4["高风险画像硬闸 · 封禁不发"]
+  G4 --> G5["审批闸（可选）：启用活动需另一人批"]
+  G5 --> B0["现金：EXTERNAL − · USER +"]
+  G5 --> B1["锁定奖金：EXTERNAL − · BONUS +"]
+  B1 --> W["打码推进 recordWagering<br/>每笔注 × 贡献比例（实时读租户配置）<br/>「全部游戏」活动恒 100%"]
+  W -->|"达标"| B2["BONUS − · USER +<br/>超封顶部分没收进 EXTERNAL"]
+  W -->|"到期 / 取消 · 10 分钟一轮 + 读时惰性"| B3["BONUS − · EXTERNAL +"]
+  W -.->|"退款 / 冲正"| B4["反转打码与经验<br/>已转真金不追讨 → bonus_leak 告警"]
+</pre>
+  <figcaption><b>要点。</b>这是唯一的发放路径（旧双轨已于 7 月 24 日退役）。活动类型：首充 / 续充 / 阶梯 / 前 N 笔递减 / 亏损返现 / 限时投注加奖 / 手动。AI 建活动是这套 DSL 的自然语言前端，不落库、走同一条保存接口，逐项由运营确认。</figcaption>
+  </figure>
+
+  <h3 id="f-loyalty">09 · 返水 · VIP · 返佣 · 签到：计提与领取</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart TB
+  BET["一笔注（自研 / 三方 / 六合彩）"] --> V["归属场馆 venueOf<br/>指定游戏 > 自建二级 > 单游戏 > 厂商<br/>没有默认行：未归属 = 三样都不给"]
+  V --> K["有效投注 = 注额 × 系数<br/>场馆行价 + 逐游戏例外 · 未配 = 100%"]
+  K --> RB["返水计提（不触账本）<br/>费率：矩阵(场馆×VIP) 或 阶梯 · 日封顶<br/>实时 / 日结 每小时"]
+  K --> XP["VIP 经验 · 终身定级<br/>升级 / 周 / 月 / 生日礼金<br/>周月双门槛：经验 或 到账充值"]
+  K --> WG["奖金打码进度"]
+  BET --> RF["推广返佣（订阅者 · 整局幂等）<br/>净亏 × 各级 bps · 沿邀请链向上 · 防环<br/>HOUSE − · REFERRAL +"]
+  RB -->|"满门槛手动领取 默认 $10"| RC["EXTERNAL − · USER +<br/>锁行复检 · 逐行记已领"]
+  RF -->|"满门槛领取"| RCC["REFERRAL − · USER +（无打码）"]
+  XP -->|"倍数 0"| XC["EXTERNAL − · USER + 直接到账"]
+  XP -->|"倍数 ≥1"| XL["建锁定奖金进打码"]
+  CK["每日签到 7 天递增"] --> CC["EXTERNAL − · USER +"]
+  BET -.->|"退款 / 冲正"| REV["四条路径共用 reverseReferralForRound<br/>返水只告警 + 人工核减"]
+</pre>
+  <figcaption><b>要点。</b>返水、打码贡献、VIP 成长三个旋钮 9 月 7 日到 9 日起共读同一个「场馆行价」。返水按场馆定价目前标 🟡：代码全交付，但<b>生产上一次都没跑过存量物化脚本</b>，上线顺序是先物化再部署新读侧，漏了的形态是配过返水的租户一分不发而后台一切正常。</figcaption>
+  </figure>
+
+  <h3 id="f-risk">10 · 风控与资金保护态</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart LR
+  subgraph SRC["信号来源"]
+    S1["投注：大额 / 高频（USD 归一）"]
+    S2["提现：大额 / 异常 / 高风险画像"]
+    S3["充值：大额 / 疑拆分 / 退单"]
+    S4["多账户关联：同 IP+UA · 共享提现地址 · 自推自进"]
+    S5["三方：无锚入账超阈 · 作废后补派彩"]
+    S6["负余额：退款族 · 充值冲正 · 六合彩冲正 跌破 −$100"]
+  end
+  S1 --> F["RiskFlag + 通知运营<br/>风险评分 0–100 · 6 小时刷新档位"]
+  S2 --> W["该笔提现打「需审核」标 · 人工放行"]
+  S3 --> F
+  S4 --> F
+  S5 --> H["资金保护态 fundsHold<br/>禁提现 · 禁三方下注 · 其余照常"]
+  S6 --> H
+  H -->|"unanchored_credit"| H1["永不自动解除<br/>后台 users.manage 原因必填"]
+  H -->|"negative_balance"| H2["任何入账使余额 ≥ 0<br/>同事务自动解除"]
+  F --> OPS["风控页就地处置：冻结 / 解冻 / 发信 / 跳提现<br/>写审计"]
+  F -.-> MK["营销与群发：高风险 + 封禁账号 硬闸不发"]
+</pre>
+  <figcaption><b>要点。</b>处置办法按场景固定：投注类只通知，提现类标记该笔需人工审核，不冻结账户。不做责任博彩（已拍板）。</figcaption>
+  </figure>
+
+  <h3 id="f-sweep">11 · 资金归集与偿付能力</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart LR
+  A["app 层出清单<br/>真收到过钱的地址 × 网络 × 代币<br/>与出款签名器同一套认证"] --> B["sweep-signer（租户自持种子）<br/>核对派生 · 阈值 · 垫 gas · 签 transfer 到国库"]
+  B --> C["回报 SweepRecord PENDING<br/>归属校验 to ∈ 国库 · from ∈ 收过钱的地址<br/>幂等 租户+网络+txHash+合约"]
+  C --> D["每日验真：查 receipt<br/>VERIFIED / MISMATCH（告警，运营「已核实」留痕）"]
+  C --> E["每日补录：按国库 Transfer 事件扫链<br/>捕回丢失的回报"]
+  A -.-> N["账本零副作用<br/>充值时已记 EXTERNAL−/USER+，归集是自有地址间搬钱"]
+  subgraph SOL["偿付能力 每日"]
+    X["资产：国库 + 派生地址链上余额"] --> Z{"≥ 玩家总余额 + 待出款？"}
+    Y["负债：USER 账户之和 · QUEUED 出款"] --> Z
+    Z -->|"否"| AL["告警 · 平台偿付总览页"]
+  end
+  D --> X
+</pre>
+  <figcaption><b>要点。</b>EVM 归集已交付并进后台「资金归集」页；Tron 归集本体已实现、真机未验（与 Tron 出款同一前置：Nile 测试网金库）。「金库自己余额低了」这条告警还没有，与资不抵债是两件事。</figcaption>
+  </figure>
+
+  <h3 id="f-central">12 · 分布式自托管：实例上报中心</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart LR
+  subgraph INST["租户自托管实例 DEPLOYMENT_MODE=self-hosted"]
+    T1["Postgres AFTER 触发器<br/>全表捕获业务写 · 排除基础设施表与密钥列"] --> T2["OutboxEvent 哈希链<br/>prevHash → hash · advisory 锁防分叉"]
+    T2 --> T3["上报进程 report-worker<br/>金额走文本通道"]
+    T4["license 本地 Ed25519 验签<br/>中心宕机不影响运行"]
+  end
+  T3 -->|"POST /api/internal/report"| C1["中心接收 centralIngest<br/>去重 · 验链（断链/篡改 → 告警拒收）"]
+  C1 --> C2["链上核真伪 centralRecon<br/>出款单逐笔查链 · 漏报探针"]
+  C1 --> C3["心跳 · 快照 · 告警<br/>chain_break / recon_mismatch / flow_gap / license_invalid"]
+  C3 --> P["平台后台 /platform/central<br/>实例总览 · 签发/吊销 license"]
+  P -.->|"软管控：告警 + 人工 + 合同<br/>不碰租户资金 · 不自动限制"| INST
+</pre>
+  <figcaption><b>状态。</b>P1–P3.x 技术闭环已跑通双进程真实联调；<b>未产品化</b>：缺 Docker 镜像分发与升级代理，现在没法交给不懂这套代码的租户自己部署。默认视角按自托管看。</figcaption>
+  </figure>
+
+  <h3 id="f-jobs">13 · 57 个定时任务地图</h3>
+  <figure class="fig">
+<pre class="mermaid">
+flowchart TB
+  W["worker 进程 watch-chain.mjs<br/>两条独立循环：扫链 tick · jobs tick<br/>每个任务用 SystemState 租约认领，多实例不重复跑"]
+  W --> A["资金与账本<br/>system-balance-rollup 5m · ledger-audit 24h<br/>solvency-check 24h · deposit-expire 10m<br/>sgpay-order-poll 2m · token-registry 5m"]
+  W --> B["营销与奖励<br/>promo-dispatch 15s + backfill 5m · promo-sweep-settle 1h<br/>bonus-expire 10m · rebate-daily 1h<br/>vip-weekly/monthly/birthday 1h · vip-levelup-backfill 24h<br/>referral-milestone-sweep 24h"]
+  W --> C["三方游戏<br/>cryptogame：status-probe 60s · game-sync 10m<br/>orphan-sweep 10m · daily-statement 1h · order-pull 24h<br/>elitehubz：status-probe 60s · catalog-sync 24h · betdata-pull 24h"]
+  W --> D["风控与画像<br/>risk-sweep 20h · risk-band-refresh 6h<br/>profile-refresh 6h · lottery-tick 60s"]
+  W --> E["卫生与自检<br/>session/nonce/login-event/dispatch 清理<br/>analytics/detail/llm 归档 · secret-health 1h<br/>backup-watchdog 1h · catalog-audit 24h<br/>table-size-watch 24h · central-recon 1h"]
+  A --> S["服务状况页<br/>每条任务：跑没跑 · 跑成没成（degraded 黄灯）<br/>局部失败不再静默"]
+  B --> S
+  C --> S
+  D --> S
+  E --> S
+</pre>
+  <figcaption><b>要点。</b>任务数由测试对着代码钉住，文档写错会红。「一个租户失败不阻断整轮」的任务现在都要回答「这一轮干成了没有」，答案接到服务状况页。</figcaption>
+  </figure>
+</section>
+
+<section id="s3">
+  <div class="sec-head">
+    <p class="eyebrow">03 · 模块矩阵</p>
+    <h2>按重要性分三档，每档里按完成度排</h2>
+    <p><b>2026-09-10 与 PO 对过一轮</b>：8 个模块改标「待梳理」、1 项标「待明确」（口径等 SGPay 答复）、KYC 改为后期做并单列一行、删去「后台接 Aurora」与「第四家聚合商」两项（不存在这些任务）。每行末尾的「出处」指向它依据的文档章节。</p>
+    <p>重要性口径来自产品目标：<b>P0</b> 是资金正确 / 隔离 / 上线硬前提，错了不是「重来一次」的成本；<b>P1</b> 是营收、留存与运营效率；<b>P2</b> 是差异化与规模化。状态以 <code>docs/product-architecture.md</code>（唯一状态源）9 月 9 日版为准。</p>
+  </div>
+  <div class="legend">
+    <span class="pill done">已完成</span>
+    <span class="pill partial">部分完成</span>
+    <span class="pill todo">未开始</span>
+    <span class="pill ext">卡在外部</span>
+    <span class="pill no">明确不做</span>
+    <span class="pill review">待梳理</span>
+    <span class="pill open">待明确</span>
+    <span style="font-size:12px;color:var(--ink-3)">「待梳理」= 早前做过一版但偏草稿，需求要重新核；「待明确」= 需要先把问题说清楚再定。均为 2026-09-10 PO 标注。</span>
+  </div>
+
+  <div class="two" style="margin-bottom:20px">
+    <div class="box">
+      <h4>P0 · 上线硬前提与资金底线 <span class="count" id="c-p0"></span></h4>
+      <div class="bar" id="b-p0"></div>
+      <div class="barlabel" id="bl-p0"></div>
+    </div>
+    <div class="box">
+      <h4>P1 · 营收 · 留存 · 运营 <span class="count" id="c-p1"></span></h4>
+      <div class="bar" id="b-p1"></div>
+      <div class="barlabel" id="bl-p1"></div>
+    </div>
+    <div class="box">
+      <h4>P2 · 差异化与规模化 <span class="count" id="c-p2"></span></h4>
+      <div class="bar" id="b-p2"></div>
+      <div class="barlabel" id="bl-p2"></div>
+    </div>
+  </div>
+
+  <div class="filters" role="group" aria-label="筛选">
+    <button data-f="all" aria-pressed="true">全部</button>
+    <button data-f="done">只看已完成</button>
+    <button data-f="partial">只看部分完成</button>
+    <button data-f="todo">只看未开始</button>
+    <button data-f="ext">只看卡在外部</button>
+    <button data-f="review">只看待梳理</button>
+    <button data-f="open">只看待明确</button>
+    <span class="sep"></span>
+    <button data-f="p0">只看 P0</button>
+    <button data-f="p1">只看 P1</button>
+    <button data-f="p2">只看 P2</button>
+  </div>
+
+  <div class="matrix" id="matrix"></div>
+  <p class="count" id="mx-count"></p>
+</section>
+
+
+<section id="s-audit">
+  <div class="sec-head">
+    <p class="eyebrow">04 · 模块盘点进度</p>
+    <h2 id="audit-h">盘点单元，一行一个</h2>
+    <p>这一章回答「哪些模块被系统性地查过、查完有没有第三方验收」，与上一章不是同一把尺子：上一章看功能做没做，这一章看<b>做完的东西有没有被独立审过</b>。切分口径是地基层按技术模块切，玩法与发钱层按产品板块切。</p>
+    <p style="font-size:13px;color:var(--ink-3)">事实源：<code>docs/inventory/ledger.md</code> 第一节（活文档，主线会话维护，2026-09-10 版）；验收结论取自 <code>docs/reviews/REVIEW-*.md</code>。</p>
+  </div>
+
+  <div class="statline" id="audit-stats"></div>
+  <div class="layers" id="audit-layers" aria-label="按层看盘点单元"></div>
+
+  <div class="legend" style="margin-top:0"><span class="st acc">已验收</span> <span class="st cond">有条件通过</span> <span class="st fix">已修 · 待验收</span> <span class="st aud">已盘</span> <span class="st queue">待盘 · PO 已定</span> <span class="st none">未盘</span> <span class="st part">部分盘过</span> <span class="st stub">桩</span></div>
+  <div class="tablewrap">
+  <table class="audit">
+    <thead><tr><th>#</th><th>模块</th><th>层</th><th>状态</th><th>上次盘</th><th>备注</th></tr></thead>
+    <tbody id="audit-body"></tbody>
+  </table>
+  </div>
+
+  <h3>下一轮盘谁</h3>
+  <div class="two">
+    <div class="box"><h4>PO 9 月 10 日定为待盘的 6 个</h4><ul>
+      <li>对账（第 7 行）：手里有一条整页白屏的 🔴</li>
+      <li>六合彩第二轮（第 11 行）：提示词已出</li>
+      <li>营销与奖金复盘（第 13 行）：7 月结论一半已过期</li>
+      <li>返佣（第 15 行）：新拆出的单元</li>
+      <li>风控与审计（第 17 行）：风控本体从没盘过</li>
+      <li>AI 客服第二轮（第 22 行）</li>
+    </ul></div>
+    <div class="box"><h4>排期约束（台账第五节）</h4><ul>
+      <li>并发上限 2 个会话；并行要同时满足「无上下游」和「代码面不重叠」</li>
+      <li>必须顺序：领域事件流 → 报表 / 风控 / 增长 / 营销；三条下注链 → 增长与忠诚 → 报表</li>
+      <li>报表与概览必须最后盘，且不许与任何单元并行</li>
+      <li>不许并行：自研游戏 ∥ 增长 · 三方 ∥ 报表</li>
+      <li>自研游戏是唯一从没盘过的资金相关模块</li>
+    </ul></div>
+  </div>
+
+  <h3>第二条轴：按缺陷形态扫全仓</h3>
+  <p>模块轴之外，9 月 7 日起另开一条正交轴：不按模块切，按缺陷形态一次扫全仓，抓的是「同一形态散在十几个模块里、逐模块盘永远数不全」的那一半。批一于 9 月 10 日验收有条件通过（4178 条测试全过，六道常驻守卫逐一拆过都会红）。</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>形态</th><th>说的是什么</th><th>状态</th></tr></thead>
+    <tbody>
+      <tr><td>A · 规模假设</td><td>列表写死条数、翻到底看起来就是「全部」</td><td>扫描器 + 逐条分诊已出；两处高危已改服务端分页并装守卫</td></tr>
+      <tr><td>C3 · 并发</td><td>先查后插、撞唯一约束当成功</td><td>已装常驻守卫</td></tr>
+      <tr><td>D3 · 裸抛错</td><td>业务拒绝被当成服务器故障</td><td>基线已冻结 + 守卫，存量留批二</td></tr>
+      <tr><td>E2 · 裸 SQL 隔离</td><td>绕过租户守卫的原生 SQL</td><td>已收口：25 条跨租户语句逐条登记 + 常驻守卫</td></tr>
+      <tr><td>B 时钟 · D3 静默 · H4 手抄</td><td>—</td><td>批二，等批一结论后另定</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>关卡验收记录</h3>
+  <p>由独立的只读会话按冻结提交判定，不看工作树。</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>日期</th><th>关卡</th><th>结论</th><th>要点</th></tr></thead>
+    <tbody>
+      <tr><td class="num">09-02</td><td>隔离与权限</td><td><span class="st acc">通过</span></td><td>两处非阻塞记录性发现</td></tr>
+      <tr><td class="num">09-02</td><td>领域事件流</td><td><span class="st acc">通过</span></td><td>21/21，守卫逐条证伪</td></tr>
+      <tr><td class="num">09-03</td><td>资金板块</td><td><span class="st cond">有条件通过</span></td><td>批 A–G</td></tr>
+      <tr><td class="num">09-04</td><td>归集</td><td><span class="st fail">不通过</span> → <span class="st acc">复验通过</span></td><td>首验：同一笔归集用大小写变体重复回报会各记一行；返修后复验通过</td></tr>
+      <tr><td class="num">09-04</td><td>法币充值</td><td><span class="st acc">通过</span></td><td>六条判据全满足</td></tr>
+      <tr><td class="num">09-04</td><td>资金补验</td><td><span class="st cond">有条件通过</span></td><td>若 PO 不接受发现 F-1，正确档位是不通过</td></tr>
+      <tr><td class="num">09-07</td><td>返水按场馆定价 A 阶段</td><td><span class="st cond">有条件通过</span></td><td>物化脚本 dry-run 会写生产库</td></tr>
+      <tr><td class="num">09-10</td><td>按形态扫全仓 · 批一</td><td><span class="st cond">有条件通过</span></td><td>已登记未满足项 U-1…U-9 + 新发现 F-1（裸 SQL 登记表不是棘轮）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note"><b>还欠验收的：</b>三方游戏（修完 22 张单，关卡未出）· 对账（关卡未派）· 返水按场馆定价 B/C 阶段 · 系数按场馆定价 · 打码实时读配置。</div>
+</section>
+
+<section id="s4">
+  <div class="sec-head">
+    <p class="eyebrow">05 · 距上线还差什么</p>
+    <h2>硬前提七件，四件纯内部、三件在别人手里</h2>
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>#</th><th>项</th><th>规模</th><th>性质</th><th>现状</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>真实法币支付通道</td><td class="num">L</td><td><span class="pill done">已完成</span></td><td>SGPay 代收整链交付 + 本地真金联调通过；生产验收 4 笔随下次发布做。</td></tr>
+      <tr><td class="num">2</td><td>充值付款方指纹 + 真实退单回调</td><td class="num">M</td><td><span class="pill ext">卡在外部</span></td><td>付款人姓名可起步；真实 chargeback 回调 SGPay 未提供。</td></tr>
+      <tr><td class="num">3</td><td>地理合规启用</td><td class="num">M</td><td><span class="pill todo">纯内部</span></td><td>判定层与地理库就绪，闸未开、不覆盖 API；要按租户配辖区。</td></tr>
+      <tr><td class="num">4</td><td>加密资金闭环最后两件</td><td class="num">M</td><td><span class="pill partial">半外部</span></td><td>Tron 出款 + 以太坊主网实测（需 Nile 金库）；金库余额监控（纯内部）。归集已完成。</td></tr>
+      <tr><td class="num">5</td><td>牌照 / RNG-RTP 认证 / 反洗钱流程</td><td class="num">L</td><td><span class="pill ext">卡在外部</span></td><td>多为流程与商务，应尽早启动。KYC 放到后期做（9 月 10 日澄清）。</td></tr>
+      <tr><td class="num">6</td><td>稳定币脱锚熔断</td><td class="num">M</td><td><span class="pill todo">纯内部</span></td><td>方案已定，四件待拍板：价格源 / 阈值 / 动作 / 范围。</td></tr>
+      <tr><td class="num">7</td><td>下次发布前的运维 SQL</td><td class="num">S</td><td><span class="pill todo">纯内部</span></td><td>先手动跑 ownerKey 三段式第一段，再发代码，否则发布被挡。</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note"><b>决策原则（已拍板）。</b>先打通真金闭环再做留存玩法；合规是持牌前置但多为对外流程；走分布式白标则法币支付可弱化、重心转打包交付 + 平台计费；研发阶段不预造迁移设施，直接改。</div>
+</section>
+
+<section id="s5">
+  <div class="sec-head">
+    <p class="eyebrow">06 · 明确不做的</p>
+    <h2>这些是拍过板的产品决定，不是没来得及做</h2>
+  </div>
+  <div class="two">
+    <div class="box"><h4>永久不做</h4><ul>
+            <li>责任博彩功能：自我排除、每日亏损限额（ADR-26）；「禁止按风险画像定向发营销」这条红线另外仍活着</li>
+      <li>客服运营侧：在自家后台看会话 / 未读角标（ADR-41，运营在 ai-support 平台看）</li>
+      <li>价格预言机：只做稳定币，静态表就是事实（ADR-29）；开放波动币前才需要</li>
+    </ul></div>
+    <div class="box"><h4>暂不做 / 已下调 / 后期</h4><ul>
+      <li>KYC 身份核验：<b>放到后期做</b>（2026-09-10 澄清，推翻 ADR-31 的「永久不做」；代码与模型当时已全删，重做时从零起）</li>
+      <li>法币提现（SGPay 代付）</li>
+      <li>CPA / Hybrid 一次性赏金、分渠道分推广人费率</li>
+      <li>锦标赛、积分代币、社媒任务、成就徽章（欧美打法）</li>
+      <li>广告点击 ID 采集（不投放故不采；一旦投放必须先加采集再开投，不可回填）</li>
+      <li>厂商厅展示入口（页面在、站内零入口，要恢复先答放哪一端）</li>
+      <li>自动投注（连投 / 止盈止损）、注册时校验联系方式是否被占用</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="s6">
+  <div class="sec-head">
+    <p class="eyebrow">07 · 工程护栏</p>
+    <h2>让「错了不会报错」的东西会响</h2>
+    <p>这个项目认定的最坏形态是静默失败：账目全对、页面正常，而钱没发。所以大量投入在守卫上，而不只是功能。</p>
+  </div>
+  <div class="two">
+    <div class="box"><h4>结构守卫（源码级，改错即红）</h4><ul>
+      <li>租户作用域：扫所有集合型 Prisma 查询 + 裸 SQL 登记表</li>
+      <li>客户端打包面：从每个 client 组件走遍引用闭包，不许出现 node: 模块；反向不许服务端组件引 antd</li>
+      <li>已退役机制的名字不许回到代码与文案（含中文名与别名）</li>
+      <li>文档事实：定时任务数 / 事件型数 / 报表视图数 对着注册表核对，已交付功能不许被写成未做</li>
+      <li>每个 E2E 脚本必须进回归聚合器，聚合器引用的路径必须存在</li>
+      <li>后台：金额/时间/状态必须走共享外壳、列宽走档位、弹窗回填时机、antd 弃用登记表</li>
+    </ul></div>
+    <div class="box"><h4>行为验证（走真库真账本）</h4><ul>
+      <li>78 套 E2E：充值入账、出款全链路与探针、提现并发、奖励并发（幂等 / 零超发）、账本自洽、六合彩、两家三方钱包真 HTTP 真签名、法币 28 组、归集验真、偿付</li>
+      <li>压测载体：账本并发吞吐（带对照组）、下注压测</li>
+      <li>CI：数据库对齐 job 红则代码不发；破坏性变更不带 accept-data-loss</li>
+      <li>发布说明五栏由 git 差异算出，含「一次性运维动作」</li>
+    </ul></div>
+  </div>
+  <div class="note" style="margin-top:14px"><b>接受的已知风险（登记在 change-discipline 里，不是没发现）。</b>并发只在资金路径有会红的载体；渲染层缺陷只能靠每个功能点做完当场实机；生产构建下属性类水合不匹配根本不打印，验收要在 dev 构建看；返水存量物化没跑过；Tron 一次真机没跑。</div>
+</section>
+
+<footer>
+  事实来源：docs/product-architecture.md（状态唯一来源，2026-09-09）· docs/inventory/ledger.md（盘点台账，2026-09-10）· docs/reviews/ · docs/flows.md · docs/roadmap.md · docs/product-goals.md · 代码盘点（prisma/schema.prisma · src/app · src/lib/scheduler.ts · src/lib/permissions.ts · scripts/）。生成日期 2026-09-10。数据在页面顶部 MATRIX / AUDIT 两个数组里，改状态只改数据；AUDIT 照抄盘点台账，两边要一起改。
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var PILL={done:'已完成',partial:'部分完成',todo:'未开始',ext:'卡在外部',review:'待梳理',open:'待明确'};
+  var GAPCLS={gap:'gap',blk:'gap blk',risk:'gap risk'};
+  var html=[];
+  ['p0','p1','p2'].forEach(function(p){
+    var g=MATRIX_GROUPS[p];
+    html.push('<div class="mx-group" data-p="'+p+'"><h3><span class="pill '+p+'">'+p.toUpperCase()+'</span> '+g.title+'</h3><p>'+g.desc+'</p></div>');
+    MATRIX.filter(function(r){return r.p===p;}).forEach(function(r){
+      var d='';
+      if(r.prev) d+='<b style="color:var(--review)">早前版本状态：'+r.prev+'。</b>';
+      d+=r.did;
+      r.gaps.forEach(function(x){ d+='<span class="'+GAPCLS[x[0]]+'">'+x[1]+'</span>'; });
+      d+='<span class="src">出处 · '+r.src+'</span>';
+      html.push('<div class="mx-row" data-p="'+p+'" data-s="'+r.s+'"><div class="name">'+r.name+'<small>'+r.sub+'</small></div><span class="pill '+r.s+'">'+PILL[r.s]+'</span><div class="desc">'+d+'</div></div>');
+    });
+  });
+  document.getElementById('matrix').innerHTML=html.join('');
+  var ST={acc:'已验收',cond:'有条件通过',fix:'已修 · 待验收',aud:'已盘',queue:'待盘 · PO 已定',none:'未盘',part:'部分盘过',stub:'桩'};
+  var ORDER=['地基','资金','玩法','发钱','观测','外围','专项'];
+  var pad=function(n){return (n<10?'0':'')+n;};
+  document.getElementById('audit-layers').innerHTML=ORDER.map(function(ly){
+    var us=AUDIT.filter(function(a){return a.layer===ly;});
+    return '<div class="layer"><h5>'+ly+'<small>'+us.length+'</small></h5>'+us.map(function(a){
+      return '<a class="u '+a.s+'" href="#u-'+a.n+'" title="'+ST[a.s]+'"><b>'+pad(a.n)+'</b>'+a.name+'</a>';
+    }).join('')+'</div>';
+  }).join('');
+  var prev=null;
+  document.getElementById('audit-body').innerHTML=AUDIT.map(function(a){
+    var cls=(prev!==null&&a.layer!==prev)?' class="lstart"':''; prev=a.layer;
+    var sub=a.sub?'<br><small style="font-weight:400;color:var(--ink-3);font-size:11.5px">'+a.sub+'</small>':'';
+    return '<tr id="u-'+a.n+'" data-st="'+a.s+'"'+cls+'><td>'+a.n+'</td><td class="mod">'+a.name+sub+'</td><td class="layer-c">'+a.layer+'</td><td><span class="st '+a.s+'">'+ST[a.s]+'</span></td><td class="date">'+a.date+'</td><td class="note">'+a.note+'</td></tr>';
+  }).join('');
+  document.getElementById('audit-h').textContent=AUDIT.length+' 个盘点单元，一行一个';
+})();
+</script>
+<script>
+(function(){
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.mx-row'));
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.mx-group'));
+  function stats(p){
+    var c={done:0,partial:0,todo:0,ext:0,review:0,open:0,total:0};
+    rows.forEach(function(r){ if(r.dataset.p===p){ c[r.dataset.s]++; c.total++; } });
+    return c;
+  }
+  ['p0','p1','p2'].forEach(function(p){
+    var c=stats(p);
+    var bar=document.getElementById('b-'+p);
+    var pct=function(n){return (n/c.total*100).toFixed(1)+'%';};
+    bar.innerHTML='<i class="d" style="width:'+pct(c.done)+'"></i><i class="p" style="width:'+pct(c.partial)+'"></i><i class="e" style="width:'+pct(c.ext)+'"></i><i class="r" style="width:'+pct(c.review)+'"></i><i class="o" style="width:'+pct(c.open)+'"></i>';
+    document.getElementById('bl-'+p).innerHTML='<span>已完成 '+c.done+'</span><span>部分 '+c.partial+'</span><span>卡外部 '+c.ext+'</span><span>待梳理 '+c.review+'</span><span>待明确 '+c.open+'</span><span>未开始 '+c.todo+'</span>';
+    document.getElementById('c-'+p).textContent=' · 共 '+c.total+' 项';
+  });
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.filters button'));
+  var state = {s:'all', p:'all'};
+  function apply(){
+    var shown=0;
+    rows.forEach(function(r){
+      var ok=(state.s==='all'||r.dataset.s===state.s)&&(state.p==='all'||r.dataset.p===state.p);
+      r.hidden=!ok; if(ok) shown++;
+    });
+    groups.forEach(function(g){
+      var any=rows.some(function(r){return r.dataset.p===g.dataset.p && !r.hidden;});
+      g.hidden=!any;
+    });
+    document.getElementById('mx-count').textContent='显示 '+shown+' / '+rows.length+' 项';
+    buttons.forEach(function(b){
+      var f=b.dataset.f;
+      var on = (f==='all') ? (state.s==='all'&&state.p==='all') : (f===state.s||f===state.p);
+      b.setAttribute('aria-pressed', on?'true':'false');
+    });
+  }
+  buttons.forEach(function(b){
+    b.addEventListener('click',function(){
+      var f=b.dataset.f;
+      if(f==='all'){state={s:'all',p:'all'};}
+      else if(f==='p0'||f==='p1'||f==='p2'){state.p=(state.p===f)?'all':f;}
+      else {state.s=(state.s===f)?'all':f;}
+      apply();
+    });
+  });
+  apply();
+})();
+</script>
+
+<script>
+(function(){
+  var rows=document.querySelectorAll('table.audit tbody tr');
+  var names={acc:'已验收',cond:'有条件通过',fix:'已修待验收',aud:'已盘',queue:'待盘',none:'未盘',part:'部分盘过',stub:'桩'};
+  var c={}; Object.keys(names).forEach(function(k){c[k]=0;});
+  rows.forEach(function(r){c[r.dataset.st]++;});
+  var out=['<b style="color:var(--ink)">共 '+rows.length+' 个单元</b>'];
+  Object.keys(names).forEach(function(k){ if(c[k]) out.push('<span class="st '+k+'">'+names[k]+' '+c[k]+'</span>'); });
+  document.getElementById('audit-stats').innerHTML=out.join('');
+})();
+</script>
+
+<script>
+/* 本地直接打开时没有画图库：等页面加载完，若流程图仍是文本，就自己去拉 mermaid 画。
+   发布到 artifact 时平台已经画好，这段检测到有图就什么都不做。 */
+(function(){
+  function pending(){
+    return Array.prototype.filter.call(document.querySelectorAll('pre.mermaid'), function(p){
+      return !p.querySelector('svg') && !p.hasAttribute('data-processed');
+    });
+  }
+  function boot(){
+    var nodes = pending();
+    if (!nodes.length) return;
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js';
+    s.onload = function(){
+      if (!window.mermaid) return;
+      window.mermaid.initialize({ startOnLoad:false, securityLevel:'loose', theme:'neutral' });
+      window.mermaid.run({ nodes: pending() });
+    };
+    document.head.appendChild(s);
+  }
+  if (document.readyState === 'complete') setTimeout(boot, 800);
+  else window.addEventListener('load', function(){ setTimeout(boot, 800); });
+})();
+</script>

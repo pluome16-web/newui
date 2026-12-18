@@ -1,0 +1,121 @@
+// T08 · B7:AI 客服投注记录「改前改后逐字相同,除了多一个 roundNo 键」。
+// 在**当前工作目录**那份代码上跑(cwd = master 的 worktree 或 T08 的 worktree),夹具 id / 时间 / 号全部钉死,
+// 两次输出(去掉 roundNo 键之后)逐字节比。只连 betting_test(由 e2e-env.sh 包一层)。
+// 用法:npx tsx b7-compare.ts <去掉 roundNo 的输出> <原样输出>
+import { resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
+
+async function main() {
+  const [outStripped, outRaw] = process.argv.slice(2);
+  if (!outStripped || !outRaw) throw new Error('用法:b7-compare.ts <stripped> <raw>');
+  const ROOT = process.cwd();
+  const { prisma } = await import(resolve(ROOT, 'src/lib/prisma'));
+  const { runSupportDataQuery } = await import(resolve(ROOT, 'src/lib/supportDataApi'));
+  const { STATUS_VALUES } = await import(resolve(ROOT, 'src/lib/supportDataShape'));
+  if (!/betting_test/.test(process.env.DATABASE_URL ?? '')) throw new Error('拒绝:必须指向 betting_test');
+
+  const TID = 't08b7_tenant';
+  const A = 't08b7_alice';
+  const B = 't08b7_bob';
+  const at = (h: number) => new Date(Date.parse('2026-03-05T00:00:00.000Z') + h * 3_600_000);
+  const seed = { serverSeed: 's', serverSeedHash: 'h', clientSeed: 'c', nonce: 1 };
+  const clean = async () => {
+    await prisma.roundNo.deleteMany({ where: { tenantId: TID } });
+    await prisma.providerTransaction.deleteMany({ where: { tenantId: TID } });
+    await prisma.providerBetOrder.deleteMany({ where: { tenantId: TID } });
+    await prisma.lotteryBet.deleteMany({ where: { tenantId: TID } });
+    await prisma.lotteryDraw.deleteMany({ where: { tenantId: TID } });
+    await prisma.gameRound.deleteMany({ where: { tenantId: TID } });
+    await prisma.user.deleteMany({ where: { tenantId: TID } });
+    await prisma.tenant.deleteMany({ where: { id: TID } });
+  };
+  await clean();
+  const stripped: string[] = [];
+  const raw: string[] = [];
+  let withNo = 0;
+  try {
+    const tenant = await prisma.tenant.create({ data: { id: TID, slug: 't08b7', name: 'B7', status: 'ACTIVE' } });
+    for (const u of [A, B]) {
+      await prisma.user.create({ data: { id: u, tenantId: TID, username: u, displayName: u, passwordHash: 'x', role: 'PLAYER', status: 'ACTIVE' } });
+    }
+    const gr = (id: string, u: string, bet: bigint, pay: bigint, status: 'SETTLED' | 'VOID', h: number) =>
+      prisma.gameRound.create({ data: { id, tenantId: TID, userId: u, game: 'dice', currency: 'USD', betAmount: bet, payoutAmount: pay, status, ...seed, createdAt: at(h) } });
+    await gr('t08b7_gr1', A, 1000n, 2500n, 'SETTLED', 80);
+    await gr('t08b7_gr2', A, 1000n, 1000n, 'SETTLED', 81);
+    await gr('t08b7_gr3', A, 1000n, 300n, 'SETTLED', 82);
+    await gr('t08b7_gr4', A, 1000n, 0n, 'VOID', 83);
+    await gr('t08b7_gr5', A, 700n, 0n, 'SETTLED', 83); // 与上一局同一时刻:次级序按 id
+    await gr('t08b7_gr9', B, 1000n, 2500n, 'SETTLED', 80);
+    await prisma.lotteryDraw.create({ data: { id: 't08b7_draw', tenantId: TID, issue: 't08b7', status: 'OPEN', closeAt: at(200) } });
+    const lb = (id: string, u: string, status: 'PENDING' | 'WON' | 'LOST' | 'DRAWN' | 'CANCELED' | 'VOIDED', h: number, groupId: string | null) =>
+      prisma.lotteryBet.create({ data: {
+        id, tenantId: TID, userId: u, drawId: 't08b7_draw', play: 'special', option: '1', oddsMilli: 40_000,
+        amountCents: 200n, payoutCents: status === 'WON' ? 8000n : 0n, status, createdAt: at(h), groupId,
+        ...(status === 'PENDING' ? {} : { settledAt: at(h + 1) }),
+      } });
+    await lb('t08b7_lb1', A, 'PENDING', 60, 't08b7-group-1');
+    await lb('t08b7_lb2', A, 'PENDING', 60, 't08b7-group-1');
+    await lb('t08b7_lb3', A, 'WON', 61, null);
+    await lb('t08b7_lb4', A, 'LOST', 62, null);
+    await lb('t08b7_lb5', A, 'DRAWN', 63, null);
+    await lb('t08b7_lb6', A, 'CANCELED', 64, null);
+    await lb('t08b7_lb9', B, 'WON', 70, null);
+    await prisma.providerTransaction.createMany({ data: [
+      { id: 't08b7_p1', provider: 'elitehubz', tenantId: TID, userId: A, gameCode: 'eh:x', roundRef: 'r-win', txRef: 't08b7-b1', type: 'BET', amount: 500n, currency: 'USD', createdAt: at(70) },
+      { id: 't08b7_p2', provider: 'elitehubz', tenantId: TID, userId: A, gameCode: 'eh:x', roundRef: 'r-win', txRef: 't08b7-w1', type: 'WIN', amount: 1500n, currency: 'USD', createdAt: at(71) },
+      { id: 't08b7_p3', provider: 'elitehubz', tenantId: TID, userId: A, gameCode: 'eh:x', roundRef: 'r-open', txRef: 't08b7-b2', type: 'BET', amount: 300n, currency: 'USD', createdAt: at(72) },
+      { id: 't08b7_p4', provider: 'elitehubz', tenantId: TID, userId: A, gameCode: 'eh:x', roundRef: 'r-ref', txRef: 't08b7-b3', type: 'BET', amount: 400n, currency: 'USD', createdAt: at(73) },
+      { id: 't08b7_p5', provider: 'elitehubz', tenantId: TID, userId: A, gameCode: 'eh:x', roundRef: 'r-ref', txRef: 't08b7-r3', type: 'REFUND', amount: 400n, currency: 'USD', createdAt: at(74) },
+    ] });
+    // 号:钉死的值,只给一部分行发(另一部分验「没号不给键」)。改前的代码压根不读这张表。
+    await prisma.roundNo.createMany({ data: [
+      { no: '2603050000000001', tenantId: TID, source: 'INHOUSE', anchorKey: 't08b7_gr1', userId: A },
+      { no: '2603050000000002', tenantId: TID, source: 'INHOUSE', anchorKey: 't08b7_gr5', userId: A },
+      { no: '2603050000000003', tenantId: TID, source: 'LOTTERY', anchorKey: 't08b7-group-1', userId: A },
+      { no: '2603050000000004', tenantId: TID, source: 'LOTTERY', anchorKey: 'bet:t08b7_lb3', userId: A },
+      { no: '2603050000000005', tenantId: TID, source: 'PROVIDER', anchorKey: `elitehubz|${A}|eh:x|r-win`, userId: A },
+    ] });
+
+    const q = (userId: string, limit: number, filters?: Record<string, unknown>) =>
+      runSupportDataQuery(tenant, { v: 1, type: 'orders', userId, limit, ...(filters ? { filters } : {}) } as never, 'https://b7.local');
+    const strip = (v: unknown): unknown => {
+      if (Array.isArray(v)) return v.map(strip);
+      if (v && typeof v === 'object') {
+        const o: Record<string, unknown> = {};
+        for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+          if (k === 'roundNo') { withNo += 1; continue; }
+          o[k] = strip(x);
+        }
+        return o;
+      }
+      return v;
+    };
+    const log = (label: string, v: unknown) => {
+      raw.push(`${label}\t${JSON.stringify(v)}`);
+      stripped.push(`${label}\t${JSON.stringify(strip(v))}`);
+    };
+
+    log('alice 不筛', await q(A, 10));
+    log('bob 不筛', await q(B, 10));
+    for (const status of STATUS_VALUES.orders as string[]) log(`alice 筛 ${status}`, await q(A, 10, { status }));
+    log('alice 时间窗', await q(A, 10, { dateFrom: at(61).toISOString(), dateTo: at(81).toISOString() }));
+    let cursor: string | undefined;
+    for (let p = 0; p < 10; p++) {
+      const r = await q(A, 3, cursor ? { cursor } : undefined);
+      log(`alice 翻页 第${p + 1}页`, r);
+      const body = (r as { ok: boolean; body?: { hasMore?: boolean; nextCursor?: string } }).body;
+      if (!body?.hasMore) break;
+      cursor = body.nextCursor;
+    }
+    // 原 id(B2 那一半):改前改后同样查得到同一行
+    for (const id of ['t08b7_gr2', 't08b7_lb4', 't08b7_p1', 'nope']) log(`alice 原 id ${id}`, await q(A, 10, { id }));
+  } finally {
+    await clean();
+    await prisma.$disconnect();
+  }
+  writeFileSync(outStripped, stripped.join('\n') + '\n');
+  writeFileSync(outRaw, raw.join('\n') + '\n');
+  console.log(`queries=${stripped.length} roundNoKeys=${withNo}`);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

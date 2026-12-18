@@ -1,0 +1,16 @@
+注入:riskCaseDurationText 去掉「事件型返回占位」那一句(种类判定被拆掉)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 7 - ② 事件型:一律占位「—」(按类型的种类判,不按 `lastHitAt` 是不是空判)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:6142'
+    |-
+    Expected values to be strictly equal:
+    + actual - expected
+    + '3 天前 → 5 分钟前'
+
+# tests 28
+# pass 27
+# fail 1
+
+EXIT=1

@@ -1,0 +1,60 @@
+收尾 · 新 E2E scripts/e2e-approval-wiring-http.ts 在 betting_test 上跑一遍(next dev :3103,PLATFORM_ADMIN_HOST= 置空,用完已杀实例)
+闸开
+  ✓ [withdrawal.approve|闸开] 提交后业务效果没发生(提现单状态 PENDING)
+  ✓ [withdrawal.approve|闸开] 提交返回 pending:true(转审批)
+  ✓ [withdrawal.approve|闸开] 审批单存在且待批
+  ✓ [user.adjust|闸开] 提交后业务效果没发生(余额 0 → 0(分))
+  ✓ [user.adjust|闸开] 提交返回 pending:true(转审批)
+  ✓ [user.adjust|闸开] 审批单存在且待批
+  ✓ [deposit.manualCredit|闸开] 提交后业务效果没发生(余额 0 → 0(分))
+  ✓ [deposit.manualCredit|闸开] 提交返回 pending:true(转审批)
+  ✓ [deposit.manualCredit|闸开] 审批单存在且待批
+  ✓ [promo.activate|闸开] 提交后业务效果没发生(活动状态 DRAFT)
+  ✓ [promo.activate|闸开] 提交返回 pending:true(转审批)
+  ✓ [promo.activate|闸开] 审批单存在且待批
+  ✓ [notification.broadcast|闸开] 提交后业务效果没发生(该标题的站内信 0 条)
+  ✓ [notification.broadcast|闸开] 提交返回 pending:true(转审批)
+  ✓ [notification.broadcast|闸开] 审批单存在且待批
+  ✓ [user.passwordReset|闸开] 提交后业务效果没发生(协助重置码 0 个)
+  ✓ [user.passwordReset|闸开] 提交返回 pending:true(转审批)
+  ✓ [user.passwordReset|闸开] 审批单存在且待批
+批准
+  ✓ [withdrawal.approve|批准] 另一名操作员走审批接口批准成功
+  ✓ [withdrawal.approve|批准] 审批单状态 APPROVED
+  ✓ [withdrawal.approve|批准] 业务效果按预期发生(提现单状态 COMPLETED)
+  ✓ [user.adjust|批准] 另一名操作员走审批接口批准成功
+  ✓ [user.adjust|批准] 审批单状态 APPROVED
+  ✓ [user.adjust|批准] 业务效果按预期发生(余额 0 → 1234(分))
+  ✓ [deposit.manualCredit|批准] 另一名操作员走审批接口批准成功
+  ✓ [deposit.manualCredit|批准] 审批单状态 APPROVED
+  ✓ [deposit.manualCredit|批准] 业务效果按预期发生(余额 0 → 500(分))
+  ✓ [promo.activate|批准] 另一名操作员走审批接口批准成功
+  ✓ [promo.activate|批准] 审批单状态 APPROVED
+  ✓ [promo.activate|批准] 业务效果按预期发生(活动状态 ACTIVE)
+  ✓ [notification.broadcast|批准] 另一名操作员走审批接口批准成功
+  ✓ [notification.broadcast|批准] 审批单状态 APPROVED
+  ✓ [notification.broadcast|批准] 业务效果按预期发生(该标题的站内信 1 条)
+  ✓ [user.passwordReset|批准] 另一名操作员走审批接口批准成功
+  ✓ [user.passwordReset|批准] 审批单状态 APPROVED
+  ✓ [user.passwordReset|批准] 业务效果按预期发生(协助重置码 1 个)
+闸关
+  ✓ [withdrawal.approve|闸关] 提交直接执行,不转审批
+  ✓ [withdrawal.approve|闸关] 业务效果直接发生(提现单状态 COMPLETED)
+  ✓ [withdrawal.approve|闸关] 没有产生审批单
+  ✓ [user.adjust|闸关] 提交直接执行,不转审批
+  ✓ [user.adjust|闸关] 业务效果直接发生(余额 0 → 1234(分))
+  ✓ [user.adjust|闸关] 没有产生审批单
+  ✓ [deposit.manualCredit|闸关] 提交直接执行,不转审批
+  ✓ [deposit.manualCredit|闸关] 业务效果直接发生(余额 0 → 500(分))
+  ✓ [deposit.manualCredit|闸关] 没有产生审批单
+  ✓ [promo.activate|闸关] 提交直接执行,不转审批
+  ✓ [promo.activate|闸关] 业务效果直接发生(活动状态 ACTIVE)
+  ✓ [promo.activate|闸关] 没有产生审批单
+  ✓ [notification.broadcast|闸关] 提交直接执行,不转审批
+  ✓ [notification.broadcast|闸关] 业务效果直接发生(该标题的站内信 1 条)
+  ✓ [notification.broadcast|闸关] 没有产生审批单
+  ✓ [user.passwordReset|闸关] 提交直接执行,不转审批
+  ✓ [user.passwordReset|闸关] 业务效果直接发生(协助重置码 1 个)
+  ✓ [user.passwordReset|闸关] 没有产生审批单
+✅ 审批闸接线行为用例通过(6 个动作 × 闸开 / 批准 / 闸关 三态)
+EXIT=0

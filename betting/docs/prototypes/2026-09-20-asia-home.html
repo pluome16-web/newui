@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light" data-mood="glass" data-font="sans" data-auth="in" data-zoom="fit" data-src="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>亚洲版首页 · 设计原型(手机版 + 电脑版)</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════════════════════════
+   亚洲版首页 · 设计原型 —— **两份稿子并排**:左手机 390 / 右电脑 1280。
+   两端不是同一份内容挤一挤:区块顺序与密度各自排过,差异逐条写在图例里。
+
+   ⚠️ 照 2026-09-19 换肤面板的体系搭:配色只给四个输入(--sk-c1/c2/c3/on),
+   其余一律派生;气质只改圆角 / 描边 / 面板质感 / 模糊;明暗只改中性阶。
+   取值逐个抄自 src/lib/skinSpec.ts 与 globals.css 换肤层,
+   所以这里切出来的效果 ≈ 玩家在站上切出来的。
+   落地时首页**一个字面色值都不许写**(游戏封面渐变除外 —— 那是内容,按 code 散列)。
+   ══════════════════════════════════════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0}
+
+/* ── 配色输入:缺省 = Aurora。10 套照 skinSpec.SKINS ──────────────────── */
+:root{
+  --sk-c1:#22D3EE; --sk-c2:#7C9CFF; --sk-c3:#F0ABFC; --sk-on:#061020;
+  --r-sm:.5rem; --r:1rem; --r-lg:1.5rem; --r-pill:9999px; --bw:1px; --glass-k:1;
+  /* 外壳几何(照 master 9be9f0cd 的 --au-head-* / --au-tabbar-* / --au-col-*)。
+     缺省 = 玻璃档 = 今天的样子:顶栏是浮起的胶囊(离顶 12px)、底部 Tab 是浮起的胶囊(离底与左右各 12px)。
+     ⚠️ 这一版之前我把两者画成了贴边满宽 —— 那是错的,玻璃档从来就是浮起的。 */
+  --col-max:1400px; --col-pad:.75rem;
+  --head-pt:.75rem; --head-h:66px; --head-bg:transparent; --head-shadow:none;
+  --tab-x:.75rem; --tab-b:.75rem; --tab-r:26px; --tab-pb:.5rem;
+}
+/* 非玻璃三档:顶栏铺满贴顶、底部 Tab 铺满贴底,去圆角去描边只留一条分隔线。
+   **只改这一组值,组件一行不用动** —— 这正是那一批把几何收成令牌的目的。 */
+:root:is([data-mood="clean"],[data-mood="soft"],[data-mood="sharp"]){
+  --head-pt:0px; --head-h:52px; --head-bg:var(--glass); --head-shadow:0 1px 0 var(--brd);
+  --tab-x:0px; --tab-b:0px; --tag-r:0px; --tab-r:0px;
+  /* 贴底之后最后一排图标会落进 iPhone 的 home 横条里(NFGG §H5) */
+  --tab-pb:calc(.5rem + env(safe-area-inset-bottom));
+}
+html[data-mode="light"]{ --sk-c1:#2F5BFF; --sk-c2:#7AA5FF; --sk-c3:#9A7BFF; --sk-on:#FFFFFF; }
+:root[data-skin="nebula"]{--sk-c1:#5B7CFF;--sk-c2:#22D3EE;--sk-c3:#C084FC;--sk-on:#FFFFFF}
+:root[data-skin="ember"] {--sk-c1:#FF7A45;--sk-c2:#FF3D71;--sk-c3:#FFC24B;--sk-on:#FFFFFF}
+:root[data-skin="jade"]  {--sk-c1:#10B981;--sk-c2:#34E0C4;--sk-c3:#D9C15A;--sk-on:#061020}
+:root[data-skin="n1"]{--sk-c1:#2F6BFF;--sk-c2:#82A6FF;--sk-c3:#2350BF;--sk-on:#FFFFFF}
+:root[data-skin="n2"]{--sk-c1:#0891B2;--sk-c2:#6BBDD1;--sk-c3:#066D86;--sk-on:#FFFFFF}
+:root[data-skin="n3"]{--sk-c1:#6D4AFF;--sk-c2:#A792FF;--sk-c3:#5238BF;--sk-on:#FFFFFF}
+:root[data-skin="n4"]{--sk-c1:#E5397A;--sk-c2:#EF88AF;--sk-c3:#AC2B5C;--sk-on:#FFFFFF}
+:root[data-skin="n5"]{--sk-c1:#F59E0B;--sk-c2:#F9C56D;--sk-c3:#B87708;--sk-on:#3A2A00}
+:root[data-skin="n6"]{--sk-c1:#059669;--sk-c2:#69C0A5;--sk-c3:#04714F;--sk-on:#FFFFFF}
+:root[data-skin="n7"]{--sk-c1:#E5484D;--sk-c2:#EF9194;--sk-c3:#AC363A;--sk-on:#FFFFFF}
+
+/* ── 中性阶:只随明暗变(照 globals.css 的 Aurora 两块)────────────────── */
+:root{
+  --bg:#05060E; --ink:#EEF1FF; --sub:#9AA3C7;
+  --glass:rgba(18,22,44,.42); --solid:#141830; --pop:#141830;
+  --brd:rgba(255,255,255,.16); --hair:rgba(255,255,255,.12);
+  --chip:color-mix(in srgb,var(--sk-c1) 14%,transparent);
+  --up:#34E3A2; --down:#FF7D9C;
+  --drop:0 12px 34px rgba(0,0,0,.32);
+  --tag:color-mix(in srgb,var(--sk-c2) 55%,#fff);
+  --a1:var(--sk-c1); --a2:var(--sk-c2);
+}
+html[data-mode="light"]{
+  --bg:#EEF0F7; --ink:#171A26; --sub:#6B7085;
+  --glass:rgba(255,255,255,.55); --solid:#F6F7FB; --pop:#F6F7FB;
+  --brd:rgba(255,255,255,.85); --hair:rgba(23,26,38,.10);
+  --chip:color-mix(in srgb,var(--sk-c1) 8%,transparent);
+  --up:#0AA574; --down:#D43F5F;
+  --drop:0 14px 40px -14px rgba(60,80,160,.25);
+  --tag:color-mix(in srgb,var(--sk-c1) 80%,#000);
+  --a1:color-mix(in srgb,var(--sk-c1) 28%,#fff);
+  --a2:color-mix(in srgb,var(--sk-c2) 28%,#fff);
+}
+:root{
+  --acc:linear-gradient(135deg,var(--sk-c1),var(--sk-c2));
+  --onacc:var(--sk-on);
+  --gold:var(--sk-c3);
+  --hot:color-mix(in srgb,var(--sk-c3) 70%,var(--sk-c1));
+}
+
+/* ── 气质:只改形状与质感(照 globals.css 的 data-mood 四块)───────────── */
+:root[data-mood="clean"]{--r-sm:8px;--r:16px;--r-lg:20px;--glass-k:0;--glass:var(--solid);
+  --drop:0 1px 2px rgba(0,0,0,.5),0 6px 16px -8px rgba(0,0,0,.5)}
+html[data-mode="light"][data-mood="clean"]{--glass:#fff;--brd:rgba(18,24,40,.10);
+  --drop:0 1px 2px rgba(28,38,74,.16),0 6px 16px -8px rgba(28,38,74,.16)}
+:root[data-mood="soft"]{--r-sm:12px;--r:24px;--r-lg:30px;--glass-k:0;--glass:var(--solid);
+  --brd:rgba(255,255,255,.055);--hair:rgba(255,255,255,.07);
+  --drop:0 8px 22px -10px rgba(0,0,0,.5),0 2px 6px -4px rgba(0,0,0,.5)}
+html[data-mode="light"][data-mood="soft"]{--glass:#fff;--brd:rgba(18,24,40,.055);--hair:rgba(18,24,40,.06);
+  --drop:0 8px 22px -10px rgba(28,38,74,.16),0 2px 6px -4px rgba(28,38,74,.16)}
+:root[data-mood="sharp"]{--r-sm:3px;--r:7px;--r-lg:9px;--r-pill:6px;--bw:1.5px;--glass-k:0;--glass:var(--solid);
+  --brd:rgba(255,255,255,.18);--hair:rgba(255,255,255,.18);--drop:0 3px 10px -6px rgba(0,0,0,.5)}
+html[data-mode="light"][data-mood="sharp"]{--glass:#fff;--brd:rgba(18,24,40,.20);--hair:rgba(18,24,40,.20);
+  --drop:0 3px 10px -6px rgba(28,38,74,.16)}
+:root[data-mood="sharp"] .inner :is(h1,h2,.t16){font-weight:800}
+
+/* ── 字体:只换正文字族,数字的等宽不跟 ───────────────────────────────── */
+:root{--font-body:'DM Sans',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif}
+:root[data-font="noto"] {--font-body:'Noto Sans SC','DM Sans',sans-serif}
+:root[data-font="serif"]{--font-body:'Noto Serif SC',Georgia,serif}
+:root[data-font="round"]{--font-body:'ZCOOL KuaiLe','Noto Sans SC',sans-serif}
+
+body{font-family:var(--font-body);background:#0a0b12;color:#EEF1FF;font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;padding:96px 20px 40px}
+html[data-mode="light"] body{background:#dfe3ee;color:#171A26}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+/* ── 原型控制条(不属于设计)────────────────────────────────────────── */
+.bar{position:fixed;inset:0 0 auto 0;z-index:99;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  padding:8px 14px;background:#14161f;border-bottom:1px solid #262a38;font-size:12px;color:#c9cfe4}
+.bar .g{display:flex;gap:3px;background:#0e1018;border:1px solid #262a38;border-radius:999px;padding:3px}
+.bar button{font:inherit;font-size:12px;cursor:pointer;border:0;border-radius:999px;padding:5px 10px;
+  background:transparent;color:#9aa3c7}
+.bar button[aria-pressed="true"]{background:linear-gradient(135deg,#22D3EE,#7C9CFF);color:#061020;font-weight:700}
+.dots{display:flex;gap:4px;align-items:center;background:#0e1018;border:1px solid #262a38;border-radius:999px;padding:4px 7px}
+.dots i{width:16px;height:16px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.dots i[aria-pressed="true"]{border-color:#fff}
+.dots .rst{font-size:12px;color:#9aa3c7;cursor:pointer;padding:0 4px}
+
+/* ── 舞台:两份稿子并排 ─────────────────────────────────────────────── */
+.stage{display:flex;gap:28px;align-items:flex-start;overflow-x:auto;padding-bottom:12px}
+.stage::-webkit-scrollbar{height:8px}
+.frame{flex:0 0 auto}
+.cap{font-size:12px;font-weight:700;color:#9aa3c7;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+html[data-mode="light"] .cap{color:#5a5f70}
+.cap b{color:#fff;font-size:13px}
+html[data-mode="light"] .cap b{color:#171A26}
+.canvas{background:var(--bg);color:var(--ink);position:relative;overflow:hidden;
+  border:1px solid #2a2e3d;box-shadow:0 26px 70px -30px rgba(0,0,0,.75)}
+.mob .canvas{width:390px;border-radius:28px}
+.desk .canvas{width:1280px;border-radius:14px;transform-origin:top left}
+html[data-zoom="fit"] .desk .canvas{transform:scale(.72)}
+html[data-zoom="fit"] .desk{width:922px}
+.canvas::before{content:"";position:absolute;inset:-10% -10% auto -10%;height:420px;pointer-events:none;
+  background:radial-gradient(60% 60% at 20% 0%,color-mix(in srgb,var(--a1) 45%,transparent),transparent 70%),
+             radial-gradient(50% 50% at 85% 10%,color-mix(in srgb,var(--a2) 32%,transparent),transparent 70%)}
+.inner{position:relative}
+.mob .inner{padding-bottom:0}
+.desk .inner{padding-bottom:20px}
+
+/* ── 通用零件(全部读令牌)──────────────────────────────────────────── */
+.glass{background:var(--glass);border:var(--bw) solid var(--brd);border-radius:var(--r);
+  backdrop-filter:blur(calc(22px * var(--glass-k)));-webkit-backdrop-filter:blur(calc(22px * var(--glass-k)));
+  box-shadow:var(--drop)}
+.pad{padding:14px}
+.row{display:flex;align-items:center;gap:8px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sub{color:var(--sub);font-size:12px}
+.t16{font-size:16px;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;cursor:pointer;
+  font:inherit;font-weight:700;font-size:14px;border-radius:var(--r-pill);padding:10px 16px;
+  background:var(--acc);color:var(--onacc);transition:transform .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn.sm{font-size:12px;padding:7px 12px}
+/* 手机上的主按钮给足触控热区(≥44px 高) */
+.mob .btn{min-height:44px}
+.mob .btn.sm{min-height:34px}
+.ghost{background:var(--chip);color:var(--ink);border:var(--bw) solid var(--brd)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:5px 10px;border-radius:var(--r-pill);
+  background:var(--chip);border:var(--bw) solid var(--hair);color:var(--ink);white-space:nowrap}
+.pill.on{background:var(--acc);color:var(--onacc);border-color:transparent;font-weight:700}
+.hr{height:1px;background:var(--hair)}
+.up{color:var(--up)} .gold{color:var(--gold)}
+.scroll{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.scroll::-webkit-scrollbar{display:none}
+section{scroll-margin-top:60px;min-width:0}
+/* 动效一律跟着 reduced-motion 关掉 */
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 数据来源标注 */
+.src{display:none;font-size:12px;color:var(--onacc);background:var(--sk-c1);border-radius:var(--r-sm);
+  padding:3px 8px;font-weight:700}
+.src.no{background:var(--down);color:#fff}
+html[data-src="on"] .src{display:inline-flex}
+html[data-src="on"] section{outline:1px dashed color-mix(in srgb,var(--sk-c1) 45%,transparent);outline-offset:4px}
+
+/* 登录态分岔 */
+html[data-auth="in"]  .out-only{display:none!important}
+html[data-auth="out"] .in-only{display:none!important}
+
+/* ── 顶栏:三层 ──────────────────────────────────────────────────────────
+   .head   通栏那一层(底色与分隔线在这里 —— 两层都上色的话,限宽区域会比两侧深一号)
+   .head-in 收回同一根内容列(--col-max / --col-pad 单源,大屏上顶栏内容与正文逐值对齐)
+   .top    玻璃档是浮起的胶囊;非玻璃档自己透明,底色交给 .head */
+.head{position:sticky;top:0;z-index:30;padding-top:var(--head-pt);
+  background:var(--head-bg);box-shadow:var(--head-shadow)}
+.head-in{margin-inline:auto;width:100%;max-width:var(--col-max);padding-inline:var(--col-pad)}
+.top{background:var(--glass);border:var(--bw) solid var(--brd);border-radius:var(--r);
+  backdrop-filter:blur(calc(16px * var(--glass-k)));padding:10px 12px;display:flex;align-items:center;gap:10px}
+:root:is([data-mood="clean"],[data-mood="soft"],[data-mood="sharp"]) .top{
+  background:transparent;border:0;border-radius:0;padding-inline:0}
+.brand{font-weight:700;font-size:16px;white-space:nowrap}
+.brand em{font-style:normal;background:var(--acc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.navs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.navs::-webkit-scrollbar{display:none}
+.navs a{font-size:16px;padding:6px 10px;border-radius:var(--r-pill);color:var(--ink);text-decoration:none;white-space:nowrap}
+.navs a.on{background:var(--chip);font-weight:700}
+.top .acct{margin-left:auto;display:flex;gap:6px;align-items:center}
+/* 手机顶栏只有品牌 + 余额 + 存款。**顶栏下面不再放品类胶囊行**(PO 2026-09-20 定)——
+   手机换厅走「游戏大厅」那个宫格与底部 Tab「游戏」,一屏两处同一入口是本仓库点过名的反模式。 */
+
+/* ── 主体网格 ───────────────────────────────────────────────────────── */
+.main{padding:14px;display:grid;gap:18px;min-width:0}
+.main>*{min-width:0}
+.desk .main{grid-template-columns:1fr 336px;align-items:start;padding:20px;gap:22px}
+.desk .colA,.desk .colB{display:grid;gap:22px;min-width:0}
+.desk .colB{position:sticky;top:60px}
+.mob .colA{display:grid;gap:18px}
+
+/* 公告条:一行、**不滚动**、可关闭(跑马灯 PO 2026-09-20 已定删除 ——
+   自己动的东西抢注意力,而公告多数时候不需要被读第二遍) */
+.ann{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r);
+  background:var(--chip);border:var(--bw) solid var(--hair);font-size:12px}
+.ann .ic{flex:0 0 auto;width:22px;height:22px;border-radius:var(--r-pill);display:grid;place-items:center;
+  background:var(--acc);color:var(--sk-on)}
+.ann .ic svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ann .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ann .x{flex:0 0 auto;color:var(--sub);cursor:pointer;font-size:14px;line-height:1}
+
+/* 待领奖金:一行可点的提示(PO 2026-09-20 定保留 —— 唯一「点一下就拿到钱」的信号) */
+.claim{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r-sm);
+  background:color-mix(in srgb,var(--sk-c3) 16%,transparent);
+  border:var(--bw) solid color-mix(in srgb,var(--sk-c3) 32%,transparent);font-size:12px}
+.claim .more{margin-left:auto}
+
+.acctbar{display:grid;gap:12px}
+.acctbar .bal{font-size:32px;font-weight:700;letter-spacing:-.025em;line-height:1.1}
+
+.kv{display:flex;flex-direction:column;gap:2px}
+.kv .v{font-size:14px;font-weight:700}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+/* Banner:**通栏**(落地用 .au-bleed 基元,不许写 100vw —— 那个含滚动条宽度,
+   会把整页撑得能左右拖;通栏与圆角互斥,所以这里没有 border-radius) */
+.banner{position:relative;overflow:hidden;
+  background:linear-gradient(115deg,var(--sk-c2),var(--sk-c1) 52%,var(--sk-c3));
+  display:flex;align-items:center;padding:22px}
+.mob .banner{aspect-ratio:1080/500;margin:0 -14px}
+.desk .banner{height:290px;padding:34px 40px;margin:0 -20px}
+.banner .txt{position:relative;z-index:2;color:var(--sk-on);max-width:72%}
+.banner h2{font-size:23px;line-height:1.15;letter-spacing:-.01em}
+.desk .banner h2{font-size:36px}
+.banner .big{font-size:36px;font-weight:700}
+.desk .banner .big{font-size:54px}
+.banner .pg{position:absolute;bottom:10px;left:0;right:0;display:flex;gap:5px;justify-content:center;z-index:3}
+.banner .pg i{width:16px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--sk-on) 35%,transparent)}
+.banner .pg i.on{background:var(--sk-on);width:22px}
+.banner::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(120% 100% at 85% 50%,color-mix(in srgb,#fff 45%,transparent),transparent 60%)}
+.banner .cta{margin-top:10px;background:var(--sk-on);color:var(--sk-c1)}
+
+/* ── 品类宫格:**不套卡**,统一线性图标 + 八个同族渐变底 ──────────────────
+   emoji 各自带着自己的配色,换到任何一套主题都打架;这八个底全部由
+   --sk-c1/c2/c3 混出来,换肤时整体一起走。落地图标走 ui/icons.tsx。 */
+.cats{display:grid;gap:10px}
+.mob .cats{grid-template-columns:repeat(4,1fr)}
+.desk .cats{grid-template-columns:repeat(8,1fr);gap:12px}
+.cat{display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 2px;position:relative;
+  text-decoration:none;color:var(--ink);transition:transform .15s ease}
+.cat:hover{transform:translateY(-2px)}
+.cat .ic{width:52px;height:52px;border-radius:var(--r);display:grid;place-items:center;color:var(--sk-on);
+  box-shadow:0 6px 16px -8px color-mix(in srgb,var(--sk-c1) 60%,transparent)}
+.desk .cat .ic{width:56px;height:56px}
+.cat .ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.75;
+  stroke-linecap:round;stroke-linejoin:round}
+.cat .n{font-size:12px;font-weight:700;line-height:1.2}
+.cat .c{font-size:12px;color:var(--sub);line-height:1.2}
+.cat .badge{position:absolute;top:-4px;right:6px;font-size:12px;line-height:1;padding:3px 6px;
+  border-radius:var(--r-pill);background:var(--hot);color:var(--sk-on);font-weight:700}
+.k1 .ic{background:linear-gradient(140deg,var(--sk-c1),var(--sk-c2))}
+.k2 .ic{background:linear-gradient(140deg,var(--sk-c2),var(--sk-c3))}
+.k3 .ic{background:linear-gradient(140deg,var(--sk-c3),var(--sk-c1))}
+.k4 .ic{background:linear-gradient(140deg,color-mix(in srgb,var(--sk-c1) 55%,var(--sk-c3)),var(--sk-c1))}
+.k5 .ic{background:linear-gradient(140deg,color-mix(in srgb,var(--sk-c2) 60%,var(--sk-c1)),var(--sk-c3))}
+.k6 .ic{background:linear-gradient(140deg,color-mix(in srgb,var(--sk-c3) 60%,var(--sk-c2)),var(--sk-c1))}
+.k7 .ic{background:linear-gradient(140deg,var(--sk-c1),color-mix(in srgb,var(--sk-c3) 70%,#fff))}
+.k8 .ic{background:linear-gradient(140deg,color-mix(in srgb,var(--sk-c2) 70%,#000),var(--sk-c2))}
+
+/* 开奖卡 */
+.draw{padding:12px;display:grid;gap:10px}
+.no{display:flex;gap:6px;flex-wrap:wrap}
+.ball{width:38px;display:grid;gap:2px;justify-items:center}
+.ball b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;
+  font-family:'JetBrains Mono',monospace;color:#0b0d16}
+.ball .zs{font-size:12px;color:var(--sub);white-space:nowrap}
+/* 六合彩红绿蓝波是玩法语义,不随主题变(与赢绿输红同理) */
+.ball.r b{background:#FF6B6B} .ball.g b{background:#4ADE80} .ball.b b{background:#63B3FF}
+.ball.plus{align-self:center;color:var(--sub);font-size:16px;width:12px}
+.cd .n{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;letter-spacing:.01em}
+.mob .cd .n{font-size:30px}
+.mine{font-size:12px;padding:6px 10px;border-radius:var(--r-sm);background:var(--chip);border:1px dashed var(--brd)}
+
+.bar2{height:8px;border-radius:var(--r-pill);background:var(--chip);overflow:hidden}
+.bar2 i{display:block;height:100%;border-radius:var(--r-pill);background:var(--acc)}
+
+/* 优惠卡 */
+.promo{min-width:210px;flex:0 0 auto;border-radius:var(--r);padding:12px;position:relative;overflow:hidden;
+  background:var(--glass);border:var(--bw) solid var(--brd);box-shadow:var(--drop);
+  transition:transform .15s ease}
+.promo:hover{transform:translateY(-2px)}
+.desk .promo{min-width:258px}
+.promo .tag{position:absolute;top:10px;right:10px;font-size:12px;padding:3px 8px;border-radius:var(--r-pill);
+  background:var(--hot);color:var(--onacc);font-weight:700}
+.promo .big{font-size:25px;font-weight:700;letter-spacing:-.01em}
+.promo .pic{width:38px;height:38px;border-radius:var(--r-sm);display:grid;place-items:center;margin-bottom:6px;
+  background:var(--acc);color:var(--sk-on)}
+.promo .pic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;
+  stroke-linecap:round;stroke-linejoin:round}
+
+/* 楼层 / 游戏卡 —— 封面渐变是内容(按 code 散列),这是唯一允许字面色的地方 */
+.shelf{display:grid;gap:10px}
+.tile{flex:0 0 auto;width:124px;text-decoration:none;color:var(--ink);transition:transform .15s ease}
+.tile:hover{transform:translateY(-3px)}
+.desk .tile{width:152px}
+.tile .cover{aspect-ratio:3/4;border-radius:var(--r);display:grid;place-items:center;font-size:34px;
+  position:relative;overflow:hidden;box-shadow:0 10px 24px -14px rgba(0,0,0,.75)}
+/* 底部压暗:让厂牌角标在任何封面上都读得清 */
+.tile .cover::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,transparent 45%,rgba(4,6,14,.55))}
+.tile .cover span{position:relative;z-index:2}
+.tile .vd{position:absolute;left:8px;bottom:8px;z-index:3;font-size:12px;padding:2px 7px;border-radius:var(--r-pill);
+  background:rgba(5,6,14,.6);color:#fff}
+.tile .nm{font-size:12px;font-weight:700;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .mt{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live .cover{aspect-ratio:4/3}
+/* ── 移动端楼层:左分类竖条 + 右侧竖向列表(2026-09-20 PO 定,对标截图那家)──────
+   **只在手机上用这个形态**;电脑仍是一厅一行横滑(那边有宽度,横滑更省纵向空间)。
+   右侧顺序固定:先该厅的推荐游戏(两列),再**竖向列出该厅全部厂商**(一列宽幅卡)——
+   手机上横滑的厂商卡划两下就到头,而玩家根本不知道后面还有几家;竖着列完是移动端的习惯。 */
+.hallbox{display:flex;gap:10px;align-items:flex-start;min-width:0}
+/* 吸顶偏移**读 --head-h**,不写死 —— 这是全站第四处吃这个数的地方(前三处:内容列最小高度、
+   游戏厅左竖条、优惠中心左竖栏)。写死的后果:切一次气质顶栏高度 66 ↔ 52,这根竖条就错位 14px。 */
+.halltabs{flex:0 0 76px;display:grid;gap:6px;position:sticky;top:calc(var(--head-h) + 8px);z-index:2}
+.halltabs button{display:grid;justify-items:center;gap:4px;padding:9px 2px;cursor:pointer;font:inherit;
+  border-radius:var(--r-sm);background:var(--chip);border:var(--bw) solid transparent;
+  font-size:12px;color:var(--ink);min-height:58px;transition:background .15s ease}
+.halltabs button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;
+  stroke-linecap:round;stroke-linejoin:round}
+.halltabs button.on{background:var(--acc);color:var(--sk-on);font-weight:700;border-color:transparent}
+.hallbody{flex:1;min-width:0;display:grid;gap:10px}
+.hallbody .cnt{font-size:12px;color:var(--sub)}
+.rec{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.rec .tile{width:auto}
+.vendcol{display:grid;gap:8px}
+.vendcol .vend{width:auto;aspect-ratio:2.6/1}
+
+/* ── 厂商横幅卡(2026-09-20 PO 定:楼层改成「主推游戏 + 厂商」)──────────────
+   同一行里游戏与厂商**同尺寸**,靠右下角那句话区分:厂商写「N 款 ›」(它是一个集合)、
+   游戏写玩法信息。**刻意不做成两种尺寸** —— 一行里高度跳来跳去比偶尔点错更糟。
+   底图是运营上传的厂商图(落地新增一张表 + 后台入口 + 与玩家端同源的尺寸规格,
+   照 bannerSpec 的先例);**没传图的厂商走兜底**(厂商名 + 主色渐变),
+   漏传一家不会在首页开一个洞。 */
+.vend{flex:0 0 auto;width:252px;aspect-ratio:2.3/1;border-radius:var(--r);position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:center;padding:12px 14px;text-decoration:none;color:#fff;
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.75);transition:transform .15s ease}
+.vend:hover{transform:translateY(-3px)}
+.desk .vend{width:300px}
+.vend .nm{position:relative;z-index:2;font-size:19px;font-weight:700;letter-spacing:.01em}
+.vend .c{position:relative;z-index:2;font-size:12px;opacity:.9;margin-top:2px}
+.vend .art{position:absolute;right:-2px;bottom:-14px;font-size:58px;line-height:1;opacity:.34;z-index:1}
+.vend::after{content:"";position:absolute;inset:0;z-index:1;
+  background:linear-gradient(90deg,rgba(4,6,14,.62),rgba(4,6,14,.12))}
+/* 兜底:没传厂商图时用主题色,不留白洞 */
+.vend.fb{background:var(--acc);color:var(--sk-on)}
+.vend.fb::after{background:none}
+.vend.fb .art{opacity:.22}
+
+/* 桌面没有手指,横滑要有可发现的入口 */
+.arw{display:none;gap:6px}
+.desk .arw{display:flex}
+.arw span{width:28px;height:28px;border-radius:var(--r-pill);display:grid;place-items:center;font-size:12px;
+  background:var(--chip);border:var(--bw) solid var(--hair);color:var(--sub);cursor:pointer}
+
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:var(--sub);font-weight:500;padding:6px 8px}
+td{padding:7px 8px;border-top:1px solid var(--hair);white-space:nowrap}
+td.n{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;text-align:right}
+
+.foot{padding:16px 12px 20px;color:var(--sub);font-size:12px;display:grid;gap:8px;border-top:1px solid var(--hair);margin-top:4px}
+.tabbar{position:sticky;bottom:var(--tab-b);z-index:30;display:grid;grid-template-columns:repeat(5,1fr);
+  margin:0 var(--tab-x) var(--tab-b);border-radius:var(--tab-r);
+  background:var(--pop);border:var(--bw) solid var(--brd);box-shadow:var(--drop);
+  padding:7px 4px var(--tab-pb)}
+:root:is([data-mood="clean"],[data-mood="soft"],[data-mood="sharp"]) .tabbar{
+  border:0;border-top:1px solid var(--hair);box-shadow:none}
+.tabbar a{display:grid;justify-items:center;gap:3px;font-size:12px;text-decoration:none;color:var(--sub);min-height:44px}
+.tabbar a.on{color:var(--ink);font-weight:700}
+.tabbar .ic{font-size:18px}
+.fab{position:absolute;right:12px;bottom:84px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  font-size:20px;background:var(--acc);color:var(--onacc);box-shadow:var(--drop);z-index:31}
+.desk .fab{bottom:16px}
+.skinhandle{position:absolute;right:12px;bottom:140px;font-size:12px;font-weight:700;padding:7px 11px;
+  border-radius:var(--r-pill);background:var(--glass);border:var(--bw) solid var(--brd);box-shadow:var(--drop);z-index:31}
+.desk .skinhandle{bottom:70px}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
+.more{font-size:12px;color:var(--tag);text-decoration:none;white-space:nowrap}
+
+.legend{max-width:1340px;margin:22px auto 0;color:#8b90a3;font-size:12px;line-height:1.8}
+.legend b{color:#c9cfe4}
+.legend table{width:100%;margin:8px 0;font-size:12px;border:1px solid #2a2e3d;border-radius:8px;overflow:hidden}
+.legend th,.legend td{border-top:1px solid #2a2e3d;padding:6px 10px;white-space:normal;color:#8b90a3;text-align:left}
+.legend th{background:#14161f;color:#c9cfe4;font-weight:700}
+html[data-mode="light"] .legend{color:#5a5f70}
+html[data-mode="light"] .legend b{color:#20242e}
+html[data-mode="light"] .legend th{background:#e6eaf4;color:#20242e}
+html[data-mode="light"] .legend th,html[data-mode="light"] .legend td{border-color:#c9cfe4;color:#5a5f70}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <b style="font-size:13px;color:#fff">亚洲版首页 · 原型</b>
+  <div class="g" id="auth">
+    <button data-a="in" aria-pressed="true">已登录</button>
+    <button data-a="out" aria-pressed="false">未登录</button>
+  </div>
+  <div class="dots" id="skin" title="换肤面板上那 10 套(Aurora 缺省不是色块)">
+    <span class="rst" data-k="" aria-pressed="true">缺省</span>
+  </div>
+  <div class="g" id="mode">
+    <button data-m="light" aria-pressed="true">明亮</button>
+    <button data-m="dark" aria-pressed="false">夜间</button>
+  </div>
+  <div class="g" id="mood">
+    <button data-o="glass" aria-pressed="true">玻璃</button>
+    <button data-o="clean" aria-pressed="false">简约</button>
+    <button data-o="soft" aria-pressed="false">柔和</button>
+    <button data-o="sharp" aria-pressed="false">硬朗</button>
+  </div>
+  <div class="g" id="font">
+    <button data-f="sans" aria-pressed="true">默认</button>
+    <button data-f="noto" aria-pressed="false">思源黑</button>
+    <button data-f="serif" aria-pressed="false">思源宋</button>
+    <button data-f="round" aria-pressed="false">站酷</button>
+  </div>
+  <div class="g" id="zoom">
+    <button data-z="fit" aria-pressed="true">电脑稿 72%</button>
+    <button data-z="one" aria-pressed="false">100%</button>
+  </div>
+  <div class="g" id="srcg"><button data-x="on" aria-pressed="false">数据来源</button></div>
+</div>
+
+<!-- 线性图标:统一线宽 1.75。**原型用内联 symbol,落地一律从 src/components/ui/icons.tsx 取** -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-hot" viewBox="0 0 24 24"><path d="M12 3s1 3.2-1.2 5.6C8.4 11.2 6 12.8 6 15.4A6 6 0 0 0 18 15.4c0-3.4-2.6-4.6-3.4-7.4-.4 1.2-1.2 2-2.2 2.6.6-2.6.6-5.6-.4-7.6Z"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><rect x="3" y="5" width="11" height="15" rx="2"/><path d="M8.5 20H17a2 2 0 0 0 2-2V7"/><path d="M8.5 9.4 10.6 12l-2.1 2.6L6.4 12l2.1-2.6Z"/></symbol>
+  <symbol id="i-slot" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 6v12M15 6v12M3 10h18"/></symbol>
+  <symbol id="i-fish" viewBox="0 0 24 24"><path d="M21.5 12c-2.2 3-5.3 4.6-8.6 4.6S6.3 15 4.1 12c2.2-3 5.5-4.6 8.8-4.6s6.4 1.6 8.6 4.6Z"/><path d="M4.1 12 1.2 8.2v7.6L4.1 12Z"/><circle cx="16.8" cy="10.7" r=".85" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="4" y="3" width="10" height="14" rx="2"/><path d="M10 21h7a2 2 0 0 0 2-2V8"/><circle cx="9" cy="10" r="2"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="9.3" cy="9.3" r="6.1"/><circle cx="16.2" cy="16.1" r="4.9"/><path d="M7.2 7.4a3 3 0 0 1 2.4-1.2"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/></symbol>
+  <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12"/><path d="M12 9C9.5 9 8 8.2 8 6.9S9.4 4.6 12 9Zm0 0c2.5 0 4-.8 4-2.1S14.6 4.6 12 9Z"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M14.4 9.6A2.4 2.4 0 0 0 12 8.4c-1.4 0-2.5.8-2.5 1.8s1.1 1.6 2.5 1.8 2.5.8 2.5 1.8-1.1 1.8-2.5 1.8a2.4 2.4 0 0 1-2.4-1.2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4.5 18h15M5 18 3.2 7.6l4.9 3.6L12 4.8l3.9 6.4 4.9-3.6L19 18"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.3 10.7 6.9-3.9M8.3 13.3l6.9 3.9"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 12.2c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.42L3.5 20.5l1.6-3.7c-1-1.25-1.6-2.8-1.6-4.6 0-4 3.8-7.2 8.5-7.2s8.5 3.2 8.5 7.2Z"/></symbol>
+  <symbol id="i-ann" viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h3l5 4V5L8 9H5a1 1 0 0 0-1 1Z"/><path d="M17.4 9.6a4 4 0 0 1 0 4.8"/></symbol>
+</svg>
+
+<div class="stage">
+
+<!-- ═══════════════════ 手机版 390 ═══════════════════ -->
+<div class="frame mob">
+  <div class="cap"><b>手机版</b> 390 × 竖向 · 主战场</div>
+  <div class="canvas"><div class="inner">
+
+    <!-- 顶栏:品牌 + 余额 + 存款(手机不放品类导航,它在下面一行横滑) -->
+    <div class="head"><div class="head-in"><div class="top">
+      <div class="brand">FG<em>88</em></div>
+      <div class="acct">
+        <span class="pill mono in-only">$1,284.50</span>
+        <button class="btn sm in-only">存款</button>
+        <button class="btn sm out-only">注册</button>
+        <span class="pill out-only">登录</span>
+        <span class="pill">☾</span>
+        <span class="pill in-only">👤</span>
+      </div>
+    </div></div></div>
+
+    <div class="main"><div class="colA">
+
+      <!-- ① 首屏:按登录态分岔 -->
+      <section class="glass pad acctbar in-only">
+        <div class="between">
+          <div class="kv"><span class="sub">可用余额 · USD</span><span class="bal mono">$1,284.50</span></div>
+          <div class="kv" style="text-align:right"><span class="sub">昨日返水已到账</span><span class="v mono up">+$12.40</span></div>
+        </div>
+        <div class="three">
+          <button class="btn">存款</button><button class="btn ghost">取款</button><button class="btn ghost">明细</button>
+        </div>
+        <div class="claim">🎁 待领奖金 <b class="mono gold">$25.00</b><a class="more" href="#">去领取 ›</a></div>
+        <span class="src">真实 · /api/wallet + /api/account/bonus</span>
+      </section>
+
+      <section class="glass pad acctbar out-only">
+        <div class="kv">
+          <span class="t16">注册就送 <b class="gold mono">$10</b> 体验金</span>
+          <span class="sub">首存再送 100%,最高 $500 · 1 倍打码即可提款</span>
+        </div>
+        <div class="row"><button class="btn" style="flex:1">立即注册</button><button class="btn ghost" style="flex:1">登录</button></div>
+        <div class="row" style="flex-wrap:wrap">
+          <span class="pill">💵 最低充值 $10</span><span class="pill">🈚 免打码可提</span>
+        </div>
+        <span class="src">真实 · 读运营真配的注册/首存活动;一条都没配时换成不许诺金额的话</span>
+      </section>
+
+      <!-- ② Banner -->
+      <section class="banner">
+        <div class="txt">
+          <div style="font-size:12px;font-weight:700;opacity:.8">新玩家专享</div>
+          <h2>首存 <span class="big mono">100%</span> 送</h2>
+          <div style="font-weight:700;font-size:14px;margin-top:2px">最高 $500 · 1 倍打码</div>
+          <button class="btn cta sm">立即领取</button>
+        </div>
+        <div class="pg"><i class="on"></i><i></i><i></i><i></i></div>
+        <span class="src" style="position:absolute;top:10px;left:10px;z-index:3">真实 · 租户后台 Banner</span>
+      </section>
+
+      <!-- ③ 品类宫格 4×2 -->
+      <section class="ann">
+        <span class="ic"><svg viewBox="0 0 24 24"><use href="#i-ann"/></svg></span>
+        <span class="tx">9 月 20 日 04:00–04:30 银行通道维护,加密充值不受影响</span>
+        <span class="x">✕</span>
+        <span class="src">真实 · /api/announcements(组件现成,首页未接)</span>
+      </section>
+
+      <!-- 品类宫格已改成**非游戏入口**(PO 2026-09-20 选①)——
+           换厅统一交给楼层区那条竖条 / 电脑顶栏,一屏不出现两排对不上的分类 -->
+      <section>
+        <div class="cats">
+          <a class="cat k1" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-cal"/></svg></span><span class="n">每日签到</span><span class="c">第 3 天</span></a>
+          <a class="cat k2" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-wheel"/></svg></span><span class="n">幸运转盘</span><span class="c">每日免费</span></a>
+          <a class="cat k3" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-dice"/></svg></span><span class="n">猜单双</span><span class="c">赔率 1.95</span></a>
+          <a class="cat k4" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-gift"/></svg></span><span class="n">我的奖金</span><span class="c">$25.00</span><span class="badge">待领</span></a>
+          <a class="cat k5" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-coin"/></svg></span><span class="n">返水</span><span class="c">昨日 $12.40</span></a>
+          <a class="cat k6" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-crown"/></svg></span><span class="n">VIP 3</span><span class="c">62% → 4</span></a>
+          <a class="cat k7" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-share"/></svg></span><span class="n">推广赚钱</span><span class="c">三级返佣</span></a>
+          <a class="cat k8" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg></span><span class="n">在线客服</span><span class="c">24 小时</span></a>
+        </div>
+        <span class="src">真实 · 签到 / 小游戏 / 奖金 / 返水 / VIP / 推广 / 客服都有现成读侧,角标读各自那一份,不另算口径</span>
+      </section>
+
+      <!-- ④ 开奖卡:手机端提到优惠之前(没有右栏,它是高频回访点) -->
+      <section class="glass draw">
+        <div class="between"><span class="t16">香港六合彩</span><a class="more" href="#">玩法规则 ›</a></div>
+        <div class="between">
+          <div class="kv"><span class="sub">第 2026/108 期 · 距封盘</span>
+            <div class="cd"><span class="n cdt">02:14:33</span></div></div>
+          <button class="btn sm">去投注</button>
+        </div>
+        <div class="hr"></div>
+        <div class="sub">上期 2026/107 · 09-18 开出</div>
+        <div class="no">
+          <div class="ball r"><b>04</b><span class="zs">兔/木</span></div>
+          <div class="ball b"><b>11</b><span class="zs">猴/火</span></div>
+          <div class="ball g"><b>23</b><span class="zs">申/水</span></div>
+          <div class="ball r"><b>31</b><span class="zs">鼠/金</span></div>
+          <div class="ball b"><b>38</b><span class="zs">羊/土</span></div>
+          <div class="ball g"><b>45</b><span class="zs">虎/木</span></div>
+          <div class="ball plus">+</div>
+          <div class="ball r"><b>07</b><span class="zs">狗/火</span></div>
+        </div>
+        <div class="mine in-only">你在本期有 <b class="mono">3</b> 注待开奖 · 共 <b class="mono">$45.00</b></div>
+        <span class="src">真实 · lotteryPlayerPhase + /api/lottery/draws + /api/lottery/bets</span>
+      </section>
+
+      <!-- ⑤ 优惠横滑 -->
+      <section>
+        <div class="hdr" style="margin-bottom:8px"><span class="t16">领优惠</span><a class="more" href="#">全部 6 个 ›</a></div>
+        <div class="scroll">
+          <div class="promo"><span class="tag">每日</span><span class="pic"><svg viewBox="0 0 24 24"><use href="#i-coin"/></svg></span>
+            <div class="big mono gold">+20%</div><div style="font-size:14px;font-weight:700">每日首存加赠</div>
+            <div class="sub">上限 $100 · 今天还没领</div><button class="btn sm" style="margin-top:8px">去充值</button></div>
+          <div class="promo"><span class="tag">第 3 天</span><span class="pic"><svg viewBox="0 0 24 24"><use href="#i-cal"/></svg></span>
+            <div class="big mono gold">$2.00</div><div style="font-size:14px;font-weight:700">每日签到</div>
+            <div class="sub">连签 7 天共 $28</div><button class="btn sm" style="margin-top:8px">立即签到</button></div>
+          <div class="promo"><span class="tag">免费</span><span class="pic"><svg viewBox="0 0 24 24"><use href="#i-wheel"/></svg></span>
+            <div class="big">幸运转盘</div><div class="sub">每抽都有奖 · $4 起</div>
+            <button class="btn sm ghost" style="margin-top:8px">去转</button></div>
+          <div class="promo"><span class="tag">1.95</span><span class="pic"><svg viewBox="0 0 24 24"><use href="#i-dice"/></svg></span>
+            <div class="big">猜单双</div><div class="sub">$1 起 · 即开即结</div>
+            <button class="btn sm ghost" style="margin-top:8px">去玩</button></div>
+        </div>
+        <span class="src">真实 · /promotions 读侧 + 签到 + 两款小游戏</span>
+      </section>
+
+      <!-- ⑥ 返水·VIP:手机压成一张矮卡(电脑那份展开成四档费率) -->
+      <section class="glass pad in-only" style="display:grid;gap:8px">
+        <div class="between"><span class="t16">返水 · VIP 3</span><a class="more" href="#">明细 ›</a></div>
+        <div class="between">
+          <div class="kv"><span class="sub">本月累计</span><span class="v mono up">$186.30</span></div>
+          <div class="kv" style="text-align:right"><span class="sub">昨日</span><span class="v mono">$12.40</span></div>
+        </div>
+        <div class="bar2"><i style="width:62%"></i></div>
+        <div class="sub">再打 <b class="mono">$3,800</b> 升 VIP 4,礼金 <b class="mono gold">$50</b></div>
+        <span class="src">真实 · /api/vip + rebateOverview</span>
+      </section>
+      <section class="glass pad out-only" style="display:grid;gap:8px">
+        <div class="t16">每天都有返水</div>
+        <div class="sub">不论输赢,按当天有效投注返现金,次日自动到账。</div>
+        <div class="scroll" style="gap:6px">
+          <span class="pill">真人 1.20%</span><span class="pill">电子 0.80%</span>
+          <span class="pill">捕鱼 0.60%</span><span class="pill">彩票 0.40%</span>
+        </div>
+        <span class="src">真实 · 返水费率网格(未登录展示口径要定)</span>
+      </section>
+
+      <!-- ⑦ 楼层横滑 -->
+      <!-- ⑧ 楼层:手机是「左分类 + 右竖列」,电脑仍是一厅一行横滑 -->
+      <section class="shelf">
+        <div class="hdr" style="margin-bottom:10px"><span class="t16">游戏</span>
+          <span class="src">真实 · 分类与厂商都按租户上架数据生成;全铺,运营可隐藏某个厅</span></div>
+        <div class="hallbox">
+          <div class="halltabs" id="halltabs"></div>
+          <div class="hallbody" id="hallbody"></div>
+        </div>
+      </section>
+
+    </div></div>
+
+    <div class="foot">
+      <div class="row" style="flex-wrap:wrap;gap:12px">
+        <span>关于我们</span><span>隐私政策</span><span>常见问题</span><span>客服</span>
+      </div>
+      <div>18+ · 理性娱乐。本站不提供体育赛事投注。</div>
+    </div>
+
+    <div class="skinhandle">换肤</div>
+    <div class="fab">💬</div>
+
+    <div class="tabbar">
+      <a class="on" href="#"><span class="ic">🏠</span>大厅</a>
+      <a href="#"><span class="ic">🎮</span>游戏</a>
+      <a href="#"><span class="ic">🎁</span>优惠</a>
+      <a href="#"><span class="ic">💳</span>钱包</a>
+      <a href="#"><span class="ic">👤</span>我的</a>
+    </div>
+
+  </div></div>
+</div>
+
+<!-- ═══════════════════ 电脑版 1280 ═══════════════════ -->
+<div class="frame desk">
+  <div class="cap"><b>电脑版</b> 1280 · 主栏 + 右栏(右栏是页内内容,不是 2026-07-25 删掉的全站侧栏)</div>
+  <div class="canvas"><div class="inner">
+
+    <div class="head"><div class="head-in"><div class="top">
+      <div class="brand">FG<em>88</em></div>
+      <nav class="navs">
+        <a class="on" href="#">首页</a><a href="#">真人</a><a href="#">电子</a><a href="#">捕鱼</a>
+        <a href="#">棋牌</a><a href="#">彩票</a><a href="#">原创</a><a href="#">优惠</a>
+      </nav>
+      <div class="acct">
+        <span class="pill mono in-only">$1,284.50</span>
+        <button class="btn sm in-only">存款</button>
+        <button class="btn sm out-only">注册</button>
+        <span class="pill out-only">登录</span>
+        <span class="pill">☾</span>
+        <span class="pill in-only">👤</span>
+      </div>
+    </div></div></div>
+
+    <div class="main">
+    <div class="colA">
+
+      <section class="banner">
+        <div class="txt">
+          <div style="font-size:12px;font-weight:700;opacity:.8">新玩家专享</div>
+          <h2>首存 <span class="big mono">100%</span> 送</h2>
+          <div style="font-weight:700;font-size:14px;margin-top:2px">最高 $500 · 1 倍打码即可提款</div>
+          <button class="btn cta">立即领取</button>
+        </div>
+        <div class="pg"><i class="on"></i><i></i><i></i><i></i></div>
+        <span class="src" style="position:absolute;top:10px;left:10px;z-index:3">真实 · 租户后台 Banner</span>
+      </section>
+
+      <section class="ann">
+        <span class="ic"><svg viewBox="0 0 24 24"><use href="#i-ann"/></svg></span>
+        <span class="tx">9 月 20 日 04:00–04:30 银行通道维护,加密充值不受影响</span>
+        <span class="x">✕</span>
+        <span class="src">真实 · /api/announcements(组件现成,首页未接)</span>
+      </section>
+
+      <!-- 品类宫格已改成**非游戏入口**(PO 2026-09-20 选①)——
+           换厅统一交给楼层区那条竖条 / 电脑顶栏,一屏不出现两排对不上的分类 -->
+      <section>
+        <div class="cats">
+          <a class="cat k1" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-cal"/></svg></span><span class="n">每日签到</span><span class="c">第 3 天</span></a>
+          <a class="cat k2" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-wheel"/></svg></span><span class="n">幸运转盘</span><span class="c">每日免费</span></a>
+          <a class="cat k3" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-dice"/></svg></span><span class="n">猜单双</span><span class="c">赔率 1.95</span></a>
+          <a class="cat k4" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-gift"/></svg></span><span class="n">我的奖金</span><span class="c">$25.00</span><span class="badge">待领</span></a>
+          <a class="cat k5" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-coin"/></svg></span><span class="n">返水</span><span class="c">昨日 $12.40</span></a>
+          <a class="cat k6" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-crown"/></svg></span><span class="n">VIP 3</span><span class="c">62% → 4</span></a>
+          <a class="cat k7" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-share"/></svg></span><span class="n">推广赚钱</span><span class="c">三级返佣</span></a>
+          <a class="cat k8" href="#"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg></span><span class="n">在线客服</span><span class="c">24 小时</span></a>
+        </div>
+        <span class="src">真实 · 签到 / 小游戏 / 奖金 / 返水 / VIP / 推广 / 客服都有现成读侧,角标读各自那一份,不另算口径</span>
+      </section>
+
+      <section>
+        <div class="hdr" style="margin-bottom:8px"><span class="t16">领优惠</span><a class="more" href="#">全部 6 个 ›</a></div>
+        <div class="scroll">
+          <div class="promo"><span class="tag">每日</span><span class="pic"><svg viewBox="0 0 24 24"><use href="#i-coin"/></svg></span>
+            <div class="big mono gold">+20%</div><div style="font-size:14px;font-weight:700">每日首存加赠</div>
+            <div class="sub">上限 $100 · 今天还没领</div><button class="btn sm" style="margin-top:8px">去充值</button></div>
+          <div class="promo"><span class="tag">第 3 天</span><span class="pic"><svg viewBox="0 0 24 24"><use href="#i-cal"/></svg></span>
+            <div class="big mono gold">$2.00</div><div style="font-size:14px;font-weight:700">每日签到</div>
+            <div class="sub">连签 7 天共 $28</div><button class="btn sm" style="margin-top:8px">立即签到</button></div>
+          <div class="promo"><span class="tag">免费</span><span class="pic"><svg viewBox="0 0 24 24"><use href="#i-wheel"/></svg></span>
+            <div class="big">幸运转盘</div><div class="sub">每抽都有奖 · $4 起</div>
+            <button class="btn sm ghost" style="margin-top:8px">去转</button></div>
+          <div class="promo"><span class="tag">1.95</span><span class="pic"><svg viewBox="0 0 24 24"><use href="#i-dice"/></svg></span>
+            <div class="big">猜单双</div><div class="sub">$1 起 · 即开即结</div>
+            <button class="btn sm ghost" style="margin-top:8px">去玩</button></div>
+        </div>
+        <span class="src">真实 · /promotions 读侧 + 签到 + 两款小游戏</span>
+      </section>
+
+      <section class="shelf">
+        <div class="hdr"><span class="t16">热门</span><div class="row"><a class="more" href="#">全部 2,486 款 ›</a><span class="arw"><span>‹</span><span>›</span></span></div></div>
+        <div class="scroll">
+          <a class="tile" href="#"><div class="cover" style="background:linear-gradient(140deg,#7C3AED,#22D3EE)"><span>🎴</span><span class="vd">EVO</span></div><div class="nm">百家乐 A 厅</div><div class="mt">真人 · 在线 1,204</div></a>
+          <a class="tile" href="#"><div class="cover" style="background:linear-gradient(140deg,#F0803C,#FFC552)"><span>🎰</span><span class="vd">PG</span></div><div class="nm">麻将胡了 2</div><div class="mt">电子 · PG Soft</div></a>
+          <a class="tile" href="#"><div class="cover" style="background:linear-gradient(140deg,#0EA5A5,#2DD4A0)"><span>🎣</span><span class="vd">JILI</span></div><div class="nm">超级富豪鱼</div><div class="mt">捕鱼 · JILI</div></a>
+          <a class="tile" href="#"><div class="cover" style="background:linear-gradient(140deg,#DC2626,#FFC552)"><span>🀄</span><span class="vd">本站</span></div><div class="nm">香港六合彩</div><div class="mt">彩票 · 21:30 开奖</div></a>
+          <a class="tile" href="#"><div class="cover" style="background:linear-gradient(140deg,#7C9CFF,#9BE8FF)"><span>🎲</span><span class="vd">原创</span></div><div class="nm">Dice</div><div class="mt">可证明公平</div></a>
+          <a class="tile" href="#"><div class="cover" style="background:linear-gradient(140deg,#F0ABFC,#7C3AED)"><span>💎</span><span class="vd">PRGM</span></div><div class="nm">甜蜜宝贝</div><div class="mt">电子 · Pragmatic</div></a>
+        </div>
+        <span class="src">真实 · hallPage / gameBrowse · 楼层顺序 = 运营在后台排的分类排序</span>
+      </section>
+
+      <section class="shelf live">
+        <div class="hdr"><span class="t16">真人</span><div class="row"><a class="more" href="#">全部 412 款 ›</a><span class="arw"><span>‹</span><span>›</span></span></div></div>
+        <div class="scroll">
+          <a class="vend" href="#" style="background:linear-gradient(120deg,#1e1b4b,#7C3AED)"><span class="art">🎴</span><span class="nm">EVO 真人</span><span class="c">186 桌 ›</span></a>
+          <a class="vend" href="#" style="background:linear-gradient(120deg,#3f0d17,#DC2626)"><span class="art">🎡</span><span class="nm">SEXY 真人</span><span class="c">92 桌 ›</span></a>
+          <a class="vend fb" href="#"><span class="art">🃏</span><span class="nm">AB 真人</span><span class="c">64 桌 ›</span></a>
+        
+        </div>
+        <span class="src no">桌台限红 / 荷官实拍:目录里没有这些字段,先不画</span>
+      </section>
+
+      <section class="shelf">
+        <div class="hdr"><span class="t16">电子</span><div class="row"><a class="more" href="#">全部 1,886 款 ›</a><span class="arw"><span>‹</span><span>›</span></span></div></div>
+        <div class="scroll">
+          <a class="vend" href="#" style="background:linear-gradient(120deg,#F0803C,#FFD166)"><span class="art">🀄</span><span class="nm">麻将胡了 2</span><span class="c">主推 · 立即玩</span></a>
+          <a class="vend" href="#" style="background:linear-gradient(120deg,#7C3AED,#C084FC)"><span class="art">🎰</span><span class="nm">PG 电子</span><span class="c">312 款 ›</span></a>
+          <a class="vend" href="#" style="background:linear-gradient(120deg,#DC2626,#F0803C)"><span class="art">💎</span><span class="nm">Pragmatic</span><span class="c">486 款 ›</span></a>
+          <a class="vend" href="#" style="background:linear-gradient(120deg,#0EA5A5,#2DD4A0)"><span class="art">🐯</span><span class="nm">JILI 电子</span><span class="c">240 款 ›</span></a>
+          <a class="vend" href="#" style="background:linear-gradient(120deg,#1e3a8a,#3b82f6)"><span class="art">⚡</span><span class="nm">JDB 电子</span><span class="c">188 款 ›</span></a>
+          <a class="vend" href="#" style="background:linear-gradient(120deg,#065f46,#10B981)"><span class="art">🎲</span><span class="nm">CQ9 电子</span><span class="c">154 款 ›</span></a>
+        
+        </div>
+      </section>
+
+      <section class="shelf">
+        <div class="hdr"><span class="t16">彩票</span><div class="row"><a class="more" href="#">全部玩法 ›</a><span class="arw"><span>‹</span><span>›</span></span></div></div>
+        <div class="scroll">
+          <a class="vend" href="#" style="background:linear-gradient(120deg,#DC2626,#FFC552)"><span class="art">🀄</span><span class="nm">香港六合彩</span><span class="c">21:30 开奖 · 12 玩法</span></a>
+        </div>
+        <span class="src no">本站彩票只有自研六合彩 —— 「后面接其他厂商」目前没有货,接了第三方彩票厂商会自动排在它后面</span>
+      </section>
+
+    </div>
+
+    <div class="colB">
+
+      <section class="glass pad acctbar in-only">
+        <div class="kv"><span class="sub">可用余额 · USD</span><span class="bal mono">$1,284.50</span></div>
+        <div class="between"><span class="sub">昨日返水已到账</span><span class="v mono up">+$12.40</span></div>
+        <div class="three">
+          <button class="btn">存款</button><button class="btn ghost">取款</button><button class="btn ghost">明细</button>
+        </div>
+        <div class="claim">🎁 待领奖金 <b class="mono gold">$25.00</b><a class="more" href="#">去领取 ›</a></div>
+        <span class="src">真实 · /api/wallet + /api/account/bonus</span>
+      </section>
+
+      <section class="glass pad acctbar out-only">
+        <div class="kv">
+          <span class="t16">注册就送 <b class="gold mono">$10</b> 体验金</span>
+          <span class="sub">首存再送 100%,最高 $500 · 1 倍打码即可提款</span>
+        </div>
+        <div class="row"><button class="btn" style="flex:1">立即注册</button><button class="btn ghost" style="flex:1">登录</button></div>
+        <span class="src">真实 · 读运营真配的注册/首存活动;一条都没配时换成不许诺金额的话</span>
+      </section>
+
+      <section class="glass draw">
+        <div class="between"><span class="t16">香港六合彩</span><a class="more" href="#">玩法规则 ›</a></div>
+        <div class="between">
+          <div class="kv"><span class="sub">第 2026/108 期 · 距封盘</span>
+            <div class="cd"><span class="n cdt">02:14:33</span></div></div>
+          <button class="btn sm">去投注</button>
+        </div>
+        <div class="hr"></div>
+        <div class="sub">上期 2026/107 · 09-18 开出</div>
+        <div class="no">
+          <div class="ball r"><b>04</b><span class="zs">兔/木</span></div>
+          <div class="ball b"><b>11</b><span class="zs">猴/火</span></div>
+          <div class="ball g"><b>23</b><span class="zs">申/水</span></div>
+          <div class="ball r"><b>31</b><span class="zs">鼠/金</span></div>
+          <div class="ball b"><b>38</b><span class="zs">羊/土</span></div>
+          <div class="ball g"><b>45</b><span class="zs">虎/木</span></div>
+          <div class="ball plus">+</div>
+          <div class="ball r"><b>07</b><span class="zs">狗/火</span></div>
+        </div>
+        <div class="mine in-only">你在本期有 <b class="mono">3</b> 注待开奖 · 共 <b class="mono">$45.00</b></div>
+        <span class="src">真实 · lotteryPlayerPhase + /api/lottery/draws + /api/lottery/bets</span>
+      </section>
+
+      <section class="glass pad in-only" style="display:grid;gap:10px">
+        <div class="between"><span class="t16">返水 · VIP</span><a class="more" href="#">明细 ›</a></div>
+        <div class="between">
+          <div class="kv"><span class="sub">本月累计返水</span><span class="v mono up">$186.30</span></div>
+          <div class="kv" style="text-align:right"><span class="sub">昨日</span><span class="v mono">$12.40</span></div>
+        </div>
+        <div>
+          <div class="between" style="font-size:12px;margin-bottom:5px"><span>VIP 3 · 黄金</span><span class="sub mono">62% → VIP 4</span></div>
+          <div class="bar2"><i style="width:62%"></i></div>
+          <div class="sub" style="margin-top:5px">再打 <b class="mono">$3,800</b> 有效投注升级,升级礼金 <b class="mono gold">$50</b></div>
+        </div>
+        <div class="row" style="flex-wrap:wrap">
+          <span class="pill">真人 1.20%</span><span class="pill">电子 0.80%</span>
+          <span class="pill">捕鱼 0.60%</span><span class="pill">彩票 0.40%</span>
+        </div>
+        <span class="src">真实 · /api/vip + rebateOverview</span>
+      </section>
+
+      <section class="glass pad out-only" style="display:grid;gap:8px">
+        <div class="t16">每天都有返水</div>
+        <div class="sub">不论输赢,按当天有效投注返现金,次日自动到账。</div>
+        <div class="row" style="flex-wrap:wrap">
+          <span class="pill">真人 1.20%</span><span class="pill">电子 0.80%</span>
+          <span class="pill">捕鱼 0.60%</span><span class="pill">彩票 0.40%</span>
+        </div>
+        <button class="btn sm">注册就开始算</button>
+        <span class="src">真实 · 返水费率网格(未登录展示口径要定)</span>
+      </section>
+
+
+      <section class="glass pad" style="display:grid;gap:8px">
+        <div class="t16">需要帮忙?</div>
+        <div class="sub">充值没到账、提款进度、活动规则 —— 客服 24 小时在线</div>
+        <div class="row"><button class="btn sm">在线客服</button></div>
+        <span class="src">真实 · AI 客服已接(未开通的租户整块不渲染)</span>
+      </section>
+
+    </div>
+    </div>
+
+    <div class="foot">
+      <div class="row" style="flex-wrap:wrap;gap:12px">
+        <span>关于我们</span><span>隐私政策</span><span>常见问题</span><span>联系客服</span>
+      </div>
+      <div>18+ · 理性娱乐。本站不提供体育赛事投注。</div>
+    </div>
+
+    <div class="skinhandle">换肤</div>
+    <div class="fab">💬</div>
+
+  </div></div>
+</div>
+
+</div><!-- /stage -->
+
+<div class="legend">
+  <b>怎么读</b> · 顶部那一排是玩家在站上真能切的维度(10 套配色 + 明暗 + 4 气质 + 4 字体,取值抄自
+  <b>src/lib/skinSpec.ts</b>),两份稿子在任意组合下都要成立 —— 所以除了游戏封面,稿子里一个字面色值都没有。
+  打开「数据来源」看每块的货从哪来:<b>蓝标 = 已有读侧</b>、<b style="color:#FF7D9C">红标 = 要新增或没有货</b>。
+
+  <b>这一版视觉上改了什么(PO 2026-09-20 提「怎么更好看」)</b> —— 四件事都是**减**,不是加装饰:
+  <table>
+    <thead><tr><th style="width:120px">改动</th><th>改前</th><th>改后</th><th style="width:320px">为什么</th></tr></thead>
+    <tbody>
+      <tr><td>少画框</td><td>每个区块都套一张玻璃卡</td><td>只有余额 · 公告 · 开奖 · 返水 · 实时 · 客服是卡;宫格与楼层直接躺背景</td>
+        <td>框一多就像一张表。简约 / 硬朗两档没有玻璃质感可依赖,那两档尤其靠这条</td></tr>
+      <tr><td>图标统一</td><td>8 个 emoji</td><td>统一线宽 1.75 的线性图标 + 八个同族渐变底</td>
+        <td>emoji 各自带着自己的配色,换到任何一套主题都打架;八个底全部由 --sk-c1/c2/c3 混出来,换肤时整体一起走。落地走 ui/icons.tsx</td></tr>
+      <tr><td>Banner 通栏</td><td>卡片式、四边留白</td><td>贴到内容列两边</td>
+        <td>亚洲站的标准做法,气势出来。落地用 .au-bleed(不许写 100vw —— 它含滚动条宽度,会把整页撑得能左右拖);通栏与圆角互斥</td></tr>
+      <tr><td>留白与层级</td><td>区块间距 12 · 余额 26px</td><td>手机 18 / 电脑 22 · 余额 32px</td>
+        <td>留白是最便宜的「高级感」;金额是这一页最该被一眼看到的东西</td></tr>
+      <tr><td>卡面与微动效</td><td>平铺渐变</td><td>封面底部压暗 + 厂牌胶囊角标;卡片悬停抬 2–3px</td>
+        <td>压暗让角标在任何封面上都读得清;抬升给手感,全部包在 reduced-motion 降级里</td></tr>
+      <tr><td>桌面横滑箭头</td><td>只能滚轮 / 拖</td><td>楼层标题右侧一对箭头</td><td>桌面没有手指,箭头才是可发现的入口</td></tr>
+    </tbody>
+  </table>
+
+  <table>
+    <thead><tr><th style="width:150px">两端刻意不同的地方</th><th>手机版</th><th>电脑版</th><th style="width:300px">为什么</th></tr></thead>
+    <tbody>
+      <tr><td>六合彩开奖</td><td>排在优惠<b>之前</b>,第 4 块</td><td>右栏常驻,一直看得见</td>
+        <td>手机没有右栏,而开奖是最高频的回访理由;排在优惠后面等于每次都要多滑一屏</td></tr>
+      <tr><td>返水 · VIP</td><td>压成一张矮卡(本月 + 昨日 + 一根进度条)</td><td>展开,带四档费率胶囊</td>
+        <td>手机一屏塞不下四个费率胶囊 + 进度条 + 两个金额,硬塞会折行、行高逐行不同</td></tr>
+      <tr><td><b>楼层形态</b></td><td><b>左分类竖条 + 右侧竖列</b>(先两列推荐游戏,再竖向列出该厅**全部**厂商)</td>
+        <td>一厅一行横滑</td>
+        <td>PO 2026-09-20 定,对标别家。手机上横滑的厂商卡划两下就到头,而玩家不知道后面还有几家;竖着列完是移动端的习惯。电脑有宽度,横滑更省纵向空间</td></tr>
+      <tr><td>品类导航</td><td><b>顶栏下面不放胶囊行</b>(PO 2026-09-20 定)</td><td>顶栏里一行,直接点</td>
+        <td>手机换厅走「游戏大厅」宫格与底部 Tab「游戏」;再挂一行胶囊就是同一入口一屏两处</td></tr>
+      <tr><td>可用余额</td><td>首屏第一块</td><td><b>右栏第一块,Banner 当主栏第一块</b>(PO 2026-09-20 定)</td>
+        <td>电脑首屏够宽,Banner 承担拉新、余额与存取款在右栏一直跟着滚动条走</td></tr>
+      <tr><td>客服 / 换肤</td><td>悬浮球 + 换肤把手(避开底部 Tab 第五项「我的」)</td><td>右栏一块 + 悬浮球</td>
+        <td>移动端右下角是「我的」的位置,第三方浮层压上去会让退出登录、安全中心整组入口消失(2026-08-10 实机教训)</td></tr>
+      <tr><td>主按钮高度</td><td>≥44px</td><td>常规</td><td>触控热区</td></tr>
+    </tbody>
+  </table>
+
+  <b>刻意没放的</b> · ① 体育赛事盘口(本站零代码,放了就是点不进去的入口,PO 2026-09-20 定「不放」)
+  ② 公告**跑马灯**(PO 定删除;公告本身以静态一行保留,见上)
+  ③ 信任区(出款时效 / 返水档位 / 客服 / 可证明公平四格,PO 定「不展示」;同批去掉支付方式清单与首页推广入口,推广在个人中心与底部 Tab 仍进得去)
+  ④ <b>实时大奖 / 实时投注</b>(PO 2026-09-20 定删除)。交底:**/api/feed 在首页从此没有消费方**,
+  「有人正在中奖」这个信号玩家在首页看不到了(接口与 LiveSection 组件都还在,没删)。
+  ⑤ 桌台限红与荷官实拍(目录无此字段)⑥ APP 下载(没有 APP)⑦ 牌照徽章(没有牌照)。<br>
+  <b>楼层改成「主推游戏 + 厂商」</b>(PO 2026-09-20 定,对标截图里那家的做法)。四条口径:
+  <table>
+    <thead><tr><th style="width:150px"></th><th>怎么做</th><th style="width:330px">为什么</th></tr></thead>
+    <tbody>
+      <tr><td><b>厂商厅零入口那条决定,推翻</b></td><td>厂商卡点进去就是 <code>/games/provider/*</code>,它重新成为首页主入口</td>
+        <td>2026-08-17 拿掉移动端左树里的厂商区块后,那一页全站零入口;规则文件里专门写过「别当 bug 顺手加个入口回去」。PO 2026-09-20 明确推翻,落地批要同步改 frontend-aurora 那一段</td></tr>
+      <tr><td>展示单位按厅配</td><td>三方厅(电子 / 真人 / 捕鱼 / 棋牌)默认厂商卡;自研厅(彩票 / 原创)默认游戏卡;可在厂商卡前插几个主推游戏</td>
+        <td>各厅的货不是同一种东西 —— 电子有 13 家厂商、玩家认牌子;彩票只有自研六合彩,没有第三方厂商可列</td></tr>
+      <tr><td>同一行里**同尺寸**</td><td>游戏与厂商都是宽幅卡,靠右下角那句话区分:厂商写「312 款 ›」(集合)、游戏写「21:30 开奖」「主推 · 立即玩」(单品)</td>
+        <td>⚠️ 这是对我上一轮建议的**修正**:当时说「两种卡形态必须明显不同」,做出来才发现一行里高度跳来跳去比偶尔点错更糟。改成同尺寸 + 文案区分</td></tr>
+      <tr><td>没传图的厂商有兜底</td><td>厂商名 + 主色渐变(稿子里「AB 真人」那张就是)</td>
+        <td>厂商图是运营上传的素材(落地新增一张表 + 后台入口 + 与玩家端同源的尺寸规格,照 bannerSpec 先例)。漏传一家不能在首页开一个洞</td></tr>
+    </tbody>
+  </table>
+  <b>楼层全铺,运营可隐藏某个厅</b>(PO 2026-09-20 定):有几个上架的厅就有几个,顺序仍是后台的分类排序;
+  运营可以把某个厅从首页拿掉,但**默认全都在**。手机那个左竖条天然就是全铺,电脑横滑一厅一行。<br>
+  <b>外壳(顶栏 / 底部 Tab)跟气质走 —— 稿子已按 master 的令牌重画</b>(2026-09-20 另一条线合进 master 的改动):
+  <b>玻璃档</b>顶栏是浮起的胶囊(离顶 12px)、底部 Tab 是浮起的胶囊(离底与左右各 12px);
+  <b>简约 / 柔和 / 硬朗</b>三档顶栏铺满贴顶(高 52px)、底部 Tab 铺满贴底,都去圆角去描边只留一条分隔线,
+  并留 <code>env(safe-area-inset-bottom)</code>。切顶部的气质按钮能当场看到两种形态。
+  ⚠️ <b>我这份稿子之前把玻璃档画成了贴边满宽,那是错的</b> —— 玻璃档从来就是浮起的,已更正。<br>
+  两条落地口径,首页必须跟:
+  ① <b>几何全部读令牌</b>(<code>--au-head-*</code> / <code>--au-tabbar-*</code> / <code>--au-col-max</code> / <code>--au-col-pad</code>),
+     组件里不许写死 —— 写死的那份会赢过令牌,切了气质也不动;
+  ② <b>首页楼层那条左竖条的吸顶偏移必须读 <code>--au-head-h</code></b>,它是全站**第四处**吃这个数的地方
+     (前三处:内容列最小高度、游戏厅左竖条、优惠中心左竖栏)。写死的后果:切一次气质顶栏高度 66 ↔ 52,
+     这根竖条就错位 14px,而两边代码单看都对。
+  Banner 的通栏仍走 <code>.au-bleed</code>(顶栏已搬出限宽内容列,Banner 还在里面,靠这个基元撑出去)。<br>
+  <b>品类宫格改成「非游戏入口」</b>(PO 2026-09-20 选 ①):签到 · 幸运转盘 · 猜单双 · 我的奖金 ·
+  返水 · VIP · 推广赚钱 · 在线客服,每格带自己的真数(第 3 天 / $25.00 / 昨日 $12.40 / 62% → 4)。
+  **换厅统一交给楼层区那条竖条(手机)与顶栏品类段(电脑)**,一屏不再出现两排对不上的分类 ——
+  这是本仓库点过名的「同一入口一屏两处」,而更糟的形态是两处列得不一样。
+  角标一律读各功能自己的读侧,**不在角标里重算口径**(角标与目标页对不上比没有角标更糟)。<br>
+  同批定的两条:**厂商图 = 平台给一套默认 + 租户可覆盖**(白标各家可以不同,又不逼每家从零做图)·
+  **主推游戏 = 运营在后台勾**(不按热度自动排 —— 白标各家主推不同)。<br>
+  <b>待领奖金已保留</b>(PO 2026-09-20 定):余额卡里一行可点的提示(「🎁 待领奖金 $25.00 去领取 ›」)——
+  它是唯一一个「点一下就能拿到钱」的信号。**打码进度与 VIP 仍不放首页**:打码在底部 Tab「优惠」→ 奖金页、
+  VIP 在优惠中心 VIP 页,入口没有归零,少的是首页那一眼的提醒。<br>
+  <b>公告位已加回</b>(PO 2026-09-20 定):一行、**不滚动**、可关闭,放在 Banner 下面。
+  跑马灯那种自己动的形态不再用 —— 它抢注意力,而公告多数时候不需要被读第二遍。<br>
+  ⚠️ <b>稿子里的页脚是占位</b>:站上现在的页脚只有版权行 + 站点时间(那一行是 ADR-42 的硬要求)。
+  「关于我们 / 隐私政策 / 常见问题」与「18+ · 理性娱乐」<b>本批不做</b> —— 要做得先有那些页面,是另一单。<br>
+  <b>两处跟玩法语义、不跟主题</b> · 六合彩红绿蓝波 · 赢绿输红 —— 它们是信息不是装饰。
+</div>
+
+<script>
+const H=document.documentElement;
+function seg(id,attr){const el=document.getElementById(id);if(!el)return;el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  H.setAttribute(attr,b.dataset[Object.keys(b.dataset)[0]]);
+  [...el.children].forEach(x=>x.setAttribute('aria-pressed',x===b));};}
+seg('auth','data-auth');seg('mode','data-mode');seg('mood','data-mood');seg('font','data-font');seg('zoom','data-zoom');
+const SKINS=[['nebula','#5B7CFF','星云'],['ember','#FF7A45','炽焰'],['jade','#10B981','翡翠'],
+  ['n1','#2F6BFF','曜蓝'],['n2','#0891B2','青碧'],['n3','#6D4AFF','品紫'],['n4','#E5397A','玫红'],
+  ['n5','#F59E0B','琥珀'],['n6','#059669','翠绿'],['n7','#E5484D','朱赤']];
+const box=document.getElementById('skin');
+for(const [id,c,label] of SKINS){const i=document.createElement('i');i.style.background=c;i.dataset.k=id;
+  i.title=label;i.setAttribute('aria-pressed','false');box.appendChild(i);}
+box.onclick=e=>{const t=e.target.closest('[data-k]');if(!t)return;
+  const k=t.dataset.k;if(k)H.setAttribute('data-skin',k);else H.removeAttribute('data-skin');
+  [...box.children].forEach(x=>x.setAttribute('aria-pressed',x===t));};
+document.getElementById('srcg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  const on=H.dataset.src!=='on';H.dataset.src=on?'on':'off';b.setAttribute('aria-pressed',on);};
+const FONTS={noto:'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap',
+  serif:'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap',
+  round:'https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap'};
+new MutationObserver(()=>{const f=H.getAttribute('data-font');
+  if(FONTS[f]&&!document.getElementById('f-'+f)){const l=document.createElement('link');
+    l.rel='stylesheet';l.id='f-'+f;l.href=FONTS[f];document.head.appendChild(l);}})
+  .observe(H,{attributes:true,attributeFilter:['data-font']});
+/* 手机版楼层:左分类 + 右竖列。**分类与厂商都是数据驱动**,组件里不出现任何分类名 ——
+   写死分类名会让运营新建的厅永远上不了首页(仓库既有规矩)。这里的 HALL 只是原型夹具。 */
+const HALL=[
+ {k:'hot',n:'热门',i:'i-hot',cnt:'2,486 款',
+  rec:[['百家乐 A 厅','真人 · 在线 1,204','🎴','#7C3AED,#22D3EE','EVO'],
+       ['麻将胡了 2','电子 · PG Soft','🎰','#F0803C,#FFC552','PG'],
+       ['超级富豪鱼','捕鱼 · JILI','🐟','#0EA5A5,#2DD4A0','JILI'],
+       ['香港六合彩','彩票 · 21:30 开奖','🀄','#DC2626,#FFC552','本站']],
+  vend:[]},
+ {k:'live',n:'真人',i:'i-live',cnt:'412 款 · 4 家厂商',
+  rec:[['经典百家乐 01','限红 $1 – $5,000','👩‍💼','#1e1b4b,#7C3AED','EVO'],
+       ['极速轮盘','限红 $0.5 – $2,000','🎡','#3f0d17,#DC2626','SEXY']],
+  vend:[['EVO 真人','186 桌 ›','🎴','#1e1b4b,#7C3AED'],
+        ['SEXY 真人','92 桌 ›','🎡','#3f0d17,#DC2626'],
+        ['WM 真人','70 桌 ›','🀄','#0f2f2b,#10B981'],
+        ['AB 真人','64 桌 ›','🃏','']]},
+ {k:'egame',n:'电子',i:'i-slot',cnt:'1,886 款 · 6 家厂商',
+  rec:[['麻将胡了 2','主推 · 立即玩','🀄','#F0803C,#FFD166','PG'],
+       ['甜蜜宝贝 1000','Pragmatic','🍭','#7C3AED,#F0ABFC','PRGM']],
+  vend:[['PG 电子','312 款 ›','🎰','#7C3AED,#C084FC'],
+        ['Pragmatic','486 款 ›','💎','#DC2626,#F0803C'],
+        ['JILI 电子','240 款 ›','🐯','#0EA5A5,#2DD4A0'],
+        ['JDB 电子','188 款 ›','⚡','#1e3a8a,#3b82f6'],
+        ['CQ9 电子','154 款 ›','🎲','#065f46,#10B981'],
+        ['FaChai','96 款 ›','🎆','']]},
+ {k:'board',n:'棋牌',i:'i-card',cnt:'120 款 · 3 家厂商',
+  rec:[['德州扑克','JILI','🃏','#312e81,#6366f1','JILI']],
+  vend:[['JILI 棋牌','62 款 ›','🃏','#0EA5A5,#2DD4A0'],
+        ['KA 棋牌','38 款 ›','🀄','#7c2d12,#f59e0b'],
+        ['V8 棋牌','20 款 ›','🎴','']]},
+ {k:'fish',n:'捕鱼',i:'i-fish',cnt:'64 款 · 3 家厂商',
+  rec:[['超级富豪鱼','JILI · 爆款','🐟','#0EA5A5,#2DD4A0','JILI']],
+  vend:[['JILI 捕鱼','28 款 ›','🐟','#0EA5A5,#2DD4A0'],
+        ['JDB 捕鱼','22 款 ›','🎣','#1e3a8a,#3b82f6'],
+        ['CQ9 捕鱼','14 款 ›','🐠','#065f46,#10B981']]},
+ {k:'lotto',n:'彩票',i:'i-ball',cnt:'自研 · 12 玩法',
+  rec:[['香港六合彩','21:30 开奖 · 12 玩法','🀄','#DC2626,#FFC552','本站']],
+  vend:[]},
+ {k:'inhouse',n:'原创',i:'i-bolt',cnt:'4 款 · 可证明公平',
+  rec:[['Dice','可证明公平','🎲','#7C9CFF,#9BE8FF','原创'],
+       ['Limbo','可证明公平','🚀','#22D3EE,#7C9CFF','原创'],
+       ['Coinflip','可证明公平','🪙','#F0ABFC,#7C3AED','原创'],
+       ['Plinko','可证明公平','🔻','#34E3A2,#22D3EE','原创']],
+  vend:[]}];
+const tabs=document.getElementById('halltabs'), body=document.getElementById('hallbody');
+if(tabs&&body){
+  const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const tile=([n,m,e,g,vd])=>'<a class="tile" href="#"><div class="cover" style="background:linear-gradient(145deg,'+g+')">'
+    +'<span>'+e+'</span><span class="vd">'+esc(vd)+'</span></div><div class="nm">'+esc(n)+'</div><div class="mt">'+esc(m)+'</div></a>';
+  const vend=([n,c,e,g])=>'<a class="vend'+(g?'':' fb')+'" href="#"'+(g?' style="background:linear-gradient(120deg,'+g+')"':'')
+    +'><span class="art">'+e+'</span><span class="nm">'+esc(n)+'</span><span class="c">'+esc(c)+'</span></a>';
+  function draw(k){
+    const h=HALL.find(x=>x.k===k);
+    body.innerHTML='<div class="cnt">'+esc(h.n)+' · '+esc(h.cnt)+'</div>'
+      +'<div class="rec">'+h.rec.map(tile).join('')+'</div>'
+      +(h.vend.length?'<div class="vendcol">'+h.vend.map(vend).join('')+'</div>'
+        :'<div class="cnt">本站'+esc(h.n)+'是自研的,没有第三方厂商可列 —— 接了会自动排在这里</div>');
+    for(const b of tabs.children) b.classList.toggle('on', b.dataset.h===k);
+  }
+  tabs.innerHTML=HALL.map(h=>'<button data-h="'+h.k+'"><svg viewBox="0 0 24 24"><use href="#'+h.i+'"/></svg>'+h.n+'</button>').join('');
+  tabs.onclick=e=>{const b=e.target.closest('button'); if(b) draw(b.dataset.h);};
+  draw('hot');
+}
+let t=2*3600+14*60+33;
+setInterval(()=>{t=Math.max(0,t-1);const p=n=>String(n).padStart(2,'0');
+  const s=p(Math.floor(t/3600))+':'+p(Math.floor(t%3600/60))+':'+p(t%60);
+  for(const el of document.querySelectorAll('.cdt'))el.textContent=s;},1000);
+</script>
+</body>
+</html>

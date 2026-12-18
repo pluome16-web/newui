@@ -1,0 +1,3 @@
+npm run typecheck 于提交 b19946ae859eeb4cdf32676b4866c9575f577572(角标返工后的代码终点)
+> tsc --noEmit(无输出 = 无类型错误)
+EXIT=0

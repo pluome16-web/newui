@@ -1,0 +1,27 @@
+=== 场景一:配过非默认人数(2 人)的类别,关闸不许把存储值压小 ===
+  ok - 步骤1 PUT 保存 2 人成功
+  ok - 步骤1 GET required.withdrawal.approve = 2
+  ok - 步骤2 PUT 关闸成功
+  ok - 步骤2(核心)关闸后 GET required.withdrawal.approve 仍是 2,不是 0
+  ok - 步骤4 PUT 重开闸成功
+  ok - 步骤4(核心)重开闸不改数字 → 仍是 2,不是被垫成 1
+=== 场景二(反向,按 D-394 裁定方案 B):从没配置过某类,GET 应为 1(不是 0) ===
+  ok - 场景二 从没配置过时 GET required.withdrawal.approve = 1(D-394 方案 B,不是 0)
+  ok - 场景二 PUT 开闸(required 传空对象,回落各类默认)成功
+  ok - 场景二 开闸后仍是 1(defaultsOnGateToggle 补位与否结果一样)
+=== 场景三:固定开启类(lottery.void / promo.applicationApprove)不受本单改动影响 ===
+  ok - 场景三 lottery.void 初始存储值 = 1
+  ok - 场景三 promo.applicationApprove 初始存储值 = 1
+  ok - 场景三 PUT 关闸成功
+  ok - 场景三 关闸后 lottery.void 存储值不变(=1)
+  ok - 场景三 关闸后 promo.applicationApprove 存储值不变(=1)
+  ok - 场景三 PUT 开闸成功
+  ok - 场景三 开闸后 lottery.void 存储值不变(=1)
+  ok - 场景三 开闸后 promo.applicationApprove 存储值不变(=1)
+=== 场景四(步骤7):放行判定不受影响 —— GET.singleOperator 完全由 requiredFor 驱动,不受本单改动 ===
+  ok - 场景四 PUT 保存(关闸,user.adjust 存 3)成功
+  ok - 场景四(存储值)GET required.user.adjust 仍是 3(不受总开关关着影响)
+  ok - 场景四(核心·放行判定)GET singleOperator.solo 里有 user.adjust —— 总开关关着时它仍是单人直接执行(requiredFor 语义未被污染)
+
+=== 全部通过 ===
+EXIT=0

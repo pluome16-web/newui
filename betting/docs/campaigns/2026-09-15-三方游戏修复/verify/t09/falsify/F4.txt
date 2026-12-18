@@ -1,0 +1,178 @@
+# F4 · 提现审核页只抄一行名字 → 「不许有第二份」(a) 红,点名 WithdrawalsManager.tsx
+# 改动文件:src/app/admin/withdrawals/WithdrawalsManager.tsx
+# 改前:"import { riskTypeLabel } from '@/lib/riskTypeLabels';\n"
+# 改后:"import { riskTypeLabel } from '@/lib/riskTypeLabels';\nconst RISK_TYPE_LABEL: Record<string, string> = { promo_review: '活动要求人工稽核' };\nvoid RISK_TYPE_LABEL;\n"
+# 命令:node scripts/heavy-gate.mjs 单测 -- tsx --test test/riskTypeLabels.test.ts
+
+TAP version 13
+# Subtest: 登记表:每个类型都有非空中文名 —— 空名在页面上是一格空白,运营以为界面坏了
+ok 1 - 登记表:每个类型都有非空中文名 —— 空名在页面上是一格空白,运营以为界面坏了
+  ---
+  duration_ms: 1.365625
+  type: 'test'
+  ...
+# Subtest: 登记表:没有两个类型叫同一个中文名 —— 同名的两种告警运营分不出是哪件事
+ok 2 - 登记表:没有两个类型叫同一个中文名 —— 同名的两种告警运营分不出是哪件事
+  ---
+  duration_ms: 10.824584
+  type: 'test'
+  ...
+# Subtest: 登记表:源码里的条目数 = 运行时键数 —— 同一个键写两遍会被静默合成一条
+ok 3 - 登记表:源码里的条目数 = 运行时键数 —— 同一个键写两遍会被静默合成一条
+  ---
+  duration_ms: 0.641875
+  type: 'test'
+  ...
+# Subtest: 登记表:本单点名的类型都在(PO 走查截图 3 种 + 盘点 \#12 另 3 种 + 提现复核原因)
+ok 4 - 登记表:本单点名的类型都在(PO 走查截图 3 种 + 盘点 \#12 另 3 种 + 提现复核原因)
+  ---
+  duration_ms: 0.108083
+  type: 'test'
+  ...
+# Subtest: 兜底:库里有、表里没有的类型显示成人话,不是裸代码,也不是空白
+ok 5 - 兜底:库里有、表里没有的类型显示成人话,不是裸代码,也不是空白
+  ---
+  duration_ms: 0.267334
+  type: 'test'
+  ...
+# Subtest: 取数器自检:用常量传 type 的直接写库能被认出来 —— 旧守卫正是在这里瞎的
+ok 6 - 取数器自检:用常量传 type 的直接写库能被认出来 —— 旧守卫正是在这里瞎的
+  ---
+  duration_ms: 0.447209
+  type: 'test'
+  ...
+# Subtest: 取数器自检:经 riskFlagType 的算数;字面值 / 简写 / 批量 / 裸 SQL / 注释各归各档
+ok 7 - 取数器自检:经 riskFlagType 的算数;字面值 / 简写 / 批量 / 裸 SQL / 注释各归各档
+  ---
+  duration_ms: 0.489583
+  type: 'test'
+  ...
+# Subtest: 写入口:src 里每一处往 RiskFlag 写行的调用,type 都在那一行被类型检查
+ok 8 - 写入口:src 里每一处往 RiskFlag 写行的调用,type 都在那一行被类型检查
+  ---
+  duration_ms: 157.6325
+  type: 'test'
+  ...
+# Subtest: 写入口:raiseFlag 与 markWithdrawalForReview 的 type 参数收窄成登记表的键
+ok 9 - 写入口:raiseFlag 与 markWithdrawalForReview 的 type 参数收窄成登记表的键
+  ---
+  duration_ms: 0.929709
+  type: 'test'
+  ...
+# Subtest: 不许有第二份:登记表之外不许再出现「类型代码 → 中文名」的表,三个常量也只在登记表里定义
+not ok 10 - 不许有第二份:登记表之外不许再出现「类型代码 → 中文名」的表,三个常量也只在登记表里定义
+  ---
+  duration_ms: 165.809416
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/t09/fz/test/riskTypeLabels.test.ts:5:1091'
+  failureType: 'testCodeFailure'
+  error: |-
+    风控类型的中文名 / 类型常量出现了第二份 —— 两份必然漂,漂了页面上就是英文代码:
+    src/app/admin/withdrawals/WithdrawalsManager.tsx:抄了登记表的中文名(promo_review: '活动要求人工稽核')
+    改法:从 `@/lib/riskTypeLabels` 取 `riskTypeLabel` / 常量。
+    + actual - expected
+    
+    + [
+    +   "src/app/admin/withdrawals/WithdrawalsManager.tsx:抄了登记表的中文名(promo_review: '活动要求人工稽核')"
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: "src/app/admin/withdrawals/WithdrawalsManager.tsx:抄了登记表的中文名(promo_review: '活动要求人工稽核')"
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/t09/fz/test/riskTypeLabels.test.ts:205:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 只有一份:risk.ts 对外的 riskTypeLabel 就是登记表那一个(不是另写的一份)
+ok 11 - 只有一份:risk.ts 对外的 riskTypeLabel 就是登记表那一个(不是另写的一份)
+  ---
+  duration_ms: 0.090958
+  type: 'test'
+  ...
+# Subtest: 读①:风控告警页「类型」列用登记表
+ok 12 - 读①:风控告警页「类型」列用登记表
+  ---
+  duration_ms: 0.247167
+  type: 'test'
+  ...
+# Subtest: 读②:提现审核页的复核原因(悬停那句)用登记表 —— 全部原因与单值两条分支都要
+ok 13 - 读②:提现审核页的复核原因(悬停那句)用登记表 —— 全部原因与单值两条分支都要
+  ---
+  duration_ms: 0.4925
+  type: 'test'
+  ...
+# Subtest: 读③:提现审核页详情抽屉的「风控标记」用登记表
+ok 14 - 读③:提现审核页详情抽屉的「风控标记」用登记表
+  ---
+  duration_ms: 0.41675
+  type: 'test'
+  ...
+# Subtest: 读④:站内信(notifyOperators)用登记表
+ok 15 - 读④:站内信(notifyOperators)用登记表
+  ---
+  duration_ms: 0.389166
+  type: 'test'
+  ...
+# Subtest: 读⑤:每日摘要用登记表
+ok 16 - 读⑤:每日摘要用登记表
+  ---
+  duration_ms: 0.367709
+  type: 'test'
+  ...
+# Subtest: 读⑥:首页待办用登记表
+ok 17 - 读⑥:首页待办用登记表
+  ---
+  duration_ms: 0.221958
+  type: 'test'
+  ...
+# Subtest: 深链①:风控页跳提现时必须带上单号
+ok 18 - 深链①:风控页跳提现时必须带上单号
+  ---
+  duration_ms: 0.084959
+  type: 'test'
+  ...
+# Subtest: 深链②:提现页必须真的读地址栏那个单号(不读 = 链接是死的)
+ok 19 - 深链②:提现页必须真的读地址栏那个单号(不读 = 链接是死的)
+  ---
+  duration_ms: 0.090208
+  type: 'test'
+  ...
+# Subtest: 深链③:单号要显示在筛选框里 —— 否则运营不知道自己在筛
+ok 20 - 深链③:单号要显示在筛选框里 —— 否则运营不知道自己在筛
+  ---
+  duration_ms: 0.266833
+  type: 'test'
+  ...
+# Subtest: 提现建单:生产路由必须把 tenant 传进去 —— 不传就静默跳过全部限额
+ok 21 - 提现建单:生产路由必须把 tenant 传进去 —— 不传就静默跳过全部限额
+  ---
+  duration_ms: 0.120667
+  type: 'test'
+  ...
+# Subtest: 提现建单:那道条件闸的形状没变(变了就要回来重读这条守卫)
+ok 22 - 提现建单:那道条件闸的形状没变(变了就要回来重读这条守卫)
+  ---
+  duration_ms: 0.275459
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 21
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1133.921625
+
+恢复后 cmp:一致
+EXIT=1

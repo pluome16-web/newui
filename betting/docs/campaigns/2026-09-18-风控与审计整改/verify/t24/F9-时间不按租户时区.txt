@@ -1,0 +1,14 @@
+注入:renderRiskDetail 的 time 格式不再调 fmt.dateTime,自己截 ISO 串(租户时区失效)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 18 - ④ 时间按**调用方给的时区**渲染,不是渲染层自己算(两个时区给出不同结果)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:17315'
+    '两个时区渲染出同一个时刻 —— 时间没走调用方给的格式化器'
+    name: 'AssertionError'
+
+# tests 28
+# pass 27
+# fail 1
+
+EXIT=1

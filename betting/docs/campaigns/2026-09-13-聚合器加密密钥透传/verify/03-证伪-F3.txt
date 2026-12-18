@@ -1,0 +1,129 @@
+TAP version 13
+# Subtest: ① 白名单与加密层实际读的键**双向一致** —— 少了哪一把,那把在本机子进程里就没有
+ok 1 - ① 白名单与加密层实际读的键**双向一致** —— 少了哪一把,那把在本机子进程里就没有
+  ---
+  duration_ms: 1.036917
+  type: 'test'
+  ...
+# Subtest: ① shell 里没有、.env 里有:CUSTODY_ENC_KEY 与 CUSTODY_ENC_KEY_OLD 被补进来,值与 .env 逐字相同
+ok 2 - ① shell 里没有、.env 里有:CUSTODY_ENC_KEY 与 CUSTODY_ENC_KEY_OLD 被补进来,值与 .env 逐字相同
+  ---
+  duration_ms: 0.328375
+  type: 'test'
+  ...
+# Subtest: ① 接线:聚合器在**任何 spawn 之前**调了 fillEnvFromFile(.env),且子进程 env 仍从 process.env 展开
+ok 3 - ① 接线:聚合器在**任何 spawn 之前**调了 fillEnvFromFile(.env),且子进程 env 仍从 process.env 展开
+  ---
+  duration_ms: 0.549125
+  type: 'test'
+  ...
+# Subtest: ② 反例:喂一份含 DATABASE_URL(指向 betting)的 .env,补进来的键只能在白名单内 —— 聚合器自己的库址不许被改
+not ok 4 - ② 反例:喂一份含 DATABASE_URL(指向 betting)的 .env,补进来的键只能在白名单内 —— 聚合器自己的库址不许被改
+  ---
+  duration_ms: 2.048541
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/test/e2eEnvFill.test.ts:3:3555'
+  failureType: 'testCodeFailure'
+  error: |-
+    补缺把白名单外的键带进了聚合器进程:DATABASE_URL, AUTH_SECRET, PLATFORM_ADMIN_HOST, E2E_DATABASE_URL, WATCH_TICK_SECRET ——
+    整份加载 .env 会让聚合器自己的 process.env.DATABASE_URL 变成 .env 里那个 betting 库;今天两处 spawn 覆盖得住,将来新加的一处或任何直接读它的代码就会静默打到 betting。
+    + actual - expected
+    
+    + [
+    +   'DATABASE_URL',
+    +   'AUTH_SECRET',
+    +   'PLATFORM_ADMIN_HOST',
+    +   'E2E_DATABASE_URL',
+    +   'WATCH_TICK_SECRET'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'DATABASE_URL'
+    1: 'AUTH_SECRET'
+    2: 'PLATFORM_ADMIN_HOST'
+    3: 'E2E_DATABASE_URL'
+    4: 'WATCH_TICK_SECRET'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/test/e2eEnvFill.test.ts:103:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ② 聚合器自己不整份加载 .env、不读 process.env.DATABASE_URL —— 库址只有 TEST_URL 一个来源
+ok 5 - ② 聚合器自己不整份加载 .env、不读 process.env.DATABASE_URL —— 库址只有 TEST_URL 一个来源
+  ---
+  duration_ms: 0.504625
+  type: 'test'
+  ...
+# Subtest: ③ 没有 .env(CI 形态):不报错、不改环境里任何值
+ok 6 - ③ 没有 .env(CI 形态):不报错、不改环境里任何值
+  ---
+  duration_ms: 1.201834
+  type: 'test'
+  ...
+# Subtest: ③ 环境里已有(shell / CI 喂的)且与 .env 不同:不覆盖,并标成不一致
+ok 7 - ③ 环境里已有(shell / CI 喂的)且与 .env 不同:不覆盖,并标成不一致
+  ---
+  duration_ms: 2.872084
+  type: 'test'
+  ...
+# Subtest: ③ 环境里是空串:与 next start 同口径不补(@next/env 只填 undefined 的键),并提示
+ok 8 - ③ 环境里是空串:与 next start 同口径不补(@next/env 只填 undefined 的键),并提示
+  ---
+  duration_ms: 0.2175
+  type: 'test'
+  ...
+# Subtest: ③ .env 里没有这把:不发明钥匙
+not ok 9 - ③ .env 里没有这把:不发明钥匙
+  ---
+  duration_ms: 0.522167
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/test/e2eEnvFill.test.ts:4:4459'
+  failureType: 'testCodeFailure'
+  error: |-
+    .env 里没有(或为空)时补出了一把钥匙 —— 聚合器第一版就是这样盖掉真钥匙的
+    + actual - expected
+    
+    + {
+    +   DATABASE_URL: 'postgresql://x@localhost/betting'
+    + }
+    - {}
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    DATABASE_URL: 'postgresql://x@localhost/betting'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/test/e2eEnvFill.test.ts:160:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ③ 给人看的输出里**不出现任何值**(含库址)
+ok 10 - ③ 给人看的输出里**不出现任何值**(含库址)
+  ---
+  duration_ms: 1.425167
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 8
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 497.939084

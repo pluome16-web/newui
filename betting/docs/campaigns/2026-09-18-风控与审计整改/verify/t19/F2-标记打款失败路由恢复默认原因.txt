@@ -1,0 +1,41 @@
+F2 · 路由把「运营标记打款失败」这个默认原因塞回去,并拿掉拒空那一段
+============================================================
+
+── 汇总 ──────────────────────────────────────────────────
+# tests 6778
+# pass 6775
+# fail 3
+
+── 红了哪几条(含错误文案)──────────────────────────────────
+
+not ok 560 - T19 标记打款失败:路由先拦一道,并写一条 payout.fail.rejected
+  ---
+  duration_ms: 2.224958
+  error: '标记打款失败 的路由没有拒空的文案 —— 前端那颗置灰按钮直接打接口就绕过去了'
+  code: 'ERR_ASSERTION'
+  expected: true
+  actual: false
+  operator: '=='
+
+not ok 563 - T19 标记打款失败:路由不再给默认原因(那个默认值让「空着也照退」成了常态)
+  ---
+  duration_ms: 1.4515
+  error: '路由里又出现了那个默认原因 —— 原因必填当场作废'
+  code: 'ERR_ASSERTION'
+  expected:
+  actual: |-
+    import { z } from 'zod';
+
+not ok 2148 - B4 正向 · src/lib/withdrawals.ts\#failPayout · 原因必填 · 调用方 src/app/api/admin/withdrawals/route.ts\#POST
+  ---
+  duration_ms: 6.620708
+  error: |-
+    src/lib/withdrawals.ts#failPayout · 原因必填:登记说闸「原因必填」长在「调用方 src/app/api/admin/withdrawals/route.ts#POST」,但那一层剥注释后的函数体里找不到它的标记 ——
+  code: 'ERR_ASSERTION'
+  expected: true
+  actual: false
+  operator: '=='
+
+共 3 条 not ok
+
+EXIT=1

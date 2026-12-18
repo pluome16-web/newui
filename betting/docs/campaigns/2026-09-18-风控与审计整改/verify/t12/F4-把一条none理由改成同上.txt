@@ -1,0 +1,24 @@
+证伪 F4 · 把一条none理由改成同上
+文件:test/fundsEntrances.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:单笔上限: none('金额 = 原注单本金,玩家不能改数;能不能撤由封盘时间判定(canCancelLotteryBet)')
+  新:单笔上限: none('同上')
+判据:单测 test/fundsEntrances.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 8 - B1 登记表本身合法:每行八道闸都表态 · 理由不是空话 · 每个 caller / 入口落点 / 辅助函数都真实存在
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'src/lib/lottery.ts#cancelBet · 单笔上限:none 理由太短("同上")'
+    + ]
+    - []
+    
+# tests 80
+# pass 79
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

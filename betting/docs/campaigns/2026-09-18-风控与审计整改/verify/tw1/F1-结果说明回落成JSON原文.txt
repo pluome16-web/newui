@@ -1,0 +1,89 @@
+TAP version 13
+# Subtest: ① 注册表里每个审批动作都有一条真实形状的用例(新增动作而没写结果说明 → 点名)
+ok 1 - ① 注册表里每个审批动作都有一条真实形状的用例(新增动作而没写结果说明 → 点名)
+  ---
+  duration_ms: 0.488
+  type: 'test'
+  ...
+# Subtest: ② 已知形状:文本里确实出现关键信息(防「恒回落成已执行」也绿)
+ok 2 - ② 已知形状:文本里确实出现关键信息(防「恒回落成已执行」也绿)
+  ---
+  duration_ms: 0.530833
+  type: 'test'
+  ...
+# Subtest: ③ 任何情况下都不含 JSON 原文:真实形状 · 认不出的形状 · 空对象 · 非对象
+not ok 3 - ③ 任何情况下都不含 JSON 原文:真实形状 · 认不出的形状 · 空对象 · 非对象
+  ---
+  duration_ms: 1.379042
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a64fcfbbd0e25a9e7/test/approvalOutcomeText.test.ts:2:6459'
+  failureType: 'testCodeFailure'
+  error: 'withdrawal.approve 遇到 {"x":1} 时出现 JSON 记号:{"x":1}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a64fcfbbd0e25a9e7/test/approvalOutcomeText.test.ts:92:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ④ 认不出的形状一律回落成「已执行」;没有回写才是 null
+not ok 4 - ④ 认不出的形状一律回落成「已执行」;没有回写才是 null
+  ---
+  duration_ms: 0.3205
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a64fcfbbd0e25a9e7/test/approvalOutcomeText.test.ts:2:7659'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '{"x":1}' !== '已执行'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '已执行'
+  actual: '{"x":1}'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a64fcfbbd0e25a9e7/test/approvalOutcomeText.test.ts:101:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ⑤ 放松管控的路径名与放松管控登记表同一份(只有 weakenedPathLabel 一份,不另抄)
+ok 5 - ⑤ 放松管控的路径名与放松管控登记表同一份(只有 weakenedPathLabel 一份,不另抄)
+  ---
+  duration_ms: 0.082125
+  type: 'test'
+  ...
+# Subtest: ⑥ 接线:审批列表行由服务端调纯函数算出 outcomeText;页面只渲染它、不引纯函数(那条链带 node:crypto)
+ok 6 - ⑥ 接线:审批列表行由服务端调纯函数算出 outcomeText;页面只渲染它、不引纯函数(那条链带 node:crypto)
+  ---
+  duration_ms: 1.729
+  type: 'test'
+  ...
+# Subtest: ⑦ 纯层不引 server-only / prisma(测试与服务端都能直接 import)
+ok 7 - ⑦ 纯层不引 server-only / prisma(测试与服务端都能直接 import)
+  ---
+  duration_ms: 0.265959
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 5
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 666.849958
+EXIT=1

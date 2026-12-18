@@ -1,0 +1,26 @@
+{
+  "label": "after",
+  "playerStats": {
+    "netCents": "-7000",
+    "net": "$-70.00",
+    "betCount": 4
+  },
+  "dashboardTop": {
+    "note": "三方厅 · 未分档",
+    "netCents": "-6000"
+  },
+  "profilePreference": [
+    {
+      "label": "mock·slot1",
+      "turnover": "$50.00"
+    },
+    {
+      "label": "六合彩",
+      "turnover": "$30.00"
+    }
+  ],
+  "riskPassThrough": {
+    "cancelOnlyPlayerFlagged": false,
+    "noBetControlFlagged": true
+  }
+}

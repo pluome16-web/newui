@@ -1,0 +1,11 @@
+npm test on commit 69bdbeae1fd64c89b21110784be13be3234e60cc (TW3 第二个提交)
+基线(54d516d3654e654493830730c894029f8e29f0f8):# tests 7881 / # fail 0(见 baseline-npm-test-summary.txt)
+本单新增 27 条:test/adminInboxUnread.test.ts 19 条 + test/adminInboxAdmission.test.ts 8 条;其余既有测试文件只改了锚点 / 登记,条数不变
+# tests 7908
+# suites 6
+# pass 7908
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 107281.341
+EXIT=0

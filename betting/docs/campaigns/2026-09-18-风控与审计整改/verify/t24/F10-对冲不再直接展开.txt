@@ -1,0 +1,16 @@
+注入:对冲告警那一条去掉 lead(A / B、两面、金额折回悬停,格子里只剩原因)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 19 - ④ 对冲告警:A / B 是谁、押哪两面、各多少钱**直接展开在格子里**且逐位对齐
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:18529'
+    |-
+    实 — —— 名字 / 两面 / 金额必须直接在格子里,不能只留下「为什么是问题」
+    + actual - expected
+    - 'alice_big 押 BIG $100.00 / bob_small 押 SMALL $120.00'
+
+# tests 28
+# pass 27
+# fail 1
+
+EXIT=1

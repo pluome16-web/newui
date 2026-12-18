@@ -1,0 +1,4782 @@
+// Betting SaaS — multi-tenant iGaming platform schema
+// Money is stored as integer minor units (BigInt). For crypto we use 8 decimals
+// (satoshi-style), keeping every balance within int64 range. Never use floats.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Tenancy (SaaS): one deployment serves many brands/channels.
+// ---------------------------------------------------------------------------
+
+model Tenant {
+  id              String       @id @default(cuid())
+  slug            String       @unique // e.g. "demo", used as fallback host key
+  name            String
+  status          TenantStatus @default(ACTIVE)
+  defaultCurrency String       @default("USDT")
+  // Branding/config as JSON: { brandName, primaryColor, logoUrl, houseEdgeBps, ... }
+  config          Json         @default("{}")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  domains                 TenantDomain[]
+  users                   User[]
+  accounts                Account[]
+  journalEntries          JournalEntry[]
+  gameRounds              GameRound[]
+  miniGameRounds          MiniGameRound[]
+  transactions            Transaction[]
+  games                   TenantGame[]
+  banners                 Banner[]
+  gameCategories          GameCategory[]
+  categoryDisplayOverride TenantCategoryOverride[]
+  vendorImages            TenantVendorImage[]
+  rebateVenues            RebateVenue[]
+
+  @@index([status])
+  gameSubCategories GameSubCategory[]
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+// Maps an incoming request host (domain) to a tenant for white-label routing.
+model TenantDomain {
+  id        String   @id @default(cuid())
+  tenantId  String
+  host      String   @unique // e.g. "brand-a.example.com"
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+// ---------------------------------------------------------------------------
+// Users & auth
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String     @id @default(cuid())
+  tenantId      String
+  username      String // login identifier + display name
+  email         String? // optional now (registration no longer requires it)
+  telegram      String? // telegram username for contact
+  avatarUrl     String? // data URL or preset key
+  passwordHash  String
+  displayName   String?
+  role          Role       @default(PLAYER)
+  status        UserStatus @default(ACTIVE)
+  /// 归属地(2026-08-01 IP 地理识别)。`country` = **注册地**,注册时按 IP 解析,**只写一次**
+  /// (语义是「这个账号从哪个市场来的」,不该被出差/VPN 改掉);解析不出就保持 null,
+  /// **不写占位值** —— 占位会让「未知」和真实国家在营销圈人条件里混淆。
+  /// `lastCountry` = 最近登录地,**仅在与当前值不同时才写**:无条件写会让每次登录都产生
+  /// 一条上报事件(捕获是行级触发器),而登录路径本来对普通玩家根本不写 User 表。
+  /// **这两列不进 CAPTURE_REDACT(会上报中心)** —— 2026-08-01 产品拍板,平台需要跨租户
+  /// 市场分布视角。与旁边画像三列待遇不同的依据:国籍是这个人**自身的客观属性**,
+  /// 画像档是**我方对这个人做出的判断**。改动前先读 reporting.ts 里那段分类依据。
+  country       String? // ISO-3166 alpha-2;注册地
+  lastCountry   String? // ISO-3166 alpha-2;最近登录地
+  lastCountryAt DateTime?
+
+  // Account & security
+  /// 邮箱**验证通过**的时刻;null = 未验证。**找回密码只认非 null 的邮箱。**
+  ///
+  /// 2026-08-05 勘误:此处原有一个 `emailVerified Boolean @default(false)`,**全库零写入路径**
+  /// (历史遗留)。同一件事留两个字段是漂移源 —— 下一个人读哪个都"对",而它们迟早不一致。
+  /// 已删除,只留时间戳(比布尔多一份信息:什么时候验的)。**没有进退役登记表**,
+  /// 理由是那个名字是新名字 `emailVerifiedAt` 的**前缀**,按名字匹配的守卫会把每一处
+  /// 新字段都判成"死名复活"——前缀撞名的登记比不登记更糟(见 frontend-aurora 那条同型教训)。
+  emailVerifiedAt     DateTime?
+  /// 上次**重置**密码的时刻(不是在安全中心用旧密码正常改密码 —— 那个不写这里)。
+  /// 提现冷静期读它:距上次重置 < `withdrawal.resetCooldownHours` 则拒付。
+  passwordResetAt     DateTime?
+  /// 上次重置走的是哪条路:email | totp | paymentPin | agent。
+  /// **它不决定冷静期**(四条路径统一 24h,2026-08-05 用户第四轮拍板);
+  /// 留着是为了审计、埋点与给玩家的提示文案能说清是哪条路。
+  passwordResetVia    String?
+  twoFactorEnabled    Boolean   @default(false)
+  twoFactorSecret     String? // base32 TOTP secret (set when 2FA is enabled)
+  paymentPasswordHash String? // separate PIN to authorize withdrawals
+  // Brute-force lockout (per-account, XFF-proof): login + payment PIN failure counters.
+  failedLoginCount    Int       @default(0)
+  lockedUntil         DateTime? // login temporarily locked until this time
+  paymentFailCount    Int       @default(0)
+  paymentLockedUntil  DateTime? // withdrawal PIN temporarily locked until this time
+  lastTotpStep        Int? // last consumed TOTP 30s step (anti-replay)
+
+  /// **资金保护态**(2026-09-06,PRD `2026-09-05-elitehubz-production-readiness` §3.3,PO Q9=A)。
+  ///
+  /// 玩家级的一档**部分冻结**:提现被拒、三方 deduct 被拒,其余照常(能登录、能充值、能看记录)。
+  /// 造它的理由是既有三样都不合身 —— 整户封禁(`status=SUSPENDED`)太重(一笔无锚入账
+  /// 把玩家整个账号封了)、单笔提现风控标记只对**已提交**的单有效且管不到下注、
+  /// 支付密码锁(`paymentLockedUntil`)锁的是授权不是资金。
+  ///
+  /// 取值 `negative_balance`(余额跌破阈值)/ `unanchored_credit`(无前置下注的入账超阈)。
+  /// **两者的解除方式不同**:前者充值抵平后自动清空,后者**永不自动解除,只人工** ——
+  /// 判定单源 `src/lib/fundsHoldSpec.ts`,不许在读方各判一遍。
+  /// 三列可空:**存量玩家为 NULL = 无保护态**,这正是我们要的初值,不需要回填。
+  fundsHoldReason     String?
+  fundsHoldAt         DateTime?
+  /// 谁挂上的:系统写 `system:<原因>`,人工写操作员邮箱。
+  fundsHoldBy         String?
+
+  // Growth / loyalty
+  /// **玩家编号**(2026-08-29 用户拍板):10 位数字、注册时分配、**永不变**。
+  ///
+  /// 存在的理由:`id` 是 25 位 cuid,人念不出、抄不动,玩家端一处都没展示过 ——
+  /// 于是客服只能按**用户名**找人,而用户名可以随时改、改完旧名立刻被别人占用。
+  /// 这一列是「一个人能读能念的稳定标识」,它让改名从危险降级成无所谓。
+  ///
+  /// **全平台唯一**(不是租户内唯一):编号的价值就是无歧义定位到一个人,
+  /// 租户内唯一的话平台侧跨租户查工单时同一个号会对应多个人。
+  /// 随机生成、首位非 0、存字符串 —— 三条理由都写在 `playerNoSpec.ts`,改之前先读。
+  ///
+  /// ⚠️ **可空是为了存量**:这一列加进来时库里已经有玩家,而随机值做不了数据库默认值。
+  /// 新注册的**必然有值**(注册路径里分配,守卫钉住);存量靠 `npm run playerno:backfill`
+  /// 补齐(幂等,可反复跑)—— 那条命令在交接文档的一次性动作里。
+  /// 展示层要显式处理 null(显示「—」),别假设它一定有值。
+  playerNo      String?   @unique
+  referralCode  String    @unique @default(cuid())
+  referredById  String? // who referred this user
+  wageredPoints BigInt    @default(0) // legacy cumulative wager (stats only; VIP now uses vipXp)
+  // VIP (亚洲模型): XP = 有效打码 × 每游戏 XP 比例; 只在 VIP 开启期累计。vipLevel 物化只升不降。
+  vipXp         BigInt    @default(0)
+  vipLevel      Int       @default(0)
+  birthday      DateTime? // 玩家自填, 生日礼金用; 只能填一次(改走客服)
+  birthdaySetAt DateTime? // 设置时间 (生日礼金资格: 设置满 N 天)
+  /// **物化的风控档**(#156 / plan §11 P1-6)。营销引擎的 `riskBand='high'` 硬闸要在每次
+  /// dispatch 的候选人上生效,而 `riskProfile.riskBandOf` 是 1 次 User 查询 + 4 个并发
+  /// groupBy —— 每人 5 次查询会吃穿 §3.4c 的 dispatch 预算,也违反「player 快照单次 User
+  /// 查询」。故物化成列,由 `risk-band-refresh` job 周期刷新。
+  ///
+  /// **双口径是刻意的,别统一**(测试钉死):提现门槛(`wallet/withdraw`)仍用**实时**
+  /// `riskBandOf` —— 低频、安全判定要新鲜;营销硬闸读**本列** —— 高频、允许延迟。
+  /// 统一向实时 = 高频路径吃穿预算;统一向物化 = 提现审核用过期风险档。
+  ///
+  /// 隐私:本列是风控派生画像,**在 `CAPTURE_REDACT.User` 里**,不随捕获链上报中心。
+  riskBand      String    @default("low")
+  riskBandAt    DateTime? // 上次物化时间;监控口径 = 全库最老的这个值有多老
+  /// 用户画像物化列(PRD 2026-07-29-user-profile-dimensions)。只物化高频读的:
+  /// 价值分/档(列表筛选 + 营销快照)与生命周期;活跃/奖金健康/资金黏性三轴抽屉实时算,不落列。
+  /// 部署后必须先跑一轮全量重算回填 —— 存量用户顶着默认值时,列表与圈人全是错档。
+  /// ⚠️ 注释勘误(2026-08-01):原文写「**不进 CAPTURE_REDACT**」——**已过期**。
+  /// 2026-07-29 产品拍板后,valueScore/valueBand/lifecycle 三列**已在** reporting.ts 的
+  /// CAPTURE_REDACT.User 里(理由:对具体的人做出的判断,是租户的营销资产,不出租户服务器)。
+  /// 时间戳列(valueBandAt/lifecycleAt)不剥。分类依据以 reporting.ts 那段注释为准。
+  valueScore    Int? // 0-100;null = 空号(从未充值且从未下注)
+  valueBand     String    @default("none") // S | A | B | C | none(「—」);阈值租户可配
+  valueBandAt   DateTime?
+  /// 流失风险分 0-100(越高越可能流失);null = 特征不足,**不是 0**。
+  ///
+  /// **这是「要不要走」,不是「危不危险」** —— 与 `riskBand`(欺诈/成瘾风险)分属两侧:
+  /// 按流失定向发挽留活动是正常营销;按风险画像定向发营销是红线(见 `promoRules.CONDITION_FIELDS`)。
+  /// 加这一列时特意把这句写在这里,因为下一个人多半是先看到 schema 才看到那份白名单。
+  ///
+  /// 口径:`churnRisk()` 的基线规则,**未经真实历史训练**(`CHURN_MODEL.trained === false`)——
+  /// 凡展示它的界面都必须把这句说出来,不许分档成「高危/中危」让人直接信。
+  /// 时效:由 `profile-refresh`(6h)物化,**允许 6 小时延迟**,与 valueBand 同口径。
+  churnScore    Int?
+  churnScoreAt  DateTime?
+  lifecycle     String    @default("new") // new/inactive/churned/declining/mature/growing;状态机见 profileEngine
+  lifecycleAt   DateTime?
+  /// L3 运营标签(PRD §3.4e):CANARY 灰度基质 + player 快照白名单字段。
+  /// **语义边界(§6)**:禁止写入 PII,禁止写入风控派生标签 —— 后者会让「按风险画像
+  /// 定向发营销」从引擎级硬闸旁边绕过去(责任博彩红线)。
+  tags          String[]  @default([])
+  // 签到 (daily check-in streak)
+  lastCheckinAt DateTime?
+  checkinStreak Int       @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  accounts            Account[]
+  gameRounds          GameRound[]
+  miniGameRounds      MiniGameRound[]
+  transactions        Transaction[]
+  sessions            Session[]
+  loginEvents         LoginEvent[]
+  withdrawalAddresses WithdrawalAddress[]
+  passwordResetTokens PasswordResetToken[]
+  emailVerifyTokens   EmailVerifyToken[]
+  recoveryCodes       TwoFactorRecoveryCode[]
+
+  referredBy        User?              @relation("Referrals", fields: [referredById], references: [id])
+  referrals         User[]             @relation("Referrals")
+  riskFlags         RiskFlag[]
+  referralEarnings  ReferralEarning[]  @relation("Earner") // commissions this user earned
+  referralGenerated ReferralEarning[]  @relation("Source") // commissions this user's play generated
+  referralDailyEarned    ReferralDailyEarning[] @relation("DailyEarner") // 按天佣金:这个人拿到的
+  referralDailyGenerated ReferralDailyEarning[] @relation("DailySource") // 按天佣金:这个人的投注产生的
+  vipRewards        VipReward[]
+  rebateSettlements RebateSettlement[]
+  /// 客户评级(2026-09-14)。**建关系而不是往 User 上再物化一列** ——
+  /// UserScore 本身就是物化表(每日批算写),再存一份到 User 会有两处不一致的风险,
+  /// 而「同一个玩家在列表里是 L3、在评级页是 L2」这种错不会报错。
+  /// 建关系的实际用途:用户列表要能按等级筛人(PRD §2 目标 3)。
+  customerScore     UserScore?
+  /// ── 获客来源(2026-08-02,last-touch)────────────────────────────────────
+  /// 注册**那一刻之前最后一次**可识别来源。注册后不再更新 —— 之后的访问不改变获客归属。
+  /// 全空 = 直接访问来的,或功能上线前注册的存量用户。**空 ≠「直接」**,报表要能区分。
+  /// 与 `referredById` 不重复:那个回答「谁带来的」(分佣依据),这些回答「从哪条路径来的」(渠道效果)。
+  acqSource         String?
+  acqMedium         String?
+  acqCampaign       String?
+  acqTerm           String?
+  acqContent        String?
+  acqReferrerHost   String?
+  acqLandingPath    String?
+  acqAt             DateTime?
+
+  @@unique([tenantId, username])
+  /// **普通索引,不是唯一索引 —— 这是决定,不是遗漏**(2026-08-05 第五轮复审)。
+  /// 唯一性的正确口径是「同一租户内**已验证**的邮箱唯一」,而 Prisma 表达不了部分唯一索引。
+  /// 硬加 `@@unique([tenantId, email])` 会产生两个真缺陷:
+  ///   ① **未验证的填写会占坑** —— 谁都能注册时随手填别人的邮箱(不去验证),
+  ///      真正的主人就永远绑不上自己的邮箱;
+  ///   ② 第二个人撞唯一约束时的报错**本身就是一个邮箱枚举器**。
+  /// 所以唯一性改在**验证那一步**复检(`emailVerify.ts`,事务 + advisory 锁,
+  /// 与建账 / 提现日限额同一个既有并发模式)。本索引只服务查询。
+  @@index([tenantId, email])
+  @@index([tenantId, role])
+  @@index([referredById])
+  @@index([tenantId, valueBand]) // 用户列表按价值档筛选
+  @@index([tenantId, churnScore]) // 用户列表按流失分排序 + 阈值筛选(没它是全表排序)
+  @@index([tenantId, lifecycle]) // 用户列表按生命周期筛选 + 群发圈人
+}
+
+enum Role {
+  PLAYER
+  TENANT_ADMIN // manages a single tenant
+  SUPER_ADMIN // platform operator, manages all tenants
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+/// IP 段 → 国家的静态参考数据(DB-IP Lite Country, CC BY 4.0)。
+///
+/// **不是业务表**:对所有租户是同一份客观事实,故**没有也不该有 tenantId** ——
+/// `.claude/rules/multi-tenant-isolation.md` 那条「业务表查询必须带租户作用域」对它不适用。
+/// 同理它被排除出上报捕获(reporting.ts):中心不需要一份公开数据集的副本,
+/// 而且一次导入 40 万行会产生 40 万条上报事件,直接撑爆自托管实例的 outbox。
+///
+/// **为什么起止存十六进制字符串而不是数字**:定宽零填充下**字典序 == 数值序**,btree 直接可用;
+/// IPv6 的 128 位放不进 BigInt,用 numeric 又要额外的转换成本。v4 存 8 位、v6 存 32 位。
+///
+/// **索引只建在起点上**:查询写成 `startHex <= v ORDER BY startHex DESC LIMIT 1`,
+/// 再在应用层验终点。写成 `startHex <= v AND endHex >= v` 的话 btree 只能用前一半,
+/// 最坏扫半张表 —— 而这条查询在每次注册和登录的主路径上。
+model GeoIpRange {
+  id       String @id @default(cuid())
+  family   Int // 4 | 6
+  startHex String // 定宽零填充:v4=8 字符,v6=32 字符
+  endHex   String
+  country  String // ISO-3166 alpha-2
+
+  @@index([family, startHex])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  // We store a hash of the session token; the raw token lives only in the cookie.
+  tokenHash  String   @unique
+  userAgent  String?
+  ip         String?
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// 每次登录的判定留痕(异地/新设备提醒,PRD 2026-08-06)。
+///
+/// **它同时是三样东西**,少想一样就会把设计做拧:
+///   ① 判定的**输入** —— 「这个玩家的已知设备/国家」就是从本表历史里读出来的,没有第二张表;
+///   ② 判定的**产物** —— 命中了什么、发没发提醒;
+///   ③ 玩家与客服**事后核对**的依据(安全中心「登录历史」、后台用户抽屉)。
+///
+/// 落行的**条件比发提醒宽**:被降噪闸拦下的、静默建基线的,都照样落一行,只是 `notifiedAt` 为空。
+/// 少了这些行,「那天他登录了 11 次」这条事后追查最有用的事实就没有了。
+model LoginEvent {
+  id       String @id @default(cuid())
+  tenantId String
+  userId   String
+
+  /// 归一化 UA 的哈希。**归一化只取大版本号** —— 不归一化的话 Chrome 每四周升一次,
+  /// 全站玩家每月被提醒一轮(见 `loginDeviceSpec.deviceFingerprint`)。
+  /// 不加盐:加盐就认不出「同一台设备」,而 UA 本来就不是秘密,加盐无隐私收益。
+  deviceHash  String
+  /// 给人看的标签,如「Chrome · Windows」。认不出的 UA 显示「未知设备」。
+  deviceLabel String
+
+  /// ISO-3166 alpha-2。**null = 解析不出**(私网/数据集空洞/没导数据集)——
+  /// 此时地理维度整个不参与判定,既不算新地点也不算已知(fail-open,与 geoip.ts 同口径)。
+  country  String?
+  /// **脱敏后的** IP(v4 抹末段、v6 只留前 48 位)。
+  ///
+  /// ⚠️ **勘误(2026-09-06,PO 拍板)**:本行原写「完整 IP 一律不落库」——**该口径已推翻**,
+  /// 完整值现在落在下面的 `ip` 列里。这一列**保留**,两个理由:
+  ///   ① 存量行只有它(历史上的原始 IP 从没存过,补不回来);
+  ///   ② 玩家侧那条路径(在线会话)仍然只给脱敏值,口径没变。
+  /// 两列同时写、由同一处代码在同一刻写(`recordLogin`),所以不存在漂移。
+  ipMasked String?
+  /// **完整 IP**(2026-09-06,PRD `2026-09-06-tenant-user-list` §6,PO 拍板)。
+  ///
+  /// 造它的理由:租户后台「用户列表」要显示最后登录 IP,而脱敏值(`203.0.113.*`)
+  /// 让同一网段的两个玩家看起来是同一个 IP —— 风控排查时那正是要分辨的那一步。
+  ///
+  /// **可空是为了存量**:这一列加进来时库里已有登录记录,而它们的原始值从没存过,
+  /// 永远补不回来。展示层要显式处理「只有脱敏值」的老行,别假设它一定有值。
+  ///
+  /// 隐私边界(三条,改动前先读 `docs/compliance.md`):
+  ///   ① **不出租户服务器** —— `LoginEvent` 整表在 `CAPTURE_EXCLUDED_TABLES` 里,不上报中心;
+  ///   ② **玩家自己看不到** —— 安全中心的登录历史不给 IP,在线会话给的是 `maskIp` 的脱敏值;
+  ///   ③ **跟着行一起过期** —— 保留期由租户配(`loginAlert.retentionDays`,默认 180 天),
+  ///      到期整行删,完整 IP 不会比脱敏值活得更久。
+  ip       String?
+
+  newDevice  Boolean @default(false)
+  newCountry Boolean @default(false)
+
+  /// **这一行是注册时建的基线,不是一次登录**(2026-09-19,积木台批 4)。
+  ///
+  /// 注册路由也调 `recordLogin`(`baselineOnly: true`)—— 那是为了让玩家的**第二次**登录
+  /// 有已知设备可比,不是一次登录事件。而在库里,基线行与真登录行此前**长得一模一样**
+  /// (`newDevice=false, newCountry=false, notifiedAt=null`,普通非告警登录也是这个形状)。
+  ///
+  /// 本批给 `user.login` 加了 anti-join 补漏,源表就是这张表 —— 不把基线标出来的话,
+  /// 每个新注册玩家都会被补出一条 `user.login` 事件:①「当日首次登录送」对刚注册的人
+  /// 也发(而实时路径不发,两条路径给出不同结果);② 行为分析里「注册后再登录」
+  /// 那一档会变成 100%,而它正是用来看新玩家回没回来的。两件事都零报错。
+  ///
+  /// **存量行默认 false** —— 它们全在补漏水位线之前(游标首次运行钉在当下,历史永不扫描),
+  /// 不需要回填。
+  baseline   Boolean @default(false)
+
+  /// 发出提醒的时刻。**null 有三种含义**:静默建基线 / 被降噪闸拦下 / 租户关了开关。
+  /// 三者都要落行,所以不能用「有没有行」代替这一列。
+  notifiedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// 判定读的是「这个人近 N 天出现过哪些设备/国家」,读侧也按人倒序取最近 20 条 —— 同一个索引
+  @@index([userId, createdAt])
+  /// 清理任务按租户 + 时间删
+  @@index([tenantId, createdAt])
+}
+
+// Referral commission accrued to a referrer from a referee's net losses.
+model ReferralEarning {
+  id         String   @id @default(cuid())
+  tenantId   String
+  referrerId String
+  refereeId  String // the original bettor whose net loss generated this (all levels)
+  roundId    String? // source round; used for per-round idempotency
+  level      Int      @default(1) // 1 = direct referrer, 2 = second level, ...
+  currency   String
+  amount     BigInt // commission accrued, minor units (into REFERRAL pending)
+  basisBps   Int // commission rate applied at this level
+  createdAt  DateTime @default(now())
+
+  referrer User @relation("Earner", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee  User @relation("Source", fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, roundId])
+  @@index([referrerId])
+}
+
+/// 全民推广按天佣金(PRD `docs/prd/2026-09-17-referral-turnover-commission.md`)。
+/// 一行 = 某推广人某天从某个下线、某个场馆、第几级算出来的佣金。**金额为 0 的行也写**,
+/// `zeroReason` 说明为什么没给 —— 运营排查「这个下线怎么没佣金」只看这一列;
+/// 一级行还是里程碑「累计有效投注」的累计来源。
+/// 幂等:同一推广人同一天的全部行与那一笔入账在同一事务里写,唯一约束兜底。
+/// 旧的逐局净亏佣金仍在 `ReferralEarning`(只读保留,累计总额新旧相加)。
+model ReferralDailyEarning {
+  id              String   @id @default(cuid())
+  tenantId        String
+  referrerId      String
+  refereeId       String
+  /// 结算日(租户时区,YYYY-MM-DD)
+  dateKey         String
+  venueKey        String
+  /// 场馆名快照:场馆被删或改名后明细仍看得懂
+  venueName       String
+  categoryKey     String
+  level           Int
+  currency        String
+  /// 当天该下线在该场馆的净有效投注(最小单位)
+  turnoverCents   BigInt
+  /// 实际用的比例:每 $10,000 有效投注返多少分(已含活动加成)
+  ratePerWanCents Int
+  /// 按原价(不含加成)、过完封顶后的佣金
+  baseCents       BigInt
+  /// 实际入账的佣金 = 原价 + 分摊到这一行的加成
+  amountCents     BigInt
+  /// 为 0 的原因:not_effective / referrer_inactive / no_rate / capped;有钱的行为 null
+  zeroReason      String?
+  createdAt       DateTime @default(now())
+
+  referrer User @relation("DailyEarner", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee  User @relation("DailySource", fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, referrerId, refereeId, dateKey, venueKey, level, currency])
+  @@index([tenantId, dateKey])
+  @@index([tenantId, referrerId, dateKey])
+  @@index([tenantId, refereeId, level])
+}
+
+// One-time referral milestone reward (邀满 N 个有效用户 → 奖金). Unique per
+// (referrer, threshold) so each milestone is paid at most once.
+model ReferralMilestoneAward {
+  id          String   @id @default(cuid())
+  tenantId    String
+  userId      String // the referrer who earned the milestone
+  threshold   Int // effective-invite count that unlocked it
+  amountCents BigInt
+  createdAt   DateTime @default(now())
+
+  @@unique([tenantId, userId, threshold])
+  @@index([tenantId, userId])
+}
+
+// ---------------------------------------------------------------------------
+// Backoffice operator accounts + role-based access control (separate from
+// players in the User table). Menu-level + action-level permissions.
+// ---------------------------------------------------------------------------
+
+model Operator {
+  id               String         @id @default(cuid())
+  // null tenantId + isSuper => platform operator that spans all tenants.
+  tenantId         String?
+  email            String         @unique
+  passwordHash     String
+  name             String?
+  status           OperatorStatus @default(ACTIVE)
+  isSuper          Boolean        @default(false)
+  twoFactorEnabled Boolean        @default(false)
+  twoFactorSecret  String?
+  // Brute-force lockout (per-account) + TOTP anti-replay for backoffice login.
+  failedLoginCount Int            @default(0)
+  lockedUntil      DateTime?
+  lastTotpStep     Int?
+  // 密码是**别人设的**(开户时平台设的、或管理员重置的)→ 首次登录强制改。
+  // 判据是「谁设的」不是「什么时候设的」:PATCH 明确禁止改自己的账号,
+  // 所以经这三条路径落下的密码一律不是本人设的,一律置 true。
+  mustChangePassword Boolean      @default(false)
+  roleId           String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  role     AdminRole?        @relation(fields: [roleId], references: [id])
+  sessions OperatorSession[]
+  /// 反向关系,由 `OperatorLoginEvent.operator` 的外键要求(prisma 强制两边都声明);
+  /// 本身不产生数据库列。行的生命周期靠那条外键的级联删除,不靠这里。
+  loginEvents OperatorLoginEvent[]
+
+  @@index([tenantId])
+}
+
+enum OperatorStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+model AdminRole {
+  id          String   @id @default(cuid())
+  tenantId    String? // null = platform-level role
+  name        String
+  permissions String[] // permission keys, e.g. ["users.view","withdrawals.review"]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  operators Operator[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model OperatorSession {
+  id         String   @id @default(cuid())
+  operatorId String
+  tokenHash  String   @unique
+  userAgent  String?
+  ip         String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  operator Operator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+
+  @@index([operatorId])
+}
+
+/// 后台操作员的登录留痕(2026-09-20,PRD `2026-09-20-operator-account-security` §3.2,
+/// 战役「风控与审计整改」批 3 · T36)。**租户侧操作员专用的 `LoginEvent` 同形子集。**
+///
+/// **为什么另建一张而不是复用玩家那张**:`LoginEvent.userId` 非空且挂 `User` 外键,
+/// 操作员不是 User;放宽那两列要动玩家侧的承重表(PRD §0 第三行,PO 2026-09-20 选 B)。
+/// **分开的只有存储** —— 判定代码两边共用同一份 `loginDeviceSpec`
+/// (`deviceIdentity` / `loginVerdict` / `alertQuotaVerdict`),不许在操作员侧另写一遍。
+/// 所以下面每一列的**类型与语义都要与 `LoginEvent` 对应列逐字一致**:同一个判定函数
+/// 会同时被两张表的行喂,一边悄悄改成可空或换个含义,受害的是另一边。
+///
+/// **平台操作员不落行,这不是疏忽**:`Operator.tenantId` 可空,而本表 `tenantId` 非空 ——
+/// PRD §3.2 的产品决定是平台账号本期不参与(没有租户、也没有站内信收件箱),
+/// `recordOperatorLogin` 遇到 `tenantId === null` 直接返回。要覆盖平台账号,
+/// 得先给通知表开平台收件箱,那是另一块工程(PRD §10)。
+///
+/// 谁写:`recordOperatorLogin`(T36 代码单,登录建会话之后调一次)。
+/// 谁读:同一个判定 —— 读该操作员近 N 天的本表记录当「已知设备/国家」集合。
+/// **落行的条件比发提醒宽**:租户把「登录提醒」开关关掉时照判、照落行,只是不通知
+/// (`notifiedAt` 为空)—— 与玩家侧逐字同义,被闸拦下的那些行正是事后追查最有用的东西。
+model OperatorLoginEvent {
+  id String @id @default(cuid())
+
+  /// **非空**:本表只装租户侧操作员(理由见上)。
+  /// 刻意**不挂 Tenant 外键** —— 与 `LoginEvent` / `WithdrawalAddress` 等同族表一致
+  /// (全仓绝大多数带 `tenantId` 的表都是裸标量列);行的生命周期由下面 operator 的级联兜住。
+  tenantId   String
+  operatorId String
+
+  /// 归一化 UA 的哈希,与 `LoginEvent.deviceHash` 同口径:**归一化只取大版本号**
+  /// (不归一化的话浏览器每次小版本升级都算新设备),**不加盐**(加盐就认不出「同一台设备」)。
+  deviceHash  String
+  /// 给人看的标签,如「Chrome · Windows」。认不出的 UA 显示「未知设备」。
+  deviceLabel String
+
+  /// ISO-3166 alpha-2。**null = 解析不出**(私网 / 数据集空洞)—— 此时地理维度整个不参与判定,
+  /// 既不算新地点也不算已知(fail-open,与 `geoip.ts` 和玩家侧同口径)。
+  country String?
+  /// **脱敏后的** IP(v4 抹末段、v6 只留前 48 位)。
+  ///
+  /// ⚠️ **本表刻意没有 `LoginEvent` 那条完整 IP 列,别照抄过来**(PRD §6):完整 IP 已经在
+  /// `OperatorSession.ip` 上,这张表只留判定要用的东西。玩家那边 2026-09-06 加 `ip` 列是为了
+  /// 租户后台的用户列表要显示最后登录 IP,操作员侧**没有**这个需求 —— 多存一份原始 IP
+  /// 只是把隐私面摊大。同理**不存 UA 原文**,只存上面归一化后的哈希与标签。
+  ipMasked String?
+
+  newDevice  Boolean @default(false)
+  newCountry Boolean @default(false)
+
+  /// 发出提醒的时刻。**null 有三种含义**:冷启动静默建基线 / 被每日条数上限拦下 /
+  /// 租户关了「登录提醒」开关。三者都要落行,所以不能用「有没有行」代替这一列。
+  notifiedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  operator Operator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+
+  /// 判定读的是「这个操作员近 N 天出现过哪些设备 / 国家」,按人倒序取最近若干条 —— 同一个索引
+  @@index([operatorId, createdAt])
+  /// 保留期清理按租户 + 时间删(T36 代码单把玩家侧那个清理任务扩到本表,不新建定时任务),
+  /// 与 `LoginEvent` 的第二个索引同形
+  @@index([tenantId, createdAt])
+}
+
+// Per-tenant game availability:
+//   allowed   = platform-controlled range (which games the tenant MAY offer)
+//   published = tenant-controlled listing (上架: shown to that tenant's players)
+// A game is visible to players only when allowed && published.
+model TenantGame {
+  id         String   @id @default(cuid())
+  tenantId   String
+  gameCode   String
+  /// **默认未授权**(2026-08-27 用户拍板):平台显式授权后租户才能用。
+  /// 建行的唯一入口 `ensureTenantGames` 也显式写 false —— 这里改默认是为了挡住将来新增的写入路径。
+  allowed    Boolean  @default(false)
+  published  Boolean  @default(false)
+  imageId    String? // 租户覆盖卡片图(优先于平台默认 GameCatalogImage);为空则回退平台默认→渐变+emoji
+  categoryId String? // 租户覆盖分类(null = 跟随平台指派/内置默认);分类被删时 SetNull 自动回退
+  /// 首页主推(2026-09-20 亚洲版首页):true = 排在该厅首页楼层的厂商卡**之前**。只对已上架的游戏有意义
+  /// (读侧要求 published,写侧也拒绝给未上架的游戏设主推)。默认 false = 存量行行为不变。
+  homeFeatured     Boolean @default(false)
+  /// 主推之间的顺序,小的在前;空 = 排在有序号的后面。
+  homeFeaturedSort Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  image    GameImage?    @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  category GameCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, gameCode])
+  @@index([tenantId])
+  @@index([imageId])
+  @@index([categoryId])
+}
+
+// 通用图片二进制存储(游戏卡片图 + Banner 图共用;存 Postgres,不落容器本地磁盘 ——
+// 自托管场景下 web 服务无持久化卷,写本地磁盘会在容器重建时静默丢失)。
+// 每次上传新建一行、不复用 id,所以 /api/games/image/[id] 可安全长期强缓存。
+model GameImage {
+  id        String   @id @default(cuid())
+  data      Bytes
+  mimeType  String
+  createdAt DateTime @default(now())
+
+  tenantGames      TenantGame[]
+  catalogDefault   GameCatalogImage?
+  bannerDeskLights Banner[]          @relation("BannerDeskLight")
+  bannerDeskDarks  Banner[]          @relation("BannerDeskDark")
+  bannerMobLights  Banner[]          @relation("BannerMobLight")
+  bannerMobDarks   Banner[]          @relation("BannerMobDark")
+  tenantVendorImages TenantVendorImage[] @relation("TenantVendorImage")
+}
+
+// 首页大厅 Banner 轮播(纯租户自配,平台不参与;租户无任何启用条目时,
+// 玩家端整块不渲染 —— 内置默认帧已于 2026-08-06 删除)。
+// 纯图片 Banner,按「屏幕宽度 × 昼夜」取图,各自比例排版,不变形不裁字:
+//   桌面宽横幅 / 移动横版,建议尺寸只在 `src/lib/bannerSpec.ts`(勘误:这里曾手抄一组已废弃的旧尺寸,移动还写成竖版);昼亮夜暗各一张。
+//   仅「桌面亮色图」必填,其余缺省按回退链取图(见 src/app/page.tsx)。
+model Banner {
+  id               String   @id @default(cuid())
+  tenantId         String
+  ctaHref          String? // 点击整图跳转(选填)
+  imageDeskLightId String? // 桌面·亮(昼):创建时必填,由 API 保证
+  imageDeskDarkId  String? // 桌面·暗(夜):选填,缺省回退桌面亮
+  imageMobLightId  String? // 移动·亮(昼):选填,缺省回退桌面亮
+  imageMobDarkId   String? // 移动·暗(夜):选填,缺省回退 移动亮→桌面暗→桌面亮
+  sortOrder        Int      @default(0)
+  enabled          Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant         Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  imageDeskLight GameImage? @relation("BannerDeskLight", fields: [imageDeskLightId], references: [id], onDelete: SetNull)
+  imageDeskDark  GameImage? @relation("BannerDeskDark", fields: [imageDeskDarkId], references: [id], onDelete: SetNull)
+  imageMobLight  GameImage? @relation("BannerMobLight", fields: [imageMobLightId], references: [id], onDelete: SetNull)
+  imageMobDark   GameImage? @relation("BannerMobDark", fields: [imageMobDarkId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, sortOrder])
+}
+
+// 平台级默认卡片图,按 gameCode 关联(自研 GAME_META 与三方 ProviderGame 共用同一套
+// gameCode 命名空间,故此表不区分游戏来源)。租户未设覆盖图时回退到这里。
+model GameCatalogImage {
+  gameCode  String   @id
+  imageId   String   @unique
+  updatedAt DateTime @updatedAt
+
+  /// 这张图是谁放的。**自动同步绝不覆盖 MANUAL** —— 平台运营手动传过的封面,
+  /// 供应商换图时不该被悄悄替换掉(与 `ProviderGame.enabled` vs `upstreamEnabled`
+  /// 同一条原则:我方运营的决定不被对方状态覆盖)。默认 MANUAL:存量行都是人传的。
+  source     String  @default("MANUAL") // MANUAL | UPSTREAM
+  /// 上游封面的来源地址(含 `?v=` 内容版本)。URL 变了才重拉 —— 供应商换图会 bump 版本。
+  sourceUrl  String?
+  /// 已入库图片内容的 sha256。URL 没变但内容变了时兜底(也防重复入库同一张图)。
+  sourceHash String?
+
+  image GameImage @relation(fields: [imageId], references: [id], onDelete: Cascade)
+}
+
+// 游戏分类:tenantId null = 平台分类(全租户可见可用);有值 = 该租户私有分类。
+// key 是内置分类的稳定标识(inhouse/slots/live/table/crash,惰性 upsert 建行),
+// 自定义分类 key 为 null。游戏归属解析:租户覆盖 → 平台指派 → 内置默认(按 key)。
+model GameCategory {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  key       String?  @unique
+  label     String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant             Tenant?                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  catalogAssignments GameCatalogCategory[]
+  tenantOverrides    TenantGame[]
+  displayOverrides   TenantCategoryOverride[]
+
+  @@index([tenantId, sortOrder])
+  subCategories GameSubCategory[]
+}
+
+// 租户对**平台分类**的本站表现覆盖(只存差异,无行 = 完全跟随平台)。
+// label/sortOrder 为 null 表示该项不覆盖;hidden 为 true 表示该分类连同其游戏在本站消失。
+// 平台改原名不会动这里 —— 运营亲手改过的名字不被上游动作冲掉(与上游目录同步不覆盖已改名称同一先例)。
+// 隐藏是**叠加的显示/可见性过滤**,不去批量改 TenantGame.published:
+// 改了的话取消隐藏时无法还原每款游戏原本的上架状态。
+model TenantCategoryOverride {
+  id         String   @id @default(cuid())
+  tenantId   String
+  categoryId String
+  label      String?
+  sortOrder  Int?
+  hidden     Boolean  @default(false)
+  /// **只管首页**(2026-09-20 亚洲版首页):true = 首页楼层不列这个厅,**顶栏与游戏厅照常有、游戏照常能玩**。
+  /// ⚠️ 与上面的 `hidden` 一字之差、含义完全不同:`hidden` 是**整站隐藏**(连同其下游戏对玩家消失,
+  /// 访问/下注面一律拒绝),`homeHidden` 只是「这个厅不上首页」。两者后台各有各的开关、不放同一行。
+  /// 与 `label/sortOrder/hidden` 不同,它对**租户自建分类也生效**(自建分类没有别处可存这一位,
+  /// 而首页要不要列它是本站运营的展示决定);所以这张表里可以有指向自建分类的行,那种行只有这一位有意义。
+  homeHidden Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category GameCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, categoryId])
+  @@index([tenantId])
+}
+
+// 自建二级分类(2026-08-28 用户拍板「手动添加二级分类」)。
+//
+// ── 二级从此有两种,别把它们合成一张表 ──────────────────────────────────────
+//   · **厂商**:算出来的(游戏的 vendorCode 聚合),不存成员名单 —— 见 GameVendorOverride;
+//   · **自建**:手工建、手工指派游戏 —— 就是这张表。
+// 合成一张的后果:厂商那一半会被迫落一份成员名单,而它必然与实际漂开。
+//
+// ── 平台建的全租户可见,租户建的只影响自己(与一级分类同规则)────────────────
+// `tenantId = null` → 平台级;非空 → 该租户私有。
+model GameSubCategory {
+  id               String   @id @default(cuid())
+  /// 挂在哪个一级分类下。一级被删时连带删除 —— 二级脱离一级没有意义。
+  parentCategoryId String
+  /// null = 平台级(全租户可见);非空 = 该租户私有。
+  tenantId         String?
+  label            String
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  parent  GameCategory @relation(fields: [parentCategoryId], references: [id], onDelete: Cascade)
+  tenant  Tenant?      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  members GameSubCategoryMember[]
+
+  /// 同一侧、同一个一级分类下不许重名 —— 重名的两行在界面上分不出来。
+  @@unique([tenantId, parentCategoryId, label])
+  @@index([parentCategoryId])
+}
+
+// 自建二级的成员(游戏 → 自建二级)。
+//
+// ⚠️ **`tenantId` 冗余存一份是有意的**:唯一约束要表达「同一侧、一款游戏只属于一个自建二级」。
+// 只靠 `(subCategoryId, gameCode)` 唯一的话,同一款游戏能同时进两个自建二级,
+// 而费率解析那一层只会取到其中一个 —— 取到哪个看运气,且不报错。
+model GameSubCategoryMember {
+  id            String   @id @default(cuid())
+  subCategoryId String
+  gameCode      String
+  /// 与所属 GameSubCategory 的 tenantId 一致(null = 平台级)。写入方保证一致。
+  tenantId      String?
+  createdAt     DateTime @default(now())
+
+  subCategory GameSubCategory @relation(fields: [subCategoryId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, gameCode])
+  @@index([subCategoryId])
+}
+
+// 二级分类(= 游戏厂商)的**平台级覆盖**(2026-08-28 用户拍板)。
+//
+// ── 成员关系不在这张表里 ────────────────────────────────────────────────────
+// 「某个一级分类下有哪些厂商」是**算出来的**:该分类下游戏的 `vendorCode ?? provider`
+// 实时聚合。改一款游戏的分类,二级自动跟着变 —— 存一份成员名单必然与实际漂开,
+// 而漂了没人会发现(游戏在电子厅里,二级名单却还挂在快开下)。
+//
+// ── 这张表只覆盖三项:显示名 / 排序 / 隐藏 ──────────────────────────────────
+// 默认值来自代码里的 `PROVIDER_LABELS`(与内置分类同一形态:代码给种子,DB 可覆盖)。
+//
+// ⚠️ **按厂商全局,不按分类**:一家厂商在电子和捕鱼里是同一家。分类内各配一份 =
+// 八份几乎一样的名单要维护,而其中一份漂了没人会发现。
+//
+// ⚠️ **平台级,无租户维度**:租户只看得到二级,改不了(用户 2026-08-28 拍板)。
+// 要做租户覆盖时另加 tenantId 维度,别把这张表改成两用 —— `TenantCategoryOverride`
+// 与 `GameCategory` 是分开的两张表,同一条理由。
+model GameVendorOverride {
+  id        String   @id @default(cuid())
+  /// 厂商 key,与 `ProviderGame.vendorCode ?? provider` 同值(如 `REDT` / `cryptogame`)。
+  /// **不设外键**:厂商不是一张表,它是游戏行上的一个值 —— 对方下架整家厂商时
+  /// 这行会变成孤儿,那是可接受的(留着不影响任何解析,重新上架时又生效)。
+  vendorKey String   @unique
+  label     String?
+  sortOrder Int?
+  hidden    Boolean  @default(false)
+  /// **预登记**(2026-08-28):目录里还没有这家的游戏时先把名字/排序定下来。
+  /// 它不挂在任何一级分类下 —— 游戏还没来,不知道会落到哪个厅;
+  /// 后台单独一区「已登记 · 待同步」列出来,游戏一到就自动出现在它们所在的分类下。
+  registered Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// 租户自传的某家厂商**首页横幅图**(2026-09-20 亚洲版首页)。**厂商图只有租户上传这一档**(PO 同日定:平台后台不支持上传,
+/// 原来的「平台默认图」一档已删除),没传的厂商玩家端用站点内置封面(`providers.ts` 的 `art`)。
+/// **只管图**(且**按分类**存,见 `categoryId`):厂商的名字 / 排序 / 隐藏仍是平台级(`GameVendorOverride` 本来就没有 tenantId,
+/// 那是刻意的,别把这张表扩成「租户也能改名」—— 那会同时影响厅内胶囊、游戏厅与首页三处的一致性,是另一个产品决定)。
+/// 「清除」= **删这一行**(回到内置封面),不是存一个空 id。
+/// **不设厂商外键**:与 `GameVendorOverride.vendorKey` 同一个理由 —— 厂商不是一张表,是游戏行上的一个值,
+/// 对方下架整家时这行变孤儿是可接受的。
+model TenantVendorImage {
+  id         String   @id @default(cuid())
+  tenantId   String
+  /// **分类 id**(`GameCategory.id`,平台分类或本租户自建分类)。厂商图**按分类各传各的**(PO 2026-09-20 定):
+  /// 同一家厂商出现在多个分类里,各分类的图互不相干。不设外键(与 `vendorKey` 同一个理由:分类被删时这行变孤儿,
+  /// 永远匹配不上任何楼层,无害;真要清理走分类删除流程)。
+  categoryId String
+  vendorKey  String
+  imageId    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  image  GameImage @relation("TenantVendorImage", fields: [imageId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, categoryId, vendorKey])
+  @@index([tenantId])
+  @@index([imageId])
+}
+
+// 平台级 游戏→分类 指派(必须指向平台分类,由 API 保证;删除被指派的分类被 Restrict 拦)。
+// 无指派行时回退到内置默认(自研→inhouse,三方→ProviderGame.category 对应内置 key)。
+model GameCatalogCategory {
+  gameCode   String   @id
+  categoryId String
+  updatedAt  DateTime @updatedAt
+
+  category GameCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+}
+
+// ---------------------------------------------------------------------------
+// Third-party game providers (seamless wallet aggregators, e.g. EliteHubz)
+//   ProviderGame        — synced catalog of external game titles.
+//   ProviderGameToken   — short-lived launch token the provider echoes back.
+//   ProviderTransaction — idempotency + audit for seamless-wallet money moves.
+// Self-built games (Dice/Limbo/...) live in the in-code registry, not here.
+// ---------------------------------------------------------------------------
+
+model ProviderGame {
+  id              String   @id @default(cuid())
+  provider        String // "elitehubz" / "cryptogame"
+  code            String   @unique // platform-wide game code, e.g. "pp:vs20fruitsw"
+  externalCode    String // provider symbol, e.g. "vs20fruitsw"
+  name            String
+  category        String   @default("slots") // slots | live | table | crash
+  thumbnailUrl    String?
+  enabled         Boolean  @default(true) // platform kill-switch for the title
+  /// 平台停用的**原因档位**(2026-08-28 用户拍板四档):
+  /// `maintenance` 上游维护 · `compliance` 合规风控 · `commercial` 商务结算 · `other` 其他。
+  /// **停用必填** —— 三个月后没人记得为什么停的,而「对方恢复了要不要跟着恢复」
+  /// 完全取决于当初为什么停。取值口径在 `src/lib/gameStateSpec.ts`(纯层,两侧共用)。
+  disabledReason  String?
+  disabledAt      DateTime?
+  /// 操作人邮箱。与审计流水互为佐证 —— 审计能被清理,行上这一份跟着数据走。
+  disabledBy      String?
+  /// **从对方清单里消失的那一刻**(2026-08-28,P3)。目录同步任务写:
+  /// `upstreamEnabled` 由 true 翻 false 时**只在首次**打上,回到清单时清空。
+  ///
+  /// 为什么必须有它:`upstreamEnabled` 只说「现在不在清单里」,不说「已经不在多久了」。
+  /// 而「维护中」与「疑似退市」的唯一区别就是**多久**——没有这个锚,两者永远分不开
+  /// (对方接口不给区分,问卷 23a 至今未答)。**每轮同步不许重打**,否则时长永远是 0。
+  missingSince    DateTime?
+  /// 人工确认退市(2026-08-28,P3)。**只有人能写** —— 判定到「疑似」为止全自动且可逆,
+  /// 跨过这条线的清理动作(通知租户、从上架清单摘掉)不可逆,必须有人按。
+  delistedAt      DateTime?
+  delistedBy      String?
+  /// 对方侧的上下架状态(轮询 game/list 同步)。**与 `enabled` 语义不同,绝不合并**:
+  /// `enabled` 是我方运营的决定,这个是对方的现实 —— 玩家可见 = 两者都为 true。
+  /// 合并成一个字段的话,对方下架再上架会覆盖我方运营自己关掉的开关。
+  upstreamEnabled Boolean  @default(true)
+  /// 聚合商场景(EliteHubz,2026-08-17)下的**真实厂商**。直连供应商恒 NULL。
+  /// `provider` 在聚合商下是网关名('elitehubz'),不能再兼任厂商厅判定 ——
+  /// 不加这列的话 13 家厂商在大厅挤成一个厅。展示维度专用,资金/幂等仍锚 `provider`。
+  vendorCode      String?
+  vendorName      String?
+  /// 对方的原始分类码(2026-08-17 用户拍板存档):Type(SLOT/LIVE/FISHING…)与其内部
+  /// Category(Baccarat/Roulette/Scratch…)。**展示不读它们** —— 展示读映射后的 `category`;
+  /// 存下来是为了将来细分玩法/重分类时不用重拉接口,也为归档争议留证据。直连供应商恒 NULL。
+  upstreamType     Int?
+  upstreamCategory Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([provider, externalCode])
+  @@index([provider])
+}
+
+/// **厂牌(聚合商下的真实游戏厂商)的能力登记 —— 目前只装币种。**
+///
+/// 2026-09-05 战役 T15(PRD `2026-09-05-elitehubz-production-readiness.md` §3.8 C1)。
+///
+/// 为什么单独一张表,而不是往 `ProviderGame` 上加一列:**币种是厂牌的属性,不是每款游戏的**。
+/// EliteHubz 一家 13 个厂牌带来 2341 款游戏,存到游戏行上是 2341 份重复数据 ——
+/// 而且对方改一次厂牌币种,我方要改 2341 行才算改完(改一半就是两种口径并存)。
+///
+/// 数据来自对方 `GET /api/sm/services/allproviders?SiteCode=`,由目录同步任务顺带拉一次。
+/// **拉不到不影响目录同步**(那是主任务):失败只记进 summary 并让服务状况页标黄,
+/// 而上架闸在「从来没拉到过」时**放行**(fail-open)—— 判定与理由都在
+/// `src/lib/providerVendorSpec.ts` 的文件头,改之前先读那一段。
+model ProviderVendor {
+  id                  String   @id @default(cuid())
+  /// 一级来源(网关 / 直连方),与 `ProviderGame.provider` 同一取值域,如 "elitehubz"。
+  provider            String
+  /// 厂牌码,与 `ProviderGame.vendorCode` 同一取值域,如 "JILI" / "PRGM"。
+  /// 上架闸就是按这一对 (provider, vendorCode) 去查游戏行的厂牌。
+  vendorCode          String
+  vendorName          String
+  /// 对方声明这个厂牌支持的结算币种,**规范化后的大写码数组**(如 `["MYR","USD","THB"]`)。
+  /// 对方给的可能是数组、也可能是逗号串 —— 归一化在 `providerVendorSpec.normalizeCurrencies`,
+  /// **落库前就归一化**,读侧不许再各归一次(各归一遍的形态是列表说支持、上架说不支持)。
+  supportedCurrencies Json
+  /// 最后一次在对方清单里见到它的时刻。对方删掉一个厂牌时我方**不删行**
+  /// (删了就再也说不出「上次见到是什么时候」),靠这一列判断陈旧。
+  seenAt              DateTime @default(now())
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([provider, vendorCode])
+  @@index([provider])
+}
+
+// ── 游戏方商业结算(2026-07-28,PRD 2026-07-28-cryptogame-v1)────────────────
+//
+// 回答一个问题:**这个月我们该付游戏方多少钱、和对方算的是否一致。**
+// 玩家玩一整天,两家公司之间一分钱不动;到对账日按 GGR × 分成比例结清。
+//
+// 三条口径写死在这里,改之前先读 PRD §3B:
+//  ① **归日 = ProviderTransaction.roundSettleTime 按 UTC+8 取自然日**(对方 v1.1 §10 口径 A)。
+//     不按我方落库时间、不按对方回执时间 —— 双方据同一个值各自归日,结果一致。
+//  ② **这两张表零资金动作**:只读账本与流水做聚合,公司间打款线下进行(不产生账本分录)。
+//  ③ **无租户维度**:平台↔游戏方是一张总账。租户拆账另有 `tenantSplit`(内部计费用),
+//     两者总额必须对得上,但**不是同一笔账**。与 `platformReports.monthlySettlement`
+//     (平台向租户收多少)更是两回事,口径/对象都不同,绝不合并计算。
+
+enum ProviderStatementDiff {
+  CLEAN // 我方汇总与对方单逐项相符
+  DIFF // 有差异,需逐笔钻取(报表红灯)
+  UNRESOLVABLE // 对方违反「过去日冻结」承诺:同版本号内容变了 → 保留两份留证,人工处置
+  // **从未拉到对方单**(接口挂/网络断/该日对方还没出单)。2026-07-29 盘点补:
+  // 原先这种行落 CLEAN,后台「核对」列显示绿色「相符」—— 而真相是**根本没核对过**。
+  // 绿灯骗人比红灯误报糟得多(没有任何信号让人去查),故单列一态。
+  UNCHECKED
+}
+
+/// 月单的**争议标志**(与 status 正交,见 ProviderSettlement.disputeState)。
+enum ProviderDisputeState {
+  NONE
+  OPEN // 争议中:已提出,不挡流程
+  HOLD // 暂缓付款:**挡住标记已打款**
+  RESOLVED // 已解决,留痕不回 NONE
+}
+
+enum ProviderSettlementStatus {
+  DRAFT // 对方单拉回来了,尚未线下核对
+  CONFIRMED // 我方线下核对通过
+  PAID // 已打款(留凭证号)
+}
+
+/// 对方日对账单的**存档**(v1.1 §8.4)+ 我方同日汇总快照,一日一行。
+/// 存档本身就是将来签核纠纷时我方的证据,所以 `raw` 原样留全量、冻结校验不许覆盖。
+model ProviderDailyStatement {
+  id         String @id @default(cuid())
+  provider   String
+  settleDate String // "yyyy-MM-dd",按 UTC+8 的自然日(归日基准,见上方口径①)
+
+  // ── 对方侧(原样存档,拉取后**不再修改**)──
+  statementId        String? // 对方编号 stmt_{operatorId}_{yyyyMMdd}[_{gameCode}](v1.1 §8.4 定版)
+  version            Int       @default(1) // 对方修正版号;拉到更高版 → 主行更新,旧版进 raw 版本数组
+  frozen             Boolean   @default(false) // 对方标记「已冻结」= 过去日,内容此后不应再变
+  generatedAt        DateTime? // 对方生成时刻(冻结恒定性校验的比对项之一)
+  currency           String    @default("USD")
+  theirTurnoverCents BigInt    @default(0)
+  theirPayoutCents   BigInt    @default(0)
+  theirRollbackCents BigInt    @default(0)
+  theirGgrCents      BigInt    @default(0)
+  providerShareCents BigInt    @default(0) // 对方应得分成
+  revShareBp         Int? // 分成比例,基点(1500 = 15%)。**不用浮点**;原值在 raw 里
+  byGame             Json? // 对方逐游戏明细,原样
+
+  // ── 我方侧(**每轮 job 重算**,不是首拉定格)──
+  // 为什么要重算:对方单冻结后**我方的账仍会变**(补推 v1.1 §8.5 / 孤儿退款 / 晚到回调都
+  // 落在"已核对完"的那天)。首拉定格会产出两种失真:红灯常亮,或**绿灯骗人**(当时平、
+  // 补推后不平却仍显示 clean)—— 后者更糟,没有任何信号让人去查。
+  oursTurnoverCents BigInt @default(0)
+  oursPayoutCents   BigInt @default(0)
+  oursGgrCents      BigInt @default(0)
+  oursBetCount      Int    @default(0)
+  oursPlayerCount   Int    @default(0)
+  /// **分租户拆分**(成本分摊,2026-08-06)。形状:
+  /// `{ tenants: [{tenantId, name, slug, turnoverCents, payoutCents, ggrCents, betCount,
+  ///     orphanRefundCents, unattributedCents, lateRollbackCents}] }`,金额一律字符串(BigInt)。
+  /// **与 oursGgrCents 等总额出自 `aggregateDay` 的同一次遍历** —— 各租户之和 = 总额是
+  /// 结构性成立的,不靠断言维持。null = 该日在本功能上线前存档(缺口,页面单列不当 0)。
+  byTenant          Json?
+  /// 孤儿退款(txRef 前缀 `orphan:`)**不计入上面任何一项**,单独列示。
+  /// 它是我方对悬置扣款的自愈,对方侧该注不存在 —— 计入会造成永久差异。
+  orphanRefundCents BigInt @default(0)
+  orphanRefundCount Int    @default(0)
+  /// 未归日:`roundSettleTime` 为 NULL 的**非孤儿**行(本列上线前的历史行 / 对方漏发字段)。
+  /// **绝不静默排除** —— 单独计数计金额并在报表并列展示。
+  unattributedCents BigInt @default(0)
+  unattributedCount Int    @default(0)
+  /// **超窗回滚**:原局属本日、但回滚到得太晚(超出 v1.4 §8.5 的到达窗口),
+  /// 对方不会再改本日已冻结的账,而是挪进**落库当月**的月单 adjustments。
+  /// 所以这两个数**不进本日任何桶**,只做展示与月度复算的输入 ——
+  /// 若误进 turnover,本日会与对方永久差一截且每次重算都是同一个差额。
+  lateRollbackCents BigInt @default(0)
+  lateRollbackCount Int    @default(0)
+
+  diffFlag    ProviderStatementDiff @default(CLEAN)
+  /// 这一天**曾发生过几次冻结违约**(对方改了已冻结日的内容)。
+  /// **红旗自愈时绝不清零** —— 对方把数字改回去,`diffFlag` 会重算成 CLEAN,
+  /// 而「这天被动过手脚」是必须留在页面上的事实,否则只有翻 raw 的 JSON 才知道。
+  tamperCount Int                   @default(0)
+  /// 人工处置留痕(已与对方核实)。三个一起写,**谁核的必须留** —— 事后追责只能问它。
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  resolveNote String?
+  pulledAt    DateTime? // 最后一次成功拉取对方单的时刻(null = 只算了我方侧,还没拉到对方单)
+  raw         Json? // 对方响应全量 + 历史版本数组(证据链)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@unique([provider, settleDate])
+  @@index([provider, diffFlag])
+}
+
+/// 对方月度结算单(v1.1 §8.6)+ 我方复算与线下打款留痕,一月一行。
+model ProviderSettlement {
+  id       String @id @default(cuid())
+  provider String
+  period   String // "yyyy-MM"
+
+  payableCents         BigInt  @default(0) // 对方口径应付 = providerShare + adjustments
+  providerShareCents   BigInt  @default(0)
+  adjustmentsCents     BigInt  @default(0) // pilot 期对方恒 0(我方不发起调整)
+  /// 我方**独立**复算的分成额 = Σ(我方各日 GGR × 该日存档费率)。
+  /// **可空,且 null 有明确含义:覆盖不全 / 缺费率,不足以复算**(v1.4 落地第二批)。
+  /// 旧语义(Σ 对方日单的 providerShare)已废弃 —— 那是拿对方的数跟对方自己对,不是第二信源。
+  /// **绝不能改回非空默认 0**:那样「没算出来」与「算出来是 0」就分不开了,
+  /// 而这正是 2026-07-30 那个 $16.50 假红灯的成因(拿 9 天的和去比全月)。
+  recomputedShareCents BigInt?
+  /// 我方自算的超窗回滚分成影响(v1.4 §8.5/§8.6 的 adjustments 口径)。
+  /// **存负数**,与对方 `adjustments` 同号;正负相反会让比对差额翻倍。
+  ourAdjustmentCents   BigInt  @default(0)
+  /// 我方独立复算的应付合计 = recomputedShareCents + ourAdjustmentCents。null 含义同上。
+  ourPayableCents      BigInt?
+  /// 复算的可信度佐证与逐笔比对明细(非查询字段,仅展示):
+  /// `{ coveredDays, periodDays, missingRateDays, adjustmentMatch:{ matched, mismatched, onlyOurs, onlyTheirs, items } }`
+  recomputeMeta        Json?
+  byGame               Json?
+  dailyStatementIds    Json? // 该月引用的日单编号清单(对方 §8.6 给)
+  /// **分租户成本分摊快照**(2026-08-06)。标记 CONFIRMED 时同事务写入,此后页面读它、不再实时重算 ——
+  /// 每小时的任务会持续重算我方侧(补推/孤儿退款/晚到回调都落进已核对的月份),不冻结的话
+  /// **签过字的数会自己变**,它作为依据的价值就没了。形状见 PRD §3.4:
+  /// `{computedAt, periodTotalPayableCents, roundingDiffCents, tenants[], ratesUsed[], gapDays[]}`。
+  /// `gapDays` 非空 = 有日子拆不到租户(仍可签核,但必须留痕 —— 硬拦会把中途部署的月份永久锁死)。
+  tenantAllocSnapshot  Json?
+
+  status          ProviderSettlementStatus @default(DRAFT)
+  /// 对方那份月单是否已定版(v1.4 §8.6:次月 2 日 00:05 冻结)。**我方签核的前置条件** ——
+  /// 未定版的月单每次请求都实时重算,签了等于签一个还会变的数。
+  theirFrozen     Boolean                  @default(false)
+  /// 对方报文里的 status 原值(v1.4 为 DRAFT / FINAL)。**不映射进我方枚举** ——
+  /// 我方枚举是「我方核对流程」的状态,两者语义不同,合并会让任一方改动污染另一方。
+  theirStatus     String?
+  /// 线下打款凭证号 + 谁在什么时候标的。状态**只能前进**,每次标记另写 AuditLog。
+  voucherRef      String?
+  /// **实付金额**。绝不假设「实付 = 应付」—— 汇款手续费、汇率、少付多付都要能记下来。
+  /// null = 还没填,与「付了 0」分得开。
+  paidAmountCents BigInt?
+  /// 确认时的备注,与打款凭证号**分开存**:同一格两用会让后填的静默覆盖先填的。
+  confirmNote     String?
+  confirmedAt     DateTime?
+  paidAt          DateTime?
+
+  /// ── 争议(2026-08-07 用户拍板)────────────────────────────────────────────
+  /// **旁挂标志,不进状态机**:`status` 只能前进是这本账的地基,
+  /// 把争议做成一个可回退的状态会破坏它。所以争议归争议、流程归流程,
+  /// 解决之后仍留 RESOLVED(不回 NONE)—— 「这个月曾有争议」是要留下的事实。
+  /// **只有 HOLD 有牙齿**:它挡住标记 PAID;OPEN 只标记、不挡流程。
+  disputeState      ProviderDisputeState @default(NONE)
+  disputeReason     String?
+  disputeAt         DateTime?
+  disputeBy         String?
+  disputeResolvedAt DateTime?
+
+  pulledAt  DateTime?
+  raw       Json?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([provider, period])
+}
+
+// A launch token minted when a player opens a provider game. The provider
+// quotes it back on every seamless-wallet call so we can resolve player+tenant.
+model ProviderGameToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  provider  String
+  tenantId  String
+  userId    String
+  gameCode  String // platform game code (ProviderGame.code)
+  currency  String
+  /// 铸这枚票那一刻的来源 IP 与端类型。**在这里记是因为只有这一刻我方知道** ——
+  /// 对方的钱包回调来自对方服务器,那时再取 IP 取到的是对方的。
+  /// 回调落 BET 行时从这里带到 `ProviderTransaction.betIp/betDevice`(冗余一份):
+  /// 票会过期被清理,而注单要长期可查,读时 join 会在票没了之后变成空。
+  launchIp     String?
+  launchDevice String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, userId])
+  @@index([expiresAt])
+}
+
+// Every seamless-wallet money movement, keyed by the provider's transaction id
+// for idempotency (a retried bet/win must not double-post). Also the audit trail
+// + reconciliation source for provider P&L.
+model ProviderTransaction {
+  id              String    @id @default(cuid())
+  provider        String
+  tenantId        String
+  userId          String
+  /// 流水类型。**取值的唯一定义是 `src/lib/providerTxnNet.ts` 的 `PROVIDER_TXN_TYPES`**
+  /// (那张表还写明每个值进哪个桶、符号是什么,`test/providerTxnNet.test.ts` 扫各家钱包
+  /// 写侧用的字面值,漏登记会红)。
+  ///
+  /// ⚠️ **这里刻意不再抄一份取值清单**(2026-09-05 T15,裁决 D-36)。本行原文写的是
+  /// `BET | WIN | REFUND` —— 那是一份手抄的副本,而写侧后来陆续加了 `WINBACK` /
+  /// `ADJUST` / `CREDIT`,注释一个都没跟上,于是**读 schema 的人看到的取值集合少了一半**。
+  /// 副本再抄一遍只会再漂一次;所以这里只留指针。
+  ///
+  /// 加新值时:先在那张登记表里加一行,然后**数消费方**(见 `docs/change-map.md`)——
+  /// 这一列被对账、商业结算、返水/返佣的营业额口径、后台游戏记录一起读,
+  /// 漏掉一处的形态是账目全对而某个口径静默少算。
+  type            String
+  gameCode        String? // provider game code (for VIP XP / rebate group aggregation)
+  roundRef        String? // provider round id
+  txRef           String // provider transaction id (idempotency key)
+  amount          BigInt // USD cents, positive
+  currency        String
+  journalEntryId  String?
+  refundsTxRef    String? // for REFUND: the bet txRef it reverses
+  // cryptogame(2026-07-25):WIN 与 ROLLBACK 对原 BET 的回指(1 笔合计 BET : N 笔 WIN,
+  // 回滚可部分、可多笔)。**刻意不复用 refundsTxRef**:那一列挂着「每 BET 至多一笔 REFUND」
+  // 的唯一约束(PP 语义);cryptogame 行让它恒为 NULL(Postgres NULL 互不相同 → 约束不触发),
+  // 多笔回滚的安全由事务内锁 BET 行复检 Σ(rollback) ≤ bet.amount 保证。
+  referenceTxRef  String?
+  // cryptogame v1.0 §5.2/§10(2026-07-28):该局**预定结算时刻**(`/bet.roundSettleTime`,
+  // 回合定长、建局即排定、下注时确定、后续不变)。**这是商业结算的归日基准**(定版口径 A):
+  // 日/月归属按它算,**不按我方落库时间、也不按实际结算时刻** —— 双方据同一个值各自独立
+  // 归日,结果一致、无跨侧分歧(此前只能事后回填对方 settleDate,见结算 PRD v2 的硬伤)。
+  // 可空:仅 cryptogame 下发;PP 等其他 provider 无此概念。WIN/ROLLBACK 经原注回查同日。
+  roundSettleTime DateTime?
+  /// 供应商随这笔回调传来的**局内明细**(EliteHubz `GameRoundInfo`,文档 v1.20.2 附录
+  /// 「Game Round Info model」):玩法 / 选项 / 赔率 + 制式 / 每线注额 / 线数 / 对局画面链接。
+  /// **数组**(一局可押多注:体育串关、百家乐同时押庄和对子),按对方原样存,不在写侧拆成标量列。
+  ///
+  /// ⚠️ **红线:只存,不进任何判定。** 发放 / 返水 / 打码 / 风控一律不许读它
+  /// (与 `ProviderBetOrder` 同一条理由:它是对方给的展示信息,对方文档自己写着
+  /// "This info is optional, and mainly for display purposes")。守卫钉住。
+  ///
+  /// 解析在**事务之外**的纯函数里做(`adminRoundSpec.parseRoundInfo`),认不出的形状返回 null、
+  /// **绝不抛** —— 事务内报错会被 Postgres ABORT 整个事务,`catch` 救不回来
+  /// (ADR-21 约束 1 / `ledger.ts` 的 "poisoning the whole enclosing business tx")。
+  roundInfo       Json?
+  /// **启动这一局时**的来源 IP 与端类型(对方 API 不给,我方在铸启动票那一刻记下、回调时带过来)。
+  /// ⚠️ **不是「每一注的」** —— 一次启动可能打几百注,这两列对同一局的所有注是同一个值。
+  /// 页面文案必须这么写,否则风控会把它当逐注 IP 用。
+  betIp           String?
+  betDevice       String?
+  createdAt       DateTime  @default(now())
+
+  @@unique([provider, txRef])
+  // At most one REFUND may reverse a given bet (per tenant+user). Non-refund rows
+  // leave refundsTxRef NULL; Postgres treats NULLs as distinct, so this only
+  // constrains refunds — closing the concurrent double-refund race (C2).
+  @@unique([provider, tenantId, userId, refundsTxRef])
+  // 按玩家查某段时间的注单要带时间这一维(返水页「今日已打」实时汇总,2026-09-11 返水第二期)。
+  // **换掉**原来的 (tenantId, userId):新索引完全覆盖它能服务的查询,而这张表是写入最频繁的表,
+  // 多挂一个冗余索引就是每笔下注 / 派彩 / 退款多维护一份。线上大表建它会锁写入,上线前看 CHANGELOG 那一条。
+  @@index([tenantId, userId, createdAt])
+  @@index([roundRef])
+  // 孤儿退款与「未归日」两类行按 **createdAt** 归窗(不是 roundSettleTime),此前无索引可用。
+  // 2026-08-06 成本分摊批把它们并进日汇总的主查询后,那条 where 变成
+  // `roundSettleTime ∈ 窗` OR `createdAt ∈ 窗`,**两边都要有索引** Postgres 才能走 BitmapOr;
+  // 少这一条会退化成全表扫,而日汇总每小时跑 7 次(7 天回看)。
+  // (`[provider, roundSettleTime]` 已在下方,2026-07-28 补过 —— 本批只缺 createdAt 这条。)
+  @@index([provider, createdAt])
+  @@index([provider, tenantId, userId, referenceTxRef])
+  // 结算层按 (provider, 归日) 逐日聚合;没有这条索引会全表扫(2026-07-28 PRD 自审补)。
+  @@index([provider, roundSettleTime])
+  // (tenantId, createdAt):按租户 + 时间窗的聚合面(批六,2026-08-25 架构复评补)。
+  // `cashback.netLossByUser` 正是按这两列 groupBy(玩家活动页每次打开都会跑),
+  // 而此前最接近的是 `(provider, createdAt)` —— 前导列是 provider,按租户过滤走不上,
+  // 表大起来就是全表扫。返水日结的三方那一源同样吃这个索引。
+  @@index([tenantId, createdAt])
+}
+
+/// 三方注单明细(2026-08-03,PRD `2026-08-03-cryptogame-order-ingest.md`)。
+///
+/// ── 它和 `ProviderTransaction` 的区别 ────────────────────────────────────
+/// `ProviderTransaction` 是**我方账本侧的事实**:这个玩家被扣了多少、派了多少,
+/// 由对方钱包回调实时驱动、进双分录账本。
+/// 本表是**对方账本侧的明细**:那笔扣款由哪些注构成、每注押的是什么。
+/// 粒度不同(小钢珠实测 109 球 → 29 笔扣款),所以不能合表,只能靠 `betTxnId` 回指。
+///
+/// ── 红线:不进任何发放判定 ────────────────────────────────────────────────
+/// 本表落了 `betAmount` / `payout`,但**发放、返水、打码、风控闸一律不许读它**。
+/// 理由:它是每天批量事后拉回的**对方账**,与我方实时账本不在同一条一致性链路上 ——
+/// 拿它发钱等于把对方的批处理延迟变成我方的资损面。
+/// `test/providerBetOrder.test.ts` 钉住:发放/返水/打码路径零引用。
+///
+/// ── 只覆盖 cryptogame ────────────────────────────────────────────────────
+/// PP 侧无同类接口。所以画像的玩法偏好、客服的注单明细**都不含 PP 厅** ——
+/// 这个不对称必须显示在界面上,否则运营看到只玩 PP 的玩家玩法为空会以为数据坏了。
+model ProviderBetOrder {
+  id       String @id @default(cuid())
+  provider String
+  tenantId String
+  userId   String
+
+  /// 对方注单号。与 provider 组成幂等锚 —— 同一天重跑不长第二行。
+  orderId  String
+  roundRef String
+  gameCode String
+
+  /// 回指我方 `ProviderTransaction.txRef`。两张表的唯一连接键。
+  /// **不设 FK**:对方注单可能先于我方回调落库(批量拉取无时序保证),
+  /// 设了外键会让拉取因时序而失败 —— 与 RewardGrant / AnalyticsEvent 同风格。
+  betTxnId String
+  winTxnId String?
+
+  /// 押注类型与内容。**原样透传,不猜含义**:取值集合尚未从对方拿到
+  /// (r14 Q3 在问),认不出的取值一律照存照显示,不丢弃、不做映射。
+  betType  String?
+  betValue String?
+  /// 这一注的结果。同样原样透传。
+  result   String?
+
+  /// USD 最小单位。**仅供展示与聚合** —— 见上方红线。
+  betAmount BigInt
+  payout    BigInt  @default(0)
+  /// 赔率。对方给什么存什么,不参与任何计算。
+  odds      String?
+
+  betTime    DateTime
+  settleTime DateTime?
+  /// 归日基准**沿用 `ProviderTransaction.roundSettleTime` 的口径 A**,不另立一套 ——
+  /// 两张表按同一个日期归属,才对得起来。
+  settleDate DateTime
+
+  createdAt DateTime @default(now())
+
+  @@unique([provider, orderId])
+  /// 客服按玩家查、按局查
+  @@index([tenantId, userId, betTime])
+  @@index([provider, roundRef])
+  /// 连接到我方扣款流水
+  @@index([provider, betTxnId])
+  /// 保留期清理按归日扫
+  @@index([provider, settleDate])
+  /// 画像玩法偏好聚合
+  @@index([tenantId, userId, gameCode])
+}
+
+/// 三方**真人类**游戏里「一局派彩正好等于下注」被认定为和局退本的记录(PRD `docs/prd/2026-10-11-live-push-void.md`)。
+/// 一行 = 一位玩家的一局。写进去的那一刻,实时那几样(打码 / 实时返水 / VIP 经验)经共用冲正件当场冲掉;
+/// 日结那几样(日结返水、推广日结、VIP 周期礼金门槛、玩家有效投注统计、账户总览「我的数据」)按 `betAt` 那一天
+/// 扣 `deductCents`,活动出款流水扣 `betCents`。
+/// ⚠️ **这张表不碰资金流水**:不写 REFUND 行 —— 写了会让这一局净投注变 0、被当成已取消,之后的派彩被 403 拒掉。
+model ProviderRoundPushVoid {
+  id          String   @id @default(cuid())
+  tenantId    String
+  provider    String
+  userId      String
+  /// 平台游戏码(带前缀,如 `eh:PRGM_bca`)
+  gameCode    String
+  /// 落库的裸局号(`ProviderTransaction.roundRef`)
+  rawRoundRef String
+  /// 复合局号键 `{ext}:{roundId}`,与 `round.settled` 事件同一个(`providerCapabilities.eventRoundRef`)
+  roundKey    String
+  /// 认定时这一局的下注 / 派彩总额(USD 分)
+  betCents    BigInt
+  winCents    BigInt
+  /// 日结一侧还要额外扣的金额。认定时 = betCents;之后这一局再被取消,取消写的 REFUND 行
+  /// 已会被日结按原注那天减掉,所以这里同步减去退回额(不低于 0)—— 合计只扣一次。
+  deductCents BigInt
+  /// 这一局最早一笔下注的时刻。日结按它归日(与「撤单按原注那一天」同口径)
+  betAt       DateTime
+  createdAt   DateTime @default(now())
+
+  /// 唯一范围与「局号在什么范围内唯一」的唯一定义同口径(`providerCapabilities.ts` 分组键含玩家):
+  /// 真人桌同一局有很多玩家,不含玩家的话第二个人会被当成重复而漏掉。
+  @@unique([tenantId, provider, userId, roundKey])
+  @@index([tenantId, betAt])
+  @@index([tenantId, userId, betAt])
+}
+
+// Risk / fraud signals raised by the risk engine for admin review.
+//
+// 案件语义(战役「风控与审计整改」批 2;规格见 docs/prd/2026-09-18-risk-case-model.md 的 3.1):
+// 行为型的 9 种(会被同一个人反复触发的行为)按案件累加 —— 同一玩家同一类只有一个未结行,
+// 再次命中不新开,只更新 lastHitAt / severity / detail;串行化靠应用层 advisory 锁,
+// 数据库上没有唯一约束(在已有表上加唯一约束会被发布流水线判成可能丢数据)。
+// 事件型每条对应一笔单 / 一个事件,照旧逐条新开。
+// 哪几种属于行为型、哪几种属于事件型,以 PRD 的 3.1 为准 —— 不在这里抄一份清单(会漂)。
+model RiskFlag {
+  id           String         @id @default(cuid())
+  tenantId     String
+  userId       String
+  // 告警类型。唯一登记表是 src/lib/riskTypeLabels.ts 的 RISK_TYPE_LABELS(中文名只有那一份);
+  // 写入口的类型收窄成 RiskFlagType,没登记的类型编译不过。会写进本列的全部类型:
+  // large_bet | bet_velocity | large_deposit | deposit_velocity | large_withdrawal |
+  // rapid_withdrawal | pass_through | split_withdrawal | multi_account | hedge_betting | big_win | chargeback |
+  // bonus_leak | unanchored_credit | negative_balance | voided_round_credit | promo_review |
+  // risk_eval_error | manual_credit | payout_transfer_contested
+  // 登记表里还有一个 high_risk_user,它只作提现复核原因出现、不建风控标记,所以不会写进本列。
+  type         String
+  severity     RiskSeverity   @default(LOW)
+  status       RiskFlagStatus @default(OPEN)
+  detail       Json           @default("{}")
+  createdAt    DateTime       @default(now())
+  // 案件最近一次命中时间:只有行为型案件累加时才写。空 = 从未累加过(新开时也为空),
+  // 读侧回落 createdAt;事件型永远为空。刻意不给默认值 —— 给了的话「空」这个信号就没了。
+  lastHitAt    DateTime?
+  resolvedById String?
+  resolvedAt   DateTime?
+  resolution   String? // operator's disposition note when resolving
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([userId])
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum RiskFlagStatus {
+  OPEN
+  RESOLVED
+}
+
+// Append-only audit trail for admin/security-sensitive actions.
+model AuditLog {
+  id         String   @id @default(cuid())
+  // Scope by the ACTOR's org: null = platform action, set = that tenant's action.
+  // Platform and tenant audit trails are fully separated (data isolation).
+  tenantId   String?
+  actorLabel String? // operator/user email or "系统" (no FK — actors span tables)
+  action     String // e.g. "user.ban", "withdrawal.approve", "operator.create"
+  targetType String?
+  targetId   String?
+  metadata   Json     @default("{}")
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([action])
+}
+
+// ---------------------------------------------------------------------------
+// Double-entry ledger
+//   Account: a balance bucket (per user+currency, or system accounts).
+//   JournalEntry: one balanced financial event (postings sum to 0).
+//   Posting: signed amount applied to one account within an entry.
+// ---------------------------------------------------------------------------
+
+model Account {
+  id        String      @id @default(cuid())
+  tenantId  String
+  userId    String? // null for system accounts (HOUSE / EXTERNAL)
+  type      AccountType
+  currency  String // "BTC" | "ETH" | "USDT" | "CNY" ...
+  balance   BigInt      @default(0) // cached running balance in minor units
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postings Posting[]
+
+  /// 归属键:**玩家账户 = `userId`;系统账户 = 固定值 `@system`**(2026-09-01 盘点 L4)。
+  ///
+  /// ── 它为什么存在 ────────────────────────────────────────────────────────
+  /// 原来的唯一约束建在 `userId` 上,而系统账户(HOUSE/EXTERNAL)的 `userId` 是 NULL ——
+  /// **Postgres 视 NULL 互不相等,于是那条约束对系统账户完全不生效**。
+  /// 应用层用 advisory lock 补着,但绕过 `getOrCreateAccount` 的插入
+  /// (数据修复脚本、将来的迁移、裸 SQL)照样能造出两行,余额被劈成两半。
+  ///
+  /// ── 为什么不是 `NULLS NOT DISTINCT` ─────────────────────────────────────
+  /// 2026-09-01 实测过那条路:手工给索引加上这个属性之后,它**活得过**空跑的
+  /// `db push`,也活得过真的改这张表的 push(加列 / 删列都试了)。
+  /// **但从零建库时 `db push` 根本不会带上它** —— 而 CI 的测试库每轮新建、
+  /// 新的自托管实例也是新建的。那等于「只保护有人手工跑过的库」,
+  /// 正是本仓库反复吃亏的「人必须记得」形态。
+  ///
+  /// 这一列 Prisma 表达得了,所以 `db push` 会**永久维护**它,新库天生就有。
+  ///
+  /// ⚠️ **不给默认值**:绕过 `getOrCreateAccount` 的插入会在**编译期**就报错,
+  /// 而不是运行时静默造出第二行。
+  ///
+  /// ⚠️ `userId` 保持原样、语义不变 —— 全仓的「有没有主人」判断
+  /// (实时余额 vs 定时快照)仍然读它,那条口径是承重的,不许挪到这一列上。
+  ownerKey String
+
+  // 一个玩家每种币最多一个账户;**系统账户现在也真的受这条约束**(见 ownerKey 的说明)
+  @@unique([tenantId, type, currency, ownerKey])
+  @@index([userId])
+}
+
+enum AccountType {
+  USER // player wallet
+  HOUSE // tenant operator's account (game P&L)
+  EXTERNAL // off-ledger counterpart for SETTLED deposits/withdrawals (PSP / chain)
+  RECEIVABLE // in-transit funds: credited to a player but real money not yet settled (fiat T+1)
+  BONUS // locked promotional credit; converts to USER once wagering is met
+  REFERRAL // pending referral commission (待结算); claimed to USER above a threshold
+  RAKEBACK // pending VIP rakeback (返水待结算); accrues per bet, claimed to USER
+}
+
+model JournalEntry {
+  id        String   @id @default(cuid())
+  tenantId  String
+  type      JournalType
+  reference String? // free-form correlation id (e.g. game round id, deposit id)
+  /// 幂等锚。**`postJournal` 的入参里它是必填的** —— 不表态就编译不过
+  /// (要么给锚,要么写明这条路径为什么合法可重复,见 `ledger.ts` 的 JournalIdempotency)。
+  ///
+  /// 为什么可空:老数据没有它,而**可空 + 唯一**在 Postgres 里恰好是要的语义
+  /// (多个 NULL 互不冲突 → 存量行照旧、合法可重复的路径也照旧;新的有锚行重复就被挡)
+  /// —— 于是这次 schema 变更**不需要任何回填**。强制力在 TypeScript 那一层。
+  ///
+  /// 与 `reference` 的区别:`reference` 是给人看的关联号(可以重复,比如同一局的
+  /// 下注与派彩都指向同一个 roundId),这一个是**「同一件事只能记一次」的锚**,
+  /// 所以它必须把凭证的用途也编进去(`bet:<round>` 与 `payout:<round>` 是两个键)。
+  idempotencyKey String?
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  postings Posting[]
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, type])
+  @@index([reference])
+}
+
+enum JournalType {
+  DEPOSIT
+  WITHDRAWAL
+  BET
+  PAYOUT
+  ADJUSTMENT
+}
+
+
+model Posting {
+  id             String   @id @default(cuid())
+  journalEntryId String
+  accountId      String
+  amount         BigInt // signed minor units; sum per entry must be 0
+  createdAt      DateTime @default(now())
+
+  journalEntry JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  account      Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([journalEntryId])
+}
+
+// High-level money movements for the cashier (maps onto journal entries).
+model Transaction {
+  id              String            @id @default(cuid())
+  tenantId        String
+  userId          String
+  type            TransactionType
+  status          TransactionStatus @default(PENDING)
+  currency        String
+  amount          BigInt // positive minor units
+  provider        String? // payment provider / chain
+  externalId      String? // provider reference
+  idempotencyKey  String? // client-supplied; dedupes double-submits (withdrawals)
+  journalEntryId  String? // set once settled on-ledger
+  // Crypto on-chain payout (withdrawal). network=null → fiat/legacy ledger-only.
+  network         DepositNetwork? // payout chain (EVM: ETHEREUM/ARBITRUM/Arb Sepolia)
+  toAddress       String? // player's payout destination address
+  txHash          String? // on-chain payout tx
+  payoutStatus    PayoutStatus      @default(NONE)
+  payoutError     String? // reason when payout failed
+  payoutClaimedAt DateTime? // M2 signer claim (with TTL) so a payout is signed once
+  payoutAttempts  Int       @default(0) // 广播前失败(签名器 release)的次数;≥MAX_PAYOUT_ATTEMPTS(payoutRetrySpec,现 5)转 STALLED
+  payoutFirstClaimedAt DateTime? // **首次**被签名器领取的时刻(验收 D1):探针的时间下限锚在它上;release 只盖 payoutClaimedAt(哨兵),绝不动它
+  payoutRetryAt   DateTime? // 退避到点前不再被领取;null = 立即可领(或已 STALLED/终态)
+  payoutLogRef    String? // "<network>:<txHash>:<logIndex>" of the confirming on-chain Transfer; globally unique so one transfer confirms at most one withdrawal (WD-2)
+
+  /// **这笔提现用哪个代币出款 —— 建单那一刻钉死在单据上**(2026-09-02 第二轮盘点 #1)。
+  ///
+  /// 在此之前,派单 / 链上确认 / 防重复支付探测 / 中心侧核对**四处**都是在用到的那一刻
+  /// 去问一遍 `networkConfig(network).payoutToken`。那个值原本是代码常量(改它要发版),
+  /// 而 2026-09-02 它变成了平台后台的一个单选按钮 —— 于是「配置在单据生命周期中间被改」
+  /// 从不可能变成一次点击。三种后果,由轻到重:
+  ///   ① 排队中的单子按新币发出去,而玩家在提现页看到的是旧币;
+  ///   ② 已打出去的单子永远确认不了(链上日志的合约对不上新币),
+  ///      钱已离开金库而系统显示「打款中」;
+  ///   ③ 一笔已广播但回报丢失的单子,防重复支付探测只找新币 —— 找不到就再发一次,双付。
+  ///
+  /// 判据推广:**一张单据从创建到终结要经过几个消费方?它们读的值在这段时间里会不会被人改?**
+  /// 会改的,就必须在建单那一刻快照到单据上。手续费与净额(`metadata.netCents`)当初就是
+  /// 这么做的 —— 费率钉住了,币种没钉住,这一条正是补上那个漏问。
+  ///
+  /// null 只可能出现在**法币单**(network=null)与**这次改动之前的历史行**上。
+  /// 加密出款路径遇到 null 一律不派单,不许回落到全局配置 —— 回落等于把洞留着。
+  payoutTokenContract String?
+  payoutTokenDecimals Int?
+
+  metadata        Json              @default("{}")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, idempotencyKey])
+  @@unique([payoutLogRef])
+  @@index([tenantId, type, status])
+  @@index([tenantId, payoutStatus])
+  @@index([userId])
+  @@index([externalId])
+  // 资金追踪页按哈希查提现 / 出款(战役「对账优化」T19a,PRD §5.1 T9):`txHash` 此前没有任何索引,
+  // 按哈希点查要扫本租户全部提现行。带租户前缀 —— 追踪页一律租户作用域查询。
+  @@index([tenantId, txHash])
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+}
+
+enum TransactionStatus {
+  PENDING
+  PROCESSING // withdrawal approved + debited, awaiting on-chain payout
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// On-chain payout lifecycle for a crypto WITHDRAWAL (self-custody, tenant signs).
+enum PayoutStatus {
+  NONE // not an on-chain payout (fiat / legacy ledger-only withdrawal)
+  QUEUED // approved, waiting for the tenant to pay out (M1 operator / M2 signer)
+  SENT // broadcast on-chain (txHash recorded), awaiting confirmation
+  CONFIRMED // on-chain confirmed + verified (to/token/amount)
+  FAILED // payout failed before/at broadcast → refunded
+  STALLED // 广播前重试耗尽,待运营处理(重新打款/退回)。**钱未动、未退款** —— 与 FAILED(已退款)语义不同,别混用
+  DISPUTED // 打款存疑·待核实(PRD 2026-09-11 payout-disputed):单子挂着一条链上转账,而那条转账已确认了另一笔提现;这一单有没有自己的付款尚未核实。出款监听不再碰它,只能由运营经核对后「核实并退回 / 核实已打款 / 标记已付」。**不许自动推进到任何状态**
+}
+
+// ---------------------------------------------------------------------------
+// Games (provably fair, self-built example: Dice)
+// ---------------------------------------------------------------------------
+
+model GameRound {
+  id           String      @id @default(cuid())
+  tenantId     String
+  userId       String
+  game         String // "dice"
+  currency     String
+  betAmount    BigInt
+  payoutAmount BigInt      @default(0)
+  status       RoundStatus @default(SETTLED)
+
+  // Provably-fair fields
+  serverSeed     String // revealed after settlement
+  serverSeedHash String // shown to player before the bet (commitment)
+  clientSeed     String
+  nonce          Int
+
+  // Game params + result, e.g. { target, direction, roll, win, multiplier }
+  params Json @default("{}")
+  result Json @default("{}")
+
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, game])
+  @@index([tenantId, createdAt])
+  @@index([userId])
+  // (tenantId, userId, createdAt):单个玩家在某个时间窗内的注单(批六,2026-08-25)。
+  // 活动页的净亏基数收成单人作用域后走它;玩家投注历史同样吃这个面。
+  // 只有 `(userId)` 时,重度玩家的十万条注单会被整条索引扫出来再按时间过滤。
+  @@index([tenantId, userId, createdAt])
+}
+
+enum RoundStatus {
+  SETTLED
+  VOID
+}
+
+/// **营销小游戏的局**(幸运转盘 / 猜单双,PRD `docs/prd/2026-09-19-minigames-wheel-chohan.md`)。
+///
+/// **刻意不写 `GameRound`**:打码、返水、推广返佣、VIP 礼金、亏损返现、活动提现门槛与营销补漏
+/// 都直接扫 `GameRound`(或它发出的 `bet.settled`)、且不按游戏过滤,而 PO 定小游戏下注「全都不计」。
+/// 独立一张表让小游戏在结构上进不了那些查询 —— **别为了复用注单页 / 报表把它并回 `GameRound`**,
+/// 并回去的条件写在 PRD §3.1「收敛条件」。钱照常走账本(`BET` / `PAYOUT`,凭证 `metadata.minigame = true`)。
+///
+/// 可证明公平与自研游戏共用玩家的 `SeedState`(同一条 nonce 序列、同一把行锁、同一个轮换入口)。
+/// `serverSeed` 原文只在该种子轮换之后才许经玩家接口返回(与 `GameRound` 同口径)。
+model MiniGameRound {
+  id             String   @id @default(cuid())
+  tenantId       String
+  userId         String
+  game           String // "luckywheel" | "chohan"
+  currency       String
+  betAmount      BigInt
+  payoutAmount   BigInt   @default(0)
+  serverSeed     String
+  serverSeedHash String
+  clientSeed     String
+  nonce          Int
+  /// 下注内容 + 奖金表版本,如 `{ tier, times, paytableVersion }` / `{ side, paytableVersion }`。
+  params         Json     @default("{}")
+  /// 结果,如 `{ draws: [{ sector, prizeCents }] }` / `{ dice: [3, 5], sum, parity, win }`。
+  result         Json     @default("{}")
+  createdAt      DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, serverSeedHash, nonce])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, userId, createdAt])
+}
+
+/// **注单号登记表**(战役「注单编号与状态」T03,裁决 D-102 / D-107 / D-124)。
+///
+/// 一笔注单一个 16 位注单号,**三条业务线共用一个号池**(口径 `src/lib/roundNoSpec.ts`,
+/// 发号 `src/lib/roundNo.ts`)。号**不存在业务表上** —— 三方那张表一行 = 一笔钱不是一局
+/// (同一局的 BET 与 WIN 要共用一个号),在它上面挂唯一索引会把第二行顶回去;
+/// 给已有表加唯一约束又会被发布流水线的数据库闸整批拦下。所以另起一张表:
+/// 号是主键(跨线不重号在结构上不可能),`(tenantId, source, anchorKey)` 是幂等锚
+/// (同一笔再来一次 —— 对方重投、并发两笔同局派彩 —— 天然发不出第二个号)。
+///
+/// **只有下过注的局才有号**(D-124):纯入账 / 调整不是注单,不进这张表。
+///
+/// 不挂外键(与 `ProviderTransaction` / `LotteryBet` 同形):挂了就要在 `User` / `Tenant`
+/// 上加反向字段,而那两个模型不在本表的改动面里;删租户 / 删玩家的清理也不该被一张号表挡住。
+model RoundNo {
+  /// 16 位纯数字,**存字符串**(随机段允许前导零,转 number 会丢位)。
+  no        String        @id
+  tenantId  String
+  source    RoundNoSource
+  /// 这个号指向哪一局:自研 = `GameRound.id` · 小游戏 = `MiniGameRound.id` · 三方 = `providerRoundKey(...)`(**不许手拼**,
+  /// 局号跨玩家跨游戏会撞)· 六合彩 = `LotteryBet.groupId`(一次提交一个号,同组各注共享)。
+  anchorKey String
+  userId    String
+  createdAt DateTime      @default(now())
+
+  @@unique([tenantId, source, anchorKey])
+  @@index([tenantId, userId])
+}
+
+/// 注单号属于哪条业务线。用枚举而不是字符串:它在幂等锚里,一个手误的字面值会静默开出
+/// 一个平行命名空间 —— 同一局在两个「线」下各发一个号,而两边各自看都对。
+enum RoundNoSource {
+  INHOUSE
+  PROVIDER
+  LOTTERY
+  /// 营销小游戏,锚 = `MiniGameRound.id`
+  MINIGAME
+}
+
+// Per-user provably-fair seed state (current server seed commitment + nonce).
+model SeedState {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  serverSeed     String
+  serverSeedHash String
+  clientSeed     String
+  nonce          Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Deposits (P17): two settlement models, fully per-tenant isolated.
+//   CRYPTO = confirm-then-credit  (credit only after on-chain confirmation;
+//            real funds already in, so it reconciles in real time)
+//   FIAT   = credit-then-reconcile (credit on gateway "paid", real money lands
+//            T+1; the credit sits in a RECEIVABLE account until settled)
+// All amounts credit the player in USD cents (unified accounting currency);
+// the requested currency + locked FX rate are recorded on the order.
+// ---------------------------------------------------------------------------
+
+enum DepositMethod {
+  CRYPTO
+  FIAT
+}
+
+enum DepositOrderStatus {
+  CREATED // order opened, awaiting payment (crypto: address shown; fiat: pay instructions)
+  CONFIRMING // crypto: tx seen on-chain, waiting for required confirmations
+  CREDITED // player balance credited (crypto: confirmed; fiat: gateway paid / pre-credit)
+  EXPIRED // not paid within the window
+  FAILED // payment failed / abandoned
+  REVERSED // a prior credit was clawed back (fiat chargeback / settlement failure)
+}
+
+enum DepositReconStatus {
+  NOT_REQUIRED // crypto: reconciled at confirmation
+  PENDING // fiat: credited, awaiting settlement (counts as in-transit RECEIVABLE)
+  MATCHED // settled & reconciled against a real settlement line
+  MISMATCH // settlement differs from the order — needs manual handling
+}
+
+// Chains supported for real crypto deposits. ARBITRUM_SEPOLIA is a testnet and
+// MUST be disabled in production (else free faucet tokens = real credited value).
+// Player withdrawal address book. When the tenant enables whitelistOnly, a
+// withdrawal's toAddress must match one of the player's bound addresses for that
+// family (+ past the cooldown). Keyed by family (an EVM address is valid across all
+// EVM chains; Tron for Tron).
+model WithdrawalAddress {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  family    String // "EVM" | "TRON"
+  address   String // normalized (EVM checksum / Tron base58)
+  label     String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, family, address])
+  @@index([tenantId, userId])
+}
+
+/// 收款地址黑名单(2026-09-20,PRD `2026-09-20-withdrawal-address-controls` §3.2,
+/// 战役「风控与审计整改」批 5 · T51)。**每租户各一份,不跨租户共享。**
+///
+/// **在表里 = 被拉黑,删行 = 移除。** 刻意**没有到期列、没有状态列**(PO 定):
+/// 多一个 `expiresAt` 或 `status`,同一件事就有了两种表达方式(「行还在但已失效」
+/// 与「行没了」),而拦截那一侧只会读其中一种 —— 表现是运营在后台看着它躺在列表里,
+/// 玩家照样提得出去,零报错。要做有期限的拉黑,先回答「谁来读那一列」再加。
+///
+/// 谁写:后台「提现规则」页新增的黑名单一节(权限 `settings.manage`,仅租户侧;T51 代码单)。
+/// 谁读:提现闸 `assertWithdrawalLimits` 的硬挡(排在新地址冷静期之前)+ 地址簿
+/// `addAddress` 的第二道门。玩家看到的拒绝话术**不透露「黑名单」三个字**。
+model BlockedWithdrawalAddress {
+  id       String @id @default(cuid())
+  tenantId String
+
+  /// 网络族,取值与 `WithdrawalAddress.family` **同一套**:"EVM" | "TRON"。
+  /// 两张表要按同一个 (family, address) 比对,取值集合一分叉就等于闸漏判。
+  family String
+  /// **存规范化之后的地址**(EVM checksum / Tron base58),与 `WithdrawalAddress.address` 同口径。
+  /// 规范化函数由 T51 代码单定,**写入与比对两侧必须调同一个** —— 各归一化一遍的形态是
+  /// 「运营明明拉黑了,玩家换个大小写照样提得出去」,而两处代码单看都对。
+  address String
+  /// **必填**(纯空白也不许,服务端校验):事后唯一能回答「这条为什么在这儿」的东西,
+  /// 与人工调额的「调整原因」同一条判据。内部文字,不进玩家可见话术。
+  reason String
+
+  /// 加黑名单的操作员 `Operator.id`。**刻意不建外键**,照本仓库「谁干的」这类列的先例
+  /// (`NotificationBatch.operatorId`、`LotteryHistoryDraw.createdBy` 那行注释原文就写着「不建 FK」)。
+  /// 更硬的理由:级联删会让「删掉一个离职操作员」顺手把他拉黑过的地址**全部放行** ——
+  /// 那是一道闸静默消失,而删人那一刻没有任何信号提示你去查提现。
+  createdById String
+  createdAt   DateTime @default(now())
+
+  /// 同一租户 + 同一网络 + 同一地址只许一行:重复添加撞唯一约束,不产生第二行。
+  @@unique([tenantId, family, address])
+  /// 后台列表按租户取全部(PRD §3.2 明写的索引;与上面唯一键的租户前缀重合,留着是照规格)
+  @@index([tenantId])
+}
+
+enum DepositNetwork {
+  TRON
+  ETHEREUM
+  ARBITRUM
+  ARBITRUM_SEPOLIA
+  NILE // Tron 测试网(价值隔离:仅 ALLOW_TESTNET_DEPOSITS=1 时可用)
+}
+
+model DepositOrder {
+  id          String             @id @default(cuid())
+  tenantId    String
+  userId      String
+  method      DepositMethod
+  channel     String // adapter/channel id, e.g. "mock-crypto", "mock-fiat-bank"
+  status      DepositOrderStatus @default(CREATED)
+  reconStatus DepositReconStatus @default(NOT_REQUIRED)
+
+  // What the player pays in vs what we credit (always USD cents).
+  requestedCurrency String // BTC | USDT | ETH | CNY | ...
+  requestedAmount   String // human amount in the requested currency (records intent)
+  creditedUsdCents  BigInt @default(0) // actual USD credited (0 until credited)
+  fxRate            Float  @default(1) // USD per 1 requested unit; sgpay: locked at creation (tenant rate), legacy/mock: written at credit
+
+  // Crypto specifics
+  address           String? // assigned deposit address (fixed per user+chain+currency)
+  txHash            String? // on-chain tx that funded this order
+  confirmations     Int             @default(0)
+  network           DepositNetwork? // which chain funded this order
+  tokenContract     String? // token contract observed on-chain
+  receivedBaseUnits BigInt? // raw on-chain amount in token base units
+  logIndex          Int? // event log index (with txHash → idempotency)
+
+  // Fiat specifics
+  payerRef String? // bank ref / payer account / gateway order id
+  proofUrl String? // uploaded proof (manual bank transfer)
+
+  // Idempotency: the channel's own reference for this order/payment.
+  externalId String?
+
+  // Ledger links
+  creditJournalId   String? // the USER+ credit posting
+  settleJournalId   String? // fiat: RECEIVABLE -> EXTERNAL reclassification
+  reversalJournalId String? // clawback posting
+
+  settlementLineId String? // matched settlement line (fiat)
+
+  metadata   Json      @default("{}")
+  expiresAt  DateTime?
+  paidAt     DateTime?
+  creditedAt DateTime?
+  settledAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([channel, externalId])
+  // sgpay 兜底轮询按 (channel, status='CREATED') 跨租户扫 —— 没有这条索引时唯一沾边的是
+  // 上面的 (channel, externalId),要回表过滤全部历史 sgpay 行,越用越慢(PRD v3 §0)。
+  @@index([channel, status])
+  @@index([tenantId, status])
+  // 「按周期累计净存款圈人」每期要扫一遍本租户在窗口内入账成功的充值
+  // (`status='CREDITED'` + `creditedAt` 落在窗口里,2026-09-20)。
+  // 没有这条索引时最贴近的是 `[tenantId, status]`,它选不出时间窗 —— 表现是
+  // 租户充值单攒多之后每小时那次 sweep 越跑越慢,而功能一直是对的。
+  @@index([tenantId, status, creditedAt])
+  @@index([tenantId, method, reconStatus])
+  @@index([userId])
+  @@index([txHash])
+}
+
+// Fixed per-user crypto deposit address, derived from the TENANT's xpub (self-custody,
+// scheme T). One address per address FAMILY: EVM address serves Ethereum + Arbitrum +
+// Arb Sepolia; TRON its own. Incoming on-chain funds map to exactly one tenant+user.
+model DepositAddress {
+  id              String    @id @default(cuid())
+  tenantId        String
+  userId          String
+  channel         String? // legacy (mock flow); unused by real self-custody crypto
+  currency        String? // legacy
+  family          String? // "EVM" | "TRON" (self-custody flow; null on legacy rows)
+  address         String
+  derivationIndex Int? // BIP44 child index used to derive this address
+  watchUntil      DateTime? // watcher only scans addresses hot within this TTL (deposit intent)
+  createdAt       DateTime  @default(now())
+
+  @@unique([tenantId, userId, family]) // one fixed address per user per family
+  @@unique([family, address]) // an address maps to a single owner
+  @@index([address])
+  @@index([family, watchUntil]) // watcher: scan only currently-hot addresses
+}
+
+// Small platform-global key/value state (e.g. watcher heartbeat "watch:lastTick").
+// 三方入站回调的 nonce 防重放(批六第二段 §3.1,2026-08-25)。
+// 此前是进程内 Map,注释自陈「单实例前提」—— 加第二台机器的那一刻,同一个 nonce
+// 在两台机器上各被接受一次,而两边代码单看都对。判定 = 插入撞复合主键即重放
+// (不是"先查后插" —— 那在并发下本身就有窗口)。
+// 行的生命周期:时间戳偏差闸(±60s)保证不会有合法请求带很老的 nonce,
+// 所以物理清理(1 小时前的行)不影响判定正确性,只影响表体积。
+model ProviderNonce {
+  provider String
+  nonce    String
+  seenAt   DateTime @default(now())
+
+  @@id([provider, nonce])
+  @@index([seenAt]) // 清理任务按时间窗删
+}
+
+model SystemState {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+/// **游戏供应商接入面**(PRD 2026-09-03-provider-integration-console §3.1,2026-09-04 建表)。
+/// 每家一行,`provider` 与 `src/lib/providerCapabilities.ts` 的 `PROVIDER_CAPS` 键**完全一致**
+///(守卫钉住两表键集相等)。**平台级表,没有 tenantId 是有意的** —— 供应商凭据归平台,
+/// 租户只决定上不上架;判定口径全在 `src/lib/providerIntegrationSpec.ts`(纯层)。
+/// **写入口只有一个**(`updateProviderIntegration`,锁内读改写)—— jsonb 整包互相覆盖的坑
+/// `Tenant.config` 已经栽过一次(2026-09-01)。
+model ProviderIntegration {
+  provider        String    @id
+  /// 平台连接开关。**默认 false**:新部署 fail-closed,不会「没配却在卖」。
+  enabled         Boolean   @default(false)
+  /// 接入参数整包。键名 = `PROVIDER_FIELDS[provider][].key`;非密钥项明文,
+  /// 密钥项存 `secretBox` 密文 —— **连平台超管也读不回明文**(照 `llm/config.ts` 范式)。
+  config          Json      @default("{}")
+  /// 关闭原因,**取值就是单款停用那四档**(`gameStateSpec.DISABLE_REASONS`,PRD R6):
+  /// 「上游维护」→ 该供应商全部游戏在玩家端显示遮罩卡;其余三档整卡消失。关闭时必填。
+  disabledReason  String?
+  /// `admin` = 人工在后台配的;`env-migrated` = 首次读取时从服务器 .env 自愈导入的(PRD R5)。
+  configSource    String    @default("admin")
+  /// 最近一次「测试连接」:何时 · 通没通 · 对方原样返回的状态/错误码/耗时(**不含请求头**,免得密钥进日志)。
+  lastCheckAt     DateTime?
+  lastCheckOk     Boolean?
+  lastCheckDetail String?
+  updatedAt       DateTime  @updatedAt
+  /// 操作人邮箱;自愈导入时为 NULL。与审计流水互为佐证。
+  updatedBy       String?
+}
+
+// --- 分布式自托管:上报 outbox（PRD 2026-07-05-distributed-self-host P1）---
+// Append-only capture of every business DB write (via Prisma extension) so a
+// central service can reconstruct this instance's state. Only active when
+// DEPLOYMENT_MODE=instance. seq = per-instance monotonic order. Hash-chain
+// columns (prevHash/hash) are populated in P2; secrets/ephemeral tables excluded.
+model OutboxEvent {
+  seq           BigInt   @id @default(autoincrement())
+  table         String // Prisma model name of the changed row
+  pk            String // primary key of the changed row (stringified)
+  op            String // create | update | delete
+  payload       Json // redacted post-change row (or {id} for delete)
+  schemaVersion Int      @default(1)
+  status        String   @default("pending") // pending | sent
+  attempts      Int      @default(0)
+  createdAt     DateTime @default(now())
+  // Hash chain (P2, tamper-evidence). Assigned at REPORT time by the single-threaded
+  // reporter (not in the capture trigger — concurrent txs would race the chain head).
+  // seq has holes (autoincrement burns ids on rollback) → integrity is judged by
+  // prevHash linkage only, never by seq contiguity.
+  prevHash      String?
+  hash          String?
+
+  @@index([status, seq])
+}
+
+// Per-instance identity/state for the distributed model (license cache, reporting
+// cursor, version). One row. Excluded from capture (infrastructure).
+model InstanceState {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// Central-side store of reported instance events (P1 minimal ingestion). Idempotency
+// via the (instanceId, seq) primary key: re-delivery is a no-op. payload is inserted
+// with a ::jsonb cast from the shipped text so numerics stay exact (never JS-parsed).
+// Append-only / tombstone semantics: deletes arrive as op='delete' events, rows are
+// never removed here (PRD: center keeps history ⊇ instance).
+model CentralEvent {
+  instanceId    String
+  seq           BigInt
+  table         String
+  pk            String
+  op            String // create | update | delete | createMany | updateMany | deleteMany
+  payload       Json
+  schemaVersion Int      @default(1)
+  receivedAt    DateTime @default(now())
+  // Hash chain (P2): verified against the SHIPPED payload text at ingest, then stored.
+  // Any retroactive mutation or omission breaks recomputation → detectable.
+  prevHash      String
+  hash          String
+
+  @@id([instanceId, seq])
+  @@index([instanceId, table])
+}
+
+// Central-side anomaly log (P2): chain breaks, on-chain reconciliation mismatches,
+// flow-gap probes. Surfaced to platform ops; measures are manual (soft-control PRD).
+model CentralAlert {
+  id         String   @id @default(cuid())
+  instanceId String
+  kind       String // chain_break | recon_mismatch | flow_gap
+  detail     String
+  createdAt  DateTime @default(now())
+
+  @@index([instanceId, createdAt])
+}
+
+// Central-side license issuance record (P3). The token itself is Ed25519-signed and
+// offline-verifiable by instances (embedded public key); revocation lives ONLY here —
+// checked when the instance heartbeats. Per the soft-control decision: invalid/revoked
+// licenses ALERT, they never auto-restrict an instance.
+model CentralLicense {
+  instanceId String    @id
+  tenantSlug String
+  plan       String    @default("standard")
+  token      String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+// Central-side live view of each instance (P3): last heartbeat, version, license state.
+// Alerts fire on license-status TRANSITIONS (not every heartbeat) to avoid spam.
+model CentralInstance {
+  instanceId      String    @id
+  version         String?
+  licenseStatus   String? // valid | expired | revoked | invalid | missing | unknown
+  lastHeartbeatAt DateTime?
+  detail          String?
+  updatedAt       DateTime  @updatedAt
+}
+
+// Central-side initial/backfill snapshot rows (P1 补全): the baseline for an instance
+// that already had data before connecting to the center. Reconstruction = snapshot
+// baseline + events after it. Rows are upserted (re-snapshot overwrites); payload is
+// inserted via a ::jsonb cast from the shipped text (precision rule).
+model CentralSnapshotRow {
+  instanceId String
+  table      String
+  pk         String
+  payload    Json
+  takenAt    DateTime @default(now())
+
+  @@id([instanceId, table, pk])
+}
+
+// Central-side on-chain verification verdict per business row (latest state of a
+// DepositOrder / withdrawal Transaction). ok | mismatch | unverified.
+model CentralRecon {
+  instanceId String
+  kind       String // deposit | payout
+  pk         String // DepositOrder.id / Transaction.id
+  verdict    String
+  detail     String?
+  checkedAt  DateTime @default(now())
+
+  @@id([instanceId, kind, pk])
+}
+
+// Per-tenant, per-network scan cursor for the deposit watcher. Scheme T: each
+// tenant scans with its own RPC over its own addresses, so progress is tracked
+// per (tenant, network).
+model ChainCursor {
+  tenantId         String
+  network          DepositNetwork
+  lastScannedBlock BigInt         @default(0)
+  /// **「游标推进到什么时候」** —— 服务状况页拿它判「扫链是不是停滞了」。
+  /// 所以这一行**只在游标真的往前走时才被写**;「尝试过/报错了」另有 `ChainScanStatus`,
+  /// 混进来的话一条一直报错的链会每 15 秒刷新一次这个时间戳,**健康卡反而变绿**。
+  updatedAt        DateTime       @updatedAt
+
+  @@id([tenantId, network])
+}
+
+/// 每条链**最近一次扫描尝试**的结果。与 `ChainCursor` 分开存,因为它们回答的是两个问题:
+/// 游标 = 「扫到哪儿了、有没有在推进」;这张表 = 「上一轮到底成没成、没成是为什么」。
+///
+/// ── 它补的缺口(2026-09-01 资金板块盘点 F2)────────────────────────────────
+/// 对账页原来只列**已经存在的**游标行 —— 一条从没扫成功过的链(没配 RPC、或一直报错)
+/// **根本不出现在列表里,不是显示成红的,而是不存在**。运营要靠自己记得「应该有几条链」。
+/// 而单条链的报错此前只进 worker 的标准输出日志,数据库里一个字都不存,
+/// 排查得去翻服务器日志。
+///
+/// 每一轮**每条启用的链都写一行**(成功也写),所以「该有而没有」变成了「有,且是红的」。
+/// 一次**归集**的留痕:把某个充值地址上的钱转进国库。
+///
+/// ── 它回答什么(2026-09-01 资金板块盘点 F6 下半)────────────────────────────
+/// 此前归集只有一张**只读的地址清单**,做没做、归了多少**库里一个字都不存** ——
+/// 运营只知道「还有多少散在充值地址里」(F4 那一遍取数的副产品),
+/// 但答不出「已经归了多少」,也没有任何可对账的痕迹。
+///
+/// 由**归集签名器**(`scripts/sweep-signer.mjs`,跑在持种子的那台机器上)在广播成功后回报。
+/// **不进账本**:归集是同一个主体在自己的两个地址之间挪钱,玩家负债和平台资产都没变 ——
+/// 记成分录会凭空多出一进一出,把 GGR 和资金毛利桥的口径带歪。
+model SweepRecord {
+  id          String         @id @default(cuid())
+  tenantId    String
+  network     DepositNetwork
+  /// 从哪个充值地址归集
+  fromAddress String
+  /// 归进哪个国库地址
+  toAddress   String
+  /// 链上最小单位(与该代币的 decimals 配套)
+  baseUnits   BigInt
+  /// 折 USD 分。按稳定币 1:1(ADR-29),不经浮点
+  usdCents    BigInt
+  txHash      String
+  /// 归的是哪个合约,**落库前按链族归一化**(锚维度必须归一化 —— 大小写变体会绕锚开两行):
+  /// 一律取登记表里的规范写法再经 `anchorTokenContract`(`src/lib/sweepVerifySpec.ts`)——
+  /// **EVM 转小写、TRON 原样**(base58 大小写敏感,转小写就解不回地址,2026-09-04 Nile 实撞)。
+  /// 读侧按本列查询时必须走同一个函数,不许自己 `.toLowerCase()`(T8e 修过一处)。
+  /// **NOT NULL 是硬性的**(PRD 2026-09-02 R1):nullable 进唯一锚 = PG 视 NULL 互不相等
+  /// = 幂等锚整个失效(C-27)。默认空串只为存量行;新写入一律有值,由验真轮回填存量。
+  tokenContract String @default("")
+  /// 链上验真三态(R2)。**不许折成布尔**:「还没验」(等下一轮)与「验过是假的」
+  /// (查密钥泄露)的处置完全相反。判定挂每日偿付核对轮(sweepVerify.ts)。
+  status      SweepRecordStatus @default(PENDING)
+  /// 'signer' = 签名器自报 · 'chain' = 补录扫描从链上捕回(source 要可查询,不塞 metadata)
+  source      String @default("signer")
+  /// MISMATCH 的原因(链上无此交易 / 金额不符 / 收款方不符…)
+  verifyNote  String?
+  /// MISMATCH 的运营处置留痕(R3):sweep-verify 告警的恢复条件 —— mismatch 不会自愈,
+  /// 没有处置路径就是一行永远红。**处置只标注,不删行**(审计痕迹)。
+  acknowledgedAt DateTime?
+  /// 归集批次号(2026-09-03 用户拍板真批次):签名器每次启动生成一个,随每笔回报上传 ——
+  /// 「资金归集」页按 (runId, network) 汇总成一条批次记录,展开看明细。
+  /// **nullable 且不进幂等锚**(锚含 NULL 会因 PG 视 NULL 互不相等而失效,C-27):
+  /// 链上补录捕回的行没有批次(链上没这信息)、早期回报也没有 —— 都归「未分批次」组。
+  runId       String?
+  createdAt   DateTime       @default(now())
+
+  /// 幂等锚:同一笔广播回报两次(签名器重启 / 网络重试)只留一行。
+  /// 含 tokenContract(2026-09-02):一笔 tx 批量归两个币是两件事实,键少一维会把第二个币静默丢弃。
+  @@unique([tenantId, network, txHash, tokenContract])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, status])
+  @@index([tenantId, runId])
+}
+
+/// 归集回报的链上验真三态(PRD 2026-09-02-sweep-chain-verify R2)
+enum SweepRecordStatus {
+  PENDING
+  VERIFIED
+  MISMATCH
+}
+
+/// 平台维护的**代币目录**(2026-09-02)。链登记表(`networkSpec.ts`)是**出厂默认**,
+/// 本表是「改过的」——某条链有行就以本表为准,没有就退回出厂默认。
+///
+/// 为什么不是"库里没有就等于没有币":那和「这条链没配」长得一模一样,而那正是
+/// F1 那个静默形态。**读不到时退回出厂设置,任何时候都不会比不接这张表更差。**
+///
+/// ⚠️ 表是**没有顺序**的。代码里"数组第一个就是出款代币"这条语义搬进表之后必须由
+/// `isPayout` 显式承载 —— 这是从代码搬到表时最容易丢的一条(丢了就等于丢掉
+/// 「提现只走 USDT」的口径)。
+model ChainToken {
+  id       String         @id @default(cuid())
+  network  DepositNetwork
+  symbol   String
+  contract String
+  decimals Int
+
+  /// 充值页的展示顺序。**不承载"谁是出款代币"** —— 那由 isPayout 显式指定。
+  sortOrder Int     @default(100)
+  /// 这条链的出款代币。**每条链至多一个 —— 由一条部分唯一索引保证**,不是应用层校验
+  /// (2026-09-02 第二轮盘点 #5)。Prisma 的 `@@unique` 表达不了带条件的唯一索引,
+  /// 所以它是一条裸 SQL,每个库(新建的、CI 的、每个自托管实例)都要单独执行一次:
+  ///
+  ///   CREATE UNIQUE INDEX IF NOT EXISTS "ChainToken_one_payout_per_network"
+  ///     ON "ChainToken" ("network") WHERE "isPayout";
+  ///
+  /// 步骤写在 `docs/handover-deployment.md`。**`db push` 不会替你建它** ——
+  /// 没建的后果:两个超管同时切同一条链的出款代币,会留下两行 isPayout=true,
+  /// 生效值变成表里的偶然顺序,而玩家收到的币跟着它走。
+  isPayout  Boolean @default(false)
+
+  /// **关的是「玩家能不能选它充值」,不是「我们还认不认它」。**
+  ///
+  /// 关掉之后:充值页不再列出这个币;但**扫链照扫、到账照入账**。
+  /// 因为充值地址是**永久且公开**的 —— 老玩家、收藏了地址的、交易所里存了提币模板的,
+  /// 停用之后照样会转过来。停止扫链等于让那些钱静默消失(F1 那个形态),
+  /// 而那比「继续收一个不再推荐的币」糟得多。
+  ///
+  /// 想真正不认一个币,只有把它从代码的链登记表里删掉 —— 那是个需要发版的决定,
+  /// 而它本该需要。
+  depositEnabled Boolean @default(true)
+
+  /// ⚠️ **下面三列描述的功能 2026-09-02 已经删除。**
+  ///
+  /// 它们曾经服务于「登记代币」:平台后台能自助加币(不发版),保存时强制去链上读一遍
+  /// `symbol()` / `decimals()`,没验过的不许启用。用户当天拍板删掉那条路
+  /// (「就是一个启用和不启用」),因为它的代价是后台里多了一个填合约地址的输入框,
+  /// 而合约填错一位的后果两侧都不报错。合约地址现在只有一个来源:代码里的链登记表。
+  ///
+  /// **所以:新行的这三列永远是空的。** 非空的行只可能是那次删除之前留下的
+  /// **历史合约覆盖行**,老环境里可能有。`tokenRegistry` 的取行条件仍然收它们
+  /// (那一支现在只为历史行存在),删列会让那条链的合约静默变回出厂值 ——
+  /// 所以列留着,只是不再有人写。要找回当年那套:`git log -- src/lib/tokenVerify.ts`。
+  verifiedAt       DateTime?
+  verifiedSymbol   String?
+  verifiedDecimals Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([network, symbol])
+  @@unique([network, contract])
+  @@index([network, depositEnabled])
+}
+
+model ChainScanStatus {
+  tenantId    String
+  network     DepositNetwork
+  /// 最近一次**尝试**的时间(不是成功的时间)。
+  attemptedAt DateTime       @updatedAt
+  /// `ok` 扫成功 · `error` 抛错 · `no_rpc` 没配 RPC · `not_allowed` 被生产环境的测试网闸挡住
+  outcome     String
+  /// 失败原因原文(截断到 500 字);`ok` 时为 null。
+  detail      String?
+  /// EVM 链:最近一次**扫描成功**时落后链头多少秒(`(链头 − 游标) × 出块间隔登记值`)。
+  /// 报错那轮不写 —— 读侧用「这个数 + 距 `lagMeasuredAt` 已过去的时间」,节点一直挂着时落后会跟着涨。
+  /// 波场不写(它的游标是到账时间戳,不是扫描位置;落后按游标行 `updatedAt` 算)。判定在 `chainLagSpec.ts`。
+  lagSeconds    Int?
+  /// `lagSeconds` 的测量时刻。与 `attemptedAt` 分开:报错也会刷新 `attemptedAt`,拿它算会把落后时长清零。
+  lagMeasuredAt DateTime?
+
+  @@id([tenantId, network])
+}
+
+// Atomic per-tenant, per-family derivation index allocator (prevents two users
+// colliding on the same address). `next` is the next index to hand out.
+model AddressIndexCounter {
+  tenantId String
+  family   String
+  next     Int    @default(0)
+
+  @@id([tenantId, family])
+}
+
+enum SettlementBatchStatus {
+  OPEN
+  RECONCILED
+}
+
+// A batch of real-money settlement lines imported from a bank/gateway report
+// (or an on-chain sweep). Each line is matched to a DepositOrder during recon.
+model SettlementBatch {
+  id         String                @id @default(cuid())
+  tenantId   String
+  channel    String
+  source     String // file name / report id
+  status     SettlementBatchStatus @default(OPEN)
+  createdAt  DateTime              @default(now())
+  operatorId String? // 上传本批流水的运营(Operator.id);null = 导入即入账时期的历史批次
+
+  lines SettlementLine[]
+
+  @@index([tenantId, channel])
+}
+
+model SettlementLine {
+  id             String   @id @default(cuid())
+  batchId        String
+  tenantId       String
+  currency       String
+  amount         String // human amount in the settlement currency
+  reference      String? // payer ref / order id / txHash to match on
+  matchedOrderId String? // DepositOrder it reconciled to (null = unmatched / suspense)
+  matched        Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  // 只读核对结果(T5,战役「对账优化」):MATCHED 已匹配 · AMOUNT_MISMATCH 金额不符 ·
+  // AWAITING_CREDIT 待到账(订单未到入账状态) · SUSPENSE 挂账(订单异常或未找到) ·
+  // DOUBLE_CLAIM 已被更早批次认领。null = 导入即入账时期的历史行(该机制改造前落库,无判定结果)。
+  outcome        String?
+
+  batch SettlementBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, matched])
+  @@index([batchId])
+}
+
+// ---------------------------------------------------------------------------
+// 对账差错台(T3 · 战役「对账优化」;规格 PRD `docs/prd/2026-09-22-reconciliation-system.md`
+// §4.1–§4.4 · §4.6 · §4.7。本单只建表,判定纯层与服务层在第②段)。
+//
+// 差错单是**证据**,不是业务记录的镜像:关联列(订单/提现/归集/流水行/凭证/账户/链上引用/
+// 窗口日/玩家)一律可空字符串、**不建外键** —— 差错单描述的正是"两边对不上"这件事本身,
+// 不能被它所指向的那条业务行级联删除带走(业务行被删的那一刻,恰恰是差错单最该留着的时候)。
+// `kind` / `closeReason` 是字符串 + 纯层登记表(照上方 `RiskFlag.type` 先例):写入口把
+// 类型收窄,登记表在 `src/lib/reconExceptionSpec.ts`(T3 第②段新建)。
+//
+// **对账体系任何时候都不写分录**(PO 2026-09-22 定,§4.7)—— 这三张表与
+// `ledger.ts` / `deposits.ts` / `manualDeposit*.ts` / `withdrawals.ts` / `payout*.ts`
+// 之间有一道禁 import 守卫(第②段装)。
+//
+// v1 设计里的 `ReconObservation` / `ReconRun` / `ChannelBalanceSnapshot` 已随 T6ab 第①段建表
+// (见下方「数据接入层」一段,在 `ReconMatch` 之后);`ReconDayClose` / `ReconAdjustmentAfterClose`
+// 仍不在本单范围(日终确认归以后的任务)。本单只建差错台自己的三张:
+// `ReconException` · `ReconExceptionNote` · `ReconMatch`。
+model ReconException {
+  id       String @id @default(cuid())
+  tenantId String
+
+  source   ReconExceptionSource
+  status   ReconExceptionStatus   @default(OPEN)
+  severity ReconExceptionSeverity
+
+  /// 对账维度代码(如 "D01"),§4.3。
+  dimension String
+  /// 细类代码(§4.3 全表)。字符串而非枚举 —— 以后各维度加细类不用改 schema,
+  /// 写入口的类型收窄与登记表在 `src/lib/reconExceptionSpec.ts`(第②段)。
+  kind String
+
+  /// 事实键。同一件事只开一张,再次发现只加计数(下方 `@@unique` 兜底去重)。
+  dedupeKey String
+
+  // 关联(证据,不建外键——见上方模型注释):订单 · 提现 · 归集 · 流水行 · 凭证 · 账户 ·
+  // 链上引用 · 窗口日(YYYY-MM-DD,租户时区)· 玩家(客服代建单 / 差错涉及具体玩家时填)。
+  orderId          String?
+  withdrawalId     String?
+  sweepId          String?
+  settlementLineId String?
+  journalEntryId   String?
+  accountId        String?
+  chainRef         String?
+  windowDay        String?
+  playerId         String?
+
+  /// 发现时两边原样证据。
+  oursSnapshot   Json @default("{}")
+  theirsSnapshot Json @default("{}")
+
+  diffMinor    BigInt?
+  diffUsdCents BigInt?
+  /// 差额的计价币种代码;没有金额差的细类(如纯字段不符 `field_diff`)留空。
+  diffUnit     String?
+
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  seenCount   Int      @default(1)
+
+  /// 处理时限(§4.4),建单时按严重度 × 来源算好写入 —— 判定纯层不在读取时现算。
+  dueAt           DateTime
+  escalationLevel Int       @default(0)
+  /// 告警发送水位(第②段升级任务用它做幂等,重跑 / 并发都不许重发)。
+  notifiedAt      DateTime?
+
+  /// 乐观锁。每次合法迁移 +1;更新条件按 (id, tenantId, status, version) 联合匹配,
+  /// 命中 0 行即拒绝并提示"已被别人处理,请刷新"(第②段)。
+  version Int @default(0)
+
+  assigneeId String?
+  claimedAt  DateTime?
+
+  closeReason String?
+  closeNote   String?
+  closedBy    String?
+  closedAt    DateTime?
+
+  /// 判断型关闭 / 复核挂的审批单(T30)。不建外键 —— `ApprovalRequest` 在本文件里
+  /// 一直是被"存一份 id 字符串"的方式引用,不是反过来建关系。
+  reviewApprovalId String?
+
+  /// 以"确认不追回"关闭时写入(正 = 平台多出,负 = 平台损失);调节表 / 日结表按它累计。
+  unrecoveredMinor    BigInt?
+  unrecoveredUsdCents BigInt?
+
+  /// 日终确认结转自哪一天(YYYY-MM-DD);未结转的单子为空。
+  carriedFrom String?
+  /// 不明来款「挂账等待」标记(§4.6.1)。**不改 `status`**(仍是待处理/处理中),
+  /// 账龄照算;满 90 天自动升为严重并进升级通道(第②段任务读它)。
+  parkedSince DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  notes ReconExceptionNote[]
+
+  // 索引按第②段要跑的查询定(本段只建表,查询本身在第②段实现):
+  // · 去重与事实键唯一性(建单/复现的入口)
+  @@unique([tenantId, dedupeKey])
+  // · 差错台默认列表(按状态筛 + 按到期时间排序),与升级任务扫描"到 dueAt 未处理的单"共用
+  @@index([tenantId, status, dueAt])
+  // · 新严重单"同租户同维度合并成一条站内信"(§4.13)按维度分组时的过滤
+  @@index([tenantId, dimension, status])
+  // · "我的差错单"(认领人视角)列表
+  @@index([tenantId, assigneeId, status])
+  // · 挂账满 90 天扫描(§4.6.1)。跨租户维度的扫描入口另在 crossTenantSweeps.ts 登记(第②段);
+  //   这里的租户前缀索引服务的是单租户视角的挂账列表。
+  @@index([tenantId, parkedSince])
+  // · 资金追踪页(T19a,PRD §5.1 T9)按链上哈希 / 按玩家把差错单串进时间线。
+  //   `orderId` 不另加索引(D-597 只定这两条):按订单找差错单时先由哈希 / 玩家收窄。
+  @@index([tenantId, chainRef])
+  @@index([tenantId, playerId])
+}
+
+enum ReconExceptionSource {
+  SYSTEM
+  SUPPORT
+  MANUAL
+}
+
+enum ReconExceptionStatus {
+  OPEN
+  CLAIMED
+  PENDING_REVIEW
+  CLOSED
+  AUTO_CLEARED
+}
+
+enum ReconExceptionSeverity {
+  CRITICAL
+  NORMAL
+}
+
+/// 差错单时间线:评论 + 系统事件。只追加,不许改删(状态迁移的留痕也走这里,不单独开表)。
+model ReconExceptionNote {
+  id          String @id @default(cuid())
+  tenantId    String
+  exceptionId String
+
+  /// 空 = 系统事件。
+  authorId String?
+  /// "comment" | "system_event",登记在 `src/lib/reconExceptionSpec.ts`(第②段)。
+  kind String
+
+  body String
+
+  createdAt DateTime @default(now())
+
+  /// 唯一一处真外键(其余关联列都不建,见模型顶部注释):笔记天然属于某张单,
+  /// 单被删时笔记不许被级联抹掉——差错单本来就不会被硬删,这道 Restrict 只是把
+  /// "万一删"的后果从"审计链悄悄消失"改成"报错、逼人正视"。
+  exception ReconException @relation(fields: [exceptionId], references: [id], onDelete: Restrict)
+
+  /// 反向关系:这条评论下挂的私有附件(T33,战役「对账优化」,见 `ReconAttachment`)。
+  attachments ReconAttachment[]
+
+  @@index([tenantId, exceptionId, createdAt])
+}
+
+/// 差错单私有附件(T33 第①段,战役「对账优化」,PRD `docs/prd/2026-09-25-recon-private-attachments.md`)。
+/// 挂在评论 `ReconExceptionNote` 上,只在本租户后台、登录后才能读(读口默认拒绝:登录 + 租户 +
+/// 所属单三者都对上才放行)。**只追加,不许改删** —— 传错了就再发一条评论说明,不开删除/替换口。
+/// **与 `GameImage` 刻意分开**:`GameImage` 是公开读口、强缓存一年的通用图片桶(玩家端首页性能
+/// 靠它);本表存的是敏感凭证(银行流水/链上截图),两张表不共用存储、不共用读口。
+model ReconAttachment {
+  id          String @id @default(cuid())
+  tenantId    String
+  exceptionId String
+  /// 唯一一处真外键:附件天然属于某条评论,评论被删时附件不许被级联抹掉(与
+  /// `ReconExceptionNote.exception` 同一条理由,证据链不许因为删除而悄悄消失)。
+  noteId String
+
+  uploadedBy String
+
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  /// 内容指纹,作用是日后证明"文件没被动过",不用于去重(见 PRD §3.1)。
+  sha256 String
+
+  data Bytes
+
+  createdAt DateTime @default(now())
+
+  note ReconExceptionNote @relation(fields: [noteId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, exceptionId])
+  @@index([noteId])
+}
+
+/// 配对关系(对账系统认定"这几笔外部项 = 这几笔我方项"的凭据)。
+/// 写入口归 T5;本单只建表,第②段只读它做"已人工配对"关闭原因的凭据核对。
+model ReconMatch {
+  id       String @id @default(cuid())
+  tenantId String
+
+  dimension String
+
+  /// 外部项引用(字符串数组,Json 存储)。
+  externalRefs Json
+  /// 我方项引用(字符串数组,Json 存储)。
+  oursRefs Json
+
+  shape ReconMatchShape
+  by    ReconMatchBy
+
+  operatorId String?
+  approvalId String?
+
+  /// 挂在哪张差错单下(不建外键,理由同 `ReconException` 顶部注释)。
+  exceptionId String?
+
+  oursAmountMinor   BigInt
+  theirsAmountMinor BigInt
+  amountUnit        String
+
+  createdAt DateTime @default(now())
+
+  // 关闭"已人工配对"时按差错单读配对凭据(存在 + 两边金额相等);
+  // "累计配对金额 ≥ 上限需复核"(§4.2)同样从这个索引出发在应用层聚合(第②段)。
+  // 按 externalRefs 做"同一外部项累计"查询暂无专用索引(Json 数组元素包含查询,
+  // 现阶段数据量小,按「规模 = 极小」当前决定不预先优化;量起来了再补 GIN)。
+  @@index([tenantId, exceptionId])
+}
+
+enum ReconMatchShape {
+  ONE_TO_ONE
+  ONE_TO_MANY
+  MANY_TO_ONE
+}
+
+enum ReconMatchBy {
+  SYSTEM
+  MANUAL
+}
+
+// ---------------------------------------------------------------------------
+// 数据接入层(T6ab 第①段,战役「对账优化」;规格 PRD `docs/prd/2026-09-22-reconciliation-system.md`
+// §2.0.2 观测存证(第 247–250 行)· §2.0.4 数据源健康(第 262–266 行)。本单只建表,读写层与
+// 规则登记表(D08 时间窗)在第②段(`src/lib/reconEvidence.ts` / `reconRuleRegistry.ts`)。
+//
+// 六张表分两组:
+// ① **只追加的证据**(`ReconObservation` / `ReconRun` / `ChannelBalanceSnapshot` /
+//   `ReconBackfillJob`):记"发生过什么",历史全部留着、绝不覆盖旧行 —— `ReconRun` 尤其如此
+//   (PO D-473 2026-09-25 定:结论只追加,当前结论 = 最新一行,不是 v1 原设计的"唯一键覆盖写";
+//   v1 原文见 `git show 0793dc10:docs/prd/2026-09-22-reconciliation-system.md` 第 440–444 行)。
+// ② **可覆盖的运行时状态**(`ReconSourceHealth` / `ReconSourceDaily`):记"数据源现在健不健康",
+//   与 `ChainScanStatus`(上方)同构 —— 覆盖写,不留历史,只关心"此刻"。
+//
+// **对账体系任何时候都不写分录**(与差错台同一条红线,§4.7 / `.claude/rules/money-and-ledger.md`
+// 「对账体系不写分录」);这六张表同样只做存证/结论,不碰 `ledger.ts` / `deposits.ts` /
+// `withdrawals.ts` 等记账执行层,`test/reconExceptionImportGuard.test.ts` 的禁 import 面第②段扩到这里。
+// ---------------------------------------------------------------------------
+
+/// 对方那本账的存证(观测存证,§2.0.2)。**只追加,不许改删** —— 同一事实内容不变不重复写,
+/// 内容变了就写新行,旧行一字不动(证据不可变,§6「本期不清理」)。与差错台的分工:
+/// `ReconException` 记"哪里对不上",这张表记"对方原话说了什么" —— 两者用途不同,不能互相替代。
+model ReconObservation {
+  id       String @id @default(cuid())
+  tenantId String
+
+  /// 对账维度代码(如 "D01" 链上充值、"D05" SGPay 订单),与 `ReconException.dimension` 同一套代码表(§4.3)。
+  dimension String
+  /// 归属窗口日,`YYYY-MM-DD`,按租户日界,不存时刻(与 `LotteryDraw.drawDate` 同形同口径)。
+  windowDate String
+  /// 这条观测来自哪一类源:三方接口回查 / 我方同一份数据的第二次独立读取(交叉核)/ 通道自己的
+  /// 余额接口 / 运营上传的文件。
+  sourceKind ReconSourceKind
+
+  /// 事实键(如链上 "txHash:logIndex"、SGPay 单号)。同一事实的多次观测靠它认成一件事。
+  factKey String
+  /// 原样数据(`raw`)规范化后的内容指纹。判定"内容有没有变"只看这个,不比较 JSON 字段顺序 ——
+  /// 同内容不同键顺序必须算同一指纹,内容改一字必须算不同指纹(第②段纯层用例逐格钉住)。
+  contentHash String
+
+  /// 对方原样返回的数据,未加工。
+  raw Json
+
+  observedAt DateTime @default(now())
+
+  /// 同一事实、内容不变 → `recordObservation`(第②段)按这个唯一键"有则跳过、无则插入";
+  /// 内容变了 → 写新行,旧行不动(D-475 ①)。
+  @@unique([tenantId, dimension, factKey, contentHash])
+  // 按窗口日拉取某维度全部观测(核对/复核的主查询路径)。
+  @@index([tenantId, dimension, windowDate])
+  // 按事实键取某一件事的全部历史观测(追溯"这件事对方的说法随时间怎么变过")。
+  @@index([tenantId, dimension, factKey, observedAt])
+}
+
+/// 每维度每窗口一轮核对的结论(§2.0.2)。**只追加,一轮结束时一次写入,写完不改**
+/// (PO 2026-09-25 D-473 勘误:`ReconRun` 只追加,推翻 v1 的"唯一键覆盖写")。当前结论 =
+/// 同一 `(tenantId, dimension, windowDate)` 下 `finishedAt` 最新的一行(`latestRun`,第②段);
+/// 历史全部留着,供审计与趋势查看(`runHistory`,第②段)。**无唯一键** —— 同一窗口可以有多轮
+/// (定时轮 + T+1 复核轮 + T+7 复核轮…),每轮各是独立的一行。
+model ReconRun {
+  id       String @id @default(cuid())
+  tenantId String
+
+  dimension  String
+  windowDate String
+
+  /// 这一轮是被什么触发的。
+  trigger ReconRunTrigger
+  /// 这一轮读的是哪一类源;跨源汇总的轮次可留空。
+  sourceKind ReconSourceKind?
+
+  /// 核对结果计数:一致 / 不一致(已进差错台)/ 无法判定 / 仍待处理。
+  consistentCount   Int
+  mismatchCount     Int
+  unresolvableCount Int
+  pendingCount      Int
+  /// 应扫描的总量(来自数据源自报或上游计划),可能取不到。
+  expectedCount Int?
+  /// 实际扫描到的量。`scannedCount / expectedCount` = 覆盖率,两者都取到才能算;
+  /// 中心侧据此判断"这家租户的对账是不是真的跑完了",而不是只看差错单数
+  /// (差错单数为 0 既可能是真干净,也可能是核对压根没跑到)。
+  scannedCount Int?
+  /// `unresolvableCount > 0` 时的原因摘要(如"对方接口这段时间无法访问")。
+  unresolvableReason String?
+  /// 整轮异常终止时的错误摘要;正常结束为空。
+  error String?
+  /// 本轮链上取数的**取数范围**(T9b,D-570 / D-572):模式(全扫 / 选址)· 计划数 · 全集数 · 截掉数 ·
+  /// 选址各档个数,再加本轮容量及它由哪几个请求预算 / 请求间隔算出(形状 = `chainEvidenceShared.ts`
+  /// 的计划摘要 + 容量,写入点只有 `chainEvidence*.ts` 收尾那一处)。
+  /// · **只写在 `dimension = CHAIN:<网络>` 的取数行上**;D01–D04 行恒为空 —— 它们的取数范围由读侧
+  ///   关联同 (网络, 窗口日, 轮次) 最新一行 `CHAIN` 取得,不复制一份。
+  /// · **全扫模式也写**(截掉 0),否则「没截断」与「没记录」分不清。早退分支(没节点 / 地址集不完整,
+  ///   还没算出计划)留空,原因照旧看 `unresolvableReason`。
+  /// · **空值 = 未记录**(本列上线前的轮次或早退轮次),读侧必须显示「未记录」,不许当成 0 或全扫。
+  /// · **只存数值,不含任何 key、key 的哈希或 key 来源**(租户 / 平台);不含地址清单。
+  scanPlan Json?
+
+  startedAt  DateTime
+  finishedAt DateTime
+
+  // 取"当前结论"(按 finishedAt 取最新,相同再按 id)与"按时间列出历史"共用同一个索引。
+  @@index([tenantId, dimension, windowDate, finishedAt])
+}
+
+/// 通道余额快照(D06,§2.0.2)。**只追加** —— 每次拍照写一行,不覆盖旧行,用于看余额随时间的
+/// 走势与对账时点核对。与 `ReconObservation` 的分工:那张表记"逐笔事实",这张只记"某一刻的总额"。
+model ChannelBalanceSnapshot {
+  id       String @id @default(cuid())
+  tenantId String
+
+  /// 通道代码(如 "sgpay"、某条链热钱包的标识),与 `SettlementBatch.channel` 同一套命名。
+  channel String
+  /// 归属日,`YYYY-MM-DD`,通道日界(由适配器给出;SGPay UTC+8,T10c)。
+  snapshotDate String
+
+  balanceMinor BigInt
+  currency     String
+  /// 通道接口原样返回的数据,供追溯核对用。
+  raw Json
+
+  takenAt DateTime @default(now())
+
+  @@index([tenantId, channel, takenAt])
+}
+
+/// 数据源最新健康状态(§2.0.4)。**照 `ChainScanStatus`(上方)同构,可改写** —— 与上面三张
+/// "只追加的证据表"不同,这张记的是"此刻"数据源健不健康,每次尝试原地覆盖,不留历史
+/// (历史由下面的 `ReconSourceDaily` 按天聚合,供滚动成功率判定用)。
+model ReconSourceHealth {
+  tenantId String
+  /// 数据源标识,形如 "TRON:THIRD_PARTY"、"sgpay:query"、"sgpay:balance" —— 同一个对账维度
+  /// 可能不止一个数据源(如三方接口 + 我方同源交叉核),各自登记一行。
+  sourceKey String
+
+  /// 最近一次**尝试**的时间(不是成功的时间),同 `ChainScanStatus.attemptedAt`。
+  lastAttemptAt DateTime
+  /// 最近一次**成功**的时间;从没成功过为空(`sourceHealthVerdict` 第②段据此判"未启用",不给绿)。
+  lastOkAt DateTime?
+  /// 最近一次尝试的结果("ok" / 具体失败分类),判定口径收窄在纯层 `reconEvidenceSpec.ts`(第②段)。
+  outcome String
+  /// 失败原因原文(截断到 500 字);成功时为空。
+  detail String?
+  /// 数据源自报的"已索引到哪里"(如链上游标高度、SGPay 分页游标),用于展示进度,不参与健康判定。
+  indexedUpTo String?
+  /// 配额已用 / 配额上限(部分数据源按调用量计费或限流时填);双双为空表示该数据源不适用配额概念。
+  quotaUsed  Int?
+  quotaLimit Int?
+
+  @@id([tenantId, sourceKey])
+}
+
+/// 数据源每日尝试/成功计数(§2.0.4),给 `ReconSourceHealth` 的"7 日成功率"判据当原始数据。
+/// **只追加**(每个自然日一行,当天的计数在这一行上累加;过了这一天不再回去改它)——
+/// 与 `ReconSourceHealth` 的"覆盖写"不同,这张要留够 7 天的历史才能算出滚动成功率。
+model ReconSourceDaily {
+  tenantId  String
+  sourceKey String
+  /// 归属日,`YYYY-MM-DD`,租户日界。
+  day String
+
+  attempts  Int @default(0)
+  successes Int @default(0)
+
+  @@id([tenantId, sourceKey, day])
+}
+
+/// 运营发起的历史回补任务(§2.0.4)。回补的**执行**在 `src/lib/reconBackfill.ts`(执行器 = 定时任务 `recon-backfill`,
+/// 发起 / 取消 / 列表接口 `/api/admin/reconciliation/backfill`,T9c),这张表只负责让运营能看见进度与
+/// 失败原因 —— 有入口能发起、有地方能看结果,两者同批交付才不是假配置面(见根 `CLAUDE.md`
+/// 「配置入口与执行代码同批交付」)。
+model ReconBackfillJob {
+  id       String @id @default(cuid())
+  tenantId String
+
+  dimension String
+  /// 回补窗口 `[fromDate, toDate]`,`YYYY-MM-DD`,租户日界,含首尾两天。
+  fromDate String
+  toDate   String
+
+  status ReconBackfillStatus @default(QUEUED)
+  /// 发起人(Operator.id)。
+  requestedBy String
+
+  /// 进度:已处理 / 应处理的量,单位 = 窗口日(T9c 执行器;`progressTotal` = 日数,下一天 = `fromDate` + `progressDone`,
+  /// 失败时进度不前进,所以失败那天也是这个式子)。
+  progressDone  Int @default(0)
+  progressTotal Int?
+  /// 失败时的错误摘要;未失败为空。
+  error String?
+
+  createdAt  DateTime  @default(now())
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  // 「同一租户同一时间只许一个进行中」由 `reconBackfill.startBackfill` 在应用层校验(按租户事务级咨询锁 + 查未结束任务,
+  // 不是数据库约束);这个索引
+  // 服务的正是那条校验的查询(按状态筛本租户在跑的任务),同时也是运营列表页的主查询。
+  @@index([tenantId, status])
+}
+
+/// 观测/核对读的是哪一类源(`ReconObservation.sourceKind` / `ReconRun.sourceKind`)。
+enum ReconSourceKind {
+  /// 三方接口(如 SGPay 查单、链上浏览器/节点)。
+  THIRD_PARTY
+  /// 我方同一份数据的第二次独立读取(交叉核,不依赖外部)。
+  SAME_SOURCE
+  /// 通道自己的 API(如余额查询接口)。
+  CHANNEL_API
+  /// 运营上传的文件(银行流水 / 对账单)。
+  FILE
+}
+
+/// 一轮核对是被什么触发的(`ReconRun.trigger`)。
+enum ReconRunTrigger {
+  /// 按计划定时跑。
+  SCHEDULED
+  /// T+1 复核(给数据源一天的延迟余量再核一次)。
+  RECHECK_T1
+  /// T+7 复核(同上,给一周余量)。
+  RECHECK_T7
+  /// 月末结账前的核对。
+  MONTH_END
+  /// 历史回补任务触发。
+  BACKFILL
+  /// 运营手动点的一次核对。
+  MANUAL
+  /// 运营上传流水文件触发的核对。
+  UPLOAD
+}
+
+/// 历史回补任务的进度状态(`ReconBackfillJob.status`)。
+enum ReconBackfillStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+  CANCELLED
+}
+
+/// 批量熔断记录(PRD `2026-09-22-reconciliation-system.md` §3.9,战役「对账优化」T8a)。
+/// 单维度单轮**准备新建**的差错单张数超过门槛(纯层判定,门槛与判定口径在 `cryptoReconSpec.ts`,
+/// 第②段)时:一张都不建、当轮 `ReconRun` 结论改「核不了(疑似数据源批量异常)」、写一行本表记录留痕、
+/// 发严重告警;运营在差错台列表页顶部横幅选择「放行」(下一轮不看门槛逐笔建单)或「重跑」
+/// (对该窗口重新取数后再判定,第③段)。
+/// 「同一 (tenantId, dimension, windowDate) 同时只能有一条 OPEN」由应用层保证(同 `ReconBackfillJob`
+/// 先例)—— **不加唯一约束**:重跑之后仍可能再次熔断,要留得住每一次的历史。
+model ReconCircuitBreak {
+  id       String @id @default(cuid())
+  tenantId String
+
+  /// 对账维度代码(如 "D01:TRON"),与 `ReconRun.dimension` 同一套拼法。
+  dimension String
+  /// 触发熔断的那一轮的窗口日,`YYYY-MM-DD`,租户日界(同 `ReconRun.windowDate` 口径)。
+  windowDate String
+
+  /// 触发熔断的那一轮是被什么触发的,复用 `ReconRun.trigger` 同一枚举。
+  trigger ReconRunTrigger
+  /// 本轮**准备新建**的差错单张数(`openOrRecur` 会判为"复现"的不算,§3.9 判定口径)。
+  candidateCount Int
+  /// 触发时刻纯层常量的门槛值(常量以后改了,也能从历史记录看出当时按多少判的)。
+  threshold Int
+
+  status ReconCircuitBreakStatus @default(OPEN)
+  /// 运营处理人(Operator.id)。仍是 OPEN 时为空。
+  decidedBy String?
+  /// 运营选择放行 / 重跑的时刻。仍是 OPEN 时为空。
+  decidedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  // 差错台顶部横幅的主查询:本租户当前未处理(OPEN)的熔断记录。
+  @@index([tenantId, status])
+  // 判定层查"这个 (租户, 维度, 窗口) 是否已有 OPEN 记录 / 是否已被 RELEASED"用的索引。
+  @@index([tenantId, dimension, windowDate])
+}
+
+/// 熔断记录的处理状态(`ReconCircuitBreak.status`)。
+enum ReconCircuitBreakStatus {
+  /// 等运营处理。
+  OPEN
+  /// 运营确认是真差异:放行 —— 该窗口下一轮不看门槛,逐笔建单(只对这一条记录生效)。
+  RELEASED
+  /// 运营确认是数据源问题:重跑 —— 对该窗口重新取数后再判定;仍超门槛会再产生一条新记录。
+  RERUN
+}
+
+// ---------------------------------------------------------------------------
+// 商户出金登记(T10e 第①段,战役「对账优化」,2026-09-28;PRD `docs/prd/2026-09-22-reconciliation-system.md`
+// 维度表 D06「商户出金先登记」· 台账 D-556 / D-560 / D-562 / D-563)。本段只建表;登记接口、统一审批闸
+// 动作 `recon.merchantWithdrawalRegister`、D06 扣除与页面在第②段
+// (任务卡 `docs/campaigns/2026-09-02-对账优化/task-10e-商户出金登记.md`)。
+//
+// 它补的洞:运营从通道商户余额提钱后,余额粗核(D06)只看得到「余额比我方应得少」,每次提现都开一张
+// `balance_down` 差错单、要人工关;差错台「登记为商户出金」关单只落自由文本,D06 读不回。有了本表,
+// **审批通过**的登记在判定时从差额里扣掉(判定那一刻还没批的不算)。
+//
+// 与同族对账表一致:**只存裸 `tenantId`、不接 `Tenant` 关系**(D-505);`approvalRequestId` 同样是裸引用、
+// 不建外键 —— `ApprovalRequest` 在本文件里一直以「存一份 id 字符串」的方式被引用
+// (`ReconException.reviewApprovalId` / `ReconMatch.approvalId` 先例),不是反过来建关系。
+// **对账体系不写分录** —— 登记只影响对账判定,不动任何余额。
+// ---------------------------------------------------------------------------
+
+/// 运营登记的一笔「从通道商户余额提走的钱」(D06 商户出金)。
+///
+/// **只追加 + 状态单向**:`PENDING → CONFIRMED | VOID`,不回头。金额 / 币种 / 出金时刻 / 单号 / 通道
+/// 建行后一律不改 —— 登记错了走「审批驳回后同单号重登」(旧行翻 `VOID`、插新行)。建行后唯二会被
+/// 写的列:`approvalRequestId`(建行后挂上审批单,只写一次)与状态三列(`status` / `activeExternalRef` /
+/// `confirmedAt`,按下面的状态机翻)。
+///
+/// **「已驳回 / 已过期」不单独落状态**:审批被驳回 / 过期 / 撤回 / 执行失败时本行仍是 `PENDING`,页面按
+/// `approvalRequestId` 对应审批单的状态推导显示;只有同单号重登时才把旧行翻成 `VOID`(见 `activeExternalRef`)。
+model MerchantWithdrawalRegistration {
+  id       String @id @default(cuid())
+  tenantId String
+
+  /// 通道代码,与 `ChannelBalanceSnapshot.channel` 同一套命名(如 "sgpay")。D06 按 (租户, 通道) 取数。
+  channel String
+  /// **商户余额实际少掉的数**(PO D-562),BigInt 最小单位,**> 0**(服务层校验,库里没有 CHECK)。
+  /// 入金进余额时已是净额(D06 我方应得 = Σ(实付 − 手续费)),出金同理只填这一个数 —— 通道若另收
+  /// 出金手续费,也含在这里。**刻意不设手续费字段**。
+  amountMinor BigInt
+  /// 币种。必须等于该通道余额快照(`ChannelBalanceSnapshot.currency`)的币种,不等 → 服务层拒绝(400)。
+  currency String
+  /// 出金时刻(运营填)。D06 按 `withdrawnAt ∈ (前快照.takenAt, 后快照.takenAt]` 把它归进窗口。
+  withdrawnAt DateTime
+  /// 通道侧出金单号,必填。全量值,供展示与历史查询;防重只看 `activeExternalRef`。
+  externalRef String
+  /// **占位列**(照 `ApprovalRequest.activeDedupeKey`,不是普通业务字段):`PENDING` / `CONFIRMED` 时
+  /// = `externalRef`,翻 `VOID` 时**在同一个 update 里**置 null。它替代「只约束非作废行的部分唯一索引」——
+  /// 那种索引 Prisma 表达不了,手写 SQL 建的话 `db push` 会静默抹掉它。配合下方唯一约束:同 (租户, 通道,
+  /// 单号) 同时只能有一行在途或已生效;重登时服务层同一事务里先把旧行翻 `VOID`、清占位,再插新行
+  /// (旧行审批仍待批或已生效 → 409)。PG 视 NULL 互不相等,所以作废行可以任意多行。
+  activeExternalRef String?
+  /// 运营备注(可空)。
+  note String?
+
+  /// 登记人(Operator.id)。
+  registeredBy      String
+  /// 登记时的 email 快照(操作员可能被删,历史仍要说得出是谁)——同 `ApprovalRequest.requestedByLabel`。
+  registeredByLabel String
+
+  /// 对应的统一审批单(`ApprovalRequest.id`,裸引用、不建外键)。可空只因建行与提交审批分两步:
+  /// 先插本行、再以本行 id 为目标提交审批、回写这一列(只写一次)。
+  approvalRequestId String?
+
+  /// 见模型注释的状态机。`CONFIRMED` 的**唯一写入口是审批 execute**(CAS:只翻 `PENDING` 的行,
+  /// 翻不到 → 抛业务错,审批单落 FAILED);D06 只数 `CONFIRMED`。
+  status MerchantWithdrawalRegistrationStatus @default(PENDING)
+  /// 审批通过、翻 `CONFIRMED` 的时刻;其余状态为空。
+  confirmedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  /// 同单号防重(见 `activeExternalRef`)。
+  @@unique([tenantId, channel, activeExternalRef])
+  // D06 按窗口取「已生效出金合计」:(租户, 通道, status = CONFIRMED, withdrawnAt ∈ 窗口)。
+  // 登记列表页(本租户本通道、按出金时刻倒序、不筛状态)也从这个索引的前缀出发;登记是人工低频操作,
+  // 行数极小,按「规模 = 极小」不为列表另建索引。
+  @@index([tenantId, channel, status, withdrawnAt])
+}
+
+/// 商户出金登记的状态(`MerchantWithdrawalRegistration.status`),单向:`PENDING → CONFIRMED | VOID`。
+enum MerchantWithdrawalRegistrationStatus {
+  /// 已提交、审批还没通过(含审批已被驳回 / 过期 / 撤回但还没人重登 —— 页面按审批单状态区分显示)。
+  PENDING
+  /// 审批通过,已生效:D06 判定时从差额里扣掉。唯一写入口是审批 execute。
+  CONFIRMED
+  /// 作废:审批没通过、同单号重新登记时旧行翻成这个(占位列同时清空)。D06 不看。
+  VOID
+}
+
+// ---------------------------------------------------------------------------
+// 准调节表(T15 第①段,战役「对账优化」,2026-09-29;PRD `docs/prd/2026-09-22-reconciliation-system.md`
+// §4.8 余额调节表 · 维度 D22 资产端账实相符 / D23 通道余额调节表 · 台账 D-599 / D-600)。本段只建表;
+// 应有余额唯一来源 `channelExpectedBalance`、国库实读、调节项汇总、判定与 `recon_unbalanced` 建单 / 自愈、
+// 每日定时任务在第②段,调节页 `/admin/reconciliation/close` 在第③段
+// (任务卡 `docs/campaigns/2026-09-02-对账优化/task-15-准调节表.md`)。
+//
+// 它回答的是逐笔核对回答不了的那个问题:「这条链上这个币 / 这个法币通道,账上应该有多少、对方实际有多少、
+// 差的钱是哪几笔」。调节式(PRD §4.8):
+//   我方余额 + 在途入 − 在途出 ± 已知未结差错 ± 已确认不追回累计 [+ 期初未解释差额] = 调节后我方余额 ⇔ 对方余额
+//
+// 与同族对账表一致:**只存裸 `tenantId`、不接 `Tenant` 关系**(D-505),租户清理走 DMMF 自动枚举。
+// **对账体系不写分录** —— 本表只是计算结果的存档,不动任何余额,也不是清算科目(那是 T21)。
+// ---------------------------------------------------------------------------
+
+/// 一张余额调节表:某租户 × 某通道 × 某窗口日,算到对方余额取数那一刻的「我方应有 ± 调节项 ⇔ 对方实有」。
+///
+/// **只追加,一轮算完一次写入,写完不改**(照 `ReconRun`):同一 `(tenantId, channelKey, windowDate)` 可以有
+/// 多行(定时轮 + 差错处置后重算 + 运营「重核这一天」…),**当前结论 = `createdAt` 最新的一行**(相同再按 `id`);
+/// 历史全部留着,供审计与「确认后变化」(T22)比对。**无唯一键**。页面只读本表的结果,不现算。
+///
+/// 金额列一律 **BigInt、原始最小单位**:加密 = 链上原始单位(与该代币 `decimals` 配套,**不是**全站
+/// 8 位小数的内部单位,也不折 USD);法币 = 该币种的最小单位(同 `ChannelBalanceSnapshot.balanceMinor`)。
+/// 「平」的判据是调节后与对方余额在这个单位上差 0(D23 容差 0,PRD §2 容差表)。
+model ReconBalanceSheet {
+  id       String @id @default(cuid())
+  tenantId String
+
+  /// 通道键 —— 一张表是「哪条钱路」的唯一标识,**命名规则只有这两族**:
+  /// · 加密:`crypto:<网络>:<合约>`,`<网络>` = `DepositNetwork` 枚举值(如 `TRON`、`ARBITRUM`),`<合约>` =
+  ///   该代币的合约地址,**经 `anchorTokenContract`(`src/lib/sweepVerifySpec.ts`)按链族归一化**
+  ///   (EVM 转小写、TRON 原样 —— base58 大小写敏感)。每租户 × 链 × 代币一张。
+  /// · 法币:`fiat:<通道>`,`<通道>` = `ChannelBalanceSnapshot.channel` 原样(如 `fiat:sgpay`)。每租户 × 通道一张。
+  /// 拼 / 拆键只许走第②段纯层的同一个函数,读写两侧不许各自手拼(大小写变体会让同一通道裂成两张表)。
+  /// 差错单归属解析不出通道的「未知通道」项(卡 §1 第 7 条)若要单列成行,须先在这里登记一个保留键,不许临时拼。
+  channelKey String
+  /// 归属日,`YYYY-MM-DD`。加密按租户日界、法币按通道日界(SGPay UTC+8)—— 与同通道 `ReconRun.windowDate`
+  /// 同口径。**只是分组标签,不是截止点**:余额类核对不按日界切,截止点见 `cutoffAt`(PRD §1.4)。
+  windowDate String
+  /// **截止时刻** = 对方余额的取数时刻:加密 = 读余额所钉区块的出块时间(TRON 按 D04 做法缓冲 10 分钟后的那一块);
+  /// 法币 = 所用那张 `ChannelBalanceSnapshot.takenAt`。我方余额与每个调节项都算到这一刻(表头照写)。
+  /// **可空(偏离任务卡,卡上为必填)**:对方余额没取到(节点读失败 / 当日没有快照)时这一刻根本不存在,
+  /// 此时本列为空、`outcome` 必为 `UNRESOLVABLE` —— 不拿「本轮计算时刻」冒充截止时刻(那会被读成对方的取数时刻)。
+  cutoffAt DateTime?
+  /// 加密:读余额所钉的区块高度(EVM 钉块 / TRON 缓冲后的块)。法币恒空。用 BigInt 是因为部分 L2 的块高
+  /// 按出块速度推算会在可见年限内越过 32 位上限。
+  blockNumber BigInt?
+
+  /// 金额单位的显示名:加密 = 代币符号(如 `USDT`,取自代币目录 `ChainToken.symbol` / 出厂登记),
+  /// 法币 = 币种代码(同该通道快照的 `ChannelBalanceSnapshot.currency`)。只用于展示,判定不看它。
+  unit String
+  /// 加密:该代币的 `decimals`(算表那一刻的目录值,目录以后改了也能看出当时按几位解释)。法币恒空
+  /// (法币金额的最小单位由币种约定,同 `ChannelBalanceSnapshot`)。
+  decimals Int?
+
+  /// 我方应有余额(调节前),唯一来源 `channelExpectedBalance`(第②段):加密 = Σ 入账(CREDITED + 低于最小额留痕)
+  /// − Σ 已上链出款净额,归集是通道内部搬运不计;法币 = 链式,上一张快照 + 窗口内我方变化(复用 D06 `windowOurs`)。
+  /// D22「应有余额」与本列**取自同一个函数同一个值**(PRD 验收)。取不到 → 空(不当 0),`outcome` = `UNRESOLVABLE`。
+  oursMinor BigInt?
+  /// 对方实有余额:加密 = 国库地址全读 + 充值地址段取 D04 的应有额(「准」版本义,构成见 `coverageJson`);
+  /// 法币 = 当日 `ChannelBalanceSnapshot.balanceMinor`。取不到 → 空(不当 0),`outcome` = `UNRESOLVABLE`。
+  theirsMinor BigInt?
+  /// **期初未解释差额**(PO 定口径 C「起算日锚定」,D-600)。**只在起算日那一天的行上非空**,其余各天恒空:
+  /// · 起算日 = 该 `(tenantId, channelKey)` 第一次**算得出**调节表(我方 / 对方余额都取到、没有金额未知项)的那一天;
+  ///   那天「对方实有 − 我方应有 − 其余调节项」
+  ///   记进本列,调节式里作为常驻项「期初未解释差额(起算日 X)」,所以起算日那张按定义是平的;
+  /// · 此后每天仍按绝对口径核,但不再往自己这一行写本列 —— 从起算日那一行**读回**同一个值,作为 `itemsJson`
+  ///   里的一项(细类 `opening`)进式;该值**一经确定不再变**(起算日当天重算也沿用首行的值),不天天报警;
+  ///   起算日之后新出现的差额照常判不平。
+  /// · 法币一律链式(期初 = 上一张快照),**恒空**。
+  openingMinor BigInt?
+
+  /// 调节项明细(数组),每项一个细类 × 方向的汇总,形状约定(第②段纯层产出,读侧照此解析):
+  ///   `{ kind, direction, amountMinor, count, unknownAmountCount, refs }`
+  ///   · `kind`:细类代码(在途入 / 在途出 / 差错单细类如 `unknown_inflow` / 已确认不追回 / 法币待生效出金 / `opening` …),
+  ///     方向由第②段**唯一一份**方向表按细类登记,不在这里逐行自带规则;
+  ///   · `direction`:`+`(加到我方)/ `-`(从我方扣)/ `note`(只作附注列、不入式,如 `token_frozen`);
+  ///   · `amountMinor`:本项合计,**十进制字符串**(JSON 装不下 BigInt,不许写成 number);
+  ///   · `count`:张数 / 笔数;`unknownAmountCount`:其中金额取不到的张数 —— > 0 时整张表判 `UNRESOLVABLE`,不当 0;
+  ///   · `refs`:逐项引用,只放**本库对象的 id** 与跳转所需的类型(差错单 id、提现单 id、订单 id…),供页面拼深链。
+  /// **不含任何 key、key 的哈希或来源,不含任何地址 / 地址清单**(地址不进本表,需要时按 id 回查)。
+  itemsJson Json
+  /// 结论三态,见枚举。
+  outcome ReconBalanceSheetOutcome
+  /// `outcome = UNRESOLVABLE` 时的原因摘要(如「对方余额读取失败」「差错单 X 金额取不到」「当日无余额快照」);
+  /// 其余两态为空。
+  unresolvedReason String?
+  /// 加密「准」版的对方余额构成与覆盖说明(法币恒空),形状约定:
+  ///   `{ treasuryMinor, depositSegmentMinor, d04RunId, d04WindowDate, scannedCount, expectedCount, coverageDoubtCount }`
+  ///   · `treasuryMinor` 国库地址全读合计、`depositSegmentMinor` 充值地址段取 D04 应有额 —— 十进制字符串;
+  ///   · `d04RunId` / `d04WindowDate`:取的是哪一轮 D04(`ReconRun`),`scannedCount` / `expectedCount` = 该轮覆盖率的分子分母,
+  ///     `coverageDoubtCount` = 该轮「覆盖存疑」数 —— 把「充值地址段是算出来的不是读出来的」摆在表上。
+  ///   空值 / 缺键 = 未记录,读侧显示「未记录」,不许当 0 或当全覆盖。
+  /// **只存数值与本库 id,不含任何 key、key 的哈希或来源,不含地址清单**(同 `ReconRun.scanPlan` 约定)。
+  coverageJson Json?
+
+  createdAt DateTime @default(now())
+
+  // 取「某通道某天的当前结论」(按 createdAt 取最新)、「某通道逐日列出」与「找起算日那一行」
+  // (同通道按 windowDate 升序第一张有 openingMinor 的)共用同一个索引。页面按日期列出本租户各通道:
+  // 通道数是个位数、行数按「通道 × 天 × 重算次数」增长,规模极小,不为它另建索引。
+  @@index([tenantId, channelKey, windowDate, createdAt])
+}
+
+/// 调节表结论(`ReconBalanceSheet.outcome`)。**枚举化(偏离任务卡的小写字符串)**:三态是判定与建单的
+/// 分叉点(不平才建 `recon_unbalanced`、核不了只出降级信号不建单),由库约束住拼写,读写两侧不会各拼各的。
+enum ReconBalanceSheetOutcome {
+  /// 平:调节后我方余额与对方余额差 0(原始单位)。
+  BALANCED
+  /// 不平:差不为 0 → 建严重 `recon_unbalanced` 差错单(每通道每日一张,去重键带通道与日期)。
+  UNBALANCED
+  /// 核不了:我方 / 对方余额取不到,或含金额取不到的调节项。**不建单**,但必须出信号(调度降级黄灯 +
+  /// 数据源健康),不许静默;原因写 `unresolvedReason`。
+  UNRESOLVABLE
+}
+
+// ---------------------------------------------------------------------------
+// Notifications (站内信) + Announcements (公告). In-app only.
+//   Notification = directed message with per-recipient read state:
+//     audience OPERATORS  platform -> a tenant's operators
+//     audience USERS      tenant   -> all of its players (broadcast)
+//     audience USER       tenant   -> one player (targetUserId)
+//   Announcement = tenant-published bulletin shown to all of its players.
+// Broadcasts are NOT fanned out per user; NotificationRead marks who read what.
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id           String   @id @default(cuid())
+  tenantId     String // tenant context (target tenant for OPERATORS; sender tenant for USERS/USER)
+  audience     String // OPERATORS | USERS | USER
+  targetUserId String? // set when audience = USER
+  senderType   String // PLATFORM | TENANT
+  senderLabel  String // operator email / "平台"
+  title        String
+  body         String
+  createdAt    DateTime @default(now())
+  /// 所属群发批次(2026-08-02 效果归因)。**可空**,两种情况天然为 null:
+  ///   ① 8-02 之前发出的私信(没有这个概念,**不回填** —— 回填就是编造关联);
+  ///   ② 单人定向消息(`sendToUser`),本来就不属于任何批次。
+  /// null 行**不参与任何归因统计**,界面上写明「更早的群发无法归因」。
+  batchId      String?
+
+  @@index([tenantId, audience])
+  @@index([targetUserId])
+  @@index([batchId]) // 归因按批次分组聚合
+}
+
+/// 按档群发批次(PRD 2026-07-29 §3.6)。群发 = 快照圈人 → createMany 逐人定向 Notification
+/// (audience=USER;玩家读路径零改动)+ 本表一行批次锚。opRef 由客户端生成,
+/// `@@unique([tenantId, opRef])` 挡重复提交/双击 —— 撞唯一约束 = 已发过,拒绝不重发。
+/// conditions 存条件快照(价值档/生命周期多选),为 Next 的效果归因留锚。
+model NotificationBatch {
+  id           String   @id @default(cuid())
+  tenantId     String
+  opRef        String // 客户端生成的提交幂等键
+  operatorId   String // 发起操作员
+  senderLabel  String // 展示用(operator email)
+  title        String
+  conditions   Json // { valueBands: string[], lifecycles: string[] } 快照;空数组=该维不限
+  matchedCount Int // 圈中人数(剔除高风险与非 ACTIVE 后)
+  createdAt    DateTime @default(now())
+
+  @@unique([tenantId, opRef])
+  @@index([tenantId, createdAt])
+}
+
+// One row per (notification, reader). readerId is a User.id or Operator.id
+// (both globally-unique cuids), so a single table serves both audiences.
+model NotificationRead {
+  id             String   @id @default(cuid())
+  notificationId String
+  readerId       String
+  readAt         DateTime @default(now())
+
+  @@unique([notificationId, readerId])
+  @@index([readerId])
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  tenantId  String
+  title     String
+  body      String
+  published Boolean  @default(true)
+  pinned    Boolean  @default(false)
+  createdBy String // operator email
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, published])
+}
+
+// ---------------------------------------------------------------------------
+// Marketing (M1): campaign engine + bonus accounting (打码) + promo codes.
+// Scalar tenant/user/campaign refs (no relations), matching DepositOrder etc.
+//   Campaign  — a tenant promo with fixed bonus terms + budget/lifecycle.
+//   BonusGrant— a per-user locked bonus instance with wagering progress; on
+//               completion it converts from the BONUS account to the USER wallet.
+// Bonus funds live in a per-user BONUS ledger account (locked, non-withdrawable)
+// and only become real (USER) balance after wageringRequired is met.
+// 优惠码(PromoCode/PromoRedemption + PROMO_CODE 触发)已于 2026-07 下线。
+// ---------------------------------------------------------------------------
+
+// How a campaign's bonus is triggered (M2 adds DEPOSIT, M3 adds CASHBACK).
+enum CampaignTrigger {
+  MANUAL // operator grants manually
+  DEPOSIT // auto-granted on a qualifying deposit (first deposit / 续充)
+  CASHBACK // periodic rebate on a player's net loss (亏损返现)
+}
+
+// Which deposits a DEPOSIT-triggered campaign rewards.
+enum DepositScope {
+  ACCOUNT_FIRST // the user's first-ever credited deposit
+  CAMPAIGN_FIRST // the user's first credited deposit during this campaign
+  EVERY // every qualifying deposit (续充: dedup per deposit, not per user)
+  FIRST_N // the user's first N deposits, decreasing rate per index (前N笔递减)
+}
+
+// Period a CASHBACK campaign settles over.
+enum CashbackPeriod {
+  DAILY
+  WEEKLY
+}
+
+// How a reward is paid out.
+enum BonusPayoutMode {
+  CASH // credited directly to withdrawable balance (no wagering)
+  BONUS // locked bonus, released after wagering
+}
+
+// How a DEPOSIT campaign computes the bonus amount.
+enum DepositRewardMode {
+  PERCENT // bonus = deposit × matchPercent% (capped by maxBonus)
+  TIERED // bonus = the highest qualifying tier (满 X 送 Y)
+}
+
+// Base amount the wagering requirement is multiplied against.
+enum WageringBasis {
+  BONUS // required = bonus × multiplier
+  DEPOSIT // required = deposit × multiplier
+  DEPOSIT_PLUS_BONUS // required = (deposit + bonus) × multiplier
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum BonusGrantStatus {
+  ACTIVE // locked, accumulating wagering
+  COMPLETED // wagering met; bonus converted to real balance
+  EXPIRED // lifetime elapsed before completion; forfeited
+  CANCELLED // revoked by an operator
+}
+
+/// 打码流水(2026-07-29,BON-M1):**每一次打码推进的逐笔来源**,退款/冲正据此原样退回。
+///
+/// 为什么必须有它:`BonusGrant.wageringProgressCents` 只是个累计数,退款时无从知道
+/// 「该退给哪笔奖金、退多少」—— 先进先出会跨多笔奖金级联,按游戏贡献比例还会折算,
+/// 光靠注额反推必然算错。进度事实源仍然只有 `BonusGrant`,本表**只解释来源**。
+///
+/// `refKey` = 推进锚,粒度与该路径的 `recordWagering` 调用一致:
+///   逐注:`pp:{txRef}` / `cg:{txRef}` / `game:{roundId}`
+///   聚合:`lottery:{drawId}:{userId}:{play}` —— 六合彩在**结算时**按 用户×玩法 聚合推进,
+///        且结算分批(同一组合可跨批多次推进),所以写入用 ON CONFLICT 累加,不是覆盖也不是丢弃。
+model WagerEntry {
+  id                 String            @id @default(cuid())
+  tenantId           String
+  userId             String
+  refKey             String
+  grantId            String
+  /// 本锚对本笔奖金的累计推进额(**已按贡献比例折算**)
+  progressCents      BigInt
+  /// 折算前消耗的注额(留证/排查)
+  stakeConsumedCents BigInt
+  /// 当时的贡献比例(bps)
+  contribBps         Int
+  /// 已冲正额(支持多次部分退款累加,恒 ≤ progressCents)
+  reversedCents      BigInt            @default(0)
+  outcome            WagerEntryOutcome @default(PENDING)
+  reversedAt         DateTime?
+  reverseReason      String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  grant BonusGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  /// 同一锚对同一笔奖金只有一行(ON CONFLICT 累加的冲突目标)
+  @@unique([tenantId, refKey, grantId])
+  @@index([tenantId, refKey])
+  @@index([grantId])
+}
+
+enum WagerEntryOutcome {
+  PENDING // 未冲正
+  REVERSED // 已全额回退
+  UNRECOVERABLE // 奖金已转真金,不追讨(告警)
+  MOOT // 奖金已过期/取消,进度无意义(不告警)
+}
+
+model Campaign {
+  id                 String             @id @default(cuid())
+  tenantId           String
+  name               String
+  trigger            CampaignTrigger    @default(MANUAL)
+  status             CampaignStatus     @default(DRAFT)
+  // Bonus terms (M1: fixed-amount locked bonus, unlocked by wagering).
+  bonusAmountCents   BigInt // fixed locked bonus (MANUAL); 0 for DEPOSIT
+  wageringMultiplier Int                @default(1) // required wagering = bonus × multiplier(最低 1)
+  maxConvertCents    BigInt? // cap on amount converted to real balance (null = full)
+  expiryDays         Int                @default(7) // bonus lifetime (days) after grant
+  // DEPOSIT trigger terms (first-deposit match).
+  depositScope       DepositScope? // which "first deposit" qualifies
+  rewardMode         DepositRewardMode? // PERCENT or TIERED
+  matchPercent       Int? // PERCENT: bonus = deposit × matchPercent%
+  minDepositCents    BigInt? // minimum deposit to qualify (null = any)
+  maxBonusCents      BigInt? // cap on the computed bonus (PERCENT / FIRST_N / CASHBACK)
+  tiers              Json? // TIERED: [{ minCents, bonusCents }, ...]
+  ladder             Json? // FIRST_N: [percent1, percent2, ...] by deposit index
+  wageringBasis      WageringBasis      @default(BONUS) // what打码 is measured against
+  // CASHBACK trigger terms.
+  cashbackPercent    Int? // % of net loss returned
+  cashbackPeriod     CashbackPeriod? // settlement cadence
+  minLossCents       BigInt? // minimum net loss to qualify
+  payoutMode         BonusPayoutMode? // CASH (no打码) | BONUS (locked, 打码)
+  // Budget guard.
+  budgetCents        BigInt? // total promo spend cap (null = unlimited)
+  grantedCents       BigInt             @default(0) // running total granted (for budget)
+
+  /// **被 L3 接管的时刻**(2c C4)。纯**审计留痕** —— 判定权原在租户开关 `promoRulesV2`(该开关已于 2026-07-24 随双轨退役删除,L3 现为唯一路径),
+  /// 不在这一列。为什么不用 status 表达"转只读":报表与 `campaignRoi` 按 status 分组,
+  /// 一改会让**全部历史活动看起来都结束了**(plan §12 P0-3 的三方案对比)。
+  /// 为什么判定权不给这一列:开关可按租户灰度、可一键回滚;列改是数据变更,
+  /// 回退还得再改一次数据。这里只回答"何时被冻结的"。
+  frozenAt  DateTime?
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdBy String // operator email
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([tenantId, status])
+  @@index([tenantId, trigger, status])
+}
+
+model BonusGrant {
+  id                    String           @id @default(cuid())
+  tenantId              String
+  userId                String
+  campaignId            String? // null for non-campaign locked bonuses (e.g. referral milestone reward, D-1)
+  currency              String           @default("USD")
+  amountCents           BigInt // locked bonus granted
+  wageringRequiredCents BigInt // bonus × multiplier
+  wageringProgressCents BigInt           @default(0)
+  maxConvertCents       BigInt? // cap on conversion (null = full amount)
+  convertedCents        BigInt           @default(0) // moved to real balance on completion
+  status                BonusGrantStatus @default(ACTIVE)
+  // Provenance + idempotency: how this grant was triggered.
+  //   sourceType: 今天的生产写入值 —— "promo"(营销执行器)· "vip_<kind>" · "referral_milestone" · "referral"
+  //               · "checkin" · "admin_adjust" · "manual" · "cashback"(周期返现的已完成占位行);
+  //               "deposit" 为旧 Campaign 直发(07-28 已删)的存量值
+  //   sourceRef : 发放锚,格式随来源。**充值触发的营销奖金 = 裸 DepositOrder.id**(冲正按它作废,
+  //               bonus.voidGrantsForReversedDeposit);其它 promo 锚带前缀或为 null(bet: / reg: / login: / progress: …)
+  sourceType            String?
+  sourceRef             String?
+  /// **发放它的 L3 规则**(2026-07-25)。`campaignId` 的 L3 后继:双轨退役后原生规则的
+  /// grant 全部 `campaignId=null`,于是「活动 ROI」报表把所有规则塌成一行「规则发放」——
+  /// 运营配了 5 条活动,只能看到 5 条加起来花了多少,说不出哪条该关。
+  /// 结果数据(convertedCents/wageringProgressCents/status)只在本表、由 recordWagering
+  /// 与没收路径更新,而 `RewardGrant` 只有发放时刻的 amountCents —— 所以归属必须落在这里,
+  /// 不能靠事后 join。
+  ruleId                String?
+  // Per-game wagering contribution for this grant (null = all games at 100%).
+  // 🔴 **上面那一行是这一段里唯一没变、而且现在最承重的一句**:`null` 不是「没配」,
+  //    是活动里**显式选了「全部游戏」**——那一档**恒 100%,一个字都不读租户配置**,
+  //    因为它是活动对玩家的承诺(PRD `2026-09-09-wagering-live-config` §3.3b)。
+  //    把它也接进配置读取,等于给这些奖金套上打码排除名单与场馆比例,玩家的奖金当场变难打。
+  // 非 `null` 的那一档**跟着租户当前配置走**:改配置**当场**影响在途奖金(§3.1 / §3.2)。
+  // 形状是 `wagerVenueSpec.ts` 的 `WagerScopeV2`:`{ v: 2, venues?, excluded?, coef? }`。
+  // **停读不停写**(§3.5):五个发放点仍然逐笔冻结这份快照,而取值链上已经不看它的价目 ——
+  //    只判它是不是 `null`。价目留着是「这笔奖金发放时规则长什么样」的历史记录。
+  // ⚠️ 勘误(2026-09-09,战役「打码实时读配置」T01/T03):原写形状为 `{ default, groups, games }` —— 那是 v1,已随五层旧解析器一起删除。
+  // ⚠️ 勘误(同上):原写「**发放时快照**:此后租户改 gamePlane 不会追溯改变在途奖金的打码口径」—— **本战役改的正是这件事**,那句话已整个不成立。
+  wageringGameScope     Json?
+  grantJournalId        String? // EXTERNAL -> BONUS posting
+  resolveJournalId      String? // conversion / forfeit posting
+  expiresAt             DateTime
+  completedAt           DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  wagerEntries WagerEntry[]
+
+  // Dedup: a single deposit can grant a campaign at most once (manual rows
+  // have null sourceRef; Postgres treats nulls as distinct, so they don't clash).
+  @@unique([campaignId, sourceRef])
+  @@index([tenantId, status])
+  @@index([userId, status])
+  @@index([campaignId])
+  /// 活动 ROI 按规则聚合(时间区间 + 规则)。
+  @@index([tenantId, ruleId, createdAt])
+  // 过期扫描(`expireDueBonuses`,每 10 分钟、**跨租户**)的查询是
+  // `status='ACTIVE' AND expiresAt <= now() ORDER BY expiresAt` —— 上面四个索引一个都用不上
+  // (它们都以 tenantId/userId/campaignId 打头,而这条查询没有那几个列)。
+  // 2026-08-26 实测:10255 行里挑 70 行,走 Seq Scan。这张表随发奖无限增长且**不在归档口径里**,
+  // 所以它是"今天 35ms、上量后每 10 分钟全表扫"的典型形态。
+  @@index([status, expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// L3 通用活动规则引擎(PRD 2026-07-19-promo-engine §3.4,阶段 2a)
+// ---------------------------------------------------------------------------
+
+/// 六态生命周期。**2a 只实现 DRAFT→SHADOW 的转移**(勘误 B.9):2a 要交付 API 与
+/// 后台编辑器,而「激活/审批」权限 `promo.activate` 归 2c —— 不锁死转移,就等于
+/// 半成品引擎能被编辑规则的人自己激活、直接发真钱。枚举先定全,是为了避免 2c 改类型。
+enum PromoRuleStatus {
+  DRAFT // 草稿:编辑中,不参与任何匹配、不发钱
+  ACTIVE // 生效中:正式发放
+  PAUSED // 已暂停:止血落点,≤10s 全实例生效(promoRulesVersion 通道)
+  ENDED // 已结束:只能置 ENDED,**不可物理删除** —— 已发 grant 要能回溯规则名
+  // (2026-07-24 移除 SHADOW/CANARY:影子执行器随双轨退役删除、四眼审批按用户决定删除,
+  //  SHADOW 失去唯一用途(审批前置态);CANARY 从未实现执行分支,是三年不化的死枚举。)
+}
+
+// (2026-07-25 删除 `PromoRuleMode` 与 `PromoRule.exclusivityGroup`:PRD §3.4a 设计的是
+//  「同 exclusivityGroup 内按 priority 取第一条发得出来的」,但那套**从未实现** ——
+//  引擎的真实语义是:EVENT 全局互斥(promoExecutor 按 priority 逐条试、发出一笔即停),
+//  SWEEP 不互斥(逐规则逐人各发各的),INVOCATION 由人指定规则。两个字段都只被写、
+//  没有一行代码读;`mode` 的 EXCLUSIVE/STACKABLE 还完全由 triggerKind 决定,是冗余。
+//  更糟的是 `exclusivityGroup` 曾作为「互斥组」一列显示在后台规则列表里,在暗示一个
+//  不存在的分组语义。要实现分组互斥时再加回来 —— 那时是一次显式决定,而不是
+//  「以为已经支持了」。同 #225 的做法。)
+
+/// 触发器三分类(§3.4b)。**做成顶层列而不是只放 spec Json 里**:dispatch 匹配要按它
+/// 过滤 ACTIVE 规则,查 Json 走不了索引;每事件 ≤20 条 ACTIVE 的预算靠这个索引兑现。
+enum PromoTriggerKind {
+  EVENT // per-player 事件(充值奖励、任务)—— 2a 的 zod 只放行 deposit.credited(勘误 B.5)
+  INVOCATION // 运营/API 显式调用(承载 MANUAL),**不进 dispatch 匹配**(2b)
+  SWEEP // 定时 + 域内 population provider 产出人群(承载 CASHBACK,2b)
+}
+
+/// 规则来源。`AI` 与 `OPERATOR` 分开,是因为 §3.4d③ 的预算铁律要推广到全部 AI 产物。
+enum PromoRuleSource {
+  OPERATOR // 后台人工创建
+  TEMPLATE // 经典模板实例化
+  MIGRATION // Campaign → PromoRule 迁移产物(A5)
+  AI // 自然语言生成(阶段 ④)
+}
+
+/// 玩家在某条「游戏挑战」活动上的进度状态(PRD 2026-08-03-game-feature-promos)。
+///
+/// 与 `PromoProgressEntry` 是**状态 + 明细**两张表:这张是「他现在连中几次」,
+/// 那张是「哪几注让他连到这里」。审计问「他为什么拿到钱」由本表 + RewardGrant 答,
+/// 明细是过程证据(保留 90 天,见 promoProgress.ts)。
+model PromoProgress {
+  id        String @id @default(cuid())
+  tenantId  String
+  ruleId    String
+  userId    String
+  /// 窗口键。无窗口机制(连中/连输/活跃天/里程碑)恒为 `-`;
+  /// 周期累计用 `cashbackPeriods.ts` 产出的日/周/月键 —— **绝不在这里另写一套日历计算**
+  /// (#219 的学费:周期键锚「此刻」会让窗口每天前移、幂等锚全部失配)。
+  windowKey String @default("-")
+
+  /// 当前连续计数 / 周期内次数。达阈值发放成功后清零(**发放成功才清零**:
+  /// 先清零后发放失败 = 玩家进度没了钱也没拿到,是最坏结局)。
+  count       Int     @default(0)
+  /// 周期累计金额档用(最小单位)。次数档恒 0。
+  amountCents BigInt  @default(0)
+  /// 连续活跃天专用:上次记为「活跃」的日期键(租户时区 YYYY-MM-DD)。
+  /// 惰性评估的锚 —— 没投注的日子没有事件,断链靠下次投注时与它比对。
+  lastDayKey  String?
+  /// (2026-08-03 自审删除 `rounds` 累计发放轮次列)**权威计数是 RewardGrant**:
+  /// 同一件事留两份计数,冲正时只退其中一份,两个数就会对不上 —— 而对不上时没人知道该信哪个。
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@unique([ruleId, userId, windowKey])
+  @@index([tenantId, ruleId])
+  @@index([tenantId, updatedAt])
+}
+
+/// 进度明细:哪一个业务事实(注单 / 期号 / 日期)被计入过。
+///
+/// **幂等的根**:`anchor` 唯一约束挡住投递重复(dispatch 至少一次)与补漏重放 ——
+/// 插不进去就不递增。没有它,一条事件重投两次连胜就多涨一格,而账目全对、零报错。
+model PromoProgressEntry {
+  id          String @id @default(cuid())
+  tenantId    String
+  ruleId      String
+  userId      String
+  /// 业务事实键:自研注单 = GameRound.id;六合彩 = `draw:<drawId>`;活跃天 = `day:<日期键>`。
+  /// **绝不用事件行 id** —— 补漏若为同一局重复合成事件,业务键仍是同一把锚,事件 id 不是。
+  anchor      String
+  /// 这一条对进度的作用:hit 加数 / miss 清零 / neutral 不计不断(和局)。存下来是为了
+  /// 「他为什么是连中 3 次」能逐条回放 —— 没有它,清零发生过没有事后查不出来。
+  effect      String
+  /// 该条计入时的窗口键(与状态行对齐,便于按窗口清理)。
+  windowKey   String @default("-")
+  /// 这一条计入的本金(最小单位)。**冲正要用**:周期累计的金额档回退时必须知道
+  /// 「这一期当初加了多少」—— 不存的话只能按次数退,金额档会静默退不干净。
+  amountCents BigInt @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@unique([ruleId, userId, anchor])
+  @@index([tenantId, createdAt])
+  @@index([ruleId, userId, createdAt])
+}
+
+model PromoRule {
+  id       String @id @default(cuid())
+  tenantId String
+
+  /// 规则主体:trigger/when · conditions · actions · limits · budgetRef · population · counterOnResume。
+  /// zod schema 见 promoRules.ts(A4)。**解析失败 = 规则不参与匹配 + 计数告警**,
+  /// 绝不静默跳过(评审 P1-5:静默跳过 = 活动停发且无人知晓)。
+  spec        Json
+  triggerKind PromoTriggerKind
+
+  /// `version` 由 `contentHash` 变化**自动**递增,API 不接受手填(评审 P1-4)。
+  /// 手填会让「改规则忘了 bump → 幂等键不变 → 重放被旧键判已发 → 改版后第一批用户
+  /// 静默拿不到新奖金」复活 —— 那正是「幂等键含 version」想防的事。
+  version     Int    @default(1)
+  contentHash String
+
+  source PromoRuleSource @default(OPERATOR)
+  status PromoRuleStatus @default(DRAFT)
+
+  /// 匹配优先级。**EVENT 全局互斥**:promoExecutor 按 `priority DESC, id ASC` 逐条试,
+  /// 发出一笔即停 —— 一笔充值只命中一条充值规则。SWEEP/INVOCATION 不竞争,该值对它们无效。
+  /// 迁移按 `createdAt desc` 的 rank 回填,保证与旧 `applyDepositBonus` 的遍历序等价。
+  priority Int
+
+  /// 低于此版本的事件**跳过而非求值**,且跳过要留痕(勘误 B.8)。
+  /// DEPOSIT 模板强制 ≥2:v1 的 deposit.credited 没有 depositIndex,
+  /// 条件 `event.depositIndex==1` 对它求值得 undefined → 静默不发。
+  minEventVersion Int @default(1)
+
+  /// **迁移血缘(评审 P0-2,资损级)**:指回来源 Campaign。
+  /// `BonusGrant @@unique(campaignId, sourceRef)` 是充值奖励**唯一**的跨路径幂等锚;
+  /// L3 若写 campaignId=null,Postgres 视 NULL 互不相同 → 唯一约束**整个失效** →
+  /// M1 共存期同一笔充值旧路径发一次、新路径再发一次。发放时 campaignId 取本字段,
+  /// 让新旧两路推导出**同一把锚**。纯新建规则为 null(无旧路径,不存在冲突)。
+  sourceCampaignId String?
+
+  // (2026-07-24)四眼审批字段 submittedBy/approvedBy/approversRequired/approvedHash 已删除 ——
+  // 用户决定研发期不走双人复核。内容指纹 `contentHash` 保留:它还承担版本 bump 与发放留痕
+  // (RewardGrant.sourceMeta.ruleContentHash,对账要能回答"这笔按哪份内容算的")。
+
+  /// 玩家侧展示(2c):奖金来源显示规则名而非兜底"活动奖金";/promotions 渲染 ACTIVE+visible。
+  displayName String
+  description String?
+  visible     Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// 一条 Campaign 只能迁出一条规则(重跑迁移不产生第二条 → 锚不会分叉)。
+  /// null 不参与(Postgres 视 NULL 互不相同),故纯新建规则不受限。
+  @@unique([tenantId, sourceCampaignId])
+  @@index([tenantId, status, triggerKind]) // dispatch 匹配面
+}
+
+// ---------------------------------------------------------------------------
+// VIP (亚洲模型): 经验值定级 + 四件套礼金 + 打码返水。见 docs/prd/2026-07-12-vip-rebate-bonus.md
+// ---------------------------------------------------------------------------
+enum VipRewardType {
+  LEVEL_UP // 升级礼金 (每级终身一次)
+  WEEKLY // 周俸禄
+  MONTHLY // 月俸禄
+  BIRTHDAY // 生日礼金 (每年一次)
+}
+
+// Auto-granted VIP reward record. Idempotency = (tenant,user,type,periodKey):
+//   LEVEL_UP → periodKey = 等级号; WEEKLY/MONTHLY → 周期起始日 "YYYY-MM-DD"; BIRTHDAY → 年 "YYYY".
+model VipReward {
+  id          String        @id @default(cuid())
+  tenantId    String
+  userId      String
+  type        VipRewardType
+  periodKey   String
+  tierLevel   Int
+  amountCents BigInt
+  journalId   String? // 免打码 → 直接 EXTERNAL→USER 的 JournalEntry
+  grantId     String? // 需打码 → 锁定 BonusGrant
+  createdAt   DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, type, periodKey])
+  @@index([tenantId, userId])
+}
+
+// Per (user, 租户时区当日, 游戏分组) rebate accumulator. Realtime mode upserts per bet
+// (atomic increment) and daily mode writes once; it is both the daily-cap execution
+// basis and the sole data source for the rebate detail page.
+model RebateSettlement {
+  id            String   @id @default(cuid())
+  tenantId      String
+  userId        String
+  dateKey       String // 租户时区当日 "YYYY-MM-DD"
+  groupKey      String // 游戏分组键
+  groupName     String // 分组名快照 (展示)
+  mode          String // "realtime" | "daily"
+  turnoverCents BigInt   @default(0) // 当日该组有效打码累计
+  rebateCents   BigInt   @default(0) // 已计提累计 (日上限依据;领取制下=可领取的分子)
+  claimedCents  BigInt   @default(0) // 已领取累计;可领取 = rebateCents - claimedCents(领取制,PRD 2026-07-13;存量行部署时回填=rebateCents)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, dateKey, groupKey])
+  @@index([tenantId, userId])
+  @@index([tenantId, dateKey])
+}
+
+// ── 场馆表(2026-09-07,PRD `2026-09-07-rebate-venue-split` §3.2)──────────────
+//
+// 返水/打码/成长三个旋钮此前共用一条**五层运行时继承链**(逐游戏 → 自建二级 → 厂商 →
+// 一级 → 默认),留空往上找。换成亚洲盘的做法:先有一张运营维护的场馆表(一行一个场馆),
+// 三个旋钮各自按场馆定价。**每款游戏恰好落一行,或不落任何行** —— 不落 = 未归属,
+// 语义是 fail-closed(不返水、打码 0%),**没有默认行**(PRD §3.2 明写不做兜底)。
+//
+// **租户作用域,`tenantId` 非空**:场馆表没有平台级(这是与 `GameSubCategory` 的唯一形状差别)。
+//
+// 归属判定的口径在**纯层** `src/lib/venueSpec.ts`(无 IO、无 `server-only`,所以有行为断言);
+// 查库喂给它的在 `src/lib/venues.ts`。判定不许在别处再写一份。
+model RebateVenue {
+  id            String   @id @default(cuid())
+  tenantId      String
+  /// 稳定标识,建行后不可改 —— 费率网格、结算模式、打码贡献三块配置都按它做键,
+  /// 改了等于把那几块配置对应的格子丢掉(而它们不会报错,只会静默变成"没配")。
+  key           String
+  /// 展示名(可改)。**同时是快照**:建行那一刻起名,后续同步不覆盖。
+  /// 勘误(2026-09-14):原写「`subcat` 行指向的二级被删后标已失效、不自动删」(审查 #8)已推翻 ——
+  /// 二级被删时 `subcat` 行随之删除(PRD `2026-09-14-category-delete-venue-cleanup` §3.6),历史计提靠 `RebateSettlement.groupName` 快照显示。
+  name          String
+  /// 一级类别的稳定 key(`GameCategory.key`,如 `egame` / `live`)。**必填,一行只属于一个一级**。
+  /// 自建一级分类建时即生成 `t_<id>` 标识(`categoryKeySpec`),存量已回填。
+  /// 勘误(2026-09-14):原写「租户私有的一级分类 key 为 null」已过期(2026-09-07 战役 T02 起)。
+  categoryKey   String
+  /// 成员规则:`vendor`(厂商 × 一级)/ `subcat`(自建二级)/ `games`(指定游戏)/
+  /// `game`(**单游戏自动行** —— 平台自研游戏每款一行,2026-09-08 PRD)。
+  /// **取值集合以 `src/lib/venueSpec.ts` 的 `VENUE_RULES` 为准**(照 `ProviderTransaction.type`
+  /// 的先例:值集归纯层,这里不建枚举,免得同一份清单存两处必漂)。写入口只有服务层且过 zod;
+  /// 万一落进认不出来的值,`venueOf` 匹配不上 → 未归属 → 不返水,方向是收紧的那一边。
+  rule          String
+  /// `vendor` 规则专用:`ProviderGame.vendorCode ?? provider`;自研与六合彩用伪厂商 `inhouse`。
+  vendorKey     String?
+  /// `game` 规则专用:那一款游戏的目录码(六合彩存归并后的彩种码 `hk6`,不逐玩法)。
+  /// **不进 `RebateVenueGame` 成员表**是有意的(2026-09-08 PRD D-1):成员表的唯一约束是
+  /// `(tenantId, gameCode)`,复用它的话「运营手工建的指定游戏行」与「系统自动建的单游戏行」
+  /// **不能并存** —— 而 PRD 3b 要的正是「运营事后建一行手工的,能盖过自动行」。并存才谈得上优先级。
+  gameCode      String?
+  /// `subcat` 规则专用:`GameSubCategory.id`。**故意不建外键关系** ——
+  /// 二级被删时这一行由**服务层**随二级一起删(`lib/categoryDelete.ts`,同一事务里连同按行记的价与回落行);
+  /// 建 Cascade 会绕过预演与配置清理(行没了、价还挂在配置里),建 Restrict 又会挡住删二级。
+  /// 勘误(2026-09-14):原写「PRD 要的是『标已失效、不自动删』」已推翻(PRD `2026-09-14-category-delete-venue-cleanup` §3.6)。
+  subCategoryId String?
+  sortOrder     Int      @default(0)
+  /// 禁用 = 该行的游戏视为**未归属**(不返水、打码 0%);行上的费率与历史计提保留。
+  enabled       Boolean  @default(true)
+  /// 自动行标记(PRD §3.2 D-11 c):`vendor` 行由目录同步自动建,**运营可禁用、不可手删** ——
+  /// 删了下次同步又会建回来,于是"删除"这个动作实际什么也没做完,只会让人以为做完了。
+  /// 删一级分类时由**系统**一并删掉它名下的自动行(PRD `2026-09-14-category-delete-venue-cleanup` §3.2)。
+  autoManaged   Boolean  @default(false)
+  /// 场馆费率(游戏商按平台输赢收取的比例),**万分比**,null = 未填(PRD `2026-10-05-game-report` §3.3)。
+  /// **只给「游戏报表」估算场馆费用**,不进返水 / 打码 / 任何发放判定(`test/gameReport.test.ts` 钉着消费方)。
+  /// 存在行上而不进 `Tenant.config` 的 `VENUE_KEYED_BLOCKS`:随行一起删,不会出现「行没了、价还挂着」。
+  /// ⚠️ 与场馆页上「按这一行的费率算返水」那个**返水价**不是一回事,页面写全称「场馆费率(游戏商收取)」。
+  feeRateBps    Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  games  RebateVenueGame[]
+
+  @@unique([tenantId, key])
+  /// 同一厂商在同一个一级下只能有一行(PRD §3.2 重叠规则①)。
+  /// **只约束 `vendor` 行**:PG 视 NULL 互不相等,所以 `vendorKey` 为空的 `subcat`/`games`
+  /// 行不会互相撞 —— 这里 NULL 的这个性质**正是要的**,不是漏洞(与账本那条
+  /// 「`@@unique` 对 `userId IS NULL` 不生效」是同一个机制、相反的用法)。
+  @@unique([tenantId, vendorKey, categoryKey])
+  /// 同一个自建二级只能有一行(重叠规则②)。同上,NULL 不参与。
+  @@unique([tenantId, subCategoryId])
+  /// 同一款游戏只能有一行 `game`(2026-09-08)。同上,NULL 不参与 ——
+  /// 所以它**只约束 `game` 行**,不影响手工 `games` 行(那些游戏存在成员表里)。
+  @@unique([tenantId, gameCode])
+  @@index([tenantId, categoryKey])
+}
+
+/// `games` 规则的成员(游戏 → 场馆)。
+///
+/// ⚠️ **`tenantId` 冗余存一份是有意的**(与 `GameSubCategoryMember` 同一个理由):
+/// 唯一约束要表达「同一租户、一款游戏只进一个 `games` 场馆行」。只靠 `(venueId, gameCode)`
+/// 唯一的话,同一款游戏能同时进两行,而归属解析只会取到其中一个 —— 取到哪个看运气,且不报错。
+/// **这条唯一约束就是 PRD §4「成员唯一由数据库保证」那条验收**(审查 #4),不靠应用层校验。
+///
+/// 六合彩各玩法(`hk6:tema` / `hk6:zhengma`)在这里**存归并后的彩种码**(`hk6`),
+/// 归并口径单源 `venueSpec.venueGameKey`,不逐玩法列。
+model RebateVenueGame {
+  id        String   @id @default(cuid())
+  /// 与所属 RebateVenue 的 tenantId 一致。写入方保证一致(服务层是唯一写入口)。
+  tenantId  String
+  venueId   String
+  gameCode  String
+  createdAt DateTime @default(now())
+
+  venue RebateVenue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, gameCode])
+  @@index([venueId])
+}
+
+// One-time graphic-captcha challenge (M1). The answer hash + per-challenge random
+// salt live server-side; the cookie only carries the opaque challengeId. Verified
+// once then consumed, so a captured cookie can't be reused and the hash can't be
+// precomputed from a single global salt.
+/// 密码重置令牌(2026-08-05)。**形态照抄 `CaptchaChallenge`,不发明第二套**:
+/// 随机串 + 只存 sha256 + 带过期 + 用完即焚。明文只在两个地方出现过一次 ——
+/// 邮件正文里,或客服「查看重置码」那一次 —— 库里任何时候都查不到它。
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tenantId  String
+  userId    String
+  /// sha256(明文)。**唯一** —— 提交时按它反查,查不到就是无效,不需要先知道是谁。
+  tokenHash String    @unique
+  /// 走的哪条路:email | totp | paymentPin | agent。落到 User.passwordResetVia 上,
+  /// 供审计/埋点/提示文案区分;**不决定冷静期**(四条统一 24h)。
+  via       String
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  // ── 客服协助路径专用(§3.4)────────────────────────────────────────────
+  /// 提交这次协助重置的客服。**批准的人是审批人,码要交给提交的人** —— 没有这一列,
+  /// 审批闸开启时码就没人能拿到(第五轮复审查出的缺口)。
+  issuedByOperatorId String?
+  /// 一次性码的**密文**(secretBox)。审批执行结果 `executedMeta` 会整个落库,
+  /// 明文放那里等于永久存明文;所以放这里并**查看即焚**:提交客服看过一次就置 null。
+  codeCipher         String?
+  codeViewedAt       DateTime?
+
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@index([expiresAt])
+}
+
+/// 邮箱验证令牌(2026-08-05)。与上面同一形态。
+/// 带 `email` 列:验的是**当时填的那个**邮箱 —— 玩家改了邮箱后,旧链接自然失配,
+/// 不需要额外的作废逻辑。
+/// 两步验证的**备用恢复码**(2026-08-30)。
+///
+/// 为什么必须有:在它之前,玩家丢了验证器就**永久进不去** —— 没有恢复码、
+/// 后台没有解除玩家 2FA 的入口、而四条找回路径成功后都明确不解除 2FA(那条本身是对的,
+/// 否则重置密码就成了绕过 2FA 的后门)。三条合起来就是一扇出不去的门,而账号里有钱。
+///
+/// **存 sha256 不存 bcrypt**:恢复码是系统生成的高熵随机串(32 字符集 × 10 位 ≈ 50 bit),
+/// 不是人选的口令 —— 慢哈希防的是字典攻击,这里没有字典。附带好处是能按 hash 直接查,
+/// 不必逐个比对 10 次(bcrypt 逐个比会给登录路径加上近一秒)。
+/// hash 掺 userId,理由同 `EmailVerifyToken.tokenHash`。
+///
+/// **它不是第五条找回密码的路**:只用在「登录时代替 TOTP」与「关闭 2FA 时代替 TOTP」两处。
+model TwoFactorRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  /// `sha256(userId + ':' + 码)`
+  codeHash  String    @unique
+  /// 用掉的时刻。**认领要用 `updateMany(where usedAt: null)` 判 count===1** ——
+  /// 先查后写的话,两个并发登录会看到同一个码都是未用,于是同一个码被用两次而两次都成功。
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+}
+
+model EmailVerifyToken {
+  id        String    @id @default(cuid())
+  tenantId  String
+  userId    String
+  /// 这一段要验的地址。`identity` 段是**旧**邮箱,`bind` 段是**待换成的新**地址。
+  email     String
+  /// `sha256(userId + ':' + 六位码)`。**必须掺 userId** —— 码只有 6 位、空间 100 万,
+  /// 两个玩家同时拿到 `123456` 会撞这条唯一约束,表现是第二个人拿不到码且报一个看不懂的错。
+  /// 这一列不需要「按 hash 反查是谁」(那是重置令牌的用法),所以掺 userId 没有代价。
+  tokenHash String    @unique
+  /// 两段式换绑的段名:`identity`(发给旧邮箱,证明你是本人)| `bind`(发给新邮箱,确认新地址)。
+  /// ⚠️ **`bind` 行的存在本身就代表第一步已经过了** —— 两段之间的状态不另设列,
+  /// 玩家关掉页面再回来也能接着走。作废旧行时**必须按 (userId, kind) 作用域**,
+  /// 不带 kind 的话「发新邮箱的码」会把「刚验过旧邮箱那条」一起作废。
+  kind      String    @default("bind")
+  /// 这一段已经试错几次。到上限即作废,要重新发码 —— 6 位码没有这道闸就是可以硬试的。
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@index([expiresAt])
+}
+
+model CaptchaChallenge {
+  id         String    @id @default(cuid()) // = the challengeId placed in the cookie
+  codeHash   String // sha256(code.toLowerCase() + id)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([expiresAt])
+}
+
+// Shared fixed-window rate-limit counter (M5). Sensitive auth/cashier endpoints use
+// this instead of the per-process in-memory Map so limits hold across instances /
+// serverless cold starts. Fail-open on DB error (account lockout is the real backstop).
+model RateWindow {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
+
+// 领域事件流(analytics/AI 的前向兼容地基,2026-07)。
+// 每次「下注结算 / 充值入账 / 发奖」等业务事实,顺手记一条结构化、带版本的事件。
+// 目的:未来的用户画像/精准营销/AI 建活动一上来就有历史行为数据可查(数据是攒出来的)。
+// 约定:**只追加,绝不 update/delete**;`payload` 里金额一律「最小单位整数字符串」(JSON 无 BigInt);
+// `version` 是该 `type` 的 payload schema 版本(字段变更递增,老数据不回改)。
+// 这三个事实各自的源表(GameRound/DepositOrder/BonusGrant)仍是权威,本表是统一的可查询流。
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  tenantId   String
+  userId     String? // null = 系统/租户级事件
+  type       String // "bet.settled" | "deposit.credited" | "bonus.granted" | ...
+  version    Int      @default(1)
+  payload    Json     @default("{}")
+  occurredAt DateTime @default(now())
+  /// 本次访问标识(事件仓一期 2026-08-04)。null 有两种含义,**都不是缺陷**:
+  /// ① 交付日之前的存量行 —— 不回填,回填等于编造;
+  /// ② 异步/系统事件(到账、三方结算、发奖)—— 由后台进程触发,不属于任何一次访问。
+  visitId    String?
+
+  @@index([tenantId, type, occurredAt]) // 分析:按事件类型看时间序列
+  @@index([tenantId, userId, occurredAt]) // 画像:按用户拉全量行为
+  @@index([tenantId, userId, type, occurredAt]) // 玩家明细:按用户+事件类型(如返水明细读 rebate.settled),避免在重度玩家的 bet.settled 里堆扫
+  @@index([occurredAt]) // 归档 job(地基批 3):按时间窗跨租户扫过期 telemetry 行
+  @@index([tenantId, visitId]) // 访问维度:按访问聚合(去重访问数 / 一次访问干了什么)
+}
+
+/// 用户画像的**每日快照**(地基批 4 · 特征库的离线层)。
+///
+/// 为什么存**原始指标值**而不只存最终分:只存轴分的话,训练素材就只剩几个衍生数字,
+/// 信息在聚合那一步已经丢了;而且权重一改,历史轴分之间就不可比 ——
+/// 轴分只是「当前产品对这些数的一种用法」,不是数本身。
+///
+/// `metrics` 里 **noData 显式写 null,绝不写 0**:0 和「没有数据」是两回事
+/// (没充过值 ≠ 充了 0 元),混成一个数字喂进模型就是垃圾进垃圾出。
+model ProfileSnapshot {
+  id             String   @id @default(cuid())
+  tenantId       String
+  userId         String
+  /// UTC 日,与 UserDayStat 同基准
+  day            DateTime
+  valueScore     Int?
+  valueBand      String?
+  lifecycle      String?
+  /// 各价值轴得分
+  axes           Json     @default("{}")
+  /// 全部 (指标, 窗口) 组合的原始值;金额为最小单位整数字符串(JSON 无 BigInt)
+  metrics        Json     @default("{}")
+  /// **口径版本**:任何指标算法/口径变更必须 bump —— 不 bump 的话,
+  /// 同一列数字在时间轴上换了含义而没有任何标记,是训练集最隐蔽的污染源。
+  metricsVersion Int      @default(1)
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, userId, day])
+  @@index([tenantId, day])
+}
+
+/// 行为埋点的**日粒度聚合**(地基批 3)。归档 job 把超保留期的 telemetry 原始行
+/// 压成每人每天一行后删除原始行 —— 事件表只增不删的那一半就是在这里收口的。
+///
+/// 为什么聚合而不是直接删:行为类特征(来了几次/看了几页/在线多久/开了哪些游戏)
+/// 对画像有长期价值,而**原始行没有** —— 三个月前某一分钟看了哪一页,谁也不会去查。
+/// 直接删 = 把历史行为特征一起删掉,那正是批 3 存在的理由的反面。
+model UserDayStat {
+  id            String   @id @default(cuid())
+  tenantId      String
+  userId        String
+  /// UTC 日期(当天 00:00:00Z)。跨时区口径统一按 UTC —— 与事件表的 occurredAt 同基准。
+  day           DateTime
+  logins        Int      @default(0)
+  pageViews     Int      @default(0)
+  /// 在线时长 = 心跳数 × 心跳间隔(5 分钟),不信客户端自报
+  onlineMinutes Int      @default(0)
+  gamesLaunched Int      @default(0)
+  /// 按游戏 code 的启动次数 `{ dice: 3, "cg:xxx": 1 }`,供"偏好哪类游戏"这类特征用
+  byGame        Json     @default("{}")
+  createdAt     DateTime @default(now())
+
+  @@unique([tenantId, userId, day]) // 重跑幂等锚:同一天再归档一次要能合并而不是长出第二行
+  @@index([tenantId, day])
+}
+
+/// 大模型调用流水(2026-08-02,LLM 管道批)。
+///
+/// **每次调用一行,失败的也记** —— 失败同样花钱(供应商按请求计费的档位不看成败),
+/// 不记的话「本月花了多少」这个数从第一天起就是错的。
+///
+/// 密钥由租户自带、钱由租户自付,所以这张表是**租户唯一能看到账单构成的地方**;
+/// 它同时是月度上限的判定依据(见 llm/usage.ts,键与窗只有一套算法)。
+model LlmUsage {
+  id           String   @id @default(cuid())
+  tenantId     String
+  /// 供应商标识,取自 llm/providers.ts 注册表(openai / claude / openrouter)
+  provider     String
+  model        String
+  /// 调用方标识,取自 llm/usage.ts 的 LLM_FEATURES 常量表 —— **不是自由文本**:
+  /// 自由文本会漂(campaign-ai / campaignAI 各写各的),月底按功能分账就分不动
+  feature      String
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  /// 耗时(毫秒),用来发现"某个功能悄悄变慢/变贵"
+  ms           Int      @default(0)
+  ok           Boolean
+  /// 供应商返回的错误文本。**绝不写请求内容** —— 那等于给数据红线开后门
+  error        String?
+  createdAt    DateTime @default(now())
+
+  /// 月度上限每次调用都要数这张表,没这个索引就是每次调用全表扫
+  @@index([tenantId, createdAt])
+}
+
+/// 大模型调用留痕(2026-08-02,画像摘要批)。**给人事后回放用的,不是给机器读的。**
+///
+/// 与 `LlmUsage` 的分工:用量表回答"花了多少",留痕表回答"它当时说了什么、凭什么这么说"。
+/// 两张分开而不是合一,因为**保留期不同**(用量 90 天 / 留痕 30 天,后者存全文体积大得多),
+/// 而且用量要按月聚合、留痕聚合了就没意义。
+model LlmTrace {
+  id            String   @id @default(cuid())
+  tenantId      String
+  /// 调用方标识,与 LlmUsage 同一张常量表
+  feature       String
+  /// **提示词模板版本**。没有它,三周后回看一条错例,看到的输入配不上当时的行为 ——
+  /// 你分不清是模型的锅还是模板改过。**没有版本号的留痕不叫回放,叫存档。**
+  promptVersion Int
+  /// 出站上下文(**脱敏后的**,即白名单构建器的产出)。留痕不能成为数据红线的后门
+  input         Json
+  /// 模型的原始输出文本。解析失败时尤其重要 —— 那正是最需要看它到底吐了什么的时候
+  output        String?
+  provider      String
+  model         String
+  ms            Int      @default(0)
+  ok            Boolean
+  error         String?
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+/// 画像摘要的缓存(2026-08-02)。**落库不落内存** —— 内存缓存多实例不共享、重启即失效,
+/// 那样「点按钮才生成」省下的钱就白省了,而省钱是这条设计存在的唯一理由。
+///
+/// 每个玩家最多一行(`@@unique`),它同时充当**并发抢锁的锚**:
+/// 两个运营同时点同一个人时,唯一约束保证只有一个去真的调用。
+model ProfileSummary {
+  id            String   @id @default(cuid())
+  tenantId      String
+  userId        String
+  /// **分桶指纹**(llm/summaryFingerprint.ts)。不是画像原值的哈希 ——
+  /// 五轴分数对活跃玩家几乎天天变,按原值做键的话缓存永远不命中。
+  fingerprint   String
+  /// 结构化分点(`[{label,text}]`)。**不是 markdown 文本** —— antd 不解析 markdown,
+  /// 存成文本再渲染会在界面上显示成字面星号
+  points        Json
+  /// 生成这条摘要时的提示词版本;与 LlmTrace 对齐,便于"这条摘要是哪版模板产出的"
+  promptVersion Int
+  createdAt     DateTime @default(now())
+
+  @@unique([tenantId, userId])
+  @@index([tenantId, createdAt])
+}
+
+/// 大模型用量的月度归档(明细保留 90 天后聚合)。
+///
+/// 与 UserDayStat 同一范式:**只增不删的明细表,保留策略与表同批交付**。
+/// 上一批(行为埋点)刚立过这条规矩,写 PRD 时又漏了一次 —— 所以这次连表一起建。
+model LlmUsageMonth {
+  id           String   @id @default(cuid())
+  tenantId     String
+  /// 租户时区的自然月 `YYYY-MM`(llm/period.ts 单一口径)
+  monthKey     String
+  provider     String
+  model        String
+  feature      String
+  calls        Int      @default(0)
+  failures     Int      @default(0)
+  inputTokens  BigInt   @default(0)
+  outputTokens BigInt   @default(0)
+  createdAt    DateTime @default(now())
+
+  @@unique([tenantId, monthKey, provider, model, feature]) // 重跑幂等锚:再归档一次要合并
+  @@index([tenantId, monthKey])
+}
+
+// ---------------------------------------------------------------------------
+// 香港六合彩(自研彩票,PRD 2026-07-13-hk-lottery)
+// 第三条结算范式:投注池 + 期号 + 延后人工开奖 + 多人审核 + 自动批量结算。
+// 不走可证明公平引擎(开奖是运营录入的外部事实),但账本/闸门/打码/返水/XP/事件
+// 全部与自研游戏同源复用。lotteryCode 维度为多彩种预留,一期只实现 hk6。
+// 隔离:期次/注单/配置全部租户级,开奖由租户自录,平台不参与。
+// 与 AnalyticsEvent/RateWindow 同为「附加型」表:tenantId/userId/admin id 存纯字符串列,
+// 不建 Prisma 关系(避免级联/耦合;录入审核人是后台管理员,跨模型不建 FK)。
+// ---------------------------------------------------------------------------
+
+enum LotteryDrawStatus {
+  DRAFT // 草稿:已建期,赔率待运营确认。玩家不可见、不可投注
+  SCHEDULED // 已确认赔率,排队等开盘(同一彩种同一时刻只卖一期)
+  OPEN // 可投注 / 可撤单(closeAt 之前)
+  CLOSED // 已封盘,待录入开奖
+  ENTERED // 已录开奖号码,待审核
+  SETTLING // 审核通过,结算中(崩溃恢复标记)
+  SETTLED // 已结算
+  VOIDED // 作废(全额退款)
+  REVERSED // 已结算后整期冲正(回收派彩+退还本金,注单置 VOIDED;录错号码等纠错)
+}
+
+enum LotteryBetStatus {
+  PENDING // 待结算
+  WON // 中奖
+  LOST // 未中
+  DRAWN // 和局(退还本金)
+  CANCELED // 玩家封盘前撤单
+  VOIDED // 期次作废退款
+}
+
+// 一期(会话冻结)的期次。开奖号码 6 正码有序 + 1 特码;映射快照在建期时固化。
+model LotteryDraw {
+  id          String            @id @default(cuid())
+  tenantId    String
+  lotteryCode String            @default("hk6")
+  issue       String // 期号,如 "2026-076"
+  // 期号占位(2026-09-24,PRD 2026-09-24-lottery-draw-reschedule §3.4)。0 = 占着这个期号(所有正常期次,建期默认);
+  // ≥1 = **开盘前作废**(草稿 / 待开盘)后让出期号的期次,取同期号已有最大值 + 1,于是同一期号可以重建。
+  // 开盘后才作废的不让出(玩家注单 / 退款记录里有这个期号,再冒一期同号的会分不清,PO 定 D1)。
+  // 用带默认值的整数而不是「可空占号键」:旧代码插入的行天然是 0、天然受唯一约束保护,没有回填前的无保护窗口。
+  issueSlot   Int               @default(0)
+  status      LotteryDrawStatus @default(DRAFT)
+  closeAt     DateTime // 截止投注时间
+
+  // 开奖日期(2026-09-12 战役「六合彩修复」T21,PRD 2026-09-12-lottery-draw-date §3.1)。
+  // **按彩种所在地时区(香港 / UTC+8)的日历日 `YYYY-MM-DD`,不存时刻**;生肖 / 五行年份按它解析
+  // (此前拿 `closeAt` 这个封盘时刻当开奖时刻猜,封盘与开奖跨春节那一期整期判错)。
+  // 存 String 不存 Date:「哪一天」本质是字符串键,存 Date 会再引一次时区解释(Q-1 = A)。
+  // 可空只为存量回填(scripts/lottery-drawdate-backfill.ts);**新建路径一律有值**。
+  // 不加唯一约束:同一天允许多期(补录、特殊场次);判重是 T15 历史导入那边的事。
+  drawDate String?
+
+  // 排期:到点且当前无在售期次时,调度器自动把最早的 SCHEDULED 期开盘(DRAFT/SCHEDULED → OPEN)。
+  // 为空 = 不限定开盘时间,轮到它(按 closeAt 排队)即开。
+  openAt DateTime?
+
+  // 赔率确认留痕:建期只预填默认模板,必须运营显式确认(可先改)才能开盘。
+  confirmedBy String?
+  confirmedAt DateTime?
+
+  // 开奖号码(录入):正码按开出顺序(正码特依赖顺序),特码单列
+  drawNumbers   Int[] @default([]) // 6 个正码,有序
+  specialNumber Int? // 特码
+
+  // 建期时固化的映射快照:{ zodiacYear, wuxing }。玩家展示与结算判定同源,售中改配置不影响本期。
+  mappings Json @default("{}")
+
+  // 建期时快照的**本期赔率/限额/开关**:{ [play]: { enabled, odds, minCents, maxCents } }。
+  // 租户「赔率配置」是默认模板,建期冻结进本字段;投注读本期快照,改模板不影响已建期次(每期绑定赔率)。
+  // 未结算期次可单独编辑本字段。旧期(无快照)投注回退读租户当前配置。
+  plays Json @default("{}")
+
+  // 录入 / 审核(admin id 字符串,不建 FK)
+  enteredBy         String?
+  enteredAt         DateTime?
+  reviewedBy        String[]  @default([]) // 已通过审核的 admin id(去重、须≠录入人)
+  reviewersRequired Int       @default(1) // 建期时从配置快照,防中途改配置漂移
+
+  // 封盘后作废的待确认申请(2026-09-11 战役「六合彩修复」T02,PRD 2026-09-11-lottery-fixes §3.2.1)。
+  // 已封盘 / 已录号的期次不能一个人说作废就作废:`lottery.manage` 发起、另一名 `lottery.review` 确认。
+  // 三列都可空、不加唯一约束 —— **一期同一时刻最多一个待确认申请**,历史(谁发起 / 撤回 / 驳回 / 确认)全在审计里,
+  // 所以不另建「作废申请表」。申请被撤回 / 驳回 / 确认执行 / 复检失效后,三列一起清空。
+  voidRequestedBy String? // 发起人 admin id
+  voidRequestedAt DateTime?
+  voidReason      String? // 原因原文,**会原样发给本期所有下过注的玩家**(PO 定 Q-A1 = B)
+
+  // 汇总(结算后回写,后台盈亏可见)
+  betCount    Int    @default(0)
+  betCents    BigInt @default(0)
+  payoutCents BigInt @default(0)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  settledAt DateTime?
+
+  @@unique([tenantId, lotteryCode, issue, issueSlot])
+  @@index([tenantId, status])
+  @@index([tenantId, lotteryCode, closeAt])
+}
+
+// 一张注单 = 一个玩法的一个投注项(复式在服务端展开为多张,共享 groupId)。
+model LotteryBet {
+  id          String           @id @default(cuid())
+  tenantId    String
+  userId      String
+  drawId      String
+  lotteryCode String           @default("hk6")
+  play        String // 玩法 code: tema/liangmian/texiao/touwei/wuxing/sebo/banbo/zhengma/zhengmate/lianma/lianxiao/lianwei
+  option      String // 选项编码(见 PRD 附录 B)
+  detail      Json             @default("{}") // 复式明细/双档赔率快照(如三中二中二+中三)等
+  oddsMilli   Int // 结算实际取用的赔率毫值快照(×1000,含本金)
+  currency    String           @default("USD") // 一期恒 USD,多币种前向兼容
+  amountCents BigInt // 单注注额
+  payoutCents BigInt           @default(0) // 中奖=注额×赔率毫/1000;和局=注额;其余 0
+  status      LotteryBetStatus @default(PENDING)
+  groupId     String? // 复式同批共享(一次提交的一组注单)
+
+  createdAt DateTime  @default(now())
+  settledAt DateTime?
+
+  @@index([tenantId, drawId, status]) // 结算按期取 PENDING 分批
+  @@index([tenantId, userId, createdAt]) // 我的投注 + 风控下注频次规则(按 createdAt 全量,含撤单 / 作废);提现风控穿透检查按有效注,见 lotteryValidBet.ts
+  @@index([tenantId, status, settledAt]) // 结算口径第三源聚合(WON/LOST 按 settledAt 归期)
+  @@index([tenantId, createdAt]) // 游戏报表按下注日取全租户的注单(PRD 2026-10-05-game-report)
+}
+
+// 六合彩**结算后效果的幂等锚**(2026-09-18 战役「六合彩结算吞吐」T06a,PRD 2026-09-17-lottery-settle-throughput §3.5)。
+// 一期结完后要给中奖玩家发中奖信、给大额派彩建风控标记。原来这两件事在结算收尾里事务外逐人串行、失败就吞:
+// 进程中途重启,没做完的人**永远不补**;重试的话又会**重发**。这张表让它们「恰好一次」:
+// 每个(期次, 玩家, 效果种类)先写一行锚,**锚写成功才发信 / 建标记,锚与信 / 标记同一个事务** ——
+// 要么都有,要么都没有;重投、重试、并发都会撞上唯一约束而什么也不做。
+// ⚠️ 本单只落表结构,读写它的订阅者在 T06b;在那之前没有任何代码写这张表。
+//
+// 不建 Prisma 关系字段(与 `LotteryBet` / `LotteryHistoryDraw` 同一处理):只存 id,
+// 隔离靠每条查询自带租户作用域(`tenantScopeGuard` 扫得到)。于是删租户 / 删用户时这些行不级联,
+// 与 `LotteryBet` 的现状一致(期次与注单同样不随租户级联)。
+model LotteryDrawEffect {
+  id        String   @id @default(cuid())
+  tenantId  String
+  drawId    String // 哪一期(`LotteryDraw.id`)
+  userId    String // 效果落在哪个玩家身上(`User.id`)
+  // 哪一种效果:WIN_NOTICE(中奖站内信)/ BIG_WIN(大奖风控标记)。
+  // 照 `PromoRateBoost.kind` / `PromoWithdrawalHold.kind` 的先例存字符串、不建枚举:取值集合归 T06b 的纯层常量,
+  // 免得同一份清单在 schema 与代码里各存一份。新增一种效果 = 加一个常量值,不改表结构。
+  kind      String
+  createdAt DateTime @default(now()) // 锚写下的时刻 = 效果发生的时刻(与信 / 标记同事务提交)
+
+  // 同一期、同一个玩家、同一种效果最多一行 —— 这就是「中奖信不重发、大奖标记不重建」的保证。
+  // 写入一律 `createManyAndReturn({ skipDuplicates })`(取回实际新写的行,只对这些人发信 / 建标记),**不许 `create()` + 捕获唯一冲突**
+  // (事务内唯一冲突会 ABORT 整个事务,ADR-21 约束 1)。
+  @@unique([tenantId, drawId, userId, kind])
+  // 按期取「这一期已经做过哪些效果」(上线过渡判断、排查)。
+  @@index([tenantId, drawId])
+}
+
+// 每租户每彩种一份配置:总开关 + 每玩法(开关/逐项赔率/单注限额)+ 映射 + 审核。
+model LotteryConfig {
+  id          String  @id @default(cuid())
+  tenantId    String
+  lotteryCode String  @default("hk6")
+  enabled     Boolean @default(false) // 彩种总开关
+
+  // 每玩法:{ [play]: { enabled, odds: {optionKey: milli}, minCents, maxCents } }
+  // 赔率毫值(×1000)与限额(cents)在 JSON 内以数字存(同 risk/withdrawal 配置惯例);读取时 BigInt 化限额。
+  plays Json @default("{}")
+
+  // 映射与流程配置
+  zodiacYear String @default("HORSE") // 当年生肖兜底(无 yearMappings 匹配时用;生肖号码由公式推导)
+  wuxing     Json   @default("{}") // 兜底五行表 { GOLD:[..], WOOD:[..], WATER:[..], FIRE:[..], EARTH:[..] }(无公式,逐年配)
+
+  // 按农历年映射:每条 { startAt(ISO,该年映射生效起点), zodiacYear, wuxing }。建期按该期开奖时刻(closeAt)解析生效年、快照进 draw.mappings。
+  // 空数组则回退到上面的单值 zodiacYear/wuxing(向后兼容)。
+  yearMappings      Json @default("[]")
+  reviewersRequired Int  @default(1) // 开奖所需审核通过人数(录入人不计)
+  maxSelections     Int  @default(10) // 复式单玩法最多选号/肖/尾数
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, lotteryCode])
+}
+
+// 六合彩**导入的历史开奖**(2026-09-13 战役「六合彩修复」T15,PRD 2026-09-11-lottery-history-and-rules §3.1.2)。
+// 新租户开张时玩家页「上期号码 / 近期开奖 / 历史弹窗 / 路单」全空 —— 租户在后台粘贴官方历史号码补上。
+//
+// **刻意另开一张表,不进 `LotteryDraw`、不给期次加「导入」状态**:期次表被报表、仪表盘、营销回填、
+// 钱包流水号几十处读着,加一个状态就要逐处确认「这里要不要排除导入的」,漏一处就是没有钱的历史
+// 混进报表或结算。另开一张表,**只有明确要读它的地方才读得到** —— 读者白名单由
+// `test/lotteryHistoryReaders.test.ts` 钉着(导入服务 · 后台导入接口 · 玩家近期开奖 · 上报中心登记)。
+//
+// 不建 Prisma 关系字段(与 `LotteryDraw` / `PromoEnrollment` 同一处理):只存 tenantId,
+// 隔离靠每条查询自带租户作用域(`tenantScopeGuard` 扫得到)。
+model LotteryHistoryDraw {
+  id          String @id @default(cuid())
+  tenantId    String
+  lotteryCode String @default("hk6")
+  issue       String // 期号,原样存官方写法(如 "26/090");与正式期次的写法常常不同,所以玩家端合并**按日期不按期号**
+  // 开奖日期:`YYYY-MM-DD`,**彩种所在地(香港 / UTC+8)的日历日**,不存时刻 —— 与 `LotteryDraw.drawDate` 同形同口径。
+  // 不加唯一约束:「导入之间同日也拒」是服务层在租户锁内判的(PO 可推翻,推翻时不必动 schema)。
+  drawDate      String
+  drawNumbers   Int[] // 6 个正码,有序
+  specialNumber Int
+  // 导入(或改日期)那一刻按**运营在六合彩配置里配的年份映射**算好的生肖年快照
+  // (`requireYearMapping`,与正式期次建期同一个函数;那一年没配 → 该行拒导,D-222)。
+  // **快照不回算**:运营之后改年界,已导入的行不变(与 `LotteryDraw.mappings` 同一处理)。
+  zodiacYear String
+
+  // 操作人:后台账号邮箱(与 `AuditLog.actorLabel` 同一写法,列表直接显示,不建 FK)
+  createdBy String
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, lotteryCode, issue])
+  @@index([tenantId, lotteryCode, drawDate])
+}
+
+// 六合彩 · **玩法规则**(租户在后台写的 markdown 原文,2026-09-13 战役「六合彩修复」T16,
+// PRD 2026-09-11-lottery-history-and-rules §3.2)。每租户每彩种至多一行。
+// **不进 `LotteryConfig`**(审核 R-1):配置每笔下注整行读两次,把最长 20,000 字塞进同一行 = 每注白读 20KB。
+// **「有没有规则」= 这一行在不在**:清空保存即删行,玩家端入口随之消失(D-163,平台不提供默认文案)。
+// 读者白名单 `test/lotteryRuleDocReaders.test.ts`:下注 / 结算 / 读配置的路径一处都不许读它。
+model LotteryRuleDoc {
+  id          String   @id @default(cuid())
+  tenantId    String
+  lotteryCode String   @default("hk6")
+  content     String // markdown 原文,原样存、原样给玩家;渲染只走 `lotteryRuleMarkdown` 那一份配置(不渲染 HTML 与图片)
+  updatedBy   String // 后台账号邮箱(与 `AuditLog.actorLabel` 同一写法,不建 FK)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([tenantId, lotteryCode])
+}
+
+// ─── 营销体系重构 L1(PRD 2026-07-19-promo-engine · 阶段 0)────────────────
+// 全部带 id 代理键(否则命中 reporting.ts 的「composite-PK without id」被排除上报)
+// 与 tenantId(隔离铁律)。
+
+model RewardGrant {
+  id               String   @id @default(cuid())
+  tenantId         String
+  userId           String
+  idempotencyKey   String // 生成器唯一来源 rewards.ts keys.*;不含 version
+  primitive        String // creditCash.grant | grantLockedBonus | accrueClaimable
+  amountCents      BigInt
+  currency         String   @default("USD")
+  sourceType       String // deposit|manual|cashback|checkin|milestone|vip|referral|promo
+  ruleId           String? // L3:limits.perUser 计数与按规则列 grant 需可索引
+  ruleVersion      Int?
+  budgetKind       String? // campaign | scope | none —— 「未配置=无限额+审计标注」的落点
+  budgetKey        String?
+  riskBandSnapshot String? // 顶层列:CAPTURE_REDACT 只能按列名剥离,嵌套 JSON 路径无效
+  sourceMeta       Json? // 命中条件快照(不含 riskBand)
+  createdAt        DateTime @default(now())
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, ruleId, userId, createdAt])
+  @@index([tenantId, userId, createdAt])
+}
+
+model RewardBudget {
+  id           String   @id @default(cuid())
+  tenantId     String
+  scopeKey     String // mech:checkin|mech:referral|mech:vip|mech:milestone|tenant:marketing-total|promo:{ruleId}
+  currency     String   @default("USD") // 否则多币种最小单位相加 = 金额红线
+  budgetCents  BigInt? // null = 无限额(+审计标注)
+  grantedCents BigInt   @default(0) // 累计毛发放额(只增不减,与 Campaign.grantedCents 一致)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([tenantId, scopeKey, currency])
+}
+
+// L2 投递状态(#157 spike 定案,ADR-23)。**零游标设计**:emit 时在同一业务事务内
+// 为每个注册订阅者 fan-out 一行 pending,批 dispatch = `WHERE status='pending'` ——
+// 不依赖 seq/occurredAt 游标(AnalyticsEvent 无 seq 且禁 update;游标有「提交乱序→
+// 永久跳过」,ADR-21 约束 2)。**至少一次**:崩溃中断的行留在 pending 下轮重试,
+// 重复投递由订阅者自带幂等锚兜住(无锚不许注册,assertSubscribable)。
+// **在 CAPTURE_EXCLUDED_TABLES 中**(审计 A3):实例运维态,捕获会把自托管每事件
+// 放大从 2N 推到 2N+订阅者数×N,且把无意义的投递状态复制上中心。
+model EventDispatch {
+  id         String   @id @default(cuid())
+  tenantId   String
+  eventId    String // AnalyticsEvent.id(不设 FK:事件表只追加、无关系字段,与 RewardGrant 同风格)
+  subscriber String // 订阅者名(静态注册表键)
+  status     String   @default("pending") // pending | processing(已认领,防并发双投)| done | failed(超过重试上限,需人工)
+  attempts   Int      @default(0)
+  lastError  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([eventId, subscriber])
+  @@index([status, createdAt]) // 批 dispatch 扫描面:pending 常态近空,done 靠 createdAt 归档
+  @@index([tenantId])
+}
+
+// 实时返水计提的幂等锚(阶段 1 前置 P1 / #160,inbox 模式)。
+// 锚 = **业务事实键**(round:{roundId} | pp:{txRef} | lottery:{drawId}:{userId}:{play}),
+// **不是** AnalyticsEvent.id —— 事实键在直调路径(今天)与 dispatch 路径(阶段 1)都能
+// 确定性推导,故同时挡住:①同事件重投递 ②过渡期直调+dispatch 双触发 ③emit-backfill
+// 以新行重发同一业务事实。eventId 锚只能挡第 ① 种(审计 A2 的最终修正)。
+// 写入必须 createMany({skipDuplicates})(ADR-21 约束 1),与计提同事务(回滚则锚一起消失)。
+model RebateAccrualLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  anchor    String // 业务事实键,见上
+  createdAt DateTime @default(now())
+
+  // ── 冲正面(2026-09-04,PRD D-1 选项 a)────────────────────────────────────
+  // 「这一注不算数了」时要**精确减**掉它当初计提的那一笔,而不是按 `bet × 费率` 反算 ——
+  // 反算在日封顶截断过的那一天会把玩家**别的注**的返水一起减掉。所以计提时把
+  // 「这一笔实际记进了哪一行、记了多少」原样留在锚行上。
+  // 全部可空:**存量行不回填**,冲正时按 null 跳过并留痕(不静默)。
+  grantedCents  BigInt? // 这一笔实际计提进 RebateSettlement.rebateCents 的额(已过日封顶)
+  turnoverCents BigInt? // 这一笔计进 RebateSettlement.turnoverCents 的有效打码额(= 下注额)
+  dateKey       String? // 记进了哪一天(租户时区)—— 与 groupKey 一起定位那一行
+  groupKey      String? // 记进了哪一组(含 'rt:' 命名空间前缀)
+  // **冲正水位**:已经冲掉的那部分回滚比例的**分子**(与该路径传入的分母配对 ——
+  // 三方回滚传「累计回滚额 / 原注额」,故这一列就是累计回滚额;全额路径传 1/1,故为 1)。
+  // 冲正按「目标 = 计提额 × 新水位/分母 − 计提额 × 旧水位/分母」算 —— 与 `reverseWagering`
+  // 逐字同一口径。**没有这一列就没有幂等**:部分回滚可多笔(cryptogame 常态),
+  // 只传本次额会漏减、传累计额会重减,两种都是静默的。
+  // ⚠️ 同一个锚的多次冲正必须来自同一条路径(分母同基数)—— 今天锚与路径是一一对应的。
+  // 水位记「回滚额」而不是「已冲返水额」的理由见 `roundReversalSpec.rebateReverseDelta`:
+  // 返水额会被日封顶截断成 0,拿它当水位会让有效打码额被反复减,而返水那一列一直是对的。
+  reversedBetCents BigInt?
+
+  @@unique([tenantId, anchor])
+  @@index([tenantId, userId])
+}
+
+model CheckinClaim {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  // 勘误(2026-08-12,ADR-42 批三):原写「沿用 checkin.ts dayStr() 服务器 tz」——
+  // 已改为**租户时区**的 `YYYY-MM-DD`(旧格式是 0 基月的 `2026-7-12`)。
+  // 存量行沿用旧格式,与新行不冲突:同一天不会既有旧键又新插一行,
+  // 因为「今天签过没」的第一道闸(lastCheckinAt 比较)先拦住了。
+  dateKey   String
+  grantId   String?
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, userId, dateKey])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 统一审批闸(PRD 2026-08-02)。四类动作共用:提现放行 / 调余额 / 活动启用 / 群发。
+// **六合彩开奖不在此列** —— 用户 8-02 决定保持它自己那套(LotteryDraw.reviewedBy)。
+//
+// 三处设计是被审查逼出来的,改之前先读 PRD §3.2 / §3.4:
+//
+// ① `activeDedupeKey` 是**可空占位列**,不是普通业务字段。PENDING 时 = dedupeKey,
+//    一进终态就必须在**同一个 update 里**置 null。它替代的是「只约束 PENDING 行的部分
+//    唯一索引」—— 那种索引 Prisma 表达不了,手写 SQL 建的话 `db push` 会**静默抹掉**它,
+//    而它失效的形态正是它要防的事故(同一笔提现被两个人各放行一次)。
+//    `dedupeKey` 保留全量值供历史查询,占位语义只看 `activeDedupeKey`。
+//
+// ② `executingAt` 存在只为一件事:执行途中进程崩溃时,这行不会永远卡在 EXECUTING。
+//    超过 APPROVAL_EXECUTING_TIMEOUT_MS 即在读取/提交时惰性判为 FAILED 并释放占位。
+//    不加 cron —— 定时任务是「人必须记得部署的一步」,漏了的形态一律静默。
+//
+// ③ `requiredCount` 是**建请求时的快照**,不是批准时现读配置。抄 LotteryDraw.reviewersRequired
+//    那行注释的教训:现读的话,把人数从 2 调到 1 会让在途请求的门槛当场降低。
+model ApprovalRequest {
+  id        String @id @default(cuid())
+  tenantId  String
+  actionKey String // approvalActions.ts 注册表的 key,如 withdrawal.approve
+
+  /// 去重键全量值(有目标对象=目标 id;无目标=payloadHash)。仅供展示与历史查询。
+  dedupeKey       String
+  /// 占位列:PENDING 时 = dedupeKey,进终态同 update 置 null。见上 ①。
+  activeDedupeKey String?
+
+  payload           Json // 提交那一刻定格的业务参数(含 opRef / ackRisk 等人为确认)
+  payloadHash       String // 稳定序列化哈希,键序无关
+  /// 目标对象自身的指纹(如 PromoRule.contentHash)。批准时比对,变了即作废 ——
+  /// 2c C3 的原教训:「审的是 A、发的是 B,而且不报错」。
+  targetFingerprint String?
+  targetType        String // Transaction | User | PromoRule | Notification
+  targetId          String?
+
+  requestedBy      String // Operator.id
+  requestedByLabel String // 提交时的 email 快照(操作员可能被删,历史仍要说得出是谁)
+  /// 已批准的 Operator.id(去重、须 ≠ requestedBy)。展示用的名字读取时按 id 解析,
+  /// **不在这里存一份** —— 两份同一事实必然漂移。逐次批准另有 AuditLog。
+  approvedBy       String[] @default([])
+  requiredCount    Int // 见上 ③
+
+  status       ApprovalStatus @default(PENDING)
+  failReason   String? // FAILED / REJECTED / CANCELLED / EXPIRED 的原因,必须能显示给人看
+  executedMeta Json? // 执行回写(如群发实发人数:批的是预估 500、实发 812 要看得见)
+
+  createdAt   DateTime  @default(now())
+  executingAt DateTime? // 见上 ②
+  resolvedAt  DateTime?
+
+  @@unique([tenantId, actionKey, activeDedupeKey])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, requestedBy])
+}
+
+enum ApprovalStatus {
+  PENDING
+  EXECUTING // 认领态:批准数达标、正在执行。CAS 翻入,防并发双执行
+  APPROVED
+  REJECTED
+  CANCELLED
+  EXPIRED
+  FAILED // 批准了但执行被业务判定拦住(目标已变、超限、崩溃中断)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 获客来源采集(PRD 2026-08-02-acquisition-capture)。**只采集,不做报表**。
+//
+// 为什么单独一张表、不塞 AnalyticsEvent(PRD §3.2):
+//   ① 事件表 telemetry 档 90 天后归档删除,而来源要跟着账号长期看;
+//   ② 事件表所有消费方都按 userId 组织,匿名行会让它们全部要处理 null 分支;
+//   ③ 匿名数据的留存策略不同(180 天,与匿名标识同寿命)。
+//
+// **不存什么**(每条都是红线,见 PRD §3.4):IP 原文(只用来查一次国家,查完即弃)·
+// User-Agent 原文 · 完整 URL / query(可能带别人系统塞进来的邮箱手机号)·
+// referrer 完整 URL(只留域名 —— 「从 t.me 来的」是渠道,`t.me/xxx/123` 是行为轨迹)。
+//
+// **不与 User 关联**(PRD §3.10):账号上只物化来源字段、不存 visitorId。
+// 存了就等于把「这个账号 = 这个浏览器」永久钉死,反而制造一份更强的追踪关联;
+// 代价是无法响应定向删除请求 —— 已登记进 compliance,持牌前重新评估。
+model AcquisitionTouch {
+  id        String @id @default(cuid())
+  tenantId  String
+  /// 匿名访客标识(`bs_av` cookie 的值)。**不与任何账号关联**,见上。
+  visitorId String
+
+  /// 渠道位。UTM 优先;只带 `?ref=` 时填 'referral'(推广员导流是当前唯一真实获客渠道)
+  utmSource   String?
+  utmMedium   String?
+  /// 活动位。只带 `?ref=` 时这里放推广码
+  utmCampaign String?
+  utmTerm     String?
+  utmContent  String?
+
+  /// 外部来源的**域名**,不是完整 URL
+  referrerHost String?
+  /// 落地路径,**不含 query**
+  landingPath  String
+  /// 由 IP 查出的派生值。IP 本身不存
+  country      String?
+
+  /// 链接里的 `?ref=` 推广码,**与 utmCampaign 并存**(2026-08-08 补)。
+  ///
+  /// 为什么要单开一列:采集口径是「UTM 优先」——运营显式打了渠道标记时那是更具体的意图,
+  /// 对渠道效果报表是正确的。但代价是**同时带 UTM 和 ref 的链接,推广码根本没被存下来**,
+  /// 于是玩家隔天自己来注册时归属回落不了,**代理白带一个人**。
+  /// 两者分列之后,渠道归渠道、归属归归属,互不牺牲。
+  refCode String?
+
+  createdAt DateTime @default(now())
+
+  /// 去重 + 取「最后一次」都靠它
+  @@index([tenantId, visitorId, createdAt])
+  /// 180 天清理按时间扫
+  @@index([createdAt])
+}
+
+/// AI 说「系统做不到」的台账(AI 营销升级批 4,PRD 2026-08-08 §3.6)。
+///
+/// ── 它是需求信号,不是错误日志 ────────────────────────────────────────────
+/// 运营说「玩家推荐好友注册就送 10 块」,AI 正确地回「系统没有这个触发点」——
+/// 这是一次**有效答复**,不是一次失败。但如果它只显示一次就消失,
+/// 那么「运营到底想要什么我们没有」这件事**永远没有人知道**。
+/// 所以落库:重复提正是需求强度,同一条被提十次比十条各提一次更值得做。
+///
+/// **纯只读台账**:不去重、不设已读/处理状态(2026-08-08 用户定)——
+/// 状态管理等有真实使用量再说,现在加只会多一个没人维护的字段。
+/// 玩家身上因为**参加了某条活动**而背着的出款条件(PRD `2026-09-11-promo-block-builder` 批 2)。
+///
+/// ── 为什么挂在玩家身上,不挂在规则上 ────────────────────────────────────────
+/// 「参加了这条活动」= **拿到过它发的钱**(D-11)。义务是那一笔钱带来的,所以规则被暂停
+/// 或结束,**已经产生的义务不解除** —— 否则运营一暂停活动,所有在途义务当场蒸发,
+/// 而那批玩家的钱已经发出去了。解除只有一条路:运营在用户 360 抽屉里逐条解除(留审计)。
+///
+/// ── 一笔奖励最多三行 ───────────────────────────────────────────────────────
+/// 三种条件各一行(人工稽核 / 打码倍数 / 时间锁),**不合成一行**:它们的清除时机、
+/// 判定方式、给玩家看的话全都不一样,合成一行就只能用一个状态表达三件事。
+///
+/// ── 与奖金自己的打码是两回事 ───────────────────────────────────────────────
+/// `BonusGrant.wageringRequiredCents` 管的是「这笔**奖金**什么时候能变成可提现余额」;
+/// 这里管的是「这个**玩家**什么时候能把钱提走」。免打码现金没有前者,却可能需要后者 ——
+/// 那正是这张表存在的理由。
+/// 活动发出的**返水 / 返佣加成额度**(积木台批 4b,2026-09-12)。
+///
+/// ── 为什么是「额度」不是「时段」(PO 2026-09-12 拍板)──────────────────────
+/// PO 的原话:「到了 1000,他自己核销了,就没有了」。结束条件是**额度用完**,不是时间到。
+/// 所以这张表的核心是 `usedCents` —— 每次计提把额外那部分累加进去,到顶即核销。
+///
+/// ⚠️ **绝不去改 `Tenant.config` 里的费率**。那是全局配置,活动改它的形态是
+/// 「活动结束忘了改回来 = 长期多发钱且零信号」,而那正是这个需求要消灭的东西。
+model PromoRateBoost {
+  id       String @id @default(cuid())
+  tenantId String
+  userId   String
+
+  /// 哪条活动发的。规则不可物理删除,所以这是稳定引用。
+  ruleId   String
+  /// 活动名快照 —— 规则改名后,运营回头看这笔加成时要知道当时叫什么。
+  ruleName String
+
+  /// 发放的幂等锚(`RewardGrant.idempotencyKey`)。重投同一笔奖励不许再发一份额度。
+  grantKey String
+
+  /// 加哪一样。取值集合的事实源在纯层 `promoBoostSpec.BOOST_KINDS`(rebate / referral)——
+  /// 照 `PromoWithdrawalHold.kind` 的先例:值集归纯层,这里不建枚举,免得同一份清单存两处必漂。
+  kind String
+
+  /// 在原费率之上**额外**加多少(万分比)。例:原 50bps、加成 2500bps(+25%)→ 实得 62.5bps。
+  boostBps Int
+
+  /// 额度:额外那部分累计到多少就核销(最小单位)。
+  quotaCents BigInt
+  /// 已经用掉多少。**扣减与发钱同事务**,并发走条件更新 —— 两笔计提各扣一次同一份额度
+  /// 的形态是「都读到 990、都以为还剩 10,于是发出 20」。
+  usedCents  BigInt @default(0)
+
+  /// OPEN / USED(额度用完核销)/ EXPIRED(兜底止期到,没用完也作废)/ REVOKED(运营撤销)。
+  /// **四档不能合并成一个布尔** —— 用完的、过期的、被撤的,事后追责是三件事。
+  status String @default("OPEN")
+
+  /// 兜底止期(PO 定 90 天)。额度制没有自然终点,不设兜底的形态是
+  /// 「玩家半年后回来还带着一笔谁也想不起来的加成」。到期没用完 = 作废,不补。
+  expiresAt DateTime
+  /// 落终态的时刻(用完 / 过期 / 撤销)。
+  closedAt  DateTime?
+
+  /// 运营撤销时的留痕。原因必填 —— 这是个影响发钱的动作。
+  revokedBy     String?
+  revokeReason  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // **不建 Prisma 关系字段**,与 `PromoWithdrawalHold` 同一处理:这张表只存 id,
+  // 隔离靠每条查询自带租户作用域(`tenantScopeGuard` 扫得到)。建关系会多出两个
+  // 反向字段挂在 Tenant / User 上,而它们一个消费方都没有。
+
+  /// 重投同一笔发放不许再发一份额度(与出款条件同一条家法)。
+  @@unique([tenantId, grantKey, kind])
+  /// 计提路径上每次都要查「这个玩家此刻有没有生效中的加成」—— 这条索引是它的。
+  @@index([tenantId, userId, kind, status])
+  /// 按活动看影响面。
+  @@index([tenantId, ruleId])
+}
+
+
+/// 活动报名(2026-09-13,PRD `2026-09-13-promo-opt-in.md`)。
+/// 玩家在活动页点一次「参与活动」落一行。**不发钱、不进账本、不占预算** ——
+/// 它只是一个事实:这个人什么时候报的名。配了 `spec.optIn` 的规则,
+/// 四条发放路径都要先查到这一行、且**事件发生在报名之后**才算数(fail-closed)。
+model PromoEnrollment {
+  id       String @id @default(cuid())
+  tenantId String
+  userId   String
+
+  /// 哪条活动。规则不可物理删除,所以这是稳定引用。
+  ruleId String
+
+  /// 报名时刻。**所有判据都拿它跟事件时刻 / 周期起点比**,所以它是这张表的承重列。
+  /// 与 `createdAt` 分开存(今天相同),理由同 `PromoWithdrawalHold.countFrom`:
+  /// 将来若有「运营代为补报名」,两者会分开,而拿错一个就是算错谁该拿钱。
+  enrolledAt DateTime @default(now())
+
+  createdAt DateTime @default(now())
+
+  // **不建 Prisma 关系字段**,与 `PromoWithdrawalHold` / `PromoRateBoost` 同一处理:
+  // 只存 id,隔离靠每条查询自带租户作用域(`tenantScopeGuard` 扫得到)。
+
+  /// **重复点「参与」是幂等的,不是错误** —— 靠这条唯一约束 + `createMany({skipDuplicates})`。
+  /// 不得用 `create()` + 捕获唯一冲突:事务内唯一冲突会 ABORT 整个事务(ADR-21 约束 1)。
+  @@unique([tenantId, ruleId, userId])
+  /// 发放路径上按 (租户, 玩家) 批量取这个人报过哪些活动 —— 这是本表的热查询。
+  @@index([tenantId, userId])
+  /// 后台健康行按活动数「N 人已报名」。
+  @@index([tenantId, ruleId])
+}
+
+/// 活动发放申请(批 3,PRD `docs/prd/2026-09-18-promo-p0-coverage.md` §3.3C)。
+///
+/// **「一笔钱算出来了,但要人点过才发」的那张单子。** 两种来源、同一张表:
+///   · `SYSTEM` —— 周期结算算出名单时,活动配了「发放前须人工审核」,于是不发钱,先落一张单;
+///   · `PLAYER` —— 申请制:玩家在活动页点「申请」,当场按本期基数算出金额落单。
+///
+/// ⚠️ **玩家不进审批闸**(`ApprovalRequest.requestedBy` 是 `Operator.id`,塞不进玩家)。
+/// 两层各管各的:玩家/系统发起的申请落这张表;**运营那个「批准发放」的动作才进审批闸**,
+/// 由另一个人批(闸①禁自批,`MIN_APPROVERS_TO_ENABLE = 2`)。
+model PromoApplication {
+  id       String @id @default(cuid())
+  tenantId String
+  userId   String
+
+  /// 哪条活动。规则不可物理删除,所以这是稳定引用。
+  ruleId String
+
+  origin PromoApplicationOrigin
+  status PromoApplicationStatus @default(PENDING)
+
+  /// **发放锚**:与 `keys.promo(ruleId, sourceRef)` 用的是同一个串(`{periodKey}:{userId}`)。
+  /// 本批不新建发钱锚 —— 批准后走的就是周期结算那条路的幂等键,所以同一期
+  /// 重复批两张单也只会发一笔。
+  sourceRef String
+  /// 归属周期(锚在日历边界上,由 population provider 产出;引擎只透传)。
+  periodKey String
+
+  /// **快照:审批人看到的就是这两个数,批准后发的也是这个数**(PO 2026-09-18 选「按入列那一刻的快照」)。
+  /// 批准那一刻重算的形态是「审的是 A、发的是 B,而且不报错」—— 本仓库反复吃过亏。
+  /// 预算 / 限领 / 风控仍在**执行那一刻**复查(那些闸长在既有发放函数里)。
+  amountCents BigInt
+  basisCents  BigInt
+
+  /// 规则内容指纹快照。批准执行前比对,变了即作废(与 `promo.activate` 同一条口径)。
+  ruleVersion     Int
+  ruleContentHash String
+
+  /// 运营点「批准发放」之后,那条审批闸请求的 id。**钱不是这张单发的,是那条请求执行的**。
+  approvalRequestId String?
+
+  /// **在途占位键**:在途时 = `sourceRef`,落终态时置 null。
+  /// 「同一活动同一周期只能有一张待审」靠它;而**被拒之后能再申请**靠的正是它会被置空
+  /// (硬钉 `sourceRef` 的话,拒一次就永远申请不了了)。形态照 `ApprovalRequest.activeDedupeKey`。
+  activeKey String?
+
+  /// 终态留痕。超时作废的 `failReason` 要说清是「超时」,运营才数得出「这一期有 N 笔没发」。
+  resolvedAt DateTime?
+  resolvedBy String?
+  failReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // **不建 Prisma 关系字段**,与 `PromoEnrollment` / `PromoWithdrawalHold` 同一处理。
+
+  @@unique([tenantId, ruleId, activeKey])
+  /// 后台「活动审核」队列:按租户取待审的,等得最久的在前。
+  @@index([tenantId, status, createdAt])
+  /// 玩家活动页:这个人在这批活动上有没有在途申请。
+  @@index([tenantId, userId, status])
+  /// 活动统计:这条活动这一期作废了几笔。
+  @@index([tenantId, ruleId, status])
+}
+
+enum PromoApplicationOrigin {
+  PLAYER // 玩家在活动页点「申请」
+  SYSTEM // 周期结算算出名单,活动要求发放前人工稽核
+}
+
+enum PromoApplicationStatus {
+  PENDING // 待运营处理
+  SUBMITTED // 运营已点「批准发放」,正在走审批闸等第二个人批
+  APPROVED // 已批准且钱已发出
+  REJECTED // 运营拒绝(玩家可再申请)
+  CANCELLED // 玩家自己撤回
+  EXPIRED // 超过 7 天无人审核,**作废**:不发、不顺延、不自动放行
+  FAILED // 批准了但执行被业务判定拦住(预算不足、限领已满、风控档变高)
+}
+
+model PromoWithdrawalHold {
+  id       String @id @default(cuid())
+  tenantId String
+  userId   String
+
+  /// 哪条活动带来的。规则不可物理删除,所以这是稳定引用。
+  ruleId   String
+  /// 活动名快照。**规则改名后,运营回头看这条义务时要知道当时叫什么** ——
+  /// 现查规则名会显示新名字,而玩家当时看到的是旧名字。
+  ruleName String
+
+  /// 哪一笔奖励带来的。锁定奖金有 `BonusGrant`,免打码现金没有(那时为 null)。
+  bonusGrantId String?
+  /// 发放的幂等锚(`RewardGrant.idempotencyKey`)。**重投同一笔奖励不许再建一行义务** ——
+  /// 唯一约束就建在它和 kind 上。
+  grantKey     String
+
+  /// 三选一。取值集合的事实源在 `promoWithdrawalSpec.ts` 的 `HOLD_KINDS`
+  /// (照 `ProviderTransaction.type` 的先例:值集归纯层,这里不建枚举,免得同一份清单存两处必漂)。
+  kind String
+
+  /// 打码档专用:要打够多少(基数 × 倍数,最小单位)。
+  requiredCents BigInt?
+  /// 打码档专用:从哪一刻起算玩家的投注。**存下来而不是用 createdAt** ——
+  /// 两者今天相同,但「补建义务」这类操作会让它们分开,而算错基线就是算错钱。
+  countFrom     DateTime?
+
+  /// 时间锁档专用:什么时候解锁。
+  opensAt DateTime?
+  /// 人工稽核档专用:义务什么时候到期(默认 30 天)。打码与时间锁满足即清,不设到期。
+  expiresAt DateTime?
+
+  /// OPEN(还背着)/ CLEARED(自己满足了)/ EXPIRED(稽核义务到期)/ RELEASED(运营解除)。
+  status String @default("OPEN")
+
+  clearedAt     DateTime?
+  /// 运营解除时留的痕:谁、为什么。**原因必填**由服务层校验 —— 事后追责唯一能问的就是它。
+  releasedBy     String?
+  releaseReason  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// 同一笔奖励的同一种条件只建一行 —— 重投/重试不许把义务叠起来。
+  @@unique([tenantId, grantKey, kind])
+  /// 提现那一刻按 (租户, 玩家, 还开着的) 取 —— 这是本表唯一的热查询。
+  @@index([tenantId, userId, status])
+  /// 运营按活动回看「这条活动给多少人留了义务」。
+  @@index([tenantId, ruleId])
+}
+
+model PromoCantDo {
+  id            String   @id @default(cuid())
+  tenantId      String
+  /// 运营的原话。**已过出站红线扫描**(能发给模型的才会走到这里),但仍是租户内部数据。
+  description   String
+  /// AI 的答复:缺的是什么机制。
+  cantDo        String
+  /// 提示词模板版本 —— 与 LlmTrace 同一个号,回看时能对上当时的行为。
+  promptVersion Int
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// 高级权重打分项 · 客户评级 L1-L4 (PRD docs/prd/2026-09-14-advanced-scoring.md)
+//
+// 与五轴画像 (ProfileSnapshot / User.valueBand) **刻意两套并存**,各说各的:
+// 五轴回答「这个玩家画像长什么样」,本评级回答「该给什么服务」。PO 2026-09-14 定。
+// 本评级**不接任何发钱路径** —— 不进营销圈人条件、不碰 VIP、不参与提现判定。
+// ---------------------------------------------------------------------------
+
+/// 客户服务等级。分档左闭右开: L1 [0,40) L2 [40,60) L3 [60,80) L4 [80,100]。
+/// 枚举值与显示名分离 —— L4 的显示名 2026-09-14 从「VIP 候选」改成「核心客户」
+/// (本评级与 VIP 零关系,名字里带 VIP 会让运营以为审核过了就升 VIP),而枚举值没动。
+enum CustomerTier {
+  OBSERVING // 待观察:首次真钱下注不足 30 天,或关键数据不足
+  L1 // 标准客户 —— 标准客服
+  L2 // 稳定客户 —— 优先客服队列(待培养)
+  L3 // 重点客户 —— 高级客服专线(定期服务与优惠互动,防流失)
+  L4 // 核心客户 —— 专属服务、特殊定制、各类优惠资格
+}
+
+/// 数据充分性。**缺失不许被解释成实际表现**(来源规格 4.2)。
+enum DataSufficiency {
+  FULL // 七项齐全
+  PARTIAL // 有 null 项(按中性 50 计),分数可用但界面要标注
+  INSUFFICIENT // 关键数据缺失 → 不生成新分数,保留上一版并标「待复核」
+}
+
+/// 每玩家当前评级(物化一行)。每日批算 upsert 覆盖。
+model UserScore {
+  id       String @id @default(cuid())
+  tenantId String
+  /// **单列唯一**:一个玩家只有一行评级(他只属于一个租户)。
+  /// 下面的 `@@unique([tenantId, userId])` 保留 —— 它不是冗余,而是
+  /// ① 租户作用域的显式表达,② 代码里 `tenantId_userId` 的复合查询入口。
+  /// 只留复合键的话一对一关系建不起来(Prisma 要求定义侧的外键列本身唯一)。
+  userId   String @unique
+
+  /// 总分 **x100 的整数**(39.99 → 3999)。全库只有汇率用 Float,分数同样禁浮点;
+  /// 而且来源规格要求「按未四舍五入原值判定等级」—— 整数存法天然满足。
+  totalScore Int?
+
+  /// 七项分项分,同样 x100。key = e / d7 / d30 / b / a / r / t。
+  /// 值为 null 表示该项无数据(按中性 50 分参与加权,并拉低 dataSufficiency)。
+  components Json @default("{}")
+
+  /// 每日刷新。跟着最新参考分布走,会跳。
+  candidateTier CustomerTier @default(OBSERVING)
+
+  /// **客服看的是这个**。只在月度评审时变,降级还要连续两次。
+  effectiveTier CustomerTier @default(OBSERVING)
+
+  dataSufficiency DataSufficiency @default(INSUFFICIENT)
+  /// 哪几项没数据(给界面说人话用),如 ["a"]。
+  missingFields   String[]        @default([])
+
+  /// 口径版本。任何评分算法变更必须 bump —— 不 bump 的话同一列数字换了含义而无标记。
+  scoreVersion Int @default(1)
+  /// 算这一分时用的参考分布版本(百分位是相对排名,换了分布分数就变)。
+  refDistVersion Int?
+
+  computedAt DateTime?
+
+  /// **月度评审的幂等锚**: "YYYY-MM"(租户时区)。同一期第二次跑直接短路,
+  /// 不碰 downgradeStreak —— 否则一个月跑两次会让「降级要连续两次」当场失效,
+  /// 一次评审就把人降了,而那正是它要防的事。
+  lastReviewedPeriod String?
+
+  /// 连续几次月度评审都够不着当前生效档。满 2 才真降级。
+  downgradeStreak Int @default(0)
+
+  /// L4 的人工审核闸:**审过才允许生效档落 L4**,没审过停在 L3。
+  /// 规格 §4.3 要求 L4 经人工确认后才给专属服务;做成一道闸而不是一个提示,
+  /// 是因为提示没人看 —— 而「系统自己把人升成最高档」在运营侧是要负责的事。
+  l4Approved   Boolean   @default(false)
+  l4ApprovedAt DateTime?
+  /// 谁审的(Operator.id)。事后要能问「这个人为什么是 L4」。
+  l4ApprovedBy String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// 玩家注销时这一行跟着删 —— 评级是对人的判断,人没了它没有任何意义。
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([tenantId, effectiveTier])
+  @@index([tenantId, candidateTier])
+}
+
+/// 每日快照。留它是为了「相同快照可复算」(来源规格 9.8)与月度评审回溯。
+model UserScoreHistory {
+  id       String @id @default(cuid())
+  tenantId String
+  userId   String
+
+  /// 归属日 = 租户时区当日 00:00 对应的 UTC 时刻(窗口截止点 D)。
+  asOfDate DateTime
+
+  totalScore      Int?
+  components      Json            @default("{}")
+  candidateTier   CustomerTier
+  effectiveTier   CustomerTier
+  dataSufficiency DataSufficiency
+  scoreVersion    Int
+  refDistVersion  Int?
+
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, userId, asOfDate])
+  @@index([tenantId, asOfDate])
+}
+
+/// 参考分布快照。E / D7 / D30 三项金额按**经验百分位**换算成 0-100 分,
+/// 而不是按「满分线」—— 满分线会随业务增长通胀(老用户全饱和),要人定期校准;
+/// 百分位跟着人群自己长。代价写在 PRD 10: 重建分布会让所有人分数变动。
+model ScoreReferenceDist {
+  id       String @id @default(cuid())
+  tenantId String
+
+  /// 哪一项的分布: "e" | "d7" | "d30"
+  metric String
+
+  /// 101 个百分位切点(p0..p100)升序。金额为最小单位整数**字符串**(JSON 无 BigInt,
+  /// 与 ProfileSnapshot.metrics 同一处理)。换算时二分查位置。
+  cutpoints Json
+
+  /// 建这份分布用了多少人。<30 人不生效(全租户停「待观察」+ 页面提示影子运行)。
+  sampleSize Int
+
+  /// 版本号只增。旧版本保留 —— 分数要能复算就必须知道当时用的是哪一份。
+  version Int
+
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, metric, version])
+  @@index([tenantId, metric, createdAt])
+}

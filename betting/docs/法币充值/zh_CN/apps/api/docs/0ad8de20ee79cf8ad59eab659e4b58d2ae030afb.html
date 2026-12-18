@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>余额查询接口</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>余额查询接口</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>余额查询接口</h1>
+<h3>请求URL</h3>
+<ul>
+<li>
+<p>https://{api域名}/api/v3/balance</p>
+</li>
+</ul>
+<h3>请求方式</h3>
+<ul>
+<li>
+<p>application/json   POST</p>
+</li>
+</ul>
+<h3>请求头</h3>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">值</th>
+<th align="left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Authorization</td>
+<td align="left">api-key 720cf440ed3a01f5</td>
+<td align="left">商户API密钥，登录商户后台获取或咨询客服</td>
+</tr>
+<tr>
+<td align="left">Content-Type</td>
+<td align="left">application/json</td>
+<td align="left">application/json</td>
+</tr>
+</tbody>
+</table>
+<h3>请求参数</h3>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">类型</th>
+<th align="center">必填</th>
+<th align="left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">mid</td>
+<td align="left">Number</td>
+<td align="center">是</td>
+<td align="left">商户ID</td>
+</tr>
+<tr>
+<td align="left">sign</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">签名</td>
+</tr>
+</tbody>
+</table>
+<h3>请求参数示例</h3>
+<pre><code class="language-json">{
+    &quot;mid&quot;: &quot;1&quot;,
+    &quot;sign&quot;: &quot;ttxhm4qInC4KZXcBxxkIJ87tkZE=&quot;
+}
+</code></pre>
+<h3>返回结果</h3>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">类型</th>
+<th align="center">必填</th>
+<th align="left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">code</td>
+<td align="left">Number</td>
+<td align="center">是</td>
+<td align="left">200=&gt;成功，-9999=&gt;失败</td>
+</tr>
+<tr>
+<td align="left">message</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">返回信息</td>
+</tr>
+<tr>
+<td align="left">data</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">请求成功时，才返回</td>
+</tr>
+<tr>
+<td align="left">        balance</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">商户余额</td>
+</tr>
+<tr>
+<td align="left">        available_balance</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">可用余额</td>
+</tr>
+<tr>
+<td align="left">        poll_interval</td>
+<td align="left">Number</td>
+<td align="center">可选</td>
+<td align="left">建议余额查询轮询间隔，单位秒；请勿低于 2 秒</td>
+</tr>
+</tbody>
+</table>
+<h3>返回示例</h3>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;,
+    &quot;data&quot;: {
+        &quot;balance&quot;: 300,
+        &quot;available_balance&quot;: 300,
+        &quot;poll_interval&quot;: 2
+    }
+}
+
+</code></pre>
+</article>
+    </section>
+  </div>
+</body>
+</html>

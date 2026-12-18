@@ -1,0 +1,175 @@
+TAP version 13
+# Subtest: 合成:自研已结算 + 三方净额 + 六合彩有效注;被排除的部分只进明细
+ok 1 - 合成:自研已结算 + 三方净额 + 六合彩有效注;被排除的部分只进明细
+  ---
+  duration_ms: 1.462208
+  type: 'test'
+  ...
+# Subtest: 作废局与撤单作废的注**不许**加进已投注(只进明细)
+ok 2 - 作废局与撤单作废的注**不许**加进已投注(只进明细)
+  ---
+  duration_ms: 12.474709
+  type: 'test'
+  ...
+# Subtest: 三方:退款多于窗口内下注时扣到 0 为止,不许扣成负数吃掉别的来源
+ok 3 - 三方:退款多于窗口内下注时扣到 0 为止,不许扣成负数吃掉别的来源
+  ---
+  duration_ms: 0.191083
+  type: 'test'
+  ...
+# Subtest: 扣除明细恰好三个字段、字符串形式(与 depositedCents 同形)
+ok 4 - 扣除明细恰好三个字段、字符串形式(与 depositedCents 同形)
+  ---
+  duration_ms: 0.093916
+  type: 'test'
+  ...
+# Subtest: **自研**:进已投注的那条局查询必须只算 SETTLED(作废局不算)
+ok 5 - **自研**:进已投注的那条局查询必须只算 SETTLED(作废局不算)
+  ---
+  duration_ms: 0.180834
+  type: 'test'
+  ...
+# Subtest: **三方**:下注减去这些下注的退款(按原注时间、只查这个玩家),回查失败必须抛出
+ok 6 - **三方**:下注减去这些下注的退款(按原注时间、只查这个玩家),回查失败必须抛出
+  ---
+  duration_ms: 0.760167
+  type: 'test'
+  ...
+# Subtest: **六合彩**:进已投注的那条注单查询必须带有效注谓词(撤单 / 作废不算)
+ok 7 - **六合彩**:进已投注的那条注单查询必须带有效注谓词(撤单 / 作废不算)
+  ---
+  duration_ms: 0.148334
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 自研 selfSettled:下注侧与退款回查共用 [windowStart, now)
+not ok 8 - **时间窗** · 自研 selfSettled:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 1.126417
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8df539c3c3ac1640/test/withdrawalPassThrough.test.ts:2:9977'
+  failureType: 'testCodeFailure'
+  error: '自研:selfSettled 的时间窗不是 [windowStart, now) —— 与退款回查的上界不对称,时钟错位时被退款的注会被算成已投注'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: "prisma.gameRound.aggregate({ where: { tenantId: args.tenant.id, userId: args.userId, currency: ACCOUNT_CURRENCY, createdAt: { gte: windowStart }, status: 'SETTLED' }, _sum: { betAmount: true } })"
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8df539c3c3ac1640/test/withdrawalPassThrough.test.ts:119:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: **时间窗** · 自研(明细) selfVoided:下注侧与退款回查共用 [windowStart, now)
+not ok 9 - **时间窗** · 自研(明细) selfVoided:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.4055
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8df539c3c3ac1640/test/withdrawalPassThrough.test.ts:2:9977'
+  failureType: 'testCodeFailure'
+  error: '自研(明细):selfVoided 的时间窗不是 [windowStart, now) —— 与退款回查的上界不对称,时钟错位时被退款的注会被算成已投注'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: "prisma.gameRound.aggregate({ where: { tenantId: args.tenant.id, userId: args.userId, currency: ACCOUNT_CURRENCY, createdAt: { gte: windowStart }, status: { not: 'SETTLED' } }, _sum: { betAmount: true } })"
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8df539c3c3ac1640/test/withdrawalPassThrough.test.ts:119:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: **时间窗** · 三方 providerBet:下注侧与退款回查共用 [windowStart, now)
+not ok 10 - **时间窗** · 三方 providerBet:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.341541
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8df539c3c3ac1640/test/withdrawalPassThrough.test.ts:2:9977'
+  failureType: 'testCodeFailure'
+  error: '三方:providerBet 的时间窗不是 [windowStart, now) —— 与退款回查的上界不对称,时钟错位时被退款的注会被算成已投注'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: "prisma.providerTransaction.aggregate({ where: { tenantId: args.tenant.id, userId: args.userId, type: 'BET', currency: ACCOUNT_CURRENCY, createdAt: { gte: windowStart } }, _sum: { amount: true } })"
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8df539c3c3ac1640/test/withdrawalPassThrough.test.ts:119:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: **时间窗** · 六合彩 lotteryValid:下注侧与退款回查共用 [windowStart, now)
+not ok 11 - **时间窗** · 六合彩 lotteryValid:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.089625
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8df539c3c3ac1640/test/withdrawalPassThrough.test.ts:2:9977'
+  failureType: 'testCodeFailure'
+  error: '六合彩:lotteryValid 的时间窗不是 [windowStart, now) —— 与退款回查的上界不对称,时钟错位时被退款的注会被算成已投注'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'prisma.lotteryBet.aggregate({ where: { tenantId: args.tenant.id, userId: args.userId, currency: ACCOUNT_CURRENCY, createdAt: { gte: windowStart }, ...validLotteryBetWhere() }, _sum: { amountCents: true } })'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8df539c3c3ac1640/test/withdrawalPassThrough.test.ts:119:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: **时间窗** · 六合彩(明细) lotteryExcluded:下注侧与退款回查共用 [windowStart, now)
+not ok 12 - **时间窗** · 六合彩(明细) lotteryExcluded:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.114959
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8df539c3c3ac1640/test/withdrawalPassThrough.test.ts:2:9977'
+  failureType: 'testCodeFailure'
+  error: '六合彩(明细):lotteryExcluded 的时间窗不是 [windowStart, now) —— 与退款回查的上界不对称,时钟错位时被退款的注会被算成已投注'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'prisma.lotteryBet.aggregate({ where: { tenantId: args.tenant.id, userId: args.userId, currency: ACCOUNT_CURRENCY, createdAt: { gte: windowStart }, status: { in: [...LOTTERY_BET_EXCLUDED] } }, _sum: { amountCents: true } })'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8df539c3c3ac1640/test/withdrawalPassThrough.test.ts:119:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 判定与详情都读合成结果:比较用 wageredCents,打标详情展开 deductions
+ok 13 - 判定与详情都读合成结果:比较用 wageredCents,打标详情展开 deductions
+  ---
+  duration_ms: 0.218
+  type: 'test'
+  ...
+# Subtest: **提现接口**:风控评估抛错 → 强制转人工,且发生在自动放行之前
+ok 14 - **提现接口**:风控评估抛错 → 强制转人工,且发生在自动放行之前
+  ---
+  duration_ms: 1.025583
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 9
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 907.344917
+EXIT=1

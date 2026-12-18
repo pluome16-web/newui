@@ -1,0 +1,24 @@
+证伪 F18 · 登记行漏写不导出的辅助函数_ehRefund
+文件:test/fundsEntrances.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:fn: 'ehRefund', helpers: ['ehApplyPlan'], direction: '入'
+  新:fn: 'ehRefund', direction: '入'
+判据:单测 test/fundsEntrances.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 78 - C1 反向:直接调 postJournal( 的导出函数集合 == 登记表的集合(新加一个记账函数没登记即红并点名)
+  error: |-
+    src/integrations/elitehubz/wallet.ts#ehRefund 登记的 helpers 与语法树算出来的不一致(登记 [],实际 ["ehApplyPlan"])
+    + actual - expected
+    
+    + []
+    - [
+    -   'ehApplyPlan'
+    - ]
+    
+# tests 80
+# pass 79
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

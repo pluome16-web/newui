@@ -1,0 +1,105 @@
+== accessVerdict(纯函数;未登录 = undefined)==
+未登录            /admin                 -> unauthenticated 弹回 /admin/login
+未登录            /admin/users           -> unauthenticated 弹回 /admin/login
+未登录            /admin/risk-policy     -> unauthenticated 弹回 /admin/login
+未登录            /admin/operators       -> unauthenticated 弹回 /admin/login
+未登录            /admin/security        -> unauthenticated 弹回 /admin/login
+未登录            /platform              -> unauthenticated 弹回 /platform/login
+未登录            /platform/tenants      -> unauthenticated 弹回 /platform/login
+未登录            /platform/audit        -> unauthenticated 弹回 /platform/login
+未登录            /platform/login        -> unauthenticated 弹回 /platform/login
+未登录            /admin/login           -> unauthenticated 弹回 /admin/login
+未登录            /games                 -> 放行
+未登录            /admin/nonexistent     -> unauthenticated 弹回 /admin/login
+平台超管           /admin                 -> wrong-side 弹回 /platform
+平台超管           /admin/users           -> wrong-side 弹回 /platform
+平台超管           /admin/risk-policy     -> wrong-side 弹回 /platform
+平台超管           /admin/operators       -> wrong-side 弹回 /platform
+平台超管           /admin/security        -> wrong-side 弹回 /platform
+平台超管           /platform              -> 放行
+平台超管           /platform/tenants      -> 放行
+平台超管           /platform/audit        -> 放行
+平台超管           /platform/login        -> 放行
+平台超管           /admin/login           -> wrong-side 弹回 /platform
+平台超管           /games                 -> 放行
+平台超管           /admin/nonexistent     -> wrong-side 弹回 /platform
+平台普通角色         /admin                 -> wrong-side 弹回 /platform
+平台普通角色         /admin/users           -> wrong-side 弹回 /platform
+平台普通角色         /admin/risk-policy     -> wrong-side 弹回 /platform
+平台普通角色         /admin/operators       -> wrong-side 弹回 /platform
+平台普通角色         /admin/security        -> wrong-side 弹回 /platform
+平台普通角色         /platform              -> 放行
+平台普通角色         /platform/tenants      -> 放行
+平台普通角色         /platform/audit        -> 放行
+平台普通角色         /platform/login        -> 放行
+平台普通角色         /admin/login           -> wrong-side 弹回 /platform
+平台普通角色         /games                 -> 放行
+平台普通角色         /admin/nonexistent     -> wrong-side 弹回 /platform
+租户超管           /admin                 -> 放行
+租户超管           /admin/users           -> 放行
+租户超管           /admin/risk-policy     -> 放行
+租户超管           /admin/operators       -> 放行
+租户超管           /admin/security        -> 放行
+租户超管           /platform              -> wrong-side 弹回 /admin
+租户超管           /platform/tenants      -> wrong-side 弹回 /admin
+租户超管           /platform/audit        -> wrong-side 弹回 /admin
+租户超管           /platform/login        -> wrong-side 弹回 /admin
+租户超管           /admin/login           -> 放行
+租户超管           /games                 -> 放行
+租户超管           /admin/nonexistent     -> 放行
+租户运营_仅用户与权限和审计 /admin                 -> 放行
+租户运营_仅用户与权限和审计 /admin/users           -> 放行
+租户运营_仅用户与权限和审计 /admin/risk-policy     -> 放行
+租户运营_仅用户与权限和审计 /admin/operators       -> 放行
+租户运营_仅用户与权限和审计 /admin/security        -> 放行
+租户运营_仅用户与权限和审计 /platform              -> wrong-side 弹回 /admin
+租户运营_仅用户与权限和审计 /platform/tenants      -> wrong-side 弹回 /admin
+租户运营_仅用户与权限和审计 /platform/audit        -> wrong-side 弹回 /admin
+租户运营_仅用户与权限和审计 /platform/login        -> wrong-side 弹回 /admin
+租户运营_仅用户与权限和审计 /admin/login           -> 放行
+租户运营_仅用户与权限和审计 /games                 -> 放行
+租户运营_仅用户与权限和审计 /admin/nonexistent     -> 放行
+
+== pageGuard(真函数,夹具替身 next/headers · prisma)==
+-- 风控策略页  pageGuard(settings.manage,tenantOnly)
+   未登录            -> 弹回 /admin/login
+   平台超管           -> 弹回 /platform
+   平台普通角色         -> 弹回 /platform
+   租户超管           -> 放行
+   租户运营_仅用户与权限和审计 -> 弹回 /admin  [query: ?why=permission&denied=%2Fadmin%2Frisk-policy]
+-- 租户操作员页 pageGuard(operators.manage,side=tenant)
+   未登录            -> 弹回 /admin/login
+   平台超管           -> 弹回 /platform
+   平台普通角色         -> 弹回 /platform
+   租户超管           -> 放行
+   租户运营_仅用户与权限和审计 -> 放行
+-- 租户审计页   pageGuard(audit.view,side=tenant)
+   未登录            -> 弹回 /admin/login
+   平台超管           -> 弹回 /platform
+   平台普通角色         -> 弹回 /platform
+   租户超管           -> 放行
+   租户运营_仅用户与权限和审计 -> 放行
+-- 审批待办页   pageGuard(undefined,side=tenant)
+   未登录            -> 弹回 /admin/login
+   平台超管           -> 弹回 /platform
+   平台普通角色         -> 弹回 /platform
+   租户超管           -> 放行
+   租户运营_仅用户与权限和审计 -> 放行
+-- 平台操作员页 pageGuard(operators.manage,side=platform)
+   未登录            -> 弹回 /platform/login
+   平台超管           -> 放行
+   平台普通角色         -> 弹回 /platform  [query: ?why=permission&denied=%2Fplatform%2Foperators]
+   租户超管           -> 弹回 /admin
+   租户运营_仅用户与权限和审计 -> 弹回 /admin
+-- 平台租户页   pageGuard(tenants.manage)
+   未登录            -> 弹回 /admin/login
+   平台超管           -> 放行
+   平台普通角色         -> 弹回 /platform  [query: ?why=permission&denied=%2Fplatform%2Ftenants]
+   租户超管           -> 弹回 /admin  [query: ?why=permission]
+   租户运营_仅用户与权限和审计 -> 弹回 /admin  [query: ?why=permission]
+-- 平台审计页   pageGuard(audit.view,side=platform)
+   未登录            -> 弹回 /platform/login
+   平台超管           -> 放行
+   平台普通角色         -> 放行
+   租户超管           -> 弹回 /admin
+   租户运营_仅用户与权限和审计 -> 弹回 /admin

@@ -1,0 +1,32 @@
+F3 · 把 cancelGrant 里「原因为空就拒」那一行拿掉
+============================================================
+
+── 汇总 ──────────────────────────────────────────────────
+# tests 6778
+# pass 6776
+# fail 2
+
+── 红了哪几条(含错误文案)──────────────────────────────────
+
+not ok 561 - T19 撤销奖金:服务层判原因非空(含纯空白),抛的是 DomainError 子类
+  ---
+  duration_ms: 2.303375
+  error: '撤销奖金 的服务层没有拒空,或抛的不是业务错(裸 Error 会变成 500 + 一句与事实无关的话)'
+  code: 'ERR_ASSERTION'
+  expected:
+  actual: |-
+    export async function cancelGrant(
+
+not ok 2157 - B4 正向 · src/lib/bonus.ts\#cancelGrant · 原因必填 · 本函数(含辅助函数)
+  ---
+  duration_ms: 8.479917
+  error: |-
+    src/lib/bonus.ts#cancelGrant · 原因必填:登记说闸「原因必填」长在「本函数(含辅助函数)」,但那一层剥注释后的函数体里找不到它的标记 ——
+  code: 'ERR_ASSERTION'
+  expected: true
+  actual: false
+  operator: '=='
+
+共 2 条 not ok
+
+EXIT=1

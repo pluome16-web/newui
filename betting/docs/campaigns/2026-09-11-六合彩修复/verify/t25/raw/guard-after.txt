@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: 有效注 · PENDING 计入
+ok 1 - 有效注 · PENDING 计入
+  ---
+  duration_ms: 0.692292
+  type: 'test'
+  ...
+# Subtest: 有效注 · WON 计入
+ok 2 - 有效注 · WON 计入
+  ---
+  duration_ms: 0.0515
+  type: 'test'
+  ...
+# Subtest: 有效注 · LOST 计入
+ok 3 - 有效注 · LOST 计入
+  ---
+  duration_ms: 0.08375
+  type: 'test'
+  ...
+# Subtest: 有效注 · DRAWN 计入
+ok 4 - 有效注 · DRAWN 计入
+  ---
+  duration_ms: 0.046708
+  type: 'test'
+  ...
+# Subtest: 有效注 · CANCELED 不计入
+ok 5 - 有效注 · CANCELED 不计入
+  ---
+  duration_ms: 0.044458
+  type: 'test'
+  ...
+# Subtest: 有效注 · VOIDED 不计入
+ok 6 - 有效注 · VOIDED 不计入
+  ---
+  duration_ms: 0.030375
+  type: 'test'
+  ...
+# Subtest: **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+ok 7 - **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+  ---
+  duration_ms: 0.392333
+  type: 'test'
+  ...
+# Subtest: 排除清单由全集表推出,且恰好是撤单与作废
+ok 8 - 排除清单由全集表推出,且恰好是撤单与作废
+  ---
+  duration_ms: 0.048792
+  type: 'test'
+  ...
+# Subtest: where 片段每次给新对象 —— 调用方改了不会污染下一次
+ok 9 - where 片段每次给新对象 —— 调用方改了不会污染下一次
+  ---
+  duration_ms: 0.235
+  type: 'test'
+  ...
+# Subtest: **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+ok 10 - **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+  ---
+  duration_ms: 1.440042
+  type: 'test'
+  ...
+# Subtest: **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+ok 11 - **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+  ---
+  duration_ms: 0.795709
+  type: 'test'
+  ...
+# Subtest: **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+ok 12 - **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+  ---
+  duration_ms: 0.410541
+  type: 'test'
+  ...
+# Subtest: ④-a **替换前后逐位等价**:schema 里每一个注单状态,旧的两种手写判定与有效注谓词说法一致
+ok 13 - ④-a **替换前后逐位等价**:schema 里每一个注单状态,旧的两种手写判定与有效注谓词说法一致
+  ---
+  duration_ms: 0.142
+  type: 'test'
+  ...
+# Subtest: ④-b **src/lib/lottery.ts · placeBets 接的是有效注谓词** —— ① 下注时单选项上限累计(风控闸)
+ok 14 - ④-b **src/lib/lottery.ts · placeBets 接的是有效注谓词** —— ① 下注时单选项上限累计(风控闸)
+  ---
+  duration_ms: 1.617917
+  type: 'test'
+  ...
+# Subtest: ④-b **src/lib/lottery.ts · finalizeDraw 接的是有效注谓词** —— ② 结算收尾回写期次的注数 / 投注额 / 派彩
+ok 15 - ④-b **src/lib/lottery.ts · finalizeDraw 接的是有效注谓词** —— ② 结算收尾回写期次的注数 / 投注额 / 派彩
+  ---
+  duration_ms: 0.637042
+  type: 'test'
+  ...
+# Subtest: ④-b **src/lib/lotteryReports.ts · drawExposure 接的是有效注谓词** —— ③ 盘中敞口看板
+ok 16 - ④-b **src/lib/lotteryReports.ts · drawExposure 接的是有效注谓词** —— ③ 盘中敞口看板
+  ---
+  duration_ms: 0.447
+  type: 'test'
+  ...
+# Subtest: ④-b **src/app/api/admin/lottery/route.ts · GET 接的是有效注谓词** —— ④ 期次列表的注数 / 投注额 / 派彩实时聚合
+ok 17 - ④-b **src/app/api/admin/lottery/route.ts · GET 接的是有效注谓词** —— ④ 期次列表的注数 / 投注额 / 派彩实时聚合
+  ---
+  duration_ms: 0.41625
+  type: 'test'
+  ...
+# Subtest: ④-c 判定器自检:两种手写形状都认、调换顺序也认、注释与专门数撤单不认
+ok 18 - ④-c 判定器自检:两种手写形状都认、调换顺序也认、注释与专门数撤单不认
+  ---
+  duration_ms: 0.582792
+  type: 'test'
+  ...
+# Subtest: ④-c **src/ 里不许再出现手写的「撤单与作废成对排除」** —— 一律走 lotteryValidBet(自身除外)
+ok 19 - ④-c **src/ 里不许再出现手写的「撤单与作废成对排除」** —— 一律走 lotteryValidBet(自身除外)
+  ---
+  duration_ms: 261.686875
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 808.512792

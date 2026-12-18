@@ -1,0 +1,19 @@
+注入:RiskClient「持续」列去掉 width(没写 width 的列会吞掉大屏上多出来的全部宽度)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskWithdrawalUi.test.ts test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 9 - ② 页面:「持续」那一格两档都只渲染一段文字(元素数量不许随数据变)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:7510'
+    '「持续」列没写宽度 —— 没写 width 的列会吞掉大屏上多出来的全部宽度'
+    name: 'AssertionError'
+    title: '持续',
+not ok 35 - ④ 风控告警页:每列都写宽度、取自档位,scroll.x = 列宽之和(不再是 max-content)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskWithdrawalUi.test.ts:2:11940'
+    |-
+    7 列但只有 6 个 width —— 没写宽度的那列会吞掉大屏上多出来的全部宽度(1920 下「时间」列曾占 687px)
+
+# tests 35
+# pass 33
+# fail 2
+
+EXIT=1

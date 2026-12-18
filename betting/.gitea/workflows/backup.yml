@@ -1,0 +1,138 @@
+name: Nightly DB Backup
+
+# 每日数据库备份(2026-08-24 生产级差距评估第一批修复)。
+#
+# ── 为什么备份跑在 CI 而不是应用里 ────────────────────────────────────────
+# `scripts/db-backup.mjs` 依赖 **pg_dump** 与 **aws** 两个命令行程序,
+# 而 Fly 用的 Alpine 镜像里两个都没有 —— 也就是说「把它接进应用内定时任务」
+# 这条路要先改 Dockerfile、并让每个 web 容器都背上这两个包。
+# CI 运行器本来就装得起,一天跑一次,不占生产资源,也不与线上流量抢数据库。
+#
+# ── 代价与它的兜底 ────────────────────────────────────────────────────────
+# 代价是:**Gitea 或运行器停了,备份会安静地停**。这正是 2026-08-24 之前的形态
+# (脚本在、文档写着、一次都没跑过、零信号),所以这次不靠"记得看 CI":
+# 备份成功会往数据库打一个心跳(`backup:lastOk`),应用侧的
+# 「备份看门狗」每小时判一次心跳新鲜度,超过阈值就走告警通道找人。
+# **这两半必须都在** —— 只有备份没有看门狗,等于回到原状。
+#
+# ── 第一次配好之后必须做的事 ──────────────────────────────────────────────
+# 手动触发一次(workflow_dispatch),**然后立刻演练一次恢复** ——
+# 没演练过的备份不算备份。步骤见 docs/operations.md「备份与恢复」。
+
+on:
+  schedule:
+    # 18:00 UTC = 新加坡时间 02:00(生产在 sin 区),避开业务高峰。
+    - cron: '0 18 * * *'
+  # 手动触发:第一次验证、以及做恢复演练前取一份新的。
+  workflow_dispatch:
+
+# 不许并发跑两份:两个 pg_dump 同时打同一个库既慢又没有意义。
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 pg_dump / psql / aws
+        # postgresql-client 同时提供 pg_dump(导出)与 psql(写成功心跳)。
+        # **版本要 ≥ 服务端**:pg_dump 遇到更新的服务端会直接报版本不兼容并退出 ——
+        # 那是 fail-closed 的正确行为(不会产出一份残缺的备份),但要认得出这个错。
+        #
+        # ── 2026-09-10 重写这一步,原因是它从来没成功过 ────────────────────────
+        # 这个工作流自 2026-08-28 第一次定时运行起,**每一次**都挂在这一步,
+        # 于是**至今一份备份都没产出过** —— 而交接文档把备份标成「唯一一条丢了不可逆」的。
+        # 两处都改了:
+        #
+        # ① **`awscli` 不再走 apt**:runner 的镜像(`catthehacker/ubuntu:act-latest`)里
+        #    这个包没有候选版本,报 `E: Package 'awscli' has no installation candidate`,
+        #    而 apt 是**整条命令一起失败**的 —— 连同一行里的 postgresql-client 也没装上。
+        #    改用官方安装器(与发行版无关),这正是 `scripts/db-backup.mjs` 自己的报错
+        #    文案里写的那条命令。
+        #
+        # ② **pg_dump 从 PGDG 装 17,不用 Ubuntu 自带的 16**:客户端只要**不低于**服务端
+        #    就行(17 的客户端能导 14~17 的库),而 Neon 那边跑的是哪一版我方仓库里没有记录。
+        #    装 16 的话,服务端只要是 17 就又是一次「修完还是红」,而那要等到你配好 S3 凭据、
+        #    真跑一次才会暴露。**不设静默回退**:PGDG 装不上就让这一步红,别退回一个可能
+        #    不够用的版本 —— 静默降级的形态是备份看起来跑了、实际早就断了。
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl ca-certificates unzip lsb-release
+
+          # PostgreSQL 官方源(PGDG)→ pg_dump / psql 17
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] \
+          http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          # ⚠️ **客户端大版本必须 ≥ 服务端**,否则 pg_dump 直接拒绝:
+          #   `aborting because of server version mismatch`
+          # 2026-09-12 实测:生产 Neon 是 **18.4**,而这里原本装的是 17 ——
+          # 那意味着**就算把对象存储密钥全配上,这条任务照样会失败**,
+          # 而它此前 30 次失败一直被归因成「apt 装不上 awscli」,没人往下看一层。
+          # 装 `postgresql-client`(PGDG 的元包,跟随源里的最新大版本)而不是钉死某一版:
+          # 钉死的那个数字每次 Neon 升大版本就旧一次,而失败要等到当晚才知道。
+          sudo apt-get install -y -qq postgresql-client
+          # 打出实际装到的版本 —— 万一元包解析到的比服务端旧,日志里一眼看得到。
+          pg_dump --version
+
+          # AWS CLI v2(官方安装器;apt 里没有这个包)
+          #
+          # ⚠️ **下载包必须跟着 runner 的架构走,不许写死**(2026-09-15,第三个死因)。
+          # 这里原来钉死 `x86_64`,而 runner 是 **arm64** —— 装是装上了
+          # (安装器本身是 shell 脚本,还会打印 `You can now run: /usr/local/bin/aws --version`),
+          # 一跑就是 `qemu-x86_64: Could not open '/lib64/ld-linux-x86-64.so.2'`。
+          # **表现极具迷惑性**:同一步里 pg_dump / psql 的版本号都正常打出来了
+          # (它们是 apt 装的 arm64 包),只有 aws 那一行炸,而错误文案讲的是动态链接器,
+          # 与「AWS CLI」四个字毫无关系 —— 上一轮把死因归到 apt 上,就是这么归错的。
+          #
+          # **认不出的架构直接红,不回退到某一个** —— 与上面 PGDG 那条同一口径:
+          # 猜错架构的下场是备份看起来装好了、真跑时才炸,而那要等到当晚。
+          case "$(uname -m)" in
+            aarch64|arm64) AWS_ARCH=aarch64 ;;
+            x86_64|amd64)  AWS_ARCH=x86_64 ;;
+            *) echo "::error::不认识的 runner 架构 $(uname -m),不猜 AWS CLI 的包"; exit 1 ;;
+          esac
+          echo "runner 架构 = $(uname -m) → 取 awscli-exe-linux-${AWS_ARCH}.zip"
+          curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" -o /tmp/awscliv2.zip
+          unzip -q /tmp/awscliv2.zip -d /tmp
+          sudo /tmp/aws/install --update
+
+          # 两个版本号都打出来:下次出问题时,日志里直接看得到用的是哪一版
+          pg_dump --version
+          psql --version
+          aws --version
+
+      - name: 备份并上传
+        run: node scripts/db-backup.mjs
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_PREFIX: ${{ secrets.BACKUP_S3_PREFIX }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_REGION: ${{ secrets.BACKUP_S3_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          # 保留份数(不设时按脚本默认,当前 30)。改这个之前先想清楚:备份的用途是"回到某个时间点之前",
+          # 而静默的数据损坏往往几天后才被发现 —— 保留期短于发现周期 = 备份存在也救不回来。
+          BACKUP_KEEP: ${{ secrets.BACKUP_KEEP }}
+
+      - name: 列出对象存储里现有的备份
+        # 不是装饰:这一步让「跑绿了」和「真的产出了一份」可以分开确认。
+        # 本项目栽过一次同类 —— 数据库对齐并进自动发布的头两次都是空操作,
+        # 而 job 是绿的,于是"这条路验过了"这个结论没有依据(纪律:CI 的数据库步骤 = 空跑过)。
+        run: node scripts/db-backup.mjs --list
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_PREFIX: ${{ secrets.BACKUP_S3_PREFIX }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_REGION: ${{ secrets.BACKUP_S3_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}

@@ -1,0 +1,26 @@
+证伪 F5 · 把一个caller指到不存在的函数
+文件:test/fundsEntrances.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:caller('src/lib/lottery.ts#confirmVoid')
+  新:caller('src/lib/lottery.ts#XconfirmVoid')
+判据:单测 test/fundsEntrances.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 2 个红的用例,只列前 2 个)
+not ok 8 - B1 登记表本身合法:每行八道闸都表态 · 理由不是空话 · 每个 caller / 入口落点 / 辅助函数都真实存在
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'src/lib/lottery.ts#voidDraw · 审批闸:调用方 src/lib/lottery.ts#XconfirmVoid 不存在(文件或符号改名了?豁免会静默扩大)'
+    + ]
+    - []
+    
+not ok 17 - B4 正向 · src/lib/lottery.ts\#voidDraw · 审批闸 · 调用方 src/lib/lottery.ts\#XconfirmVoid
+  error: 'src/lib/lottery.ts 里找不到顶层符号 XconfirmVoid —— 改名了?登记与守卫的锚点已失效'
+# tests 80
+# pass 78
+# fail 2
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

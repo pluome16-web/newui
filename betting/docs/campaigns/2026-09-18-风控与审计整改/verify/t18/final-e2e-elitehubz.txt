@@ -1,0 +1,17 @@
+# final-e2e-elitehubz:./t18-run.sh scripts/e2e-elitehubz.ts
+# (原始全量输出在 worktree 根目录的 t18-ev-final-e2e-elitehubz.raw,未入库;下面是末尾摘要)
+  ✓ ㊶a 在线拨测(60s 一次)跑一轮:时钟读数被更新(source=在线拨测 GET /api/sm/services/providers · skew=-84ms)
+  ✓ ㊶b 反向:拨测未配置时不出站、不写时钟读数(读数仍是夹具塞的那条陈旧值)
+[elitehubz] ← auth ip=? 业务拒:905 game_not_open
+[elitehubz] ← deduct ip=? 业务拒:905 game_not_shelved
+  ✓ ⑥ 供应商开关关闭:新会话认证与下注被拒(905)、派彩与结算完成仍入账、开回来立刻恢复
+[elitehubz] ← balance ip=? 拒:签名不符(主副两把都不通过)
+[elitehubz] ← balance ip=? 拒:签名不符(主副两把都不通过)
+[elitehubz] ← balance ip=? 拒:签名头缺失或时间戳超窗(ts=1789751439147)
+[elitehubz] ← balance ip=? 拒:签名头缺失或时间戳超窗(ts=1789751699148)
+[elitehubz] ← balance ip=? 拒:实例未启用三方游戏或 EliteHubz 未配置
+  ✓ ⑦ 拒绝面:错签名/错密钥/超窗两侧各 907、窗口内放行、未配置回 -1,全部 HTTP 200 而非 500
+
+✅ EliteHubz 钱包 E2E 通过(56 组断言)
+
+EXIT=0

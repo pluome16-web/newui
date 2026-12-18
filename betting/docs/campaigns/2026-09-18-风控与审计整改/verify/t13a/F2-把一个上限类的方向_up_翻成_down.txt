@@ -1,0 +1,149 @@
+证伪 F2 · 把一个上限类的方向 up 翻成 down
+文件:src/lib/configAudit.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  'adjustLimits.maxPerTxCents': { label: '单笔调整余额上限', fmt: 'usdCents', dir: 'up',
+  新:  'adjustLimits.maxPerTxCents': { label: '单笔调整余额上限', fmt: 'usdCents', dir: 'down',
+判据:test/controlWeakening.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 5 个红的用例,只列前 5 个)
+not ok 1 - ① 资金闸登记表每一项都有方向,且与本文件独立写出的期望方向逐项一致
+  ---
+  duration_ms: 3.664333
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:4151'
+  failureType: 'testCodeFailure'
+  error: |-
+    adjustLimits.maxPerTxCents 的方向与期望不一致(登记 down,期望 up)
+    
+    'down' !== 'up'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'up'
+  actual: 'down'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:124:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+not ok 8 - ② adjustLimits.maxPerTxCents(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.758917
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:9947'
+  failureType: 'testCodeFailure'
+  error: |-
+    adjustLimits.maxPerTxCents:100000 → 200000 应恰好判出这一项放松
+    + actual - expected
+    
+    + []
+    - [
+    -   'adjustLimits.maxPerTxCents'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'adjustLimits.maxPerTxCents'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:186:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+not ok 55 - ③ 未设 → 0:变成「不限」算松(默认不是 0 的上限类);默认本来就是不限的,未设 → 0 有效值没变,不算
+  ---
+  duration_ms: 0.840291
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:15563'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'adjustLimits.maxPerTxCents'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'adjustLimits.maxPerTxCents'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:251:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+not ok 64 - ⑤ diffTenantConfig 把放松项标 weakened、其余不标;审计动作名规则不变
+  ---
+  duration_ms: 0.512042
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:27470'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'adjustLimits.maxPerTxCents'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'adjustLimits.maxPerTxCents'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:402:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+not ok 66 - ⑤ 截断:放松项排在 41 条之后也不被截掉,判定读的是完整差异
+  ---
+  duration_ms: 1.087333
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:29534'
+  failureType: 'testCodeFailure'
+  error: |-
+    判定应恰好只判出那一条放松(其余都是收紧)
+    + actual - expected
+    
+      [
+    +   'adjustLimits.maxPerTxCents',
+        'withdrawal.whitelistOnly'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'withdrawal.whitelistOnly'
+  actual:
+    0: 'adjustLimits.maxPerTxCents'
+    1: 'withdrawal.whitelistOnly'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:447:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+# tests 71
+# pass 66
+# fail 5
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

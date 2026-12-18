@@ -1,0 +1,574 @@
+TAP version 13
+# Subtest: ① 资金闸登记表每一项都有方向,且与本文件独立写出的期望方向逐项一致
+ok 1 - ① 资金闸登记表每一项都有方向,且与本文件独立写出的期望方向逐项一致
+  ---
+  duration_ms: 0.895625
+  type: 'test'
+  ...
+# Subtest: ① 反向:本文件的方向表里每一项都在登记表里(没有多登记 / 漏登记)
+ok 2 - ① 反向:本文件的方向表里每一项都在登记表里(没有多登记 / 漏登记)
+  ---
+  duration_ms: 0.123416
+  type: 'test'
+  ...
+# Subtest: ① 原来就在登记表里的 25 项(含推广与签到几项、评分两项)一项不少
+ok 3 - ① 原来就在登记表里的 25 项(含推广与签到几项、评分两项)一项不少
+  ---
+  duration_ms: 0.102916
+  type: 'test'
+  ...
+# Subtest: ① 风控规则的每个叶子(由 RISK_RULE_DEFAULTS 现算)都登记了方向;登记表里的 risk.* 也没有多出来的
+ok 4 - ① 风控规则的每个叶子(由 RISK_RULE_DEFAULTS 现算)都登记了方向;登记表里的 risk.* 也没有多出来的
+  ---
+  duration_ms: 0.5115
+  type: 'test'
+  ...
+# Subtest: ① 三方资金闸(providerLimits.<供应商>.<键>)形状门也有方向:上限调高算松、负余额阈值调得更负算松
+ok 5 - ① 三方资金闸(providerLimits.<供应商>.<键>)形状门也有方向:上限调高算松、负余额阈值调得更负算松
+  ---
+  duration_ms: 0.715375
+  type: 'test'
+  ...
+# Subtest: ② gameLimits.maxBetCents(调高算松):松的方向被判为放松,紧的方向不判
+ok 6 - ② gameLimits.maxBetCents(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 2.074208
+  type: 'test'
+  ...
+# Subtest: ② gameLimits.maxPayoutCents(调高算松):松的方向被判为放松,紧的方向不判
+ok 7 - ② gameLimits.maxPayoutCents(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.499542
+  type: 'test'
+  ...
+# Subtest: ② adjustLimits.maxPerTxCents(调高算松):松的方向被判为放松,紧的方向不判
+ok 8 - ② adjustLimits.maxPerTxCents(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.535334
+  type: 'test'
+  ...
+# Subtest: ② deposit.manualCreditMaxUsd(调高算松):松的方向被判为放松,紧的方向不判
+ok 9 - ② deposit.manualCreditMaxUsd(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.6745
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.maxUsd(调高算松):松的方向被判为放松,紧的方向不判
+ok 10 - ② withdrawal.maxUsd(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.654875
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.dailyMaxUsd(调高算松):松的方向被判为放松,紧的方向不判
+ok 11 - ② withdrawal.dailyMaxUsd(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.370875
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.dailyMaxCount(调高算松):松的方向被判为放松,紧的方向不判
+ok 12 - ② withdrawal.dailyMaxCount(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.389958
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.cryptoAutoApproveMaxUsd(调高算松):松的方向被判为放松,紧的方向不判
+ok 13 - ② withdrawal.cryptoAutoApproveMaxUsd(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.456417
+  type: 'test'
+  ...
+# Subtest: ② loyalty.referralLifetimeCapCents(调高算松):松的方向被判为放松,紧的方向不判
+ok 14 - ② loyalty.referralLifetimeCapCents(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.366125
+  type: 'test'
+  ...
+# Subtest: ② loyalty.referralDailyCapCents(调高算松):松的方向被判为放松,紧的方向不判
+ok 15 - ② loyalty.referralDailyCapCents(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 1.492125
+  type: 'test'
+  ...
+# Subtest: ② risk.largeBet.thresholdUsd(调高算松):松的方向被判为放松,紧的方向不判
+ok 16 - ② risk.largeBet.thresholdUsd(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.326
+  type: 'test'
+  ...
+# Subtest: ② risk.betVelocity.perMin(调高算松):松的方向被判为放松,紧的方向不判
+ok 17 - ② risk.betVelocity.perMin(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.270084
+  type: 'test'
+  ...
+# Subtest: ② risk.largeWithdrawal.thresholdUsd(调高算松):松的方向被判为放松,紧的方向不判
+ok 18 - ② risk.largeWithdrawal.thresholdUsd(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.275917
+  type: 'test'
+  ...
+# Subtest: ② risk.multiAccount.minAccounts(调高算松):松的方向被判为放松,紧的方向不判
+ok 19 - ② risk.multiAccount.minAccounts(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.291333
+  type: 'test'
+  ...
+# Subtest: ② risk.largeDeposit.thresholdUsd(调高算松):松的方向被判为放松,紧的方向不判
+ok 20 - ② risk.largeDeposit.thresholdUsd(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.242416
+  type: 'test'
+  ...
+# Subtest: ② risk.depositVelocity.perDay(调高算松):松的方向被判为放松,紧的方向不判
+ok 21 - ② risk.depositVelocity.perDay(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.245334
+  type: 'test'
+  ...
+# Subtest: ② risk.chargeback.maxCount(调高算松):松的方向被判为放松,紧的方向不判
+ok 22 - ② risk.chargeback.maxCount(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.281792
+  type: 'test'
+  ...
+# Subtest: ② risk.bigWin.thresholdUsd(调高算松):松的方向被判为放松,紧的方向不判
+ok 23 - ② risk.bigWin.thresholdUsd(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.23475
+  type: 'test'
+  ...
+# Subtest: ② risk.scoring.highThreshold(调高算松):松的方向被判为放松,紧的方向不判
+ok 24 - ② risk.scoring.highThreshold(调高算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.22525
+  type: 'test'
+  ...
+# Subtest: ② deposit.minUsd(调低算松):松的方向被判为放松,紧的方向不判
+ok 25 - ② deposit.minUsd(调低算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.33125
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.minUsd(调低算松):松的方向被判为放松,紧的方向不判
+ok 26 - ② withdrawal.minUsd(调低算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.234833
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.feePercent(调低算松):松的方向被判为放松,紧的方向不判
+ok 27 - ② withdrawal.feePercent(调低算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.230667
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.feeFixedUsd(调低算松):松的方向被判为放松,紧的方向不判
+ok 28 - ② withdrawal.feeFixedUsd(调低算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.242083
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.addressCooldownHours(调低算松):松的方向被判为放松,紧的方向不判
+ok 29 - ② withdrawal.addressCooldownHours(调低算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.261
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.resetCooldownHours(调低算松):松的方向被判为放松,紧的方向不判
+ok 30 - ② withdrawal.resetCooldownHours(调低算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.245667
+  type: 'test'
+  ...
+# Subtest: ② loyalty.referralMinClaimCents(调低算松):松的方向被判为放松,紧的方向不判
+ok 31 - ② loyalty.referralMinClaimCents(调低算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.253667
+  type: 'test'
+  ...
+# Subtest: ② risk.multiAccount.windowDays(调低算松):松的方向被判为放松,紧的方向不判
+ok 32 - ② risk.multiAccount.windowDays(调低算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.244041
+  type: 'test'
+  ...
+# Subtest: ② risk.passThrough.minWagerRatioPct(调低算松):松的方向被判为放松,紧的方向不判
+ok 33 - ② risk.passThrough.minWagerRatioPct(调低算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.24625
+  type: 'test'
+  ...
+# Subtest: ② risk.passThrough.windowHours(调低算松):松的方向被判为放松,紧的方向不判
+ok 34 - ② risk.passThrough.windowHours(调低算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.265625
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.requirePaymentPassword(关掉算松):松的方向被判为放松,紧的方向不判
+ok 35 - ② withdrawal.requirePaymentPassword(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.30575
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.whitelistOnly(关掉算松):松的方向被判为放松,紧的方向不判
+ok 36 - ② withdrawal.whitelistOnly(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.254625
+  type: 'test'
+  ...
+# Subtest: ② risk.largeBet.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+ok 37 - ② risk.largeBet.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.555208
+  type: 'test'
+  ...
+# Subtest: ② risk.betVelocity.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+ok 38 - ② risk.betVelocity.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.31475
+  type: 'test'
+  ...
+# Subtest: ② risk.largeWithdrawal.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+ok 39 - ② risk.largeWithdrawal.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.270667
+  type: 'test'
+  ...
+# Subtest: ② risk.rapidWithdrawal.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+ok 40 - ② risk.rapidWithdrawal.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.26075
+  type: 'test'
+  ...
+# Subtest: ② risk.multiAccount.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+ok 41 - ② risk.multiAccount.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.261875
+  type: 'test'
+  ...
+# Subtest: ② risk.largeDeposit.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+ok 42 - ② risk.largeDeposit.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.26775
+  type: 'test'
+  ...
+# Subtest: ② risk.depositVelocity.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+ok 43 - ② risk.depositVelocity.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.254208
+  type: 'test'
+  ...
+# Subtest: ② risk.chargeback.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+ok 44 - ② risk.chargeback.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.257167
+  type: 'test'
+  ...
+# Subtest: ② risk.passThrough.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+ok 45 - ② risk.passThrough.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.258708
+  type: 'test'
+  ...
+# Subtest: ② risk.bigWin.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+ok 46 - ② risk.bigWin.enabled(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.249459
+  type: 'test'
+  ...
+# Subtest: ② risk.scoring.forceReviewHighRisk(关掉算松):松的方向被判为放松,紧的方向不判
+ok 47 - ② risk.scoring.forceReviewHighRisk(关掉算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.25825
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.autoApprove(打开算松):松的方向被判为放松,紧的方向不判
+ok 48 - ② withdrawal.autoApprove(打开算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.263417
+  type: 'test'
+  ...
+# Subtest: ② loyalty.referralEnabled(打开算松):松的方向被判为放松,紧的方向不判
+ok 49 - ② loyalty.referralEnabled(打开算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.253334
+  type: 'test'
+  ...
+# Subtest: ② checkinEnabled(打开算松):松的方向被判为放松,紧的方向不判
+ok 50 - ② checkinEnabled(打开算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.277666
+  type: 'test'
+  ...
+# Subtest: ② minigames.luckywheel(打开算松):松的方向被判为放松,紧的方向不判
+ok 51 - ② minigames.luckywheel(打开算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.24725
+  type: 'test'
+  ...
+# Subtest: ② minigames.chohan(打开算松):松的方向被判为放松,紧的方向不判
+ok 52 - ② minigames.chohan(打开算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.25125
+  type: 'test'
+  ...
+# Subtest: ② risk.multiAccount.matchUa(打开算松):松的方向被判为放松,紧的方向不判
+ok 53 - ② risk.multiAccount.matchUa(打开算松):松的方向被判为放松,紧的方向不判
+  ---
+  duration_ms: 0.25225
+  type: 'test'
+  ...
+# Subtest: ② withdrawal.payoutMode(任何变化都算):两个方向都判放松;没变化不判
+ok 54 - ② withdrawal.payoutMode(任何变化都算):两个方向都判放松;没变化不判
+  ---
+  duration_ms: 0.516459
+  type: 'test'
+  ...
+# Subtest: ② 三方资金闸:上限调高 / 清空覆盖算松,收紧不算;负余额阈值调得更负算松
+ok 55 - ② 三方资金闸:上限调高 / 清空覆盖算松,收紧不算;负余额阈值调得更负算松
+  ---
+  duration_ms: 2.090875
+  type: 'test'
+  ...
+# Subtest: ② 审批配置:关总开关 / 调低人数算松;开闸 / 调高人数不算
+ok 56 - ② 审批配置:关总开关 / 调低人数算松;开闸 / 调高人数不算
+  ---
+  duration_ms: 1.09625
+  type: 'test'
+  ...
+# Subtest: ②′ 前置:`lottery.void` 是固定开启、`user.adjust` 不是 —— 下面几条用例全靠这个区分
+ok 57 - ②′ 前置:`lottery.void` 是固定开启、`user.adjust` 不是 —— 下面几条用例全靠这个区分
+  ---
+  duration_ms: 0.097833
+  type: 'test'
+  ...
+# Subtest: ②′ 总开关关着:固定开启的那一类调低人数要判出来(路径点名、方向 down)
+not ok 58 - ②′ 总开关关着:固定开启的那一类调低人数要判出来(路径点名、方向 down)
+  ---
+  duration_ms: 3.255833
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a082ddb6a743c3fb0/test/controlWeakening.test.ts:2:17001'
+  failureType: 'testCodeFailure'
+  error: |-
+    总开关关着 + 六合彩作废 2→1 没被判为放松
+    + actual - expected
+    
+    + []
+    - [
+    -   'approvals.required.lottery.void'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'approvals.required.lottery.void'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a082ddb6a743c3fb0/test/controlWeakening.test.ts:270:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ②′ 总开关关着:固定开启的那一类 3→2 同样判(不是只认掉到 1 那一档)
+not ok 59 - ②′ 总开关关着:固定开启的那一类 3→2 同样判(不是只认掉到 1 那一档)
+  ---
+  duration_ms: 0.540917
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a082ddb6a743c3fb0/test/controlWeakening.test.ts:2:17942'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'approvals.required.lottery.void'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'approvals.required.lottery.void'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a082ddb6a743c3fb0/test/controlWeakening.test.ts:280:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ②′ 总开关关着:固定开启的那一类没动 → 不报(调高也不报)
+ok 60 - ②′ 总开关关着:固定开启的那一类没动 → 不报(调高也不报)
+  ---
+  duration_ms: 0.264041
+  type: 'test'
+  ...
+# Subtest: ②′ 总开关关着:普通动作调低**不许**误报(它的有效人数本来就是 0)
+ok 61 - ②′ 总开关关着:普通动作调低**不许**误报(它的有效人数本来就是 0)
+  ---
+  duration_ms: 0.127833
+  type: 'test'
+  ...
+# Subtest: ②′ 总开关由开变关:只报总开关那一条,不许多报一串逐类调低
+ok 62 - ②′ 总开关由开变关:只报总开关那一条,不许多报一串逐类调低
+  ---
+  duration_ms: 0.1075
+  type: 'test'
+  ...
+# Subtest: ②′ 总开关由开变关、同时把固定开启的那一类调低 → 两条都报
+not ok 63 - ②′ 总开关由开变关、同时把固定开启的那一类调低 → 两条都报
+  ---
+  duration_ms: 0.209917
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a082ddb6a743c3fb0/test/controlWeakening.test.ts:2:19731'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'approvals.enabled',
+    -   'approvals.required.lottery.void'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'approvals.enabled'
+    1: 'approvals.required.lottery.void'
+  actual:
+    0: 'approvals.enabled'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a082ddb6a743c3fb0/test/controlWeakening.test.ts:299:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ②′ 回归:总开关开着时各类调低的判定与改前一致(固定开启的那一类也照旧报)
+ok 64 - ②′ 回归:总开关开着时各类调低的判定与改前一致(固定开启的那一类也照旧报)
+  ---
+  duration_ms: 0.265791
+  type: 'test'
+  ...
+# Subtest: ③ 未设 → 0:变成「不限」算松(默认不是 0 的上限类);默认本来就是不限的,未设 → 0 有效值没变,不算
+ok 65 - ③ 未设 → 0:变成「不限」算松(默认不是 0 的上限类);默认本来就是不限的,未设 → 0 有效值没变,不算
+  ---
+  duration_ms: 0.621875
+  type: 'test'
+  ...
+# Subtest: ③ 未设 → 平台默认同值:有效值没变,不算放松(不是「有人动了这个键」就算)
+ok 66 - ③ 未设 → 平台默认同值:有效值没变,不算放松(不是「有人动了这个键」就算)
+  ---
+  duration_ms: 7.7605
+  type: 'test'
+  ...
+# Subtest: ③ null 与空串不许被当成 0:留空 = 回退平台默认,不是「取消上限」
+ok 67 - ③ null 与空串不许被当成 0:留空 = 回退平台默认,不是「取消上限」
+  ---
+  duration_ms: 1.251375
+  type: 'test'
+  ...
+# Subtest: ③ 历史特性照实反映:gameLimits 的空串被取值层当成 0(不限)—— 判定跟着取值层走,不比它更宽容
+ok 68 - ③ 历史特性照实反映:gameLimits 的空串被取值层当成 0(不限)—— 判定跟着取值层走,不比它更宽容
+  ---
+  duration_ms: 0.099666
+  type: 'test'
+  ...
+# Subtest: ③ 数 → 未设:按平台默认换算再比,不是按「未设 = 0」
+ok 69 - ③ 数 → 未设:按平台默认换算再比,不是按「未设 = 0」
+  ---
+  duration_ms: 0.45775
+  type: 'test'
+  ...
+# Subtest: ③ 0 → 正数:0 = 不限,变成有限值是收紧
+ok 70 - ③ 0 → 正数:0 = 不限,变成有限值是收紧
+  ---
+  duration_ms: 0.469417
+  type: 'test'
+  ...
+# Subtest: ③ 取值算不出来时:两份原始值不同就按放松处理并写明原因;没变就不报
+ok 71 - ③ 取值算不出来时:两份原始值不同就按放松处理并写明原因;没变就不报
+  ---
+  duration_ms: 0.356042
+  type: 'test'
+  ...
+# Subtest: ③ isLooser 的边界:无穷大只在「不限」上出现,与无穷大比不产生假阳性
+ok 72 - ③ isLooser 的边界:无穷大只在「不限」上出现,与无穷大比不产生假阳性
+  ---
+  duration_ms: 0.061333
+  type: 'test'
+  ...
+# Subtest: ④ isControlWeakened 与统一判定:同一组输入结果一致,且与改前的实现(原文)一致
+ok 73 - ④ isControlWeakened 与统一判定:同一组输入结果一致,且与改前的实现(原文)一致
+  ---
+  duration_ms: 105.818375
+  type: 'test'
+  ...
+# Subtest: ⑤ diffTenantConfig 把放松项标 weakened、其余不标;审计动作名规则不变
+ok 74 - ⑤ diffTenantConfig 把放松项标 weakened、其余不标;审计动作名规则不变
+  ---
+  duration_ms: 0.740166
+  type: 'test'
+  ...
+# Subtest: ⑤ 风控规则的改动现在也是资金闸:动作名走 tenant.limits.update、标记随判定
+ok 75 - ⑤ 风控规则的改动现在也是资金闸:动作名走 tenant.limits.update、标记随判定
+  ---
+  duration_ms: 0.146625
+  type: 'test'
+  ...
+# Subtest: ⑤ 截断:放松项排在 41 条之后也不被截掉,判定读的是完整差异
+ok 76 - ⑤ 截断:放松项排在 41 条之后也不被截掉,判定读的是完整差异
+  ---
+  duration_ms: 0.758584
+  type: 'test'
+  ...
+# Subtest: ⑥ isControlWeakened 内部调用审批配置那一段判定(approvalWeakenings),没有自己另写一套
+ok 77 - ⑥ isControlWeakened 内部调用审批配置那一段判定(approvalWeakenings),没有自己另写一套
+  ---
+  duration_ms: 0.6455
+  type: 'test'
+  ...
+# Subtest: ⑥ 统一判定 weakenedControls 把审批配置那一段并进来(与 isControlWeakened 同一个函数)
+ok 78 - ⑥ 统一判定 weakenedControls 把审批配置那一段并进来(与 isControlWeakened 同一个函数)
+  ---
+  duration_ms: 0.295042
+  type: 'test'
+  ...
+# Subtest: ⑥ PUT /api/admin/approvals/config 的 weakened 来自统一判定,并带 weakenedPaths
+ok 79 - ⑥ PUT /api/admin/approvals/config 的 weakened 来自统一判定,并带 weakenedPaths
+  ---
+  duration_ms: 0.764375
+  type: 'test'
+  ...
+# Subtest: ⑥ PUT /api/admin/tenant:用完整的改前 / 改后配置判放松,先于 diff,结果传进 diffTenantConfig 并写进审计 metadata
+ok 80 - ⑥ PUT /api/admin/tenant:用完整的改前 / 改后配置判放松,先于 diff,结果传进 diffTenantConfig 并写进审计 metadata
+  ---
+  duration_ms: 1.188084
+  type: 'test'
+  ...
+# Subtest: ⑥ 放松判定文件是纯的:只引 configAudit / approvalSpec 两个纯模块,不引 server-only / prisma,不读 env 与时钟
+ok 81 - ⑥ 放松判定文件是纯的:只引 configAudit / approvalSpec 两个纯模块,不引 server-only / prisma,不读 env 与时钟
+  ---
+  duration_ms: 0.329333
+  type: 'test'
+  ...
+1..81
+# tests 81
+# suites 0
+# pass 78
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 792.412209
+EXIT=1

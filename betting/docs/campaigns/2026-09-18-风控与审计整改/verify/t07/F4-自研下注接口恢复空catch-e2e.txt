@@ -1,0 +1,6 @@
+注入:src/app/api/games/[game]/play/route.ts 的 evaluateBetRisk 出错分支改回 `catch { /* ignore */ }`
+命令:scripts/e2e-risk-eval-signal.ts(betting_test)
+
+✗ ① 计数:下注环节按下注次数各加一 — {"total":1,"byVerb":{"big_win":1},"lastAt":"2026-09-18T15:16:33.176Z","lastVerb":"big_win"}
+✗ ⑤ 故障租户视图:说明列点名「下注」 — 判定出错:近 1 天内 本站:大额中奖 ×1、退单 ×1、充值 ×1、提现写入失败 ×1(最近一次 1 秒前) —— 这几个环节的风控判定出过错,出错期间对应的风控告警不会产生(业务本身照常);零告警不代表没有可疑行为,请查服务端日志里「风控判定出错」那几行
+EXIT=1

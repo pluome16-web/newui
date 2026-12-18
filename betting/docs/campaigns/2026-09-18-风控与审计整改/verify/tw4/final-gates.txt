@@ -1,0 +1,17 @@
+TW4 收尾三绿(在提交 3980c6eca90028c52198d3fa7879650f371b659c 之上跑;之后只追加本目录取证文件,末行再跑一次 docs:check 见回报)
+
+基线(改动前,起点 cd58e701af7ffc4463311a186d107ee82904a2f1):
+  npm test          EXIT=0   # tests 7864   # pass 7864   # fail 0
+
+改后:
+  npm run typecheck EXIT=0
+  npm test          EXIT=0   # tests 7881   # pass 7881   # fail 0
+  npm run docs:check EXIT=0  docs:check 通过 — 清单与代码一致
+
+测试数变化:7864 -> 7881,新增 17 条 = 操作员安全纯层 5 条(锁号话术)+ 接线 1 条(登录路由读 lockedRetryText)+ 新文件 operatorTwoFactorPage 11 条(二维码不外送含守卫自证 · 重新生成 · 强制态样式 · 丢了验证器话术 · 已开启句 · 文案无方位词)。
+
+不改判定的行为证据(git diff 起点..HEAD):
+  src/lib/auth.ts                 零改动
+  src/app/api/admin/2fa/**        零改动
+  src/app/api/auth/login/**(玩家登录) 零改动
+  src/app/api/admin/auth/login/route.ts  仅两处:新增一行 import;锁定拒绝那一行把写死的话换成 lockedRetryText(operator.lockedUntil, new Date())

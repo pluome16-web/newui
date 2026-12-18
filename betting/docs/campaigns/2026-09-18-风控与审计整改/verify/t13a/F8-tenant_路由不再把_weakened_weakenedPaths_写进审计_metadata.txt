@@ -1,0 +1,53 @@
+证伪 F8 · tenant 路由不再把 weakened / weakenedPaths 写进审计 metadata
+文件:src/app/api/admin/tenant/route.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  ...(weakened.length > 0 ? { weakened: true, weakenedPaths: weakened.map((w) => w.path) } : {}),
+  新:  (此处整段删掉)
+判据:test/controlWeakening.test.ts + scripts/e2e-control-weakening-http.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 70 - ⑥ PUT /api/admin/tenant:用完整的改前 / 改后配置判放松,先于 diff,结果传进 diffTenantConfig 并写进审计 metadata
+  ---
+  duration_ms: 2.973167
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:33131'
+  failureType: 'testCodeFailure'
+  error: '有放松项时审计 metadata 没写 weakened / weakenedPaths'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import { z } from 'zod';
+    import { Prisma } from '@prisma/client';
+    import { prisma } from '@/lib/prisma';
+    import { adminScope } from '@/lib/adminScope';
+    import { adminTenantConfigView, TenantNotFoundError } from '@/lib/adminTenantConfig';
+    import { writeAudit } from '@/lib/audit';
+    import { diffTenantConfig, summarizeChanges, auditActionFor } from '@/lib/configAudit';
+    import { weakenedControls } from '@/lib/controlWeakening';
+    import { ACCOUNT_CURRENCY } from '@/lib/money';
+    import { invalidateGameLimits } from '@/lib/gameLimits';
+    import { invalidateAdjustLimits } from '@/lib/adjustLimits';
+    import { prepareTenantProviderLimits } from '@/lib/providerLimits';
+    import { REBATE_BLOCK_KEYS, realtimeVenuesBlockingTiered, type RebateBlock } from '@/lib/rebateVenueSpec';
+    import { listVenues } from '@/lib/venues';
+    import { venueMarginFacts } from '@/lib/venueMarginFacts';
+    import { sanitizeVenueMargins } from '@/lib/venueMarginSpec';
+    import { REFERRAL_RATE_KEYS, rateSaveError, anyRate, referralRateConfigFrom, dropUnknownRateKeys } from '@/lib/referralDailySpec';
+# tests 71
+# pass 70
+# fail 1
+
+── HTTP E2E(退出码 1)──
+① 收紧一个资金闸
+  ✓ $1,000(默认)→ $500:资金闸动作名、无 weakened、条目 weakened=false
+② 放松一个资金闸
+❌ T13a 放松管控判定 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 调高调额上限没标 weakened
++ actual - expected
++ undefined
+- true
+  actual: undefined,
+  expected: true,
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

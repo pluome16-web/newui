@@ -1,0 +1,6 @@
+❌ 加密密钥:当前 shell 里的钥匙与 .env 对不上 —— 拒绝运行(还没有起任何步骤)。
+   · CUSTODY_ENC_KEY:shell 里有一把,.env 里是另一把
+   按 shell 那把跑的话,测试库里上一轮用 .env 那把写下的密文会全部解不开(fail-closed),
+   红会出现在与加密毫不相干的地方。
+   改法:unset CUSTODY_ENC_KEY 再跑(或换个干净终端);真要换钥匙,把新值写进 .env。
+耗时秒=0

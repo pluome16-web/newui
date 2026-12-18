@@ -1,0 +1,8 @@
+前置:RPC= http://127.0.0.1:62019  token= USDC
+【场景1 §5.4 原样】handed to signer = true  B = {"payoutStatus":"QUEUED","txHash":null,"payoutClaimedAt":"2026-09-04T06:26:40.588Z","payoutFirstClaimedAt":"2026-09-04T06:21:40.586Z"}
+   B txHash === A 的旧交易? false
+【场景2 存量行 + 时间闸拦不住】handed = true  C = {"s":"QUEUED","tx":null}  占用跳过审计条数 = 1
+【场景3 残余面 无单记着的金库转账】handed = false  D = {"s":"SENT","tx":"0x7777777777777777777777777777777777777777777777777777777777777777"}
+【场景4 存量行 + 转账早于建单】handed = true  E = {"s":"QUEUED","tx":null}
+fixture cleaned
+EXIT=0

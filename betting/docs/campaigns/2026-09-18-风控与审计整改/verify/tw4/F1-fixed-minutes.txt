@@ -1,0 +1,19 @@
+F1 证伪:把 lockedRetryText 里的分钟数写死成常量
+改动(证伪前 cp 字节级备份;恢复只用备份,cmp 确认与备份逐字节一致,回读关键行为 Math.max(1, Math.ceil(ms / 60_000))):
+  - const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  + const minutes = 15;
+命令:node scripts/heavy-gate.mjs 单测 -- tsx --test test/operatorSecuritySpec.test.ts
+
+# tests 23
+# pass 20
+# fail 3
+not ok 19 - ⑤ 锁定话术:「约 N 分钟」的 N 由「解锁时刻 − 此刻」算出,换解锁时刻就换数(不是写死)
+not ok 20 - ⑤ 锁定话术:同一个解锁时刻,「此刻」往后走,数字跟着变小(读了此刻)
+not ok 21 - ⑤ 锁定话术:向上取整、至少 1 分钟(剩 1 秒也不说「约 0 分钟」)
+
+被点名的报错(第 19 条,喂的是「解锁时刻 = 此刻 + 7 分钟」):
+  The input did not match the regular expression /约 7 分钟后可再试/. Input:
+  '登录失败次数过多,账户已临时锁定,约 15 分钟后可再试'
+  -> 写死成 15 时,喂 7 分钟仍说 15,红在「N 随解锁时刻变」这一项上,与别处无关。
+
+EXIT=1

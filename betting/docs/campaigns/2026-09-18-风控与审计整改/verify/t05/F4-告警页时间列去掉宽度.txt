@@ -1,0 +1,17 @@
+# 证伪 F4-告警页时间列去掉宽度
+# 被拆文件:src/app/admin/risk/RiskClient.tsx
+# 拆法:把「title: '时间',
+      width: COL.datetime,」换成「title: '时间',」
+# 备份:改前一刻 cp 的字节级备份(本份专用,用完即删);恢复只用这份,恢复命令里没有 git
+
+## 守卫:test/riskWithdrawalUi.test.ts(经本机重活闸)
+not ok 7 - ④ 风控告警页:每列都写宽度、取自档位,scroll.x = 列宽之和(不再是 max-content)
+error: |-
+6 列但只有 5 个 width —— 没写宽度的那列会吞掉大屏上多出来的全部宽度(1920 下「时间」列曾占 687px)
+# tests 7
+# pass 6
+# fail 1
+GUARD_EXIT=1
+
+# 恢复核对:与改前备份逐字节一致 = True
+EXIT=1

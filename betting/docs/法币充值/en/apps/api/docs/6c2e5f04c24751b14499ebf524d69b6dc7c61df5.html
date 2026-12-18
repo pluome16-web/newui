@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signature Code Examples</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>Signature Code Examples</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>Signature Code Examples</h1>
+<h3>Java Signature Code Example</h3>
+<pre><code class="language-java">package org.apache.commons.codec.digest;
+public String sign (String secretKey, String data) {
+    byte[] bytes = HmacUtils.hmacSha1(secretKey, data);
+    return Base64.getEncoder().encodeToString(bytes);
+}
+</code></pre>
+<h3>PHP Signature Code Example</h3>
+<pre><code class="language-php">static public function sign($data, $secretKey)
+{
+    ksort($data);
+    reset($data);
+    $string = '';
+    foreach ($data as $key =&gt; $val) {
+        if ($val == '' || $key == 'sign') {
+            continue;
+        }
+        $string .= &quot;{$key}={$val}&amp;&quot;;
+    }
+    $string = trim($string, &quot;&amp;&quot;);
+    return base64_encode(hash_hmac('sha1', $string, $secretKey, true));
+}
+</code></pre>
+<h3>C# Signature Code Example</h3>
+<pre><code class="language-csharp">private string CreateSign(string message, string key)
+{
+    var encoding = new System.Text.UTF8Encoding();
+    byte[] keyByte = encoding.GetBytes(key);
+    byte[] messageBytes = encoding.GetBytes(message);
+    var hmacsha = new System.Security.Cryptography.HMACSHA1(keyByte);
+    byte[] hashmessage = hmacsha.ComputeHash(messageBytes);
+    return Convert.ToBase64String(hashmessage);
+}
+</code></pre>
+<h3>Python Signature Code Example</h3>
+<pre><code class="language-python">import base64
+import hmac
+from hashlib import sha1
+
+
+def sign(data: dict, secret_key: str) -&gt; str:
+    values = []
+    for key in sorted(data.keys()):
+        value = data[key]
+        if value in (&quot;&quot;, None) or key == &quot;sign&quot;:
+            continue
+        values.append(f&quot;{key}={value}&quot;)
+
+    message = &quot;&amp;&quot;.join(values)
+    digest = hmac.new(secret_key.encode(&quot;utf-8&quot;), message.encode(&quot;utf-8&quot;), sha1).digest()
+    return base64.b64encode(digest).decode(&quot;utf-8&quot;)
+</code></pre>
+<h3>Go Signature Code Example</h3>
+<pre><code class="language-go">package main
+
+import (
+    &quot;crypto/hmac&quot;
+    &quot;crypto/sha1&quot;
+    &quot;encoding/base64&quot;
+    &quot;sort&quot;
+    &quot;strings&quot;
+)
+
+func Sign(data map[string]string, secretKey string) string {
+    keys := make([]string, 0, len(data))
+    for key, value := range data {
+        if value == &quot;&quot; || key == &quot;sign&quot; {
+            continue
+        }
+        keys = append(keys, key)
+    }
+
+    sort.Strings(keys)
+
+    values := make([]string, 0, len(keys))
+    for _, key := range keys {
+        values = append(values, key+&quot;=&quot;+data[key])
+    }
+
+    message := strings.Join(values, &quot;&amp;&quot;)
+    mac := hmac.New(sha1.New, []byte(secretKey))
+    mac.Write([]byte(message))
+    return base64.StdEncoding.EncodeToString(mac.Sum(nil))
+}
+</code></pre>
+<h3>Node.js Signature Code Example</h3>
+<pre><code class="language-javascript">const crypto = require(&quot;crypto&quot;);
+
+function sign(data, secretKey) {
+  const message = Object.keys(data)
+    .sort()
+    .filter((key) =&gt; data[key] !== &quot;&quot; &amp;&amp; data[key] !== null &amp;&amp; key !== &quot;sign&quot;)
+    .map((key) =&gt; `${key}=${data[key]}`)
+    .join(&quot;&amp;&quot;);
+
+  return crypto.createHmac(&quot;sha1&quot;, secretKey).update(message, &quot;utf8&quot;).digest(&quot;base64&quot;);
+}
+</code></pre>
+<h3>JavaScript Signature Code Example</h3>
+<pre><code class="language-javascript">async function sign(data, secretKey) {
+  const message = Object.keys(data)
+    .sort()
+    .filter((key) =&gt; data[key] !== &quot;&quot; &amp;&amp; data[key] !== null &amp;&amp; key !== &quot;sign&quot;)
+    .map((key) =&gt; `${key}=${data[key]}`)
+    .join(&quot;&amp;&quot;);
+
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    &quot;raw&quot;,
+    encoder.encode(secretKey),
+    { name: &quot;HMAC&quot;, hash: &quot;SHA-1&quot; },
+    false,
+    [&quot;sign&quot;],
+  );
+
+  const signature = await crypto.subtle.sign(&quot;HMAC&quot;, key, encoder.encode(message));
+  return btoa(String.fromCharCode(...new Uint8Array(signature)));
+}
+</code></pre>
+</article>
+    </section>
+  </div>
+</body>
+</html>

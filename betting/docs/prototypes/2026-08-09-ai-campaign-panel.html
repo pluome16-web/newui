@@ -1,0 +1,851 @@
+<!-- ⚠️ 已退役(2026-09-11):这份原型对应的 AI 对话面板已被「积木台」取代,现行原型件是 docs/prototypes/2026-09-11-promo-block-builder.html。本文件作为当时的定稿留档,不要照它做。 -->
+<title>AI 建活动 · 交互原型</title>
+<style>
+  :root{
+    --primary:#6d5df6; --primary-weak:#efedff; --primary-line:#d9d4ff;
+    --ground:#f4f4f7; --card:#ffffff; --raised:#fbfbfd;
+    --ink:#1d1d28; --ink-2:#6b6b7b; --ink-3:#9a9aab;
+    --line:#ececeff2; --line-strong:#e2e2ea;
+    --good:#2fb344; --good-weak:#eaf7ec; --warn:#e6960a; --warn-weak:#fdf3e0;
+    --me:#6d5df6; --me-ink:#ffffff;
+    --radius:14px; --radius-sm:9px;
+    --shadow:0 1px 2px rgba(29,29,40,.04), 0 8px 24px rgba(29,29,40,.06);
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono","Roboto Mono",Menlo,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --primary:#8b7dff; --primary-weak:#232135; --primary-line:#3a3560;
+      --ground:#131318; --card:#1c1c22; --raised:#232329;
+      --ink:#ececf1; --ink-2:#a3a3b2; --ink-3:#71717f;
+      --line:#2a2a32; --line-strong:#33333c;
+      --good:#4ec26a; --good-weak:#1a2a1e; --warn:#e6a63a; --warn-weak:#2c2416;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.28);
+    }
+  }
+  :root[data-theme="dark"]{
+    --primary:#8b7dff; --primary-weak:#232135; --primary-line:#3a3560;
+    --ground:#131318; --card:#1c1c22; --raised:#232329;
+    --ink:#ececf1; --ink-2:#a3a3b2; --ink-3:#71717f;
+    --line:#2a2a32; --line-strong:#33333c;
+    --good:#4ec26a; --good-weak:#1a2a1e; --warn:#e6a63a; --warn-weak:#2c2416;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.28);
+  }
+  :root[data-theme="light"]{
+    --primary:#6d5df6; --primary-weak:#efedff; --primary-line:#d9d4ff;
+    --ground:#f4f4f7; --card:#ffffff; --raised:#fbfbfd;
+    --ink:#1d1d28; --ink-2:#6b6b7b; --ink-3:#9a9aab;
+    --line:#ececeff2; --line-strong:#e2e2ea;
+    --good:#2fb344; --good-weak:#eaf7ec; --warn:#e6960a; --warn-weak:#fdf3e0;
+    --shadow:0 1px 2px rgba(29,29,40,.04), 0 8px 24px rgba(29,29,40,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0}
+  .wrap{font-family:var(--sans);color:var(--ink);background:var(--ground);
+    min-height:100vh;padding:24px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .frame{max-width:1180px;margin:0 auto}
+  .tabs{display:flex;gap:8px;margin-bottom:12px;font-size:13px;color:var(--ink-3)}
+  .tabs b{color:var(--ink-2);font-weight:600}
+  .note{font-size:12.5px;color:var(--ink-3);margin:0 0 18px;max-width:70ch}
+  .note code{font-family:var(--mono);font-size:11.5px;background:var(--primary-weak);
+    color:var(--primary);padding:1px 6px;border-radius:5px}
+
+  /* ── modal shell ── */
+  .modal{background:var(--card);border:1px solid var(--line-strong);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden}
+  .mhead{display:flex;align-items:center;justify-content:space-between;
+    padding:16px 20px;border-bottom:1px solid var(--line)}
+  .mtitle{font-size:15.5px;font-weight:650;letter-spacing:.1px}
+  .mtitle small{font-weight:400;color:var(--ink-3);margin-left:8px;font-size:12.5px}
+  .x{width:28px;height:28px;border-radius:8px;border:1px solid var(--line-strong);
+    background:var(--raised);color:var(--ink-3);cursor:pointer;font-size:15px;line-height:1}
+  .x:hover{color:var(--ink);border-color:var(--ink-3)}
+
+  /* progress rail */
+  .rail{padding:12px 20px 0}
+  .railrow{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--ink-2)}
+  .railbar{flex:1;height:6px;border-radius:99px;background:var(--line-strong);overflow:hidden}
+  .railfill{height:100%;width:0;background:linear-gradient(90deg,var(--primary),#8f83ff);
+    border-radius:99px;transition:width .4s cubic-bezier(.4,0,.2,1)}
+  .railnum{font-family:var(--mono);font-size:12px;color:var(--ink-3);white-space:nowrap}
+  .railnum b{color:var(--primary);font-weight:600}
+
+  .panes{display:grid;grid-template-columns:1.18fr 1fr;gap:0}
+  @media (max-width:860px){.panes{grid-template-columns:1fr}}
+
+  /* ── LEFT: conversation ── */
+  .conv{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:560px}
+  @media (max-width:860px){.conv{border-right:none;border-bottom:1px solid var(--line)}}
+  .stream{flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:14px;max-height:520px}
+  .empty{margin:auto;text-align:center;color:var(--ink-3);max-width:34ch;padding:32px 0}
+  .empty .ico{width:44px;height:44px;border-radius:12px;background:var(--primary-weak);
+    display:grid;place-items:center;margin:0 auto 14px;font-size:22px}
+  .empty .eg{margin-top:14px;font-size:12.5px}
+  .egbtn{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--primary);
+    background:var(--primary-weak);border:1px solid var(--primary-line);border-radius:99px;
+    padding:6px 14px;cursor:pointer}
+  .egbtn:hover{filter:brightness(.97)}
+
+  .msg{display:flex;flex-direction:column;max-width:82%;animation:rise .32s cubic-bezier(.2,.7,.3,1)}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .msg.me{align-self:flex-end;align-items:flex-end}
+  .bub{padding:9px 13px;border-radius:14px;font-size:13.5px;line-height:1.5}
+  .me .bub{background:var(--me);color:var(--me-ink);border-bottom-right-radius:5px}
+  .ai .bub{background:var(--raised);border:1px solid var(--line-strong);border-bottom-left-radius:5px}
+  .who{font-size:11px;color:var(--ink-3);margin:0 4px 4px}
+
+  /* the confirmation card — lives INSIDE the chat flow */
+  .ask{align-self:flex-start;max-width:88%;width:88%}
+  .askcard{border:1.5px solid var(--primary-line);background:var(--card);border-radius:14px;
+    border-bottom-left-radius:5px;overflow:hidden;box-shadow:0 2px 10px rgba(109,93,246,.08)}
+  .asktop{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--primary-weak);
+    border-bottom:1px solid var(--primary-line)}
+  .askstep{font-family:var(--mono);font-size:11.5px;color:var(--primary);font-weight:600;
+    background:var(--card);border:1px solid var(--primary-line);border-radius:99px;padding:2px 9px}
+  .askstep.redo{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent);
+    background:var(--warn-weak);font-family:var(--sans)}
+  .asklbl{font-size:13.5px;font-weight:600}
+  .askbody{padding:13px 14px}
+  .askval{font-size:13.5px}
+  .askval .k{color:var(--ink-3);font-size:12.5px}
+  .askval .v{font-weight:600}
+  .askhint{font-size:12px;color:var(--ink-2);margin-top:5px;line-height:1.5}
+  .askhint.want{color:var(--ink-3);margin-top:7px;font-size:11.5px}
+  .askwarn{font-size:12px;color:var(--warn);background:var(--warn-weak);border-radius:8px;
+    padding:7px 10px;margin-top:7px;line-height:1.5}
+  /* 多选项参数:全部选项直接摆出来,推荐项默认选中(类似 Claude 的选项卡) */
+  .optrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+  .opt{font-size:12.5px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);
+    border-radius:9px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:.12s}
+  .opt:hover{border-color:var(--primary)}
+  .opt.sel{border-color:var(--primary);background:var(--primary-weak);color:var(--primary);font-weight:600;
+    box-shadow:0 0 0 1px var(--primary) inset}
+  .rectag{font-size:10px;line-height:1;background:var(--primary);color:#fff;border-radius:5px;padding:2px 5px;font-weight:600}
+  .opt:not(.sel) .rectag{background:var(--ink-3)}
+  .askacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .money{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  .btn{font-family:var(--sans);font-size:13px;border-radius:8px;padding:7px 15px;cursor:pointer;
+    border:1px solid var(--line-strong);background:var(--card);color:var(--ink);transition:.12s}
+  .btn:hover{border-color:var(--ink-3)}
+  .btn.pri{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .btn.pri:hover{filter:brightness(1.06)}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--ink-3);padding:7px 8px}
+  .btn.ghost:hover{color:var(--ink)}
+  .btn.sm{font-size:12.5px;padding:5px 12px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .chip{font-size:12.5px;border:1px solid var(--line-strong);background:var(--raised);
+    border-radius:8px;padding:6px 12px;cursor:pointer}
+  .chip:hover{border-color:var(--primary);color:var(--primary)}
+  .editrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+  .inp{font-family:var(--sans);font-size:13px;border:1px solid var(--line-strong);border-radius:8px;
+    padding:7px 11px;background:var(--card);color:var(--ink);width:150px}
+  .inp:focus{outline:none;border-color:var(--primary)}
+  /* 原生日期选择器自带日历图标,要比普通输入框宽一点才不挤 */
+  .inp.dt{width:auto;min-width:200px;font-family:var(--mono);font-size:12.5px}
+  .pfx{display:inline-flex;align-items:center;border:1px solid var(--line-strong);border-radius:8px;
+    overflow:hidden}
+  .pfx span{padding:7px 9px;background:var(--raised);color:var(--ink-3);font-family:var(--mono);font-size:12.5px}
+  .pfx input{border:none;border-left:1px solid var(--line-strong);border-radius:0;width:110px}
+  /* 档位表:每一档是一行「充多少 → 送多少」,可加可删 —— 这是唯一的多行参数形态 */
+  .tierbox{flex:0 0 100%;margin-bottom:2px}
+  .tierrows{display:flex;flex-direction:column;gap:6px}
+  .tierrow{display:flex;align-items:center;gap:6px}
+  .tierrow .tl{font-size:12.5px;color:var(--ink-2);flex:0 0 auto}
+  .tierrow .inp{width:88px;font-family:var(--mono)}
+  .chip.mini{padding:4px 9px;font-size:12px;color:var(--ink-3)}
+  .chip.mini:hover{color:var(--warn);border-color:var(--warn)}
+
+  /* stated recap (auto-adopted) */
+  .recap{align-self:flex-start;max-width:88%;width:88%;background:var(--good-weak);
+    border:1px solid color-mix(in srgb,var(--good) 30%,transparent);border-radius:12px;padding:11px 14px}
+  .recap h5{margin:0 0 7px;font-size:12.5px;color:var(--good);font-weight:600;display:flex;gap:6px;align-items:center}
+  .recap ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+  .recap li{font-size:12.5px;color:var(--ink-2)}
+  .recap li b{color:var(--ink)}
+  .recap li em{font-style:normal;color:var(--ink-3)}
+
+  .done{align-self:flex-start;max-width:88%;width:88%;text-align:center;padding:16px;
+    border:1.5px dashed var(--primary-line);border-radius:14px;background:var(--primary-weak)}
+  .done .t{font-weight:650;font-size:14px}
+  .done .d{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+
+  /* 试算卡 + 玩家预览卡(收尾时出现,重改后跟着重出) */
+  .simcard,.pvcard{align-self:flex-start;max-width:88%;width:88%;background:var(--card);
+    border:1px solid var(--line-strong);border-radius:12px;padding:13px 15px;margin-top:2px}
+  .simcard h5,.pvcard h5{margin:0 0 9px;font-size:12.5px;font-weight:650;color:var(--ink-2);
+    display:flex;justify-content:space-between;align-items:baseline}
+  .simcard h5 em{font-style:normal;font-size:11px;color:var(--ink-3);font-weight:400}
+  .simrow{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px}
+  .simrow b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .simblk{margin-top:9px;font-size:12px;color:var(--warn);background:var(--warn-weak);
+    border-radius:8px;padding:7px 10px}
+  .simsrc{margin-top:9px;font-size:11px;color:var(--ink-3)}
+  /* 玩家卡:简化版,不复刻玩家页样式 —— 要对的是**文案**,不是像素 */
+  .pcard{border:1px solid var(--primary-line);border-radius:10px;padding:12px 14px;
+    background:linear-gradient(135deg,var(--primary-weak),var(--card))}
+  .pcard .pn{font-weight:650;font-size:14px}
+  .pcard .pd{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+  .pcard .pt{font-size:11px;color:var(--ink-3);margin-top:6px}
+  .pcard .pb{display:inline-block;margin-top:9px;background:var(--primary);color:#fff;
+    border-radius:8px;padding:6px 16px;font-size:12.5px;font-weight:600}
+  .pvoff{font-size:12.5px;color:var(--ink-2);background:var(--raised);border:1px dashed var(--line-strong);
+    border-radius:10px;padding:12px 14px}
+
+  /* composer */
+  .composer{border-top:1px solid var(--line);padding:12px 16px;background:var(--raised)}
+  .cbox{display:flex;gap:10px;align-items:flex-end}
+  .ta{flex:1;font-family:var(--sans);font-size:13.5px;border:1px solid var(--line-strong);
+    border-radius:10px;padding:10px 12px;resize:none;min-height:42px;background:var(--card);color:var(--ink)}
+  .ta:focus{outline:none;border-color:var(--primary)}
+  .cmeta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;
+    font-size:11.5px;color:var(--ink-3)}
+
+  /* ── RIGHT: read-only preview ── */
+  .prev{background:var(--raised);display:flex;flex-direction:column}
+  .prevhead{padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+  .prevhead .h{font-size:13.5px;font-weight:650}
+  .prevhead .s{font-size:11.5px;color:var(--ink-3);margin-top:2px}
+  /* position:relative —— 让行的 offsetTop 相对本容器,滚动定位才算得准。
+     这里**故意不写 scroll-behavior:smooth**:平滑滚动依赖动画帧,不产帧的环境里
+     `scrollTop = x` 会原地不动(实测强推 200px 纹丝不动),定位就静默失效了。
+     瞬时定位到哪都成立,而「在问这项」的高亮本来就标着落点,不靠动画交代去向。 */
+  .prevbody{flex:1;overflow-y:auto;padding:8px 18px 18px;max-height:512px;position:relative}
+  .grp{margin-top:16px}
+  .grp:first-child{margin-top:8px}
+  .grp h6{margin:0 0 6px;font-size:11px;letter-spacing:.4px;text-transform:uppercase;
+    color:var(--ink-3);font-weight:600}
+  .line{display:flex;align-items:baseline;gap:9px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .line:last-child{border-bottom:none}
+  .dot{width:15px;flex:0 0 15px;margin-top:2px;font-size:12px;line-height:1;text-align:center;color:var(--ink-3)}
+  .dot.said{color:var(--good)} .dot.ok{color:var(--primary)} .dot.wait{color:var(--warn)}
+  .lname{flex:0 0 96px;font-size:12.5px;color:var(--ink-2)}
+  .lval{flex:1;font-size:12.5px;color:var(--ink);font-weight:500}
+  .lval .op{color:var(--ink-3);font-weight:400}
+  .line.active{background:var(--primary-weak);margin:0 -8px;padding:6px 8px;border-radius:8px;border-bottom:none}
+  .cur{margin-left:auto;font-size:10.5px;color:var(--primary);font-weight:600;align-self:center}
+  /* 已确认的行可以点「改」回到对话里重问 —— 右栏仍不就地编辑,只是跳转 */
+  .line.redo{cursor:pointer;margin:0 -8px;padding:6px 8px;border-radius:8px}
+  .line.redo:hover{background:var(--primary-weak)}
+  /* 常驻淡显,不是只在悬停时出现 —— 藏起来的入口等于没有入口,
+     运营不会去「试着悬停」每一行才发现原来能改 */
+  .lfix{margin-left:auto;font-size:11px;color:var(--ink-3);font-weight:600;align-self:center;
+    opacity:.75;transition:.12s;white-space:nowrap}
+  .line.redo:hover .lfix{opacity:1;color:var(--primary)}
+  .line.redo:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+  .line.redo:focus-visible .lfix{opacity:1}
+  .warnstrip{margin-top:8px;font-size:11.5px;color:var(--warn);background:var(--warn-weak);
+    border-radius:8px;padding:8px 11px;display:flex;gap:6px}
+  .prevfoot{padding:11px 18px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-3)}
+  .prevfoot b{color:var(--ink-2)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--ink-3);margin-top:9px}
+  .legend span{display:inline-flex;gap:4px;align-items:center}
+</style>
+
+<div class="wrap">
+  <div class="frame">
+    <div class="tabs">营销 · 管理 <span>›</span> <b>AI 建活动</b></div>
+    <p class="note">
+      交互原型 · 所有点击真实可用。核心改动:<b style="color:var(--ink-2)">确认从右栏搬进左边对话流</b> ——
+      每一项 AI 都在气泡里问你,你点一下答;右栏退回<b style="color:var(--ink-2)">纯预览</b>,逐行带状态点,只看不点。
+    </p>
+
+    <div class="modal">
+      <div class="mhead">
+        <div class="mtitle">AI 建活动<small>用一句话说,AI 起草,逐项确认后保存</small></div>
+        <button class="x">×</button>
+      </div>
+
+      <div class="rail" id="rail" hidden>
+        <div class="railrow">
+          <span>逐项确认</span>
+          <div class="railbar"><div class="railfill" id="railfill"></div></div>
+          <span class="railnum"><b id="doneN">0</b> / <span id="totN">0</span> 项</span>
+        </div>
+      </div>
+
+      <div class="panes">
+        <!-- LEFT -->
+        <div class="conv">
+          <div class="stream" id="stream">
+            <div class="empty" id="empty">
+              <div class="ico">💬</div>
+              <div>用一句话说你想做的活动,AI 会起草并逐条跟你确认。</div>
+              <div class="eg">试试这句:</div>
+              <div class="egbtn" id="seed">首充送 100%,封顶 200 刀,3 倍打码</div>
+            </div>
+          </div>
+          <div class="composer">
+            <div class="cbox">
+              <textarea class="ta" id="ta" placeholder="继续补充,或直接回答上面的问题…"></textarea>
+              <button class="btn pri" id="send">发送</button>
+            </div>
+            <div class="cmeta">
+              <span id="restart" class="btn ghost sm" style="visibility:hidden">重新开始</span>
+              <span>本次已调用模型 <b id="calls">0</b> 次</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="prev">
+          <div class="prevhead">
+            <div class="h">这条活动会怎么发</div>
+            <div class="s">按实际配置逐条翻出来的 · 只读预览</div>
+            <div class="legend">
+              <span><span class="dot said">✓</span>你说的</span>
+              <span><span class="dot ok">✓</span>已确认</span>
+              <span><span class="dot wait">○</span>待确认</span>
+            </div>
+          </div>
+          <div class="prevbody" id="prevbody">
+            <div class="empty" style="color:var(--ink-3);padding:48px 8px">
+              左边说一句话,这里会实时显示配置。
+            </div>
+          </div>
+          <div class="prevfoot">
+            AI 只负责起草。<b>激活前以这一栏为准</b> —— 它是按实际配置逐条翻出来的。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="note" style="margin-top:16px">
+      对照旧版:旧版把「走查卡」压在右栏的预览上面,操作面和预览面挤进一个容器,步骤感消失。
+      新版让确认回到它本该在的地方 —— 对话里。这也是每个新交互形态<b style="color:var(--ink-2)">先出稿再实现</b>要补的那道工序。
+    </p>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ── 配置:一句「首充送100%封顶200刀3倍打码」起草出的那份 ──
+  // said = 运营原话里说过(自动采纳);struct = 结构性(只能「确认」,改要回对话说)
+  // hint = 每一项的人话说明(与真版本 specFieldMeta / specReadback 的 hint 同源);
+  //        真实系统里正是靠它让运营看懂「这一项到底管什么」。
+  // warn = 危险默认值的提醒(某个值一旦是当前值就该提醒),render 时按值触发。
+  const GROUPS = [
+    {title:"什么时候发", lines:[
+      {id:"trig", name:"触发方式", val:"按事件触发", kind:"struct"},
+      {id:"when", name:"触发时机", val:"玩家充值到账时", kind:"struct"},
+    ]},
+    {title:"发给谁 / 什么情况", lines:[
+      {id:"first", name:"这是第几笔充值", op:"等于", val:"1 笔", said:"首充",
+        kind:"num", unit:"笔", hint:"按玩家账户累计,首充 = 1"},
+      // 充值门槛 —— 运营最常改的一个数,以前是「条件」就被整块锁死,现在解锁
+      {id:"minamt", name:"本次充值金额", op:"不低于", val:"$10.00", kind:"money",
+        hint:"充值达到这个数才发;填 0 = 不设门槛"},
+    ]},
+    {title:"发多少", lines:[
+      {id:"what", name:"发什么", val:"锁定奖金(需打码才能提)", kind:"struct",
+        hint:"锁定奖金要打完码才能提;免打码现金只能按周期返现或手动发"},
+      {id:"formula", name:"金额怎么算", val:"按比例(封顶)", kind:"struct",
+        suggest:"改成分档送:充 100 送 50,充 500 送 300",
+        hint:"按比例 = 按充值额的百分比;分档 = 充到哪一档就送对应的固定金额"},
+      {id:"pct", name:"比例", val:"100%", said:"100%", hint:"按本次充值额计算"},
+      {id:"cap", name:"单笔封顶", val:"$200.00", money:1, said:"封顶 200 刀",
+        hint:"按比例算出来再多也不超过这个数"},
+    ]},
+    {title:"打码要求", lines:[
+      {id:"basis", name:"打码基准", val:"按奖金 × 倍数", kind:"enum",
+        opts:["按奖金 × 倍数","按充值额 × 倍数","按(充值 + 奖金)× 倍数"],
+        hint:"打码要求 = 基准 × 倍数;基准挑得越大,玩家要打的码越多"},
+      {id:"mult", name:"打码倍数", val:"3 倍", said:"3 倍打码", hint:"打码要求 = 基准 × 倍数"},
+      {id:"scope", name:"打码贡献范围", val:"全部游戏 100% 计入", kind:"enum",
+        opts:["全部游戏 100% 计入","按游戏配置的贡献比例"],
+        hint:"哪些游戏的投注算进打码、算多少"},
+      {id:"expiry", name:"奖金有效期", val:"7 天", kind:"num", unit:"天",
+        hint:"到期还没打完则全额没收"},
+      {id:"convert", name:"最多转成真金", val:"不设上限", kind:"money", nullable:1,
+        hint:"打码完成后最多能变成可提现余额的金额;留空 = 不设上限"},
+    ]},
+    {title:"每人能领几次", lines:[
+      {id:"limit", name:"每人限领", val:"1 次", kind:"num", unit:"次",
+        hint:"同一个玩家最多能领几次",
+        warnIf:v=>/不限/.test(v), warn:"不限次 —— 满足条件就会反复发放,请确认这是你要的"},
+      {id:"period", name:"限领周期", val:"终身累计", kind:"enum",
+        opts:["终身累计","每天重置","每周重置"],
+        hint:"按什么周期重置次数;每天 / 每周按租户时区的自然日 / 自然周"},
+    ]},
+    {title:"活动起止", lines:[
+      {id:"start", name:"开始时间", val:"不限", kind:"date", nullable:1,
+        hint:"留空 = 立即生效", presets:[["现在",0,0],["明天 0 点",1,1]]},
+      {id:"end", name:"结束时间", val:"不限", kind:"date", nullable:1,
+        hint:"留空 = 不自动结束", presets:[["7 天后",7,1],["30 天后",30,1]],
+        warnIf:v=>/不限/.test(v), warn:"没有结束时间 —— 活动会一直发到你手动结束为止"},
+    ]},
+    {title:"预算", lines:[
+      {id:"src", name:"预算来源", val:"这条活动自己的额度", kind:"struct",
+        hint:"这条活动单独记一本账,不和别的活动共用额度"},
+      // 额度是 fail-closed(没配 = 一分不发),所以它必须**在逐项确认清单里**,
+      // 不能像旧版那样跳到另一个面板去填 —— 最容易漏的一步不该在清单之外
+      {id:"amount", name:"活动总额度", val:"还没填", kind:"money", mustFill:1, nullable:1, nullLabel:"不限额",
+        hint:"这条活动最多发这么多钱,发满就停。没配额度的活动激活了也一分不发",
+        warnIf:v=>/还没填/.test(v), warn:"额度还没填 —— 这一项不填,活动激活了也一分不发"},
+      {id:"mode", name:"额度模式", val:"严格(用完立即停发)", kind:"enum",
+        opts:["严格(用完立即停发)","宽松(超了仍发,只记录)"],
+        hint:"严格 = 用完立即停;宽松 = 超了照发,只记录告警(会超支)"},
+    ]},
+    {title:"活动展示", lines:[
+      {id:"name", name:"活动名称", val:"首充100%送奖金", kind:"text",
+        hint:"玩家在活动页看到的就是这个名字"},
+      {id:"visible", name:"玩家活动页", val:"展示", kind:"bool",
+        hint:"不展示 = 活动照跑,但玩家在活动页看不到它"},
+    ]},
+  ];
+  const ALL = GROUPS.flatMap(g=>g.lines);
+  const state = {}; // id -> "said"|"confirmed"|null
+  // rec = 推荐值(= 模型给的默认),即使改选了也用它标「推荐」那一项
+  ALL.forEach(l=>{ state[l.id] = l.said ? "said" : null; l.rec = l.val; });
+  let started = false;
+
+  const $ = s=>document.querySelector(s);
+  const stream=$("#stream"), empty=$("#empty"), prevbody=$("#prevbody");
+  const railfill=$("#railfill"), doneN=$("#doneN"), totN=$("#totN"), callsEl=$("#calls");
+
+  function pending(){ return ALL.filter(l=> state[l.id]!=="said" && state[l.id]!=="confirmed"); }
+  function needConfirm(){ return ALL.filter(l=> !l.said); }         // everything not said needs a nod
+  function confirmedCount(){ return needConfirm().filter(l=> state[l.id]==="confirmed").length; }
+
+  function scrollDown(){ stream.scrollTo({top:stream.scrollHeight, behavior:"smooth"}); }
+  function el(cls, html){ const d=document.createElement("div"); d.className=cls; if(html!=null)d.innerHTML=html; return d; }
+
+  function bubble(role, html){
+    const m=el("msg "+role);
+    if(role==="ai") m.appendChild(el("who","AI"));
+    const b=el("bub"); b.innerHTML=html; m.appendChild(b);
+    stream.appendChild(m); scrollDown(); return m;
+  }
+
+  // ── right pane render ──
+  function renderPreview(activeId){
+    prevbody.innerHTML="";
+    let activeEl=null;
+    for(const g of GROUPS){
+      const box=el("grp"); box.appendChild(el("h6", g.title));
+      for(const l of g.lines){
+        const st = state[l.id];
+        const isActive = l.id===activeId;
+        // 已经有结论的行(你说的 / 已确认)都能点回去重问;正在问的那项除外
+        const canRedo = !isActive && (st==="said" || st==="confirmed") && l.kind!=="struct";
+        const line=el("line"+(isActive?" active":"")+(canRedo?" redo":""));
+        const dotCls = st==="said"?"said":st==="confirmed"?"ok":"wait";
+        const dotCh  = st==="said"?"✓":st==="confirmed"?"✓":"○";
+        line.appendChild(el("dot "+dotCls, dotCh));
+        line.appendChild(el("lname", l.name));
+        const v=el("lval");
+        v.innerHTML = (l.op?`<span class="op">${l.op}</span> `:"") +
+          `<span class="${l.money||l.kind==='money'?'money':''}">${l.val}</span>`;
+        line.appendChild(v);
+        if(isActive){ line.appendChild(el("cur","在问这项")); activeEl=line; }
+        if(canRedo){
+          line.appendChild(el("lfix","改 ›"));
+          line.tabIndex=0;
+          line.title="点一下,回到对话里重新确认这一项";
+          line.onclick=()=>reopen(l);
+          line.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); reopen(l); } });
+        }
+        box.appendChild(line);
+      }
+      // 组级警告按**当前值**显示,而不是「是否已确认」——
+      // 无结束时间这类隐患是配置本身的属性,确认过也该一直摆着(和真版回读一致)。
+      const w=g.lines.find(x=>x.warn && (!x.warnIf || x.warnIf(x.val)));
+      if(w) box.appendChild(el("warnstrip", "⚠ "+w.warn));
+      prevbody.appendChild(box);
+    }
+    doneN.textContent = confirmedCount();
+    totN.textContent = needConfirm().length;
+    railfill.style.width = (needConfirm().length? (confirmedCount()/needConfirm().length*100):0)+"%";
+
+    // 把正在问的那一项滚进可见区(居中),运营不用自己找现在问到哪了。
+    // 只滚右栏容器自己 —— 不用 scrollIntoView,它会连带把整页也滚动。
+    if(activeEl){
+      const target = activeEl.offsetTop - (prevbody.clientHeight - activeEl.offsetHeight)/2;
+      prevbody.scrollTop = Math.max(0, target);
+    }
+  }
+
+  // ── the ask card (in-flow) ──
+  // 同时只摊开一张确认卡;记着它,才能在运营点右栏「改」时把它收回队列。
+  let openAsk = null, doneCard = null;
+
+  function askNext(force){
+    const l = force || pending()[0];
+    if(!l){ finish(); return; }
+    renderPreview(l.id);
+
+    const isRedo = !!force;
+    const done = confirmedCount(), tot = needConfirm().length;
+    const ask=el("msg ask"); ask._for=l.id;
+    openAsk = ask;
+    const card=el("askcard");
+    card.appendChild(el("asktop",
+      (isRedo ? `<span class="askstep redo">重新确认</span>`
+              : `<span class="askstep">第 ${done+1} / ${tot} 项</span>`)+
+      `<span class="asklbl">${l.name}</span>`));
+    const body=el("askbody");
+    // 有固定选项集的参数(枚举 / 是否):全部选项直接摆出来,推荐项默认选中
+    const isOptions = (l.kind==="enum" && l.opts) || l.kind==="bool";
+    const wantText = isRedo
+      ? "改完点确认;看了一眼觉得没问题,也点确认。"
+      : isOptions
+      ? "推荐项已选中 —— 也可以直接改选,再点确认。"
+      : "你没提到这一项 —— 确认一下,或改掉它。";
+    const drawWarn = () => l.warn && (!l.warnIf || l.warnIf(l.val))
+      ? `<div class="askwarn">⚠ ${l.warn}</div>` : ``;
+    body.innerHTML =
+      `<div class="askval"><span class="k">我填的是</span> <span class="v ${l.money||l.kind==='money'?'money':''}">${l.op?l.op+" ":""}${l.val}</span></div>`+
+      // 这一项到底管什么 —— 与真版本 specFieldMeta 的 hint 同源,帮运营看懂再确认
+      (l.hint?`<div class="askhint">${l.hint}</div>`:``)+
+      `<div class="warnslot">${drawWarn()}</div>`+
+      `<div class="askhint want">${wantText}</div>`;
+
+    if(isOptions){
+      // 类似 Claude 给选项的样式:每个选项一个卡片,推荐的那个高亮 + 带「推荐」角标
+      const opts = l.kind==="bool" ? (l.opts || ["展示","不展示"]) : l.opts;
+      const row=el("optrow");
+      opts.forEach(o=>{
+        const c=el("opt"+(o===l.val?" sel":""));
+        c.appendChild(document.createTextNode(o));
+        if(o===l.rec){ const t=el("rectag"); t.textContent="推荐"; c.appendChild(t); }
+        c.onclick=()=>{
+          l.val=o;
+          [...row.children].forEach(x=>x.classList.remove('sel')); c.classList.add('sel');
+          body.querySelector('.askval .v').textContent = o;
+          body.querySelector('.warnslot').innerHTML = drawWarn(); // 改选可能触发/消掉危险提醒
+          renderPreview(l.id);
+        };
+        row.appendChild(c);
+      });
+      body.appendChild(row);
+      const acts=el("askacts");
+      const keep=el("btn pri"); keep.textContent="确认";
+      keep.onclick=()=> answer(l, l.val, ask, l.val!==l.rec);
+      acts.appendChild(keep);
+      body.appendChild(acts);
+    } else {
+      const acts=el("askacts");
+      // 「必须填」的项(活动总额度)没有可确认的当前值 —— 不给「确认」,直接把输入框摊开。
+      // 它是 fail-closed 的:不填的话活动激活了也一分不发,所以不能让人一路点过去。
+      if(l.mustFill){
+        body.appendChild(acts);
+        openEdit(l, ask, card, acts, el("chip"), null);
+      } else {
+        const keep=el("btn pri"); keep.textContent="确认";
+        keep.onclick=()=> answer(l, l.val, ask, false);
+        acts.appendChild(keep);
+        if(l.kind==="struct"){
+          // 结构性的项改一个会连带一堆,就地改只会配出废配置 —— 走对话让 AI 重出这一块。
+          const tell=el("chip"); tell.textContent="让 AI 改这项 →";
+          tell.onclick=()=>{
+            const ta=$("#ta");
+            ta.value = l.suggest || `把「${l.name}」改一下`;
+            ta.focus();
+            hintBubble(`在下面把你想怎么改说一句,发过去。AI 只会重出受影响的那一块,<b>其余已确认的项不用再点一遍</b>。`);
+          };
+          acts.appendChild(tell);
+        } else {
+          const edit=el("chip"); edit.textContent="改成…";
+          edit.onclick=()=> openEdit(l, ask, card, acts, edit, keep);
+          acts.appendChild(edit);
+        }
+        body.appendChild(acts);
+      }
+    }
+    card.appendChild(body); ask.appendChild(card);
+    stream.appendChild(ask); scrollDown();
+  }
+
+  // **真的 <input>**,不是 el()(那个造的是 div,打不了字)。回车即提交。
+  function mkInput(ph, w){
+    const i=document.createElement("input");
+    i.type="text"; i.className="inp"; i.placeholder=ph||"";
+    if(w) i.style.width=w;
+    return i;
+  }
+
+  // openEdit 只处理**自由输入**(金额 / 天数 / 日期 / 名称)——
+  // 有固定选项的枚举 / 是否已经在 askNext 里直接铺选项卡,不会走到这里。
+  function openEdit(l, ask, card, acts, editBtn, keepBtn){
+    editBtn.remove();
+    // 编辑期间把「确认」收起来:它提交的是**改之前**那个值,
+    // 和编辑行里的「确定」摆在一起 = 运营不知道该点哪个(截图里当场撞见)
+    if(keepBtn) keepBtn.style.display="none";
+    const wrap=el("editrow");
+    const commit=(display)=> answer(l, display, ask, true);
+    const go=(fn)=>{ const b=el("btn pri"); b.textContent="确定"; b.onclick=fn; return b; };
+    const onEnter=(i,fn)=> i.addEventListener("keydown", e=>{ if(e.key==="Enter") fn(); });
+
+    if(l.kind==="money" || l.money){
+      const pfx=el("pfx"); const i=mkInput("如 200","110px");
+      const dollar=document.createElement("span"); dollar.textContent="$";
+      pfx.appendChild(dollar); pfx.appendChild(i);
+      const submit=()=>{ const v=i.value.trim(); const n=Number(v);
+        // 非数字退回原值,不出 "$NaN";「必须填」的项没有原值可退,就留在原地等运营填
+        if(!v || isNaN(n)){ if(l.mustFill){ i.focus(); return; } commit(l.val); return; }
+        commit("$"+n.toFixed(2));
+      };
+      onEnter(i, submit);
+      wrap.appendChild(pfx); wrap.appendChild(go(submit));
+      // 额度建议(联动试算,原型假数据):点了只是**填进输入框**,还要点确定 ——
+      // 与日期快捷值同一条纪律:运营看得见自己要存什么。不做外推系数。
+      if(l.mustFill){
+        const sug=el("chip"); sug.textContent="按建议填入 $4,180";
+        sug.onclick=()=>{ i.value="4180"; i.focus(); };
+        wrap.appendChild(sug);
+        const note=el("askhint"); note.style.flexBasis="100%"; note.style.marginTop="2px";
+        note.textContent="按近 7 天真实数据试算:约发 $4,180 · 给 312 人(试算明细见确认完的汇总卡)";
+        wrap.appendChild(note);
+      }
+      if(l.nullable){
+        const clr=el("chip"); clr.textContent=l.nullLabel || "不设上限";
+        clr.onclick=()=>commit(l.nullLabel || "不设上限"); wrap.appendChild(clr);
+      }
+      setTimeout(()=>i.focus(),30);
+    } else if(l.kind==="num"){
+      const i=mkInput("填整数","90px");
+      const submit=()=>{ const v=i.value.trim(); commit(/^\d+$/.test(v)? v+" "+(l.unit||"") : l.val); };
+      onEnter(i, submit);
+      wrap.appendChild(i); wrap.appendChild(go(submit)); setTimeout(()=>i.focus(),30);
+    } else if(l.kind==="date"){
+      // 原生日期时间选择器 —— 运营点日历,不用手敲格式,也不可能敲出非法日期
+      // (真版本用 antd DatePicker showTime,交互一致)
+      const i=document.createElement("input");
+      i.type="datetime-local"; i.className="inp dt";
+      if(/^\d{4}-\d{2}-\d{2} /.test(l.val)) i.value = l.val.replace(" ","T"); // 重新改时带回原值
+      const submit=()=>commit(i.value ? i.value.replace("T"," ") : l.val);
+      onEnter(i, submit);
+      wrap.appendChild(i); wrap.appendChild(go(submit));
+      // 常用相对时间:点一下只是**填进**选择器,仍要点确定 —— 运营看得见自己要存什么
+      (l.presets||[]).forEach(([label, days, midnight])=>{
+        const c=el("chip"); c.textContent=label;
+        c.onclick=()=>{
+          const d=new Date(); d.setDate(d.getDate()+days);
+          if(midnight) d.setHours(0,0,0,0);
+          const p=n=>String(n).padStart(2,"0");
+          i.value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+          i.focus();
+        };
+        wrap.appendChild(c);
+      });
+      if(l.nullable){
+        const nolimit=el("chip"); nolimit.textContent="不限";
+        nolimit.onclick=()=>commit("不限"); wrap.appendChild(nolimit);
+      }
+      setTimeout(()=>i.focus(),30);
+    } else if(l.kind==="tiers"){
+      // 档位是「一组值」,不是一个值 —— 但每一档仍然只是两个数,
+      // 所以它是可就地改的,不该跟「换金额公式」一样被整块锁死
+      const box=el("tierbox"), rows=el("tierrows");
+      const draw=()=>{
+        rows.innerHTML="";
+        l.tiers.forEach((t,idx)=>{
+          const r=el("tierrow");
+          const a=mkInput("",""), b=mkInput("","");
+          a.value=String(t[0]); b.value=String(t[1]);
+          a.oninput=()=>{ l.tiers[idx][0]=Number(a.value)||0; };
+          b.oninput=()=>{ l.tiers[idx][1]=Number(b.value)||0; };
+          r.appendChild(el("tl","充 $")); r.appendChild(a);
+          r.appendChild(el("tl","送 $")); r.appendChild(b);
+          if(l.tiers.length>1){
+            const del=el("chip mini"); del.textContent="删掉这档";
+            del.onclick=()=>{ l.tiers.splice(idx,1); draw(); };
+            r.appendChild(del);
+          }
+          rows.appendChild(r);
+        });
+      };
+      draw(); box.appendChild(rows); wrap.appendChild(box);
+      const add=el("chip"); add.textContent="+ 加一档";
+      add.onclick=()=>{ l.tiers.push([0,0]); draw(); };
+      const submit=()=>{
+        // 门槛从低到高排好再存 —— 乱序的档位表在引擎里取「满足条件的最高一档」会取错
+        const clean=l.tiers.filter(t=>t[0]>0&&t[1]>0).sort((x,y)=>x[0]-y[0]);
+        if(!clean.length) return;          // 一档都没有 = 这条活动发不出钱,不让提交
+        l.tiers=clean;
+        commit(clean.map(t=>`充 $${t[0]} 送 $${t[1]}`).join(" · "));
+      };
+      wrap.appendChild(add); wrap.appendChild(go(submit));
+      setTimeout(()=>{ const f=rows.querySelector("input"); if(f) f.focus(); },30);
+    } else { // text(活动名称)
+      const i=mkInput("","220px"); i.value=l.val;
+      const submit=()=>commit(i.value.trim()||l.val);
+      onEnter(i, submit);
+      wrap.appendChild(i); wrap.appendChild(go(submit)); setTimeout(()=>i.select(),30);
+    }
+    // 「必须填」的项不给取消 —— 取消了就回到一个没有值的状态,那正是我们要堵的口子
+    if(!l.mustFill){
+      const cancel=el("btn ghost"); cancel.textContent="取消";
+      cancel.onclick=()=>{
+        wrap.remove();
+        if(keepBtn) keepBtn.style.display="";   // 放弃编辑 → 「确认」回来
+        acts.appendChild(editBtn);
+      };
+      wrap.appendChild(cancel);
+    }
+    acts.appendChild(wrap);
+    scrollDown();
+  }
+
+  function answer(l, display, askEl, edited){
+    l.val = display;
+    state[l.id]="confirmed";
+    if(openAsk===askEl) openAsk=null;
+    // 收成一条已确认气泡。**用 textContent 放值**,活动名带 < > 也不会破坏渲染。
+    askEl.className="msg me";
+    const b=el("bub");
+    b.textContent = (edited?"改成 ":"") + l.name + " · " + display;
+    askEl.innerHTML=""; askEl.appendChild(b);
+    renderPreview(null);
+    // 包一层箭头函数:setTimeout 不许把任何参数漏进 askNext 的 force 位
+    setTimeout(()=>askNext(), 240);
+  }
+
+  // 点右栏任意一条已有结论的行 → 回到对话里重新问这一项。
+  // 右栏仍然不就地编辑(那是当初定的),它只是个「跳回去」的入口。
+  function reopen(l){
+    // 当前摊开那项还没答,收回队列 —— 改完这项会重新问到它
+    if(openAsk){ openAsk.remove(); openAsk=null; }
+    if(doneCard){ doneCard.remove(); doneCard=null; }
+    state[l.id]=null;
+    const m=el("msg me"); const b=el("bub");
+    b.textContent = "我要改「"+l.name+"」";
+    m.appendChild(b); stream.appendChild(m);
+    askNext(l);
+  }
+
+  function finish(){
+    renderPreview(null);
+    const d=el("msg done");
+    d.className="msg";
+    d.style.display="flex"; d.style.flexDirection="column"; d.style.gap="10px";
+    doneCard = d;   // 重开任何一项时整块撤掉,改完重出 —— 试算与预览永远对着当前配置
+    const esc=s=>String(s).replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c]));
+    const V=id=>{ const l=ALL.find(x=>x.id===id); return l? esc(l.val) : ""; };
+
+    // ── 试算卡(原型假数据;真版本 = dryRunRule 升级后的返回)──
+    const sim=el("simcard");
+    sim.innerHTML =
+      `<h5>试算 · 按近 7 天真实数据 <em>原型假数据</em></h5>`+
+      `<div class="simrow"><span>命中 <b>312</b> 人(348 人次)</span>`+
+      `<span>预估发放 <b>$4,180</b></span><span>人均 <b>$13.4</b></span><span>最大单笔 <b>$200</b></span></div>`+
+      `<div class="simblk">三道闸拦掉:预算 $0 · 每人限领 41 人次 · 风控 7 人 —— 不模拟这三道闸会虚报成 $5,320</div>`+
+      `<div class="simsrc">数据来源:主库 · 实时(接试算库后显示:试算库 · 数据截至当天 03:00)</div>`;
+    d.appendChild(sim);
+
+    // ── 玩家预览卡:文案与玩家活动页同源(真版本复用 promoPlayer 的翻译函数,不许抄第二份)──
+    const pv=el("pvcard");
+    const tiersLine = ALL.find(x=>x.id==="tiers");
+    const deal = tiersLine ? esc(tiersLine.val) : `首充送 ${V("pct")},单笔最高 ${V("cap")}`;
+    const shown = V("visible")==="展示";
+    pv.innerHTML = `<h5>玩家会看到</h5>` + (shown
+      ? `<div class="pcard"><div class="pn">${V("name")}</div>`+
+        `<div class="pd">${deal}</div>`+
+        `<div class="pt">充值满 ${V("minamt")} 可参加 · ${V("mult")}打码后可提现 · 领取后 ${V("expiry")}内有效</div>`+
+        `<span class="pb">去充值</span></div>`
+      : `<div class="pvoff">你选择了「不展示」—— 玩家活动页<b>不会出现</b>这条活动,但满足条件仍会发放。</div>`);
+    d.appendChild(pv);
+
+    const box=el("done");
+    box.innerHTML = `<div class="t">✓ ${needConfirm().length} 项全部确认完了</div>`+
+      `<div class="d">右栏是要执行的配置,上面是试算结果和玩家看到的样子 —— 想改哪项,点右栏那一行回来重问。</div>`+
+      `<div style="margin-top:12px"><button class="btn pri" id="save">保存活动</button></div>`;
+    d.appendChild(box); stream.appendChild(d); scrollDown();
+    box.querySelector("#save").onclick=()=>{
+      box.innerHTML = `<div class="t">🎉 原型到此为止</div>`+
+        `<div class="d">真实版这里走既有的建活动接口 —— 额度已在确认流里定了,与规则同一个事务落库。</div>`;
+    };
+  }
+
+  function hintBubble(html){ return bubble("ai", html); }
+
+  /**
+   * 结构性修改走这里:运营在对话里说一句 → AI 重出**受影响的那一块** → 只重问变了的项。
+   *
+   * 关键是最后半句。旧做法是整份重新起草、16 项从头再点一遍,运营为了改一个地方
+   * 要把已经点过头的十几项再点一遍 —— 那样没人会去改,只会将就着用。
+   * 这里按「值变没变」判:值变了的回到待确认,没变的保持已确认。
+   */
+  function restructure(){
+    const grp = GROUPS.find(g=>g.title==="发多少");
+    if(!grp || grp.lines.some(l=>l.id==="tiers")) return false;   // 已经是分档了
+
+    callsEl.textContent = String(Number(callsEl.textContent||0) + 1);
+    const t = bubble("ai", `<span style="color:var(--ink-3)">正在改「金额怎么算」这一块…</span>`);
+
+    setTimeout(()=>{
+      // 换掉这一块:比例 + 封顶 → 档位表。其余组一律不动。
+      const keepWhat = grp.lines.find(l=>l.id==="what");
+      const gone = ["pct","cap"];
+      gone.forEach(id=>{ delete state[id]; });
+      grp.lines = [
+        keepWhat,
+        {id:"formula", name:"金额怎么算", val:"按档位(固定金额)", kind:"struct",
+          suggest:"改回按比例送", hint:"充到哪一档就送对应的固定金额"},
+        {id:"tiers", name:"金额档位", kind:"tiers",
+          tiers:[[100,50],[500,300]], val:"充 $100 送 $50 · 充 $500 送 $300",
+          hint:"充值达到哪一档,就发那一档的固定金额;取满足条件里最高的一档"},
+      ];
+      // 「金额怎么算」这一项的**值变了**(按比例 → 按档位),哪怕它之前已确认过,
+      // 也必须回到待确认 —— 运营点头点的是旧那个值,不能拿它当新值的同意
+      state["formula"] = null;
+      // 重建索引:新项待确认,值没变的旧项保持原状态
+      ALL.length = 0; GROUPS.forEach(g=>ALL.push(...g.lines));
+      ALL.forEach(l=>{ if(state[l.id]===undefined) state[l.id]=null; if(l.rec===undefined) l.rec=l.val; });
+
+      const changed = ALL.filter(l=>state[l.id]===null || state[l.id]===undefined);
+      t.querySelector(".bub").innerHTML =
+        `已经把「金额怎么算」换成<b>分档送</b>了(调用模型 1 次)。<br>` +
+        `受影响的是 <b>${changed.length}</b> 项,我只重问这几项 —— ` +
+        `<b>其余你已经确认过的不用再点一遍</b>。`;
+      if(openAsk){ openAsk.remove(); openAsk=null; }
+      if(doneCard){ doneCard.remove(); doneCard=null; }
+      renderPreview(null);
+      setTimeout(()=>askNext(), 500);
+    }, 700);
+    return true;
+  }
+
+  // ── kickoff ──
+  function generate(text){
+    started=true;
+    empty.remove();
+    $("#restart").style.visibility="visible";
+    $("#rail").hidden=false;
+    bubble("me", text);
+    callsEl.textContent="1";
+    const t=bubble("ai", `<span style="color:var(--ink-3)">正在起草…</span>`);
+    setTimeout(()=>{
+      t.querySelector(".bub").innerHTML =
+        `已起草一份配置(调用模型 1 次)。<br>你说过的 4 项我直接用了,其余的一项一项跟你过一遍。`;
+      renderPreview(null);
+      // recap of said items
+      const said=ALL.filter(l=>l.said);
+      const r=el("msg recap"); r.className="msg";
+      const box=el("recap");
+      box.innerHTML = `<h5>✓ 有 ${said.length} 项是你自己说的,直接照做了</h5>`+
+        `<ul>${said.map(l=>`<li><b>${l.name}:${l.val}</b> <em>—— 你说「${l.said}」</em></li>`).join("")}</ul>`;
+      r.appendChild(box); stream.appendChild(r); scrollDown();
+      setTimeout(askNext, 500);
+    }, 650);
+  }
+
+  $("#seed").onclick=()=> generate($("#seed").textContent.trim());
+  $("#send").onclick=()=>{
+    const v=$("#ta").value.trim();
+    if(!v) return;
+    $("#ta").value="";
+    if(!started){ generate(v); return; }
+    bubble("me", v);
+    // 原型只认「分档」这一句用来演示结构性修改的回路;真版本由模型判断改哪一块
+    if(/分档|档位/.test(v)){
+      if(!restructure()) hintBubble("这条活动已经是分档送了。");
+    } else {
+      hintBubble("原型里只演示了一句 —— 试试<b>「改成分档送」</b>,看结构性修改怎么只重问受影响的项。");
+    }
+  };
+  $("#ta").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#send").click();} });
+  $("#restart").onclick=()=> location.reload();
+  $(".x").onclick=()=> location.reload();
+})();
+</script>

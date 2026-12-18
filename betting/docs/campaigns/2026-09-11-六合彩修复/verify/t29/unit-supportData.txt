@@ -1,0 +1,370 @@
+TAP version 13
+# Subtest: 数据接口永远只读:服务层与路由都不许出现写操作
+ok 1 - 数据接口永远只读:服务层与路由都不许出现写操作
+  ---
+  duration_ms: 1.643375
+  type: 'test'
+  ...
+# Subtest: T29 六合彩行的派彩经 lotterySupportPayoutCents 出(作废 / 冲正给 0 的接线)
+ok 2 - T29 六合彩行的派彩经 lotterySupportPayoutCents 出(作废 / 冲正给 0 的接线)
+  ---
+  duration_ms: 23.213583
+  type: 'test'
+  ...
+# Subtest: 只读守卫真的会红(反向自检:它必须认得出一个写操作)
+ok 3 - 只读守卫真的会红(反向自检:它必须认得出一个写操作)
+  ---
+  duration_ms: 0.272417
+  type: 'test'
+  ...
+# Subtest: 审计写入是唯一例外,且只记异常(高频读路径不许逐笔写审计)
+ok 4 - 审计写入是唯一例外,且只记异常(高频读路径不许逐笔写审计)
+  ---
+  duration_ms: 0.250041
+  type: 'test'
+  ...
+# Subtest: 签名头:标准形态解析正确
+ok 5 - 签名头:标准形态解析正确
+  ---
+  duration_ms: 0.499459
+  type: 'test'
+  ...
+# Subtest: 签名头:换钥灰度期的 v1prev 必须被收下(不是当成错误)
+ok 6 - 签名头:换钥灰度期的 v1prev 必须被收下(不是当成错误)
+  ---
+  duration_ms: 0.066208
+  type: 'test'
+  ...
+# Subtest: 签名头:出现将来才有的未知段,照常解析不许 400
+ok 7 - 签名头:出现将来才有的未知段,照常解析不许 400
+  ---
+  duration_ms: 0.055625
+  type: 'test'
+  ...
+# Subtest: 签名头:缺 t 或缺签名段一律判无效
+ok 8 - 签名头:缺 t 或缺签名段一律判无效
+  ---
+  duration_ms: 0.125125
+  type: 'test'
+  ...
+# Subtest: 验签:正确签名通过
+ok 9 - 验签:正确签名通过
+  ---
+  duration_ms: 0.45175
+  type: 'test'
+  ...
+# Subtest: 验签:body 改一个字节即失败
+ok 10 - 验签:body 改一个字节即失败
+  ---
+  duration_ms: 0.357792
+  type: 'test'
+  ...
+# Subtest: 验签:换一把密钥即失败(A 租户的密钥打到 B 租户域名会被这条挡住)
+ok 11 - 验签:换一把密钥即失败(A 租户的密钥打到 B 租户域名会被这条挡住)
+  ---
+  duration_ms: 0.06725
+  type: 'test'
+  ...
+# Subtest: 验签:超出时间窗即失败(防重放)
+ok 12 - 验签:超出时间窗即失败(防重放)
+  ---
+  duration_ms: 0.0795
+  type: 'test'
+  ...
+# Subtest: 验签:灰度期双签,任一段验通即放行
+ok 13 - 验签:灰度期双签,任一段验通即放行
+  ---
+  duration_ms: 0.070833
+  type: 'test'
+  ...
+# Subtest: 跨仓库签名向量:与 ai-support 的真实实现逐字节一致
+ok 14 - 跨仓库签名向量:与 ai-support 的真实实现逐字节一致
+  ---
+  duration_ms: 0.163875
+  type: 'test'
+  ...
+# Subtest: 等时比较:我方用 utf8 字节,对方用 hex 解码 —— 对合法小写 hex 完全等价
+ok 15 - 等时比较:我方用 utf8 字节,对方用 hex 解码 —— 对合法小写 hex 完全等价
+  ---
+  duration_ms: 0.064334
+  type: 'test'
+  ...
+# Subtest: 请求体:五种 type 都认
+ok 16 - 请求体:五种 type 都认
+  ---
+  duration_ms: 0.125833
+  type: 'test'
+  ...
+# Subtest: 请求体:ping 不带 userId 也认(连通性探测无用户语义)
+ok 17 - 请求体:ping 不带 userId 也认(连通性探测无用户语义)
+  ---
+  duration_ms: 0.036833
+  type: 'test'
+  ...
+# Subtest: 请求体:除 ping 外缺 userId 一律拒
+ok 18 - 请求体:除 ping 外缺 userId 一律拒
+  ---
+  duration_ms: 0.035792
+  type: 'test'
+  ...
+# Subtest: 请求体:协议版本不对直接拒,不做兼容猜测
+ok 19 - 请求体:协议版本不对直接拒,不做兼容猜测
+  ---
+  duration_ms: 0.037334
+  type: 'test'
+  ...
+# Subtest: 请求体:未知 type 拒
+ok 20 - 请求体:未知 type 拒
+  ---
+  duration_ms: 0.168791
+  type: 'test'
+  ...
+# Subtest: 请求体:宽松模式 —— 对方将来加可选字段不许炸
+ok 21 - 请求体:宽松模式 —— 对方将来加可选字段不许炸
+  ---
+  duration_ms: 0.070959
+  type: 'test'
+  ...
+# Subtest: 请求体:limit 被钳到协议上限 10
+ok 22 - 请求体:limit 被钳到协议上限 10
+  ---
+  duration_ms: 0.059875
+  type: 'test'
+  ...
+# Subtest: 请求体:非对象输入不许炸
+ok 23 - 请求体:非对象输入不许炸
+  ---
+  duration_ms: 0.043916
+  type: 'test'
+  ...
+# Subtest: 租户来自 Host 解析,绝不从请求体取
+ok 24 - 租户来自 Host 解析,绝不从请求体取
+  ---
+  duration_ms: 0.306583
+  type: 'test'
+  ...
+# Subtest: 接口类型定义里没有 tenantId 这个字段(结构上就表达不了越权)
+ok 25 - 接口类型定义里没有 tenantId 这个字段(结构上就表达不了越权)
+  ---
+  duration_ms: 0.168375
+  type: 'test'
+  ...
+# Subtest: 查询一律带租户 + 用户双作用域
+ok 26 - 查询一律带租户 + 用户双作用域
+  ---
+  duration_ms: 0.219666
+  type: 'test'
+  ...
+# Subtest: 暂停租户不出数据
+ok 27 - 暂停租户不出数据
+  ---
+  duration_ms: 0.171958
+  type: 'test'
+  ...
+# Subtest: 未配置返 403 而不是 404(404 在协议里专指「查无此人」)
+ok 28 - 未配置返 403 而不是 404(404 在协议里专指「查无此人」)
+  ---
+  duration_ms: 0.130792
+  type: 'test'
+  ...
+# Subtest: 限流阈值 ≥ 对方声明的峰值(初稿只有四分之一,会在高峰误杀 3/4 的查询)
+ok 29 - 限流阈值 ≥ 对方声明的峰值(初稿只有四分之一,会在高峰误杀 3/4 的查询)
+  ---
+  duration_ms: 11.163417
+  type: 'test'
+  ...
+# Subtest: 两层限流都真的接在路由里(声明了却没用 = 假配置面)
+ok 30 - 两层限流都真的接在路由里(声明了却没用 = 假配置面)
+  ---
+  duration_ms: 0.311708
+  type: 'test'
+  ...
+# Subtest: 赢输判定的两个调用点都接对了
+ok 31 - 赢输判定的两个调用点都接对了
+  ---
+  duration_ms: 0.267917
+  type: 'test'
+  ...
+# Subtest: 返佣的 period 必须来自 REFERRAL_PERIOD,接口里不许直接写字面量
+ok 32 - 返佣的 period 必须来自 REFERRAL_PERIOD,接口里不许直接写字面量
+  ---
+  duration_ms: 0.292708
+  type: 'test'
+  ...
+# Subtest: 金额:USD 分 → 恒两位小数的字符串(协议要字符串,不是数字)
+ok 33 - 金额:USD 分 → 恒两位小数的字符串(协议要字符串,不是数字)
+  ---
+  duration_ms: 0.73675
+  type: 'test'
+  ...
+# Subtest: 时间:ISO 8601 UTC(协议冻结口径)
+ok 34 - 时间:ISO 8601 UTC(协议冻结口径)
+  ---
+  duration_ms: 3.038042
+  type: 'test'
+  ...
+# Subtest: limit:我方再钳一次,不信任对方的钳制
+ok 35 - limit:我方再钳一次,不信任对方的钳制
+  ---
+  duration_ms: 0.161125
+  type: 'test'
+  ...
+# Subtest: 提现状态六档逐行钉死(SENT 那行说错就是客诉)
+ok 36 - 提现状态六档逐行钉死(SENT 那行说错就是客诉)
+  ---
+  duration_ms: 0.073625
+  type: 'test'
+  ...
+# Subtest: 提现:钱还在链上确认时,绝不能说「已到账」
+ok 37 - 提现:钱还在链上确认时,绝不能说「已到账」
+  ---
+  duration_ms: 0.094042
+  type: 'test'
+  ...
+# Subtest: 提现:打款失败盖过其他状态(钱没出去且要人工介入)
+ok 38 - 提现:打款失败盖过其他状态(钱没出去且要人工介入)
+  ---
+  duration_ms: 0.048417
+  type: 'test'
+  ...
+# Subtest: 提现:未知组合说「状态未知」,不许编一句像样的话
+ok 39 - 提现:未知组合说「状态未知」,不许编一句像样的话
+  ---
+  duration_ms: 0.038417
+  type: 'test'
+  ...
+# Subtest: 充值状态:DepositOrderStatus 每一个取值都有中文标签
+ok 40 - 充值状态:DepositOrderStatus 每一个取值都有中文标签
+  ---
+  duration_ms: 1.608333
+  type: 'test'
+  ...
+# Subtest: 充值:CONFIRMING 必须说得出「链上确认中」(玩家最常问的那一种)
+ok 41 - 充值:CONFIRMING 必须说得出「链上确认中」(玩家最常问的那一种)
+  ---
+  duration_ms: 0.231875
+  type: 'test'
+  ...
+# Subtest: 彩票状态:LotteryBetStatus 每一个取值都有中文标签
+ok 42 - 彩票状态:LotteryBetStatus 每一个取值都有中文标签
+  ---
+  duration_ms: 1.226916
+  type: 'test'
+  ...
+# Subtest: T29 六合彩派彩:整期冲正 / 期次作废退款(VOIDED)给 0
+ok 43 - T29 六合彩派彩:整期冲正 / 期次作废退款(VOIDED)给 0
+  ---
+  duration_ms: 0.066917
+  type: 'test'
+  ...
+# Subtest: T29 六合彩派彩:其余状态原样
+ok 44 - T29 六合彩派彩:其余状态原样
+  ---
+  duration_ms: 0.833084
+  type: 'test'
+  ...
+# Subtest: T29 知识库 §8.3:作废 / 冲正 / 撤单不按派彩比下注判输赢
+ok 45 - T29 知识库 §8.3:作废 / 冲正 / 撤单不按派彩比下注判输赢
+  ---
+  duration_ms: 1.34975
+  type: 'test'
+  ...
+# Subtest: 自研游戏:只有 SETTLED / VOID 两态,赢输按派彩与下注比大小
+ok 46 - 自研游戏:只有 SETTLED / VOID 两态,赢输按派彩与下注比大小
+  ---
+  duration_ms: 1.300084
+  type: 'test'
+  ...
+# Subtest: 派彩大于 0 但小于下注 = 输,不是赢(生产实撞)
+ok 47 - 派彩大于 0 但小于下注 = 输,不是赢(生产实撞)
+  ---
+  duration_ms: 0.064167
+  type: 'test'
+  ...
+# Subtest: 三方注单:状态词由后台的状态键翻出来,每一档一个词
+ok 48 - 三方注单:状态词由后台的状态键翻出来,每一档一个词
+  ---
+  duration_ms: 0.065458
+  type: 'test'
+  ...
+# Subtest: 余额:可用与冻结都给,冻结为 0 也要显式给 0.00
+ok 49 - 余额:可用与冻结都给,冻结为 0 也要显式给 0.00
+  ---
+  duration_ms: 0.062583
+  type: 'test'
+  ...
+# Subtest: 三源合并:按时间倒序,再截断到 limit
+ok 50 - 三源合并:按时间倒序,再截断到 limit
+  ---
+  duration_ms: 0.1075
+  type: 'test'
+  ...
+# Subtest: 三源合并:空来源不影响,全空返回空数组
+ok 51 - 三源合并:空来源不影响,全空返回空数组
+  ---
+  duration_ms: 0.035375
+  type: 'test'
+  ...
+# Subtest: 奖金状态的四档文案与玩家奖金中心同源
+ok 52 - 奖金状态的四档文案与玩家奖金中心同源
+  ---
+  duration_ms: 0.715625
+  type: 'test'
+  ...
+# Subtest: 返水按天的三档状态:判据是钱,不是某一列
+ok 53 - 返水按天的三档状态:判据是钱,不是某一列
+  ---
+  duration_ms: 0.078209
+  type: 'test'
+  ...
+# Subtest: 活动状态只有三档,没有「已结束」
+ok 54 - 活动状态只有三档,没有「已结束」
+  ---
+  duration_ms: 0.063875
+  type: 'test'
+  ...
+# Subtest: 签到「今天签了没」只出 `"true"` / `"false"`,不出中文短语
+ok 55 - 签到「今天签了没」只出 `"true"` / `"false"`,不出中文短语
+  ---
+  duration_ms: 0.065958
+  type: 'test'
+  ...
+# Subtest: 白名单:十类响应的键集合被钉死(多一个键就红)
+ok 56 - 白名单:十类响应的键集合被钉死(多一个键就红)
+  ---
+  duration_ms: 0.422583
+  type: 'test'
+  ...
+# Subtest: 形状层是纯层:不 import prisma、不读时钟
+ok 57 - 形状层是纯层:不 import prisma、不读时钟
+  ---
+  duration_ms: 0.52025
+  type: 'test'
+  ...
+# Subtest: 返佣的 `period` 是 `"all"`,不是中文「累计」
+ok 58 - 返佣的 `period` 是 `"all"`,不是中文「累计」
+  ---
+  duration_ms: 0.096291
+  type: 'test'
+  ...
+# Subtest: `period` 只认对方那四种写法,自由文本一律不认
+ok 59 - `period` 只认对方那四种写法,自由文本一律不认
+  ---
+  duration_ms: 0.179833
+  type: 'test'
+  ...
+# Subtest: 返水的 `period` 用自然日键,同样落在对方认得的写法里
+ok 60 - 返水的 `period` 用自然日键,同样落在对方认得的写法里
+  ---
+  duration_ms: 0.044292
+  type: 'test'
+  ...
+1..60
+# tests 60
+# suites 0
+# pass 60
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1174.087667

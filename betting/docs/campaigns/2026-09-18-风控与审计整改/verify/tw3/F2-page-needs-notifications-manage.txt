@@ -1,0 +1,16 @@
+F2 · 拆掉:给新页面「我的通知」加上 notifications.manage 准入 —— pageGuard('notifications.manage', { side: 'tenant' })(本单的钉子;在最终代码上重跑,首屏直出改动之后)
+被拆位置:src/app/admin/inbox/page.tsx 那一行 pageGuard(改前 cp 字节备份,恢复只用 cp;恢复后回读那一行仍是 pageGuard(undefined, { side: 'tenant' }))
+运行:PATH=$PWD/node_modules/.bin:$PATH node scripts/heavy-gate.mjs 单测 -- tsx --test test/adminInboxAdmission.test.ts test/adminInboxUnread.test.ts
+----- 失败的用例与报错文案(节选自原始输出,逐行未改;行为断言喂的是真的 pageGuard)-----
+not ok 2 - ①b **核心**:只有 operators.manage、没有 notifications.manage 的租户运营能进「我的通知」
+  error: |-
+    只有 operators.manage、没有 notifications.manage 的租户运营被挡在「我的通知」外面 —— 有红点、点进去被弹回,锁号提醒对他们仍然看不到
+not ok 3 - ①c 一个权限键都没有的租户操作员也能进「我的通知」(每个人有自己的收件箱)
+  error: |-
+    没有任何权限键的租户操作员进不了自己的收件箱 —— 页面被加上了权限键
+not ok 26 - ②j 「我的通知」不是权限菜单项:不进 permissions.ts 的菜单表(只进头像菜单),页面自己不带权限键
+  error: '页面准入不是「不带权限键 + 只租户侧」'
+# tests 27
+# pass 24
+# fail 3
+EXIT=1

@@ -1,0 +1,125 @@
+TAP version 13
+# Subtest: \#6 admin.login_locked:专用渲染器存在;锁定截止按租户时区、原因是人话、IP 不进详情
+ok 1 - \#6 admin.login_locked:专用渲染器存在;锁定截止按租户时区、原因是人话、IP 不进详情
+  ---
+  duration_ms: 0.981625
+  type: 'test'
+  ...
+# Subtest: \#6 锁定截止**换偏移会变**(证明真的读了租户偏移,不是写死)
+not ok 2 - \#6 锁定截止**换偏移会变**(证明真的读了租户偏移,不是写死)
+  ---
+  duration_ms: 1.554042
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a64fcfbbd0e25a9e7/test/auditDetailTw1.test.ts:2:2853'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '2026-09-21 01:57(UTC+8)'
+    - '2026-09-20 17:57(UTC+0)'
+                ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-09-20 17:57(UTC+0)'
+  actual: '2026-09-21 01:57(UTC+8)'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a64fcfbbd0e25a9e7/test/auditDetailTw1.test.ts:39:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: \#6 不传偏移的默认口径 = 平台固定 UTC+8(单测钉着,别悄悄换成本机时区)
+ok 3 - \#6 不传偏移的默认口径 = 平台固定 UTC+8(单测钉着,别悄悄换成本机时区)
+  ---
+  duration_ms: 0.156958
+  type: 'test'
+  ...
+# Subtest: \#6 三个触发路径各自是人话;认不出的值原样显示;缺字段不崩、不出空行
+ok 4 - \#6 三个触发路径各自是人话;认不出的值原样显示;缺字段不崩、不出空行
+  ---
+  duration_ms: 0.326917
+  type: 'test'
+  ...
+# Subtest: \#5 audit.export:中文名称行;没设的筛选条件一个都不出现,不写「—」
+ok 5 - \#5 audit.export:中文名称行;没设的筛选条件一个都不出现,不写「—」
+  ---
+  duration_ms: 0.492708
+  type: 'test'
+  ...
+# Subtest: \#5 只列设了的筛选条件(逐项各设一次;设的出现、其余不出现)
+ok 6 - \#5 只列设了的筛选条件(逐项各设一次;设的出现、其余不出现)
+  ---
+  duration_ms: 0.336667
+  type: 'test'
+  ...
+# Subtest: \#5 时间范围**换偏移会变**;有上界时「至」上界;偏移标签整句只写一次
+ok 7 - \#5 时间范围**换偏移会变**;有上界时「至」上界;偏移标签整句只写一次
+  ---
+  duration_ms: 0.185125
+  type: 'test'
+  ...
+# Subtest: \#5 命中数与导出数不同才单列;缺字段 / 形状不对不崩、不出空行
+ok 8 - \#5 命中数与导出数不同才单列;缺字段 / 形状不对不崩、不出空行
+  ---
+  duration_ms: 0.158625
+  type: 'test'
+  ...
+# Subtest: CSV 详情列与页面详情同一份渲染,且用这份导出自己的租户偏移(换偏移会变)
+not ok 9 - CSV 详情列与页面详情同一份渲染,且用这份导出自己的租户偏移(换偏移会变)
+  ---
+  duration_ms: 0.377375
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a64fcfbbd0e25a9e7/test/auditDetailTw1.test.ts:2:10261'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" to be strictly unequal to:
+    
+    '锁定到:2026-09-21 01:57(UTC+8);锁定原因:连续输错登录密码'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '锁定到:2026-09-21 01:57(UTC+8);锁定原因:连续输错登录密码'
+  actual: '锁定到:2026-09-21 01:57(UTC+8);锁定原因:连续输错登录密码'
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a64fcfbbd0e25a9e7/test/auditDetailTw1.test.ts:132:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: \#10 转审批那条:「放松管控」不说两遍;直接保存那条仍冠「放松管控:」
+ok 10 - \#10 转审批那条:「放松管控」不说两遍;直接保存那条仍冠「放松管控:」
+  ---
+  duration_ms: 0.407792
+  type: 'test'
+  ...
+# Subtest: \#2 审计页列顺序:「时间」第一列,其余顺序不变;六列都取自宽度表,scroll.x 覆盖全部六项
+ok 11 - \#2 审计页列顺序:「时间」第一列,其余顺序不变;六列都取自宽度表,scroll.x 覆盖全部六项
+  ---
+  duration_ms: 0.910584
+  type: 'test'
+  ...
+# Subtest: 接线:页面的详情格把租户偏移传进渲染入口(与「时间」列同一个 useAdminTime)
+ok 12 - 接线:页面的详情格把租户偏移传进渲染入口(与「时间」列同一个 useAdminTime)
+  ---
+  duration_ms: 0.264291
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 10
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 563.045417
+EXIT=1

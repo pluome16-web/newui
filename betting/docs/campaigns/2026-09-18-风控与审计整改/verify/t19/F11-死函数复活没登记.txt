@@ -1,0 +1,30 @@
+F11 · 把 grantBonusInTx 加回来(直接记账的导出函数没登记进资金入口表)
+============================================================
+
+── 汇总 ──────────────────────────────────────────────────
+# tests 6778
+# pass 6777
+# fail 1
+
+── 红了哪几条(含错误文案)──────────────────────────────────
+
+not ok 2182 - C1 反向:直接调 postJournal( 的导出函数集合 == 登记表的集合(新加一个记账函数没登记即红并点名)
+  ---
+  duration_ms: 322.889333
+  error: |-
+    这些导出函数直接(或经不导出的辅助函数)调了 postJournal(,却没登记进 test/fundsEntrances.ts:
+    + actual - expected
+    
+    + [
+    +   'src/lib/bonus.ts#grantBonusInTx'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  expected:
+  actual:
+    0: 'src/lib/bonus.ts#grantBonusInTx'
+
+共 1 条 not ok
+
+EXIT=1

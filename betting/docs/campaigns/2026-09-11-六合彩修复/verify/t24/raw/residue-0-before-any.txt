@@ -1,0 +1,12 @@
+tenant(e2e-risk-*)=0
+user(e2e-risk-*)=0
+providerTx(txRef e2e-risk-*)=0
+lotteryDraw(issue e2e-risk-*)=0
+orphan DepositOrder=1326
+orphan ProviderTransaction=1
+orphan LotteryBet=295
+orphan LotteryDraw=126
+orphan RoundNo=4607
+orphan JournalEntry=0
+orphan Account=0
+orphan RiskFlag=0

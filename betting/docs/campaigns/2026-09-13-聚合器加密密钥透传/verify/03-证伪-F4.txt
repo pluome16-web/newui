@@ -1,0 +1,334 @@
+TAP version 13
+# Subtest: ① 白名单与加密层实际读的键**双向一致** —— 少了哪一把,那把在本机子进程里就没有
+ok 1 - ① 白名单与加密层实际读的键**双向一致** —— 少了哪一把,那把在本机子进程里就没有
+  ---
+  duration_ms: 0.787709
+  type: 'test'
+  ...
+# Subtest: ① shell 里没有、.env 里有:CUSTODY_ENC_KEY 与 CUSTODY_ENC_KEY_OLD 被补进来,值与 .env 逐字相同
+ok 2 - ① shell 里没有、.env 里有:CUSTODY_ENC_KEY 与 CUSTODY_ENC_KEY_OLD 被补进来,值与 .env 逐字相同
+  ---
+  duration_ms: 0.225042
+  type: 'test'
+  ...
+# Subtest: ① 接线:聚合器在**任何 spawn 之前**调了 fillEnvFromFile(.env),且子进程 env 仍从 process.env 展开
+ok 3 - ① 接线:聚合器在**任何 spawn 之前**调了 fillEnvFromFile(.env),且子进程 env 仍从 process.env 展开
+  ---
+  duration_ms: 0.509708
+  type: 'test'
+  ...
+# Subtest: ② 反例:喂一份含 DATABASE_URL(指向 betting)的 .env,补进来的键只能在白名单内 —— 聚合器自己的库址不许被改
+ok 4 - ② 反例:喂一份含 DATABASE_URL(指向 betting)的 .env,补进来的键只能在白名单内 —— 聚合器自己的库址不许被改
+  ---
+  duration_ms: 1.364417
+  type: 'test'
+  ...
+# Subtest: ② 聚合器自己不整份加载 .env、不读 process.env.DATABASE_URL —— 库址只有 TEST_URL 一个来源
+not ok 5 - ② 聚合器自己不整份加载 .env、不读 process.env.DATABASE_URL —— 库址只有 TEST_URL 一个来源
+  ---
+  duration_ms: 3.228208
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/test/e2eEnvFill.test.ts:4:1303'
+  failureType: 'testCodeFailure'
+  error: 'scripts/test-rewards.mjs 里出现了整份加载环境的写法 —— .env 里的 DATABASE_URL(betting)会进聚合器进程'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    #!/usr/bin/env node
+    
+    import { spawn, spawnSync } from 'node:child_process';
+    import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
+    import net from 'node:net';
+    import { SPAWN_MAX_BUFFER, stepFailure } from './deploySpawn.mjs';
+    import { fillEnvFromFile, describeEnvFill } from './e2eEnvFill.mjs';
+    
+    const root = new URL('..', import.meta.url).pathname;
+    
+    function deriveTestUrl() {
+      const fromEnv = (process.env.E2E_DATABASE_URL ?? '').trim();
+      if (fromEnv) return fromEnv;
+      let envLine;
+      try {
+        envLine = readFileSync(new URL('../.env', import.meta.url), 'utf8')
+          .split('\n').find((l) => l.startsWith('DATABASE_URL='));
+      } catch {
+        console.error('既没有 E2E_DATABASE_URL,也读不到 .env —— 无法确定测试库地址');
+        process.exit(1);
+      }
+      if (!envLine) { console.error('未在 .env 找到 DATABASE_URL'); process.exit(1); }
+      return envLine.replace(/^DATABASE_URL=/, '').replace(/^"|"$/g, '').replace('/betting?', '/betting_test?');
+    }
+    const TEST_URL = deriveTestUrl();
+    if (!TEST_URL.includes('betting_test')) { console.error('测试库 URL 必须含 betting_test(拒绝对其它库跑 E2E):' + TEST_URL); process.exit(1); }
+    
+    const ENC_FILL = fillEnvFromFile(new URL('../.env', import.meta.url));
+    for (const line of describeEnvFill(ENC_FILL)) console.log(line);
+    Object.assign(process.env, Object.fromEntries(readFileSync(new URL('../.env', import.meta.url), 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]))); //FALSIFY
+    
+    const PORT = Number(process.env.E2E_PORT || 3101);
+    const BASE_URL = `http://localhost:${PORT}`;
+    
+    const steps = [
+      ['typecheck', 'npx', ['tsc', '--noEmit']],
+      ['单测', 'npm', ['test']],
+      ['E2E 共享夹具', 'npx', ['tsx', 'scripts/seed-e2e-fixture.ts']],
+      ['SGPay 法币充值 E2E', 'npx', ['tsx', 'scripts/e2e-fiat-sgpay.ts']],
+      ['L1 原语 E2E', 'npx', ['tsx', 'scripts/e2e-rewards.ts']],
+      ['并发正确性 E2E', 'npx', ['tsx', 'scripts/e2e-rewards-concurrency.ts']],
+      ['dispatch 服务 E2E', 'npx', ['tsx', 'scripts/e2e-dispatch.ts']],
+      ['补漏 ×2 E2E', 'npx', ['tsx', 'scripts/e2e-backfill.ts']],
+      ['物化风控档 E2E', 'npx', ['tsx', 'scripts/e2e-risk-band.ts']],
+      ['风控检测行为 E2E', 'npx', ['tsx', 'scripts/e2e-risk-detection.ts']],
+      ['SWEEP 真发执行器 E2E', 'npx', ['tsx', 'scripts/e2e-promo-sweep-executor.ts']],
+      ['INVOCATION 手动发放 E2E', 'npx', ['tsx', 'scripts/e2e-promo-invocation.ts']],
+      ['L3 发放执行器 E2E', 'npx', ['tsx', 'scripts/e2e-promo-executor.ts']],
+      ['游戏挑战活动 E2E', 'npx', ['tsx', 'scripts/e2e-game-promos.ts']],
+      ['活动出款条件 E2E', 'npx', ['tsx', 'scripts/e2e-promo-withdrawal-holds.ts']],
+      ['活动总量上限 E2E', 'npx', ['tsx', 'scripts/e2e-promo-caps.ts']],
+      ['活动报名制 E2E', 'npx', ['tsx', 'scripts/e2e-promo-opt-in.ts']],
+      ['AI 直接生成活动配置 E2E', 'npx', ['tsx', 'scripts/e2e-promo-spec-draft.ts']],
+      ['回读 = 实际发钱 E2E', 'npx', ['tsx', 'scripts/e2e-promo-readback-truth.ts']],
+      ['投注触发营销活动 E2E', 'npx', ['tsx', 'scripts/e2e-promo-bet-trigger.ts']],
+      ['玩家侧读侧解析器 E2E', 'npx', ['tsx', 'scripts/e2e-promo-player.ts']],
+      ['活动数据下钻 E2E', 'npx', ['tsx', 'scripts/e2e-promo-rule-stats.ts']],
+      ['L2 订阅者接线 E2E', 'npx', ['tsx', 'scripts/e2e-promo-wiring.ts']],
+      ['切换后可达性 E2E', 'npx', ['tsx', 'scripts/e2e-promo-operability.ts']],
+      ['DSL 声明↔执行对齐 E2E', 'npx', ['tsx', 'scripts/e2e-promo-conditions.ts']],
+      ['兄弟路径一致性 E2E', 'npx', ['tsx', 'scripts/e2e-promo-siblings.ts']],
+      ['六合彩结算 E2E', 'npx', ['tsx', 'scripts/e2e-lottery.ts']],
+      ['分类本站覆盖 E2E', 'npx', ['tsx', 'scripts/e2e-category-override.ts']],
+      ['自动建场馆行 E2E', 'npx', ['tsx', 'scripts/e2e-auto-venues.ts']],
+      ['平台游戏一款一行场馆 E2E', 'npx', ['tsx', 'scripts/e2e-platform-game-venues.ts']],
+      ['返水按场馆定价 E2E', 'npx', ['tsx', 'scripts/e2e-rebate-venues.ts']],
+      ['返水明细游标分页 E2E', 'npx', ['tsx', 'scripts/e2e-rebate-detail-feed.ts']],
+      ['存量费率物化对照 E2E', 'npx', ['tsx', 'scripts/e2e-venue-materialize.ts']],
+      ['行为埋点归档 E2E', 'npx', ['tsx', 'scripts/e2e-analytics-archive.ts']],
+      ['提现结局埋点 E2E', 'npx', ['tsx', 'scripts/e2e-withdraw-tracking.ts']],
+      ['埋点查询面 E2E', 'npx', ['tsx', 'scripts/e2e-analytics.ts']],
+      ['群发效果归因 E2E', 'npx', ['tsx', 'scripts/e2e-broadcast-attribution.ts']],
+      ['统一审批闸 E2E', 'npx', ['tsx', 'scripts/e2e-approvals.ts']],
+      ['密码找回 E2E', 'npx', ['tsx', 'scripts/e2e-password-reset.ts']],
+      ['账号安全加固 E2E', 'npx', ['tsx', 'scripts/e2e-account-security.ts']],
+      ['登录提醒 E2E', 'npx', ['tsx', 'scripts/e2e-login-alert.ts']],
+      ['后台批量封禁 E2E', 'npx', ['tsx', 'scripts/e2e-admin-bulk-status.ts']],
+      ['特征库快照 E2E', 'npx', ['tsx', 'scripts/e2e-feature-store.ts']],
+      ['规则预演 E2E', 'npx', ['tsx', 'scripts/e2e-promo-dry-run.ts']],
+      ['大模型管道 E2E', 'npx', ['tsx', 'scripts/e2e-llm.ts']],
+      ['画像摘要 E2E', 'npx', ['tsx', 'scripts/e2e-profile-summary.ts']],
+      ['退款反转打码 E2E', 'npx', ['tsx', 'scripts/e2e-refund-wagering.ts']],
+      ['打码按场馆 E2E', 'npx', ['tsx', 'scripts/e2e-wager-venue.ts']],
+      ['用户画像圈人 E2E', 'npx', ['tsx', 'scripts/e2e-profile.ts']],
+      ['渠道效果报表 E2E', 'npx', ['tsx', 'scripts/e2e-channel-report.ts']],
+      ['游戏方结算 E2E', 'npx', ['tsx', 'scripts/e2e-cryptogame-settlement.ts']],
+      ['EliteHubz 注单拉取 E2E', 'npx', ['tsx', 'scripts/e2e-elitehubz-betdata.ts']],
+      ['注单三方折叠 E2E', 'npx', ['tsx', 'scripts/e2e-rounds-fold.ts']],
+      ['EliteHubz 逐笔勾对 E2E', 'npx', ['tsx', 'scripts/e2e-elitehubz-reconcile.ts']],
+      ['EliteHubz 厂牌币种闸 E2E', 'npx', ['tsx', 'scripts/e2e-elitehubz-currency-gate.ts']],
+      ['供应商接入配置 E2E', 'npx', ['tsx', 'scripts/e2e-provider-config.ts']],
+      ['供应商接入行占用标记 E2E', 'npx', ['tsx', 'scripts/e2e-provider-fixture-claim.ts']],
+      ['充值入账 E2E', 'npx', ['tsx', 'scripts/e2e-deposit-credit.ts']],
+      ['链上出款 E2E', 'npx', ['tsx', 'scripts/e2e-payout-flow.ts']],
+      ['出款探针与卡单线 E2E', 'npx', ['tsx', 'scripts/e2e-payout-probe.ts']],
+      ['出款存疑单 E2E', 'npx', ['tsx', 'scripts/e2e-payout-disputed.ts']],
+      ['提现并发 E2E', 'npx', ['tsx', 'scripts/e2e-withdrawal-concurrency.ts']],
+      ['批量结算行为 E2E', 'npx', ['tsx', 'scripts/e2e-settle-batch.ts']],
+      ['租户停用语义 E2E', 'npx', ['tsx', 'scripts/e2e-tenant-suspend.ts']],
+      ['偿付能力核对 E2E', 'npx', ['tsx', 'scripts/e2e-solvency.ts']],
+      ['归集链上验真与补录 E2E', 'npx', ['tsx', 'scripts/e2e-sweep-verify.ts']],
+      ['净亏基数作用域 E2E', 'npx', ['tsx', 'scripts/e2e-promo-basis-scope.ts']],
+      ['nonce 防重放 E2E', 'npx', ['tsx', 'scripts/e2e-nonce-replay.ts']],
+      ['调度器拆分 E2E', 'npx', ['tsx', 'scripts/e2e-scheduler-split.ts']],
+      ['缓存失效 E2E', 'npx', ['tsx', 'scripts/e2e-cache-invalidation.ts']],
+      ['历史明细归档 E2E', 'npx', ['tsx', 'scripts/e2e-detail-archive.ts']],
+      ['运维告警通道 E2E', 'npx', ['tsx', 'scripts/e2e-ops-alert.ts']],
+      ['账本自洽核对 E2E', 'npx', ['tsx', 'scripts/e2e-ledger-audit.ts']],
+      ['系统账户快照 E2E', 'npx', ['tsx', 'scripts/e2e-ledger-rollup.ts']],
+      ['冲正共用件 E2E', 'npx', ['tsx', 'scripts/e2e-round-reversal.ts']],
+      ['注单号发放 E2E', 'npx', ['tsx', 'scripts/e2e-round-no.ts']],
+      ['注单号玩家端露出 E2E', 'npx', ['tsx', 'scripts/e2e-roundno-player.ts']],
+      ['注单号存量回填 E2E', 'npx', ['tsx', 'scripts/e2e-roundno-backfill.ts']],
+      ['注单号后台露出 E2E', 'npx', ['tsx', 'scripts/e2e-roundno-admin.ts']],
+      ['种子轮换后下注 E2E', 'npx', ['tsx', 'scripts/e2e-seed-rotate.ts']],
+      ['客服数据筛选翻页 E2E', 'npx', ['tsx', 'scripts/e2e-support-filters.ts']],
+      ['客服数据扩六类 E2E', 'npx', ['tsx', 'scripts/e2e-support-types.ts']],
+    ];
+    
+    const httpSteps = [
+      ['后台营销活动 HTTP E2E', 'scripts/e2e-admin-promo-rules.ts'],
+      ['后台营销预算 HTTP E2E', 'scripts/e2e-admin-reward-budgets.ts'],
+      ['cryptogame 钱包 HTTP E2E', 'scripts/e2e-cryptogame.ts'],
+      ['EliteHubz 钱包 HTTP E2E', 'scripts/e2e-elitehubz.ts'],
+      ['供应商关闭语义 HTTP E2E', 'scripts/e2e-provider-integration.ts'],
+      ['后台调整余额 HTTP E2E', 'scripts/e2e-admin-adjust.ts'],
+      ['六合彩期次赔率 HTTP E2E', 'scripts/e2e-lottery-http.ts'],
+      ['行为埋点 /api/track HTTP E2E', 'scripts/e2e-track.ts'],
+      ['获客来源采集 HTTP E2E', 'scripts/e2e-acquisition.ts'],
+      ['内部入口 HTTP E2E', 'scripts/e2e-internal-endpoints.ts'],
+    ];
+    
+    
+    const ADMIN_HOST_OFF = { PLATFORM_ADMIN_HOST: '' };
+    
+    function run(name, cmd, args, extraEnv = {}) {
+      const t = Date.now();
+      process.stdout.write(`▶ ${name} … `);
+      const r = spawnSync(cmd, args, { cwd: root, env: { ...process.env, DATABASE_URL: TEST_URL, ...extraEnv }, encoding: 'utf8', maxBuffer: SPAWN_MAX_BUFFER });
+      const failure = stepFailure(name, [cmd, ...args].join(' '), r);
+      if (failure !== null) {
+        console.log('❌');
+        console.error(r.stdout?.slice(-3000) ?? '');
+        console.error(r.stderr?.slice(-3000) ?? '');
+        console.error(`\n${failure}`);
+        return false;
+      }
+      console.log(`✓ ${((Date.now() - t) / 1000).toFixed(1)}s`);
+      return true;
+    }
+    
+    function newestSourceMtime(dir, newest = 0) {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
+        const p = `${dir}/${e.name}`;
+        if (e.isDirectory()) newest = newestSourceMtime(p, newest);
+        else newest = Math.max(newest, statSync(p).mtimeMs);
+      }
+      return newest;
+    }
+    
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    
+    async function portBusy(port) {
+      return new Promise((resolve) => {
+        const sock = net.connect({ port, host: '127.0.0.1' });
+        const done = (v) => { sock.destroy(); resolve(v); };
+        sock.once('connect', () => done(true));
+        sock.once('error', () => done(false));
+        setTimeout(() => done(false), 1500);
+      });
+    }
+    
+    async function waitReady(ms = 90_000, alive = () => true) {
+      const t0 = Date.now();
+      while (Date.now() - t0 < ms) {
+        if (!alive()) return false;
+        try {
+          const r = await fetch(`${BASE_URL}/admin/login`, { redirect: 'manual' });
+          if (r.status < 500) return true;
+        } catch { /* 还没起来 */ }
+        await sleep(500);
+      }
+      return false;
+    }
+    
+    async function main() {
+      const t0 = Date.now();
+      for (const [name, cmd, args] of steps) {
+        if (!run(name, cmd, args)) process.exit(1);
+      }
+    
+      if (process.env.SKIP_HTTP === '1') {
+        console.log('\n⚠️  已跳过 HTTP 层 E2E(SKIP_HTTP=1)—— 鉴权 / zod / 审计写入这三层本轮无覆盖。\n');
+      } else {
+        const buildMs = existsSync(`${root}.next/BUILD_ID`) ? statSync(`${root}.next/BUILD_ID`).mtimeMs : 0;
+        const srcMs = Math.max(newestSourceMtime(`${root}src`), newestSourceMtime(`${root}prisma`));
+        if (!buildMs) {
+          console.error('\n❌ 没有构建产物(.next)—— HTTP 层 E2E 需要一个真实实例。先 `npm run deploy`。');
+          process.exit(1);
+        }
+        if (srcMs > buildMs) {
+          console.error(`\n❌ 构建比源码旧(构建 ${new Date(buildMs).toLocaleString()},源码 ${new Date(srcMs).toLocaleString()})。`);
+          console.error('   拿旧构建跑 HTTP 测试会"测上一版代码却报绿"。先 `npm run deploy`,或 SKIP_HTTP=1 明确跳过。');
+          process.exit(1);
+        }
+    
+        process.stdout.write(`▶ 起测试实例 :${PORT} … `);
+        if (await portBusy(PORT)) {
+          console.log('❌');
+          console.error(`\n端口 ${PORT} 已被占用 —— 那不是我们的实例。`);
+          console.error('  继续跑的话,整轮 HTTP E2E 会去测占用它的那个应用(实测过:断言 401 拿到 404)。');
+          console.error(`  先腾出端口:lsof -nP -iTCP:${PORT} -sTCP:LISTEN`);
+          process.exit(1);
+        }
+        const srv = spawn('npx', ['next', 'start', '-p', String(PORT)], {
+          cwd: root, env: { ...process.env, DATABASE_URL: TEST_URL, PORT: String(PORT), ...ADMIN_HOST_OFF },
+          stdio: ['ignore', 'pipe', 'pipe'], detached: true,
+        });
+        let srvLog = '';
+        srv.stdout.on('data', (d) => { srvLog += d; });
+        srv.stderr.on('data', (d) => { srvLog += d; });
+        let srvExited = false;
+        srv.on('exit', () => { srvExited = true; });
+    
+        let failed = false;
+        try {
+          if (!await waitReady(90_000, () => !srvExited)) {
+            console.log('❌');
+            console.error(srvExited ? '\n测试实例启动后立刻退出了:' : '\n测试实例 90s 内没起来:');
+            console.error(srvLog.trim().split('\n').slice(-15).join('\n') || '(无输出)');
+            process.exit(1);
+          }
+          console.log('✓');
+          for (const [name, script] of httpSteps) {
+            if (!run(name, 'npx', ['tsx', script], { BASE_URL })) { failed = true; break; }
+          }
+        } finally {
+          try { process.kill(-srv.pid); } catch { try { srv.kill(); } catch { /* 已退出 */ } }
+        }
+        if (failed) process.exit(1);
+      }
+    
+      console.log(`\n✅ 全量回归通过(${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+    }
+    
+    main().catch((e) => { console.error(e); process.exit(1); });
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/test/e2eEnvFill.test.ts:122:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ③ 没有 .env(CI 形态):不报错、不改环境里任何值
+ok 6 - ③ 没有 .env(CI 形态):不报错、不改环境里任何值
+  ---
+  duration_ms: 0.471875
+  type: 'test'
+  ...
+# Subtest: ③ 环境里已有(shell / CI 喂的)且与 .env 不同:不覆盖,并标成不一致
+ok 7 - ③ 环境里已有(shell / CI 喂的)且与 .env 不同:不覆盖,并标成不一致
+  ---
+  duration_ms: 0.808125
+  type: 'test'
+  ...
+# Subtest: ③ 环境里是空串:与 next start 同口径不补(@next/env 只填 undefined 的键),并提示
+ok 8 - ③ 环境里是空串:与 next start 同口径不补(@next/env 只填 undefined 的键),并提示
+  ---
+  duration_ms: 0.145833
+  type: 'test'
+  ...
+# Subtest: ③ .env 里没有这把:不发明钥匙
+ok 9 - ③ .env 里没有这把:不发明钥匙
+  ---
+  duration_ms: 0.275834
+  type: 'test'
+  ...
+# Subtest: ③ 给人看的输出里**不出现任何值**(含库址)
+ok 10 - ③ 给人看的输出里**不出现任何值**(含库址)
+  ---
+  duration_ms: 1.052292
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 9
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 505.670708

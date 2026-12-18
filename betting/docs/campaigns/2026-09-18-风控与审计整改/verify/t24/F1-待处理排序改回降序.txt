@@ -1,0 +1,22 @@
+注入:src/lib/adminRiskList.ts 的 riskListOrder,OPEN 分支改回 createdAt / id 降序(等待最久不再在前)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 1 - ① 待处理:严重度降序,同严重度里**等待最久的在前**(老的高危不再被新的挤到后面几页)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:2350'
+    |-
+    待处理排序不对,实 ["f_new_high","f_old_high","f_mid","f_low"] —— 高危里老的必须排在新的前面
+    + actual - expected
+    +   'f_new_high',
+not ok 3 - ① 两档的时间方向必须相反(与解析 / 排序实现无关的一条结构事实)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:3552'
+    |-
+    待处理没有按创建时间升序 —— 等待最久的不会在前
+    + actual - expected
+    +   createdAt: 'desc'
+
+# tests 28
+# pass 26
+# fail 2
+
+EXIT=1

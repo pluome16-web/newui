@@ -1,0 +1,379 @@
+TAP version 13
+# Subtest: 缺字段 = 平台默认,不是 0 —— 反了的话新加的动作类型会默认不需要审批
+ok 1 - 缺字段 = 平台默认,不是 0 —— 反了的话新加的动作类型会默认不需要审批
+  ---
+  duration_ms: 0.853
+  type: 'test'
+  ...
+# Subtest: 显式 0 = 该类不需要审批(与「缺失」区分开)
+ok 2 - 显式 0 = 该类不需要审批(与「缺失」区分开)
+  ---
+  duration_ms: 0.101209
+  type: 'test'
+  ...
+# Subtest: **非法值一律回落默认,绝不许算成 0** —— 0 的含义是「不需要审批」
+ok 3 - **非法值一律回落默认,绝不许算成 0** —— 0 的含义是「不需要审批」
+  ---
+  duration_ms: 0.194458
+  type: 'test'
+  ...
+# Subtest: 合法的数字串照收(配置面走 JSON,前端可能传 "2")
+ok 4 - 合法的数字串照收(配置面走 JSON,前端可能传 "2")
+  ---
+  duration_ms: 0.076917
+  type: 'test'
+  ...
+# Subtest: **总开关关着时一切都是 0** —— 这是「关掉就跟今天完全一样」的唯一依据(固定开启的那几类除外)
+ok 5 - **总开关关着时一切都是 0** —— 这是「关掉就跟今天完全一样」的唯一依据(固定开启的那几类除外)
+  ---
+  duration_ms: 0.107375
+  type: 'test'
+  ...
+# Subtest: 固定开启:配置里写 0 / 负数 / 缺字段,有效人数一律回落到 1(总开关开着关着都一样)
+ok 6 - 固定开启:配置里写 0 / 负数 / 缺字段,有效人数一律回落到 1(总开关开着关着都一样)
+  ---
+  duration_ms: 0.281625
+  type: 'test'
+  ...
+# Subtest: 固定开启:保存时不许调成 0(判的是配置里写的那个数,不是算出来的有效值)
+ok 7 - 固定开启:保存时不许调成 0(判的是配置里写的那个数,不是算出来的有效值)
+  ---
+  duration_ms: 0.174959
+  type: 'test'
+  ...
+# Subtest: 固定开启:非固定开启的那几类,调成 0 仍然允许(这道闸不许误伤别人)
+ok 8 - 固定开启:非固定开启的那几类,调成 0 仍然允许(这道闸不许误伤别人)
+  ---
+  duration_ms: 0.067667
+  type: 'test'
+  ...
+# Subtest: **总开关关着时,普通动作都是 0** —— 这是「关掉就跟今天完全一样」的依据
+ok 9 - **总开关关着时,普通动作都是 0** —— 这是「关掉就跟今天完全一样」的依据
+  ---
+  duration_ms: 0.240666
+  type: 'test'
+  ...
+# Subtest: **总开关关着,活动发放审核仍然要审**(PRD §3.3C:活动自己要求的,不由总开关决定)
+ok 10 - **总开关关着,活动发放审核仍然要审**(PRD §3.3C:活动自己要求的,不由总开关决定)
+  ---
+  duration_ms: 0.336
+  type: 'test'
+  ...
+# Subtest: **这一类的人数调不到 0**(调得到 0 = 一条静默关掉活动审核的路)
+ok 11 - **这一类的人数调不到 0**(调得到 0 = 一条静默关掉活动审核的路)
+  ---
+  duration_ms: 0.061833
+  type: 'test'
+  ...
+# Subtest: **核心修复**:配过非默认人数时,关闸不许把存储值显示成 0(这是本单要防的降级路径)
+ok 12 - **核心修复**:配过非默认人数时,关闸不许把存储值显示成 0(这是本单要防的降级路径)
+  ---
+  duration_ms: 0.051125
+  type: 'test'
+  ...
+# Subtest: 总开关开着时,存储值与有效值(requiredFor)完全一致 —— 差异只在总开关关着的时候
+ok 13 - 总开关开着时,存储值与有效值(requiredFor)完全一致 —— 差异只在总开关关着的时候
+  ---
+  duration_ms: 0.059666
+  type: 'test'
+  ...
+# Subtest: 从没配置过的类别:存储值显示 1(=DEFAULT_REQUIRED_APPROVERS),不是 0 —— 这是既有设计,不是本单的新缺陷
+ok 14 - 从没配置过的类别:存储值显示 1(=DEFAULT_REQUIRED_APPROVERS),不是 0 —— 这是既有设计,不是本单的新缺陷
+  ---
+  duration_ms: 0.052
+  type: 'test'
+  ...
+# Subtest: 固定开启类:storedRequiredFor 与 requiredFor 行为一致(下限 1,不受本单改动影响)
+not ok 15 - 固定开启类:storedRequiredFor 与 requiredFor 行为一致(下限 1,不受本单改动影响)
+  ---
+  duration_ms: 2.216792
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/tw10-agent-work/test/approvalSpec.test.ts:2:12115'
+  failureType: 'testCodeFailure'
+  error: |-
+    lottery.void(enabled=true, raw=0):固定开启类的存储值应与有效值一致(都回落到下限 1)
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/tw10-agent-work/test/approvalSpec.test.ts:178:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 显式配 0(非固定类):存储值与有效值(闸开着时)一致,都是 0 —— 这不是「从没配过」
+ok 16 - 显式配 0(非固定类):存储值与有效值(闸开着时)一致,都是 0 —— 这不是「从没配过」
+  ---
+  duration_ms: 0.05875
+  type: 'test'
+  ...
+# Subtest: enabled 只认 true —— "true"/1/undefined 都当关(fail-safe 方向:默认不挡人)
+ok 17 - enabled 只认 true —— "true"/1/undefined 都当关(fail-safe 方向:默认不挡人)
+  ---
+  duration_ms: 0.069667
+  type: 'test'
+  ...
+# Subtest: 每个动作都登记了提交侧权限与目标类型(缺一个 = 那类动作提交时无权限闸)
+ok 18 - 每个动作都登记了提交侧权限与目标类型(缺一个 = 那类动作提交时无权限闸)
+  ---
+  duration_ms: 0.059625
+  type: 'test'
+  ...
+# Subtest: **六合彩只有「封盘后作废」并进来了** —— 开奖审核仍是它自己那套(T15 改锚,不是放宽)
+ok 19 - **六合彩只有「封盘后作废」并进来了** —— 开奖审核仍是它自己那套(T15 改锚,不是放宽)
+  ---
+  duration_ms: 0.369041
+  type: 'test'
+  ...
+# Subtest: 六合彩封盘后作废:批准权限是 `lottery.review`(不是 `approvals.review`)
+ok 20 - 六合彩封盘后作废:批准权限是 `lottery.review`(不是 `approvals.review`)
+  ---
+  duration_ms: 0.066584
+  type: 'test'
+  ...
+# Subtest: 固定开启(不读总开关)的动作恰好是两类:六合彩封盘后作废 + 活动发放审核
+ok 21 - 固定开启(不读总开关)的动作恰好是两类:六合彩封盘后作废 + 活动发放审核
+  ---
+  duration_ms: 0.071833
+  type: 'test'
+  ...
+# Subtest: payload 指纹键序无关 —— 否则前端字段顺序一变就成了「另一条请求」
+ok 22 - payload 指纹键序无关 —— 否则前端字段顺序一变就成了「另一条请求」
+  ---
+  duration_ms: 0.2185
+  type: 'test'
+  ...
+# Subtest: 数组顺序**有关**(收件人 [A,B] 与 [B,A] 是同一批,但 payload 里的顺序变化仍视为不同内容)
+ok 23 - 数组顺序**有关**(收件人 [A,B] 与 [B,A] 是同一批,但 payload 里的顺序变化仍视为不同内容)
+  ---
+  duration_ms: 0.110625
+  type: 'test'
+  ...
+# Subtest: **与营销侧内容指纹是同一份实现** —— 两份稳定序列化会静默漂移
+ok 24 - **与营销侧内容指纹是同一份实现** —— 两份稳定序列化会静默漂移
+  ---
+  duration_ms: 0.093083
+  type: 'test'
+  ...
+# Subtest: 去重键:有目标用 id,没目标用 payloadHash(群发就是后者)
+ok 25 - 去重键:有目标用 id,没目标用 payloadHash(群发就是后者)
+  ---
+  duration_ms: 0.066083
+  type: 'test'
+  ...
+# Subtest: 7 天整不算过期,超一毫秒才算(边界不能宽也不能严)
+ok 26 - 7 天整不算过期,超一毫秒才算(边界不能宽也不能严)
+  ---
+  duration_ms: 0.082541
+  type: 'test'
+  ...
+# Subtest: **EXECUTING 卡死会被判为 FAILED** —— 否则执行途中崩一次,这行永远不能批也不能重提
+ok 27 - **EXECUTING 卡死会被判为 FAILED** —— 否则执行途中崩一次,这行永远不能批也不能重提
+  ---
+  duration_ms: 0.057833
+  type: 'test'
+  ...
+# Subtest: EXECUTING 未超时 = 仍在途,不许提前判死
+ok 28 - EXECUTING 未超时 = 仍在途,不许提前判死
+  ---
+  duration_ms: 0.036167
+  type: 'test'
+  ...
+# Subtest: 终态行不参与过期判定(已 APPROVED 的老行不该被重新盖成 EXPIRED)
+ok 29 - 终态行不参与过期判定(已 APPROVED 的老行不该被重新盖成 EXPIRED)
+  ---
+  duration_ms: 0.03575
+  type: 'test'
+  ...
+# Subtest: **提交人不能批自己的** —— 闸的全部意义就在这一条
+ok 30 - **提交人不能批自己的** —— 闸的全部意义就在这一条
+  ---
+  duration_ms: 0.066042
+  type: 'test'
+  ...
+# Subtest: 同一人批两次只计一次(否则一个人就能凑满 2 人)
+ok 31 - 同一人批两次只计一次(否则一个人就能凑满 2 人)
+  ---
+  duration_ms: 0.044458
+  type: 'test'
+  ...
+# Subtest: 人数 1:别人批一次即达标
+ok 32 - 人数 1:别人批一次即达标
+  ---
+  duration_ms: 0.033375
+  type: 'test'
+  ...
+# Subtest: 人数 2:第一个人批完**不达标**,第二个不同的人批完才达标
+ok 33 - 人数 2:第一个人批完**不达标**,第二个不同的人批完才达标
+  ---
+  duration_ms: 0.039792
+  type: 'test'
+  ...
+# Subtest: 非 PENDING 一律拒(防重复批准 / 批一条已撤回的)
+ok 34 - 非 PENDING 一律拒(防重复批准 / 批一条已撤回的)
+  ---
+  duration_ms: 0.048375
+  type: 'test'
+  ...
+# Subtest: **只有 1 名审批人时不许开闸** —— 开了就再也解不开(平台代批已被产品否决)
+ok 35 - **只有 1 名审批人时不许开闸** —— 开了就再也解不开(平台代批已被产品否决)
+  ---
+  duration_ms: 0.048792
+  type: 'test'
+  ...
+# Subtest: 拒绝开闸时必须说清缺什么,不能只说「不行」
+ok 36 - 拒绝开闸时必须说清缺什么,不能只说「不行」
+  ---
+  duration_ms: 0.034459
+  type: 'test'
+  ...
+# Subtest: **闸开着时不许把审批人减到门槛以下**(停用最后一名审批人 = 全线卡死)
+ok 37 - **闸开着时不许把审批人减到门槛以下**(停用最后一名审批人 = 全线卡死)
+  ---
+  duration_ms: 0.199833
+  type: 'test'
+  ...
+# Subtest: 闸关着时随便减 —— 不该拿一个没开的闸去挡人事操作(固定开启的那几类除外)
+ok 38 - 闸关着时随便减 —— 不该拿一个没开的闸去挡人事操作(固定开启的那几类除外)
+  ---
+  duration_ms: 0.058042
+  type: 'test'
+  ...
+# Subtest: 固定开启:总开关**关着**也要判减人门槛(减到凑不齐就拒,并点名是哪一类)
+ok 39 - 固定开启:总开关**关着**也要判减人门槛(减到凑不齐就拒,并点名是哪一类)
+  ---
+  duration_ms: 0.10375
+  type: 'test'
+  ...
+# Subtest: 固定开启:总开关**开着**时,拒绝文案仍按原来那句说(不许被上一条改坏)
+ok 40 - 固定开启:总开关**开着**时,拒绝文案仍按原来那句说(不许被上一条改坏)
+  ---
+  duration_ms: 0.074625
+  type: 'test'
+  ...
+# Subtest: 固定开启:改前就凑不齐 → 这次改动放行(不玩六合彩的租户不该连停用一个无关账号都做不成)
+ok 41 - 固定开启:改前就凑不齐 → 这次改动放行(不玩六合彩的租户不该连停用一个无关账号都做不成)
+  ---
+  duration_ms: 0.074458
+  type: 'test'
+  ...
+# Subtest: 固定开启:**这一次**把它从凑得齐弄成凑不齐 → 仍然拒(上一条不许把闸整个放掉)
+ok 42 - 固定开启:**这一次**把它从凑得齐弄成凑不齐 → 仍然拒(上一条不许把闸整个放掉)
+  ---
+  duration_ms: 0.058583
+  type: 'test'
+  ...
+# Subtest: 拒绝减人时要给出自救路径(关闸 或 补人)
+ok 43 - 拒绝减人时要给出自救路径(关闸 或 补人)
+  ---
+  duration_ms: 0.065125
+  type: 'test'
+  ...
+# Subtest: **要 3 人批的那一类,减到只剩 3 名审批人就该拒**(旧判据「总数 ≥ 2」在这里会放行)
+ok 44 - **要 3 人批的那一类,减到只剩 3 名审批人就该拒**(旧判据「总数 ≥ 2」在这里会放行)
+  ---
+  duration_ms: 0.052833
+  type: 'test'
+  ...
+# Subtest: 拒绝减人时要点名**是哪一类、还剩几人**(只说「不行」的话运营不知道去改哪个数)
+ok 45 - 拒绝减人时要点名**是哪一类、还剩几人**(只说「不行」的话运营不知道去改哪个数)
+  ---
+  duration_ms: 0.057541
+  type: 'test'
+  ...
+# Subtest: `required = 0` 的那一类不参与减人门槛(它本来就不需要审批)
+ok 46 - `required = 0` 的那一类不参与减人门槛(它本来就不需要审批)
+  ---
+  duration_ms: 0.066625
+  type: 'test'
+  ...
+# Subtest: **设一个凑不齐的人数要当场拒**,并说出这一类最多能要求几人
+ok 47 - **设一个凑不齐的人数要当场拒**,并说出这一类最多能要求几人
+  ---
+  duration_ms: 0.08825
+  type: 'test'
+  ...
+# Subtest: 调低 / 调成 0 不受可行性判定管(那是放松,走审批或单人锁死出口)
+ok 48 - 调低 / 调成 0 不受可行性判定管(那是放松,走审批或单人锁死出口)
+  ---
+  duration_ms: 0.279042
+  type: 'test'
+  ...
+# Subtest: **维持原值(没调)不许拦** —— 拦了的话存量超配的租户连单人自救都做不成
+ok 49 - **维持原值(没调)不许拦** —— 拦了的话存量超配的租户连单人自救都做不成
+  ---
+  duration_ms: 0.073875
+  type: 'test'
+  ...
+# Subtest: 开闸(0 → N)按可行性判:人不够就不许开
+ok 50 - 开闸(0 → N)按可行性判:人不够就不许开
+  ---
+  duration_ms: 0.056875
+  type: 'test'
+  ...
+# Subtest: 关总开关不受可行性判定管(有效人数全部变 0 = 不需要审批)
+ok 51 - 关总开关不受可行性判定管(有效人数全部变 0 = 不需要审批)
+  ---
+  duration_ms: 0.041084
+  type: 'test'
+  ...
+# Subtest: **关总开关 → 在途申请都进撤销范围**(不撤就是反向死锁);固定开启的那几类**不进**
+ok 52 - **关总开关 → 在途申请都进撤销范围**(不撤就是反向死锁);固定开启的那几类**不进**
+  ---
+  duration_ms: 0.099291
+  type: 'test'
+  ...
+# Subtest: **关总开关 → 除活动发放审核外,所有类型的在途申请都进撤销范围**(不撤就是反向死锁)
+ok 53 - **关总开关 → 除活动发放审核外,所有类型的在途申请都进撤销范围**(不撤就是反向死锁)
+  ---
+  duration_ms: 0.095875
+  type: 'test'
+  ...
+# Subtest: **关总开关不会撤销活动发放审核的在途请求**(它不由总开关要求)
+ok 54 - **关总开关不会撤销活动发放审核的在途请求**(它不由总开关要求)
+  ---
+  duration_ms: 0.0455
+  type: 'test'
+  ...
+# Subtest: 单类人数归零 → 只撤这一类,别的不受牵连
+ok 55 - 单类人数归零 → 只撤这一类,别的不受牵连
+  ---
+  duration_ms: 0.04075
+  type: 'test'
+  ...
+# Subtest: 开闸 / 调高人数 → 撤销范围为空(不该把刚提的申请扫掉)
+ok 56 - 开闸 / 调高人数 → 撤销范围为空(不该把刚提的申请扫掉)
+  ---
+  duration_ms: 0.045375
+  type: 'test'
+  ...
+# Subtest: 关总开关 / 调低人数 = 降低管控,要挂告警条
+ok 57 - 关总开关 / 调低人数 = 降低管控,要挂告警条
+  ---
+  duration_ms: 0.104459
+  type: 'test'
+  ...
+# Subtest: 开闸 / 调高人数 不算降低,不挂告警(告警要稀有才有用)
+ok 58 - 开闸 / 调高人数 不算降低,不挂告警(告警要稀有才有用)
+  ---
+  duration_ms: 0.053458
+  type: 'test'
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 57
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 572.80375
+EXIT=1

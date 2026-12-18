@@ -1,0 +1,16 @@
+npm test 基线:
+# tests 5526
+# pass 5526
+# fail 0
+EXIT=0
+npm test 修后:
+# tests 5530
+# pass 5530
+# fail 0
+EXIT=0
+
+docs:check:
+docs:check 通过 — 清单与代码一致(100 模型 / 198 路由 / 406 lib)。
+
+残留(E2E 与探针跑完后):
+近一小时孤儿期次 0 · 孤儿注单 0 · e2e-supfil/t29 租户 0 · 玩家 0

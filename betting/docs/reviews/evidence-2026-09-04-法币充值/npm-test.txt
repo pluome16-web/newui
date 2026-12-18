@@ -1,0 +1,15 @@
+# npm test @ 快照 e10a9ae(完整 TAP 620KB,此处保留摘要 + 全部 not ok 行)
+## 命令:cd <快照> && npm test ; echo EXIT=$?
+## 全部 not ok 行:
+  条数=0
+  (无)
+## 摘要:
+# tests 2758
+# suites 5
+# pass 2758
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 44274.334625
+EXIT=0

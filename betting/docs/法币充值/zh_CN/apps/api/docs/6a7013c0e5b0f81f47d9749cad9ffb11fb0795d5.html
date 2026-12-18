@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>代付结果通知(回调)</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>代付结果通知(回调)</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>代付结果通知(回调)</h1>
+<h3>通知URL</h3>
+<ul>
+<li>
+<p>通知地址：发起请求的notify_url</p>
+</li>
+</ul>
+<h3>请求方式</h3>
+<ul>
+<li>
+<p>application/json   POST</p>
+</li>
+</ul>
+<h3>返回结果</h3>
+<ul>
+<li>
+<p>商户收到通知请求后，需返回字符串ok给系统，系统收到ok表示通知成功，商户返回非ok则表示通知失败，系统会再次发送通知。（通知5次，每5秒通知一次）</p>
+</li>
+</ul>
+<h3>回调参数</h3>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">类型</th>
+<th align="center">必填</th>
+<th align="left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">code</td>
+<td align="left">Number</td>
+<td align="center">是</td>
+<td align="left">200=&gt;成功，-9999=&gt;失败</td>
+</tr>
+<tr>
+<td align="left">message</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">返回信息</td>
+</tr>
+<tr>
+<td align="left">fail_reason</td>
+<td align="left">String</td>
+<td align="center">是</td>
+<td align="left">代付失败原因</td>
+</tr>
+<tr>
+<td align="left">utr</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">utr</td>
+</tr>
+<tr>
+<td align="left">data</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">请求成功时，才返回</td>
+</tr>
+<tr>
+<td align="left">        mid</td>
+<td align="left">Number</td>
+<td align="center">可选</td>
+<td align="left">商户ID</td>
+</tr>
+<tr>
+<td align="left">        no</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">系统订单号</td>
+</tr>
+<tr>
+<td align="left">        order_no</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">商户订单号</td>
+</tr>
+<tr>
+<td align="left">        amount</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">订单金额，单位：元，最多保留2位小数</td>
+</tr>
+<tr>
+<td align="left">        actual_amount</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">实际付款金额</td>
+</tr>
+<tr>
+<td align="left">        fee</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">订单手续费</td>
+</tr>
+<tr>
+<td align="left">        created_time</td>
+<td align="left">Number</td>
+<td align="center">可选</td>
+<td align="left">订单创建时间</td>
+</tr>
+<tr>
+<td align="left">        transfer_time</td>
+<td align="left">Number</td>
+<td align="center">可选</td>
+<td align="left">订单付款时间</td>
+</tr>
+<tr>
+<td align="left">        notify_time</td>
+<td align="left">Number</td>
+<td align="center">可选</td>
+<td align="left">订单回调时间</td>
+</tr>
+<tr>
+<td align="left">        status</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">订单状态，处理中=&gt;inprogress，成功=&gt;succeeded，失败=&gt;failed</td>
+</tr>
+<tr>
+<td align="left">        extra</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">穿透参数，原样返回商户</td>
+</tr>
+<tr>
+<td align="left">        from_card_no</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">转账来源</td>
+</tr>
+<tr>
+<td align="left">        sign</td>
+<td align="left">String</td>
+<td align="center">可选</td>
+<td align="left">签名</td>
+</tr>
+</tbody>
+</table>
+<h3>回调示例</h3>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;,
+    &quot;fail_reason&quot;: &quot;&quot;,
+    &quot;utr&quot;: &quot;&quot;,
+    &quot;data&quot;: {
+        &quot;mid&quot;: 435,
+        &quot;no&quot;: &quot;T202506181201029149917467008&quot;,
+        &quot;order_no&quot;: &quot;SGOUT1935185959544946688&quot;,
+        &quot;amount&quot;: &quot;100.00&quot;,
+        &quot;actual_amount&quot;: &quot;100.00&quot;,
+        &quot;fee&quot;: &quot;1.00&quot;,
+        &quot;created_time&quot;: 1750219262,
+        &quot;transfer_time&quot;: 1750219288,
+        &quot;notify_time&quot;: 1750219328,
+        &quot;status&quot;: &quot;succeeded&quot;,
+        &quot;extra&quot;: null,
+        &quot;from_card_no&quot;: &quot;&quot;,
+        &quot;sign&quot;: &quot;8gsSwgbFrHWuETCSnjeDPmaQpOE=&quot;
+    }
+}
+</code></pre>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;,
+    &quot;fail_reason&quot;: &quot;代付失败&quot;,
+    &quot;data&quot;: {
+        &quot;mid&quot;: 435,
+        &quot;no&quot;: &quot;T202506181201029149917467008&quot;,
+        &quot;order_no&quot;: &quot;SGOUT1935185959544946688&quot;,
+        &quot;amount&quot;: &quot;100.00&quot;,
+        &quot;actual_amount&quot;: &quot;0&quot;,
+        &quot;fee&quot;: &quot;0&quot;,
+        &quot;created_time&quot;: 1750219262,
+        &quot;transfer_time&quot;: &quot;&quot;,
+        &quot;notify_time&quot;: 1750219328,
+        &quot;status&quot;: &quot;failed&quot;,
+        &quot;extra&quot;: null,
+        &quot;from_card_no&quot;: &quot;&quot;,
+        &quot;sign&quot;: &quot;8gsSwgbFrHWuETCSnjeDPmaQpOE=&quot;
+    }
+}
+</code></pre>
+<h3>回调说明</h3>
+<ul>
+<li>只对data中数据进行签名</li>
+<li>签名KEY：068228789aa823152f265f086c47fc61</li>
+<li>签名字符串
+：actual_amount=100.00&amp;amount=100.00&amp;created_time=1750219262&amp;fee=0.00&amp;mid=435&amp;no=T202506181201029149917467008&amp;notify_time=1750219328&amp;order_no=SGOUT1935185959544946688&amp;status=succeeded&amp;transfer_time=1750219288</li>
+</ul>
+</article>
+    </section>
+  </div>
+</body>
+</html>

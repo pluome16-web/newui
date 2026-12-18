@@ -1,0 +1,127 @@
+/* 电脑端(≥1024px)· hall —— 见 base.css 头部的隔离铁律。本文件全部规则写在下面这一个 @media 块里。
+   原型:`NFGG-PC-游戏厅.html`(构建脚本 `_build/build_hall.py` 的 CSS 段),数值照搬,类名加 `pc-` 前缀。
+   对应组件:`HallBrowser`(面包屑 / 厅头 / 工具行 / 小计行)· `PagedGameGrid`(5 列网格 / 加载更多 / 空态)·
+   `GameTile.tsx` 的 `PcGameCard`(卡片)。手机那一套(`.nfgg-hall-*` / `.au-tile-hall`)一条都不碰。
+   原型里只为设计评审存在的东西不搬:`.ad-tag`(广告位尺寸标注)、`.demo`(三态演示条)、HOT / NEW 角标(系统没有这份数据)。
+   封面照原型画「渐变 + emoji」(PO 2026-09-23),不显示真实封面图。 */
+@media (min-width: 1024px) {
+  /* ── 页面容器:原型 `main.hall` + `.wrap`。顶部 72px 导航由外壳让出,这里只留原型的 22px ── */
+  .pc-hall { width: min(var(--wrap), 92vw); max-width: 100%; margin: 0 auto; padding: 22px 0 64px; min-height: 60vh; color: var(--txt); line-height: normal; }
+  /* 共享根节点上的 `space-y-3` 在电脑端不参与:间距全部照原型逐块给 */
+  .pc-hall > *, .pc-hall-body > *, .pc-paged > * { margin-top: 0 !important; }
+
+  .pc-crumb { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mut); margin-bottom: 14px; }
+  .pc-crumb a:hover { color: var(--p2); }
+  .pc-crumb i { font-style: normal; opacity: .5; }
+  .pc-crumb b { color: var(--txt); font-weight: 700; }
+
+  /* 厅头:分类态 / 厂商态 / 搜索态 三种内容,同一容器高度不跳 */
+  .pc-hall-head { position: relative; border-radius: 22px; overflow: hidden; min-height: 150px; display: flex; align-items: center; gap: 26px; padding: 26px 30px;
+    background: linear-gradient(120deg, color-mix(in srgb, var(--p1) 22%, var(--bg1)), color-mix(in srgb, var(--p2) 12%, var(--bg1)) 60%, color-mix(in srgb, var(--p3) 12%, var(--bg1)));
+    border: 1px solid var(--line); }
+  .pc-hall-head::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(var(--ghost) 1px, transparent 1px), linear-gradient(90deg, var(--ghost) 1px, transparent 1px); background-size: 40px 40px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 90% at 80% 50%, #000 20%, transparent 80%); mask-image: radial-gradient(ellipse 70% 90% at 80% 50%, #000 20%, transparent 80%); }
+  .pc-hall-head .pc-hg { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; font-size: 44px; flex: none; position: relative; z-index: 1;
+    background: linear-gradient(135deg, var(--p1), var(--p2)); box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--p1) 80%, transparent); color: #fff; font-weight: 900; }
+  .pc-hall-head .pc-hg.v { font-size: 22px; letter-spacing: 1px; background: var(--bg1); color: var(--txt); border: 1px solid var(--line2); }
+  .pc-hall-head .pc-ht { position: relative; z-index: 1; flex: 1; min-width: 0; }
+  .pc-hall-head .pc-kicker { font-size: 12px; font-weight: 800; letter-spacing: 5px; color: var(--p2); display: block; margin-bottom: 6px; }
+  .pc-hall-head h1 { font-size: 30px; font-weight: 900; letter-spacing: 1px; display: flex; align-items: center; gap: 12px; }
+  .pc-hall-head h1 small { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--mut); }
+  .pc-hall-head p { margin-top: 8px; color: var(--mut); font-size: 14px; line-height: 1.7; max-width: 640px; }
+  .pc-hall-head .pc-hm { position: relative; z-index: 1; display: flex; gap: 26px; flex: none; }
+  .pc-hall-head .pc-hm div b { display: block; font-size: 24px; font-weight: 900; background: linear-gradient(90deg, var(--p2), var(--p3)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .pc-hall-head .pc-hm div small { font-size: 12px; color: var(--mut); }
+  .pc-hall-head.is-search { background: var(--sur); }
+  .pc-hall-head.is-search .pc-hg { background: var(--sur2); color: var(--p2); font-size: 36px; border: 1px solid var(--line); box-shadow: none; }
+
+  /* 工具行:胶囊换行(厂商 / 玩法)+ 搜索框右对齐 + 排序 */
+  .pc-tool { display: flex; align-items: flex-start; gap: 16px; margin: 22px 0 18px; }
+  .pc-chips { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
+  .pc-hchip { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 99px; font-size: 13.5px; font-weight: 700; color: var(--mut);
+    background: var(--sur); border: 1px solid var(--line); transition: .22s; white-space: nowrap; }
+  .pc-hchip:hover { color: var(--txt); border-color: var(--line2); transform: translateY(-1px); }
+  .pc-hchip.on { color: #fff; background: linear-gradient(120deg, var(--p1), var(--p2)); border-color: transparent; box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--p1) 80%, transparent); }
+  .pc-hchip .pc-n { font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--txt) 10%, transparent); font-variant-numeric: tabular-nums; }
+  .pc-hchip.on .pc-n { background: rgba(255,255,255,.22); }
+  .pc-hchip .pc-hvm { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; font-size: 9px; font-weight: 900; background: color-mix(in srgb, var(--p1) 18%, transparent); color: var(--p2); }
+  .pc-hchip.on .pc-hvm { background: rgba(255,255,255,.25); color: #fff; }
+  .pc-tool-r { display: flex; gap: 10px; flex: none; }
+  .pc-search { display: flex; align-items: center; gap: 8px; height: 38px; width: 260px; padding: 0 12px; border-radius: 12px; background: var(--sur); border: 1px solid var(--line); transition: .2s; }
+  .pc-search:focus-within { border-color: var(--p1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p1) 18%, transparent); width: 320px; }
+  .pc-search svg { width: 16px; height: 16px; color: var(--mut); flex: none; }
+  .pc-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font: inherit; font-size: 13.5px; color: var(--txt); }
+  .pc-search input::placeholder { color: var(--mut); }
+  .pc-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+  .pc-search .pc-clr { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 11px; color: var(--mut); visibility: hidden; }
+  .pc-search.has .pc-clr { visibility: visible; }
+  .pc-search .pc-clr:hover { background: var(--sur2); color: var(--txt); }
+  .pc-hsort { position: relative; height: 38px; }
+  .pc-hsort button { appearance: none; height: 38px; padding: 0 32px 0 12px; border-radius: 12px; background: var(--sur); border: 1px solid var(--line); color: var(--txt); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; outline: 0; }
+  .pc-hsort::after { content: "▾"; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--mut); pointer-events: none; }
+  .pc-sub { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--mut); margin-bottom: 12px; }
+  .pc-sub b { color: var(--txt); font-variant-numeric: tabular-nums; }
+  .pc-sub .pc-kw { color: var(--p2); }
+
+  @keyframes pc-sk { to { background-position: -200% 0; } }
+  /* 网格 5 列(<1180 4 列);卡片 = 原型 NOVA `.gcard` + 游戏厅那一档的覆盖 */
+  .pc-ggrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  .pc-hgcard { display: block; width: 100%; text-align: left; font: inherit; color: inherit; padding: 0;
+    border-radius: 16px; background: var(--sur); border: 1px solid var(--line);
+    overflow: hidden; transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s, border-color .35s; cursor: pointer; }
+  .pc-hgcard:hover { transform: translateY(-8px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--p1) 45%, var(--line)); }
+  .pc-hgcover { position: relative; display: block; height: 150px; overflow: hidden; }
+  /* 封面 = 原型 NOVA `.gcover .art`:每张卡把 `--p1` 换成按 code 散列的色相(原型 `hue()`),这里叫 `--pc-hue`;`--p2` 仍随主题 */
+  .pc-hgcover .pc-art { position: absolute; inset: 0; display: grid; place-items: center; font-size: 50px;
+    transition: transform .6s cubic-bezier(.2,.7,.2,1);
+    background:
+      radial-gradient(120% 90% at 85% 10%, color-mix(in srgb, var(--p2) 55%, transparent), transparent 55%),
+      linear-gradient(140deg, color-mix(in srgb, var(--pc-hue, var(--p1)) 72%, #000 8%), color-mix(in srgb, var(--pc-hue, var(--p1)) 30%, var(--bg1))); }
+  .pc-hgcover .pc-art::before { content: ""; position: absolute; inset: 0;
+    background-image: repeating-linear-gradient(105deg, rgba(255,255,255,.07) 0 2px, transparent 2px 16px); }
+  .pc-hgcover .pc-cover-photo { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover;
+    transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .pc-hgcover .pc-cover-photo[hidden] { display: none; }
+  .pc-hgcover .pc-hgbadge { position: absolute; top: 12px; left: 12px; z-index: 3; padding: 5px 11px;
+    border-radius: 8px; color: #fff; font-size: 11px; font-weight: 800;
+    background: linear-gradient(120deg, #ff5f4d, #ff9d3f); box-shadow: 0 6px 16px -4px rgba(255,95,77,.6); }
+  .pc-hgcover .pc-hgbadge.new { background: linear-gradient(120deg, var(--p1), var(--p2)); box-shadow: none; }
+  .pc-hgcard:hover .pc-cover-photo { transform: scale(1.1); }
+  .pc-hgcard:hover .pc-art { transform: scale(1.1) rotate(1.5deg); }
+  .pc-hgbody { display: block; padding: 12px 13px 13px; }
+  .pc-hgbody .pc-h4 { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pc-hgbody .pc-h4 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-hgbody .pc-gv { font-size: 11.5px; color: var(--mut); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+  .pc-hgbody .pc-gv em { font-style: normal; font-weight: 800; color: var(--p2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-hgcover .pc-fav { position: absolute; top: 10px; right: 10px; z-index: 3; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; color: #fff;
+    background: rgba(0,0,0,.28); backdrop-filter: blur(6px); opacity: 0; transition: .25s; cursor: pointer; }
+  .pc-hgcover .pc-fav svg { width: 15px; height: 15px; }
+  .pc-hgcard:hover .pc-fav { opacity: 1; }
+  .pc-hgcover .pc-play { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(5,8,16,.28); opacity: 0; transition: .3s; }
+  .pc-hgcard:hover .pc-play { opacity: 1; }
+  .pc-hgcover .pc-play b { padding: 9px 18px; border-radius: 10px; font-size: 13px; font-weight: 800; color: #fff; background: linear-gradient(120deg, var(--p1), var(--p2));
+    box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--p1) 80%, transparent); transform: translateY(6px); transition: .3s; }
+  .pc-hgcard:hover .pc-play b { transform: none; }
+  .pc-hgcover .pc-maint { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(5,8,16,.62); backdrop-filter: blur(3px); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: 1px; }
+  .pc-hgcard.dis { cursor: not-allowed; }
+  .pc-hgcard.dis:hover { transform: none; box-shadow: none; }
+  .pc-hgcard.dis:hover .pc-art { transform: none; }
+  .pc-hgcard.pc-skel { height: 238px; cursor: default; background: linear-gradient(90deg, var(--sur) 25%, var(--sur2) 50%, var(--sur) 75%); background-size: 200% 100%; animation: pc-sk 1.2s infinite; }
+  .pc-hgcard.pc-skel:hover { transform: none; box-shadow: none; }
+
+  .pc-hmore { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 28px !important; color: var(--mut); font-size: 12.5px; }
+  .pc-hmore .pc-bar { width: 200px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .pc-hmore .pc-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--p1), var(--p2)); transition: width .4s; }
+  .pc-hmore .pc-btn { min-width: 200px; }
+  .pc-hmore .pc-err { color: #ff5d7a; }
+
+  /* 空厅态 / 加载失败态 */
+  .pc-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 64px 20px; border-radius: 22px; border: 1px dashed var(--line2); background: var(--sur); }
+  .pc-empty .pc-eg { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; background: var(--sur2); border: 1px solid var(--line); margin-bottom: 16px; color: var(--p2); }
+  .pc-empty h3 { font-size: 18px; font-weight: 900; }
+  .pc-empty p { color: var(--mut); font-size: 13.5px; margin: 6px 0 18px; max-width: 420px; line-height: 1.7; }
+  .pc-empty .pc-sug { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+  @media (max-width: 1180px) { .pc-ggrid { grid-template-columns: repeat(4, 1fr); } .pc-hall-head .pc-hm { display: none; } }
+}

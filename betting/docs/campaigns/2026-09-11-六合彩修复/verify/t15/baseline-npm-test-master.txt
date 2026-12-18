@@ -1,0 +1,7 @@
+# 开工基线:master c11d99c0 原样,独立 worktree 跑 npm test(2026-09-13)
+# tests 5096
+# pass 5096
+# fail 0
+# cancelled 0
+# skipped 0
+EXIT=0

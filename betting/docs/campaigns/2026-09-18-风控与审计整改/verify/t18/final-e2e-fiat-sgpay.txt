@@ -1,0 +1,17 @@
+# final-e2e-fiat-sgpay:./t18-run.sh scripts/e2e-fiat-sgpay.ts
+# (原始全量输出在 worktree 根目录的 t18-ev-final-e2e-fiat-sgpay.raw,未入库;下面是末尾摘要)
+  ✓ FP-08:商户号不匹配过限流,且审计写入被封顶(第 31 发起 429)
+  ✓ FP-02 轮询路径:反查回来但入账被拒 → 审计 + 站内告警 + 订单留痕,via=poll(此前只有源码级断言)
+[sgpay] /api/v3/deposits http 500
+  ✓ FP-09:下单 HTTP 500 → 单子留 CREATED 且记下 500(玩家端「可重试」态的两个来源)
+[sgpay] /api/v3/deposits network-error
+  ✓ FP-09:下单时连接被掐断 → 记 network(与 500 分得开,不是恒定值)
+  ✓ FP-09:retrySgpayOrder 同号重下拿到表单,并清掉 lastSubmitError
+  ✓ FP-09:重试的归属闸(别人的单查不到)与状态闸(已到账的单不许再下)都在
+  ✓ FP-09:下单回 10105 → 占位态(pendingForm=true 且清掉 lastSubmitError = 不给重试按钮)
+  ✓ FP-09:通道拒单 → 建单直接报错 + 单子标 FAILED + failReason/failData 留痕
+  ✓ FP-10:配置 mid 是纯数字串、回调发数字型 mid → 归一后放行并入账(正方向;⑥ 验的是反方向)
+  ✓ FP-14:两种成因分开记日志(不存在 / 不是 sgpay 单),对外应答仍一致、不给探测口
+
+全部通过:47 组
+EXIT=0

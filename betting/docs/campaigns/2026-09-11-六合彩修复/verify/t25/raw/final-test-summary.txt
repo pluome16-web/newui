@@ -1,0 +1,15 @@
+# npm test 摘要(原始输出 2MB,只留判据行;基线同一 worktree 修前 5215/5215)
+# tests 5222
+# suites 5
+# pass 5222
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+test EXIT=0
+
+## test/lotteryValidBet.test.ts 的 19 条
+本文件逐条结果见同目录 guard-after.txt(单独跑,19/19)。
+勘误:这一节第一版按「④」前缀过滤全量输出,混进了别的测试文件里同样以「④」开头的用例;原始 2MB 输出已删,没法重抽,所以改成指向单独跑的那份。全量的判据以上面的 tests/pass/fail 与 EXIT 为准。
+
+## not ok 行(应为空)

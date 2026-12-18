@@ -1,0 +1,375 @@
+{
+  "steps": [
+    {
+      "step": "准备(dayjs / 字段定位)",
+      "out": true,
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": null,
+        "drawDate": null,
+        "issue": null,
+        "drawDateLook": null,
+        "errors": {
+          "issue": null,
+          "closeAt": null,
+          "drawDate": null
+        },
+        "preview": null,
+        "drawDateFieldTouched": null,
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "A·打开建期弹窗",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": "",
+        "drawDate": "",
+        "issue": "",
+        "drawDateLook": {
+          "itemClass": [],
+          "pickerClass": [],
+          "pickerBorder": "rgb(217, 217, 217)",
+          "pickerShadow": "none",
+          "feedbackIcon": false
+        },
+        "errors": {
+          "issue": [],
+          "closeAt": [],
+          "drawDate": []
+        },
+        "preview": [],
+        "drawDateFieldTouched": false,
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "A·①② 截止时间第一次改值 2026-09-20 20:30 → 开奖日期自动带出",
+      "out": "changed",
+      "fpDelta": 1,
+      "snap": {
+        "closeAt": "2026-09-20 20:30:00",
+        "drawDate": "2026-09-20",
+        "issue": "",
+        "drawDateLook": {
+          "itemClass": [],
+          "pickerClass": [],
+          "pickerBorder": "rgb(217, 217, 217)",
+          "pickerShadow": "none",
+          "feedbackIcon": false
+        },
+        "errors": {
+          "issue": [],
+          "closeAt": [],
+          "drawDate": []
+        },
+        "preview": [
+          "本期生肖年:马"
+        ],
+        "drawDateFieldTouched": false,
+        "fp": 1
+      },
+      "consoleNew": [
+        "Warning: Warning: There may be circular references"
+      ],
+      "postsNew": []
+    },
+    {
+      "step": "A·② 截止时间第二次改值 2026-10-06 20:00 → 开奖日期跟着变",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": "2026-10-06 20:00:00",
+        "drawDate": "2026-10-06",
+        "issue": "",
+        "drawDateLook": {
+          "itemClass": [],
+          "pickerClass": [],
+          "pickerBorder": "rgb(217, 217, 217)",
+          "pickerShadow": "none",
+          "feedbackIcon": false
+        },
+        "errors": {
+          "issue": [],
+          "closeAt": [],
+          "drawDate": []
+        },
+        "preview": [
+          "本期生肖年:马"
+        ],
+        "drawDateFieldTouched": false,
+        "fp": 1
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "A·③a 运营手改开奖日期 2026-09-21",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": "2026-10-06 20:00:00",
+        "drawDate": "2026-09-21",
+        "issue": "",
+        "drawDateLook": {
+          "itemClass": [
+            "ant-form-item-has-success"
+          ],
+          "pickerClass": [
+            "ant-picker-status-success"
+          ],
+          "pickerBorder": "rgb(217, 217, 217)",
+          "pickerShadow": "none",
+          "feedbackIcon": false
+        },
+        "errors": {
+          "issue": [],
+          "closeAt": [],
+          "drawDate": []
+        },
+        "preview": [
+          "本期生肖年:马"
+        ],
+        "drawDateFieldTouched": true,
+        "fp": 1
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "A·③b 再改截止时间 2026-09-19 19:00 → 开奖日期不被覆盖",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": "2026-09-19 19:00:00",
+        "drawDate": "2026-09-21",
+        "issue": "",
+        "drawDateLook": {
+          "itemClass": [
+            "ant-form-item-has-success"
+          ],
+          "pickerClass": [
+            "ant-picker-status-success"
+          ],
+          "pickerBorder": "rgb(217, 217, 217)",
+          "pickerShadow": "none",
+          "feedbackIcon": false
+        },
+        "errors": {
+          "issue": [],
+          "closeAt": [],
+          "drawDate": []
+        },
+        "preview": [
+          "本期生肖年:马"
+        ],
+        "drawDateFieldTouched": true,
+        "fp": 1
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "A·④b 清空截止时间 → 截止时间必填校验",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": "",
+        "drawDate": "2026-09-21",
+        "issue": "",
+        "drawDateLook": {
+          "itemClass": [
+            "ant-form-item-has-success"
+          ],
+          "pickerClass": [
+            "ant-picker-status-success"
+          ],
+          "pickerBorder": "rgb(217, 217, 217)",
+          "pickerShadow": "none",
+          "feedbackIcon": false
+        },
+        "errors": {
+          "issue": [],
+          "closeAt": [
+            "请输入截止投注时间"
+          ],
+          "drawDate": []
+        },
+        "preview": [
+          "本期生肖年:马"
+        ],
+        "drawDateFieldTouched": true,
+        "fp": 1
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "A·关闭弹窗",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": null,
+        "drawDate": null,
+        "issue": null,
+        "drawDateLook": null,
+        "errors": {
+          "issue": null,
+          "closeAt": null,
+          "drawDate": null
+        },
+        "preview": null,
+        "drawDateFieldTouched": null,
+        "fp": 1
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "B·整页重载并重新准备",
+      "out": true,
+      "fpDelta": -1,
+      "snap": {
+        "closeAt": null,
+        "drawDate": null,
+        "issue": null,
+        "drawDateLook": null,
+        "errors": {
+          "issue": null,
+          "closeAt": null,
+          "drawDate": null
+        },
+        "preview": null,
+        "drawDateFieldTouched": null,
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "B·打开建期弹窗",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": "",
+        "drawDate": "",
+        "issue": "",
+        "drawDateLook": {
+          "itemClass": [],
+          "pickerClass": [],
+          "pickerBorder": "rgb(217, 217, 217)",
+          "pickerShadow": "none",
+          "feedbackIcon": false
+        },
+        "errors": {
+          "issue": [],
+          "closeAt": [],
+          "drawDate": []
+        },
+        "preview": [],
+        "drawDateFieldTouched": false,
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "B·④a 空表点「建期(草稿)」→ 必填校验(前端拦下,不落库)",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": "",
+        "drawDate": "",
+        "issue": "",
+        "drawDateLook": {
+          "itemClass": [
+            "ant-form-item-has-error"
+          ],
+          "pickerClass": [
+            "ant-picker-status-error"
+          ],
+          "pickerBorder": "rgb(220, 38, 38)",
+          "pickerShadow": "none",
+          "feedbackIcon": false
+        },
+        "errors": {
+          "issue": [
+            "请填期号"
+          ],
+          "closeAt": [
+            "请输入截止投注时间"
+          ],
+          "drawDate": [
+            "请输入开奖日期(香港时间 UTC+8)"
+          ]
+        },
+        "preview": [],
+        "drawDateFieldTouched": false,
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "B·④c 截止时间改值 2026-09-20 20:30 → 开奖日期带出且错误不残留",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": "2026-09-20 20:30:00",
+        "drawDate": "2026-09-20",
+        "issue": "",
+        "drawDateLook": {
+          "itemClass": [],
+          "pickerClass": [],
+          "pickerBorder": "rgb(217, 217, 217)",
+          "pickerShadow": "none",
+          "feedbackIcon": false
+        },
+        "errors": {
+          "issue": [
+            "请填期号"
+          ],
+          "closeAt": [],
+          "drawDate": []
+        },
+        "preview": [
+          "本期生肖年:马"
+        ],
+        "drawDateFieldTouched": false,
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "B·关闭弹窗",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "closeAt": null,
+        "drawDate": null,
+        "issue": null,
+        "drawDateLook": null,
+        "errors": {
+          "issue": null,
+          "closeAt": null,
+          "drawDate": null
+        },
+        "preview": null,
+        "drawDateFieldTouched": null,
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    }
+  ],
+  "allConsole": [
+    "Warning: Warning: There may be circular references"
+  ],
+  "allNonGet": []
+}

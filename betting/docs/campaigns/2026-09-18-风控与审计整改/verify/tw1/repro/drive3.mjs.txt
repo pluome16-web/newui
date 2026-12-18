@@ -1,0 +1,33 @@
+// TW1 实机(第三轮):锁号补足到阈值 + 租户设置第二次保存(看新登记键的值格式)。
+import { readFileSync, appendFileSync } from 'node:fs';
+
+const SP = '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/13e7ce04-5b81-4cb6-a34a-65491c7ead9d/scratchpad';
+const fx = JSON.parse(readFileSync(`${SP}/tw1-fixture.json`, 'utf8'));
+const BASE = 'http://localhost:3131';
+const out = [];
+const log = (k, v) => out.push(`${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
+
+async function call(method, path, cookie, body) {
+  const r = await fetch(BASE + path, {
+    method, headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await r.text();
+  let json = null; try { json = JSON.parse(text); } catch { /* */ }
+  return { status: r.status, json, text };
+}
+
+for (let i = 0; i < 3; i++) {
+  const r = await call('POST', '/api/admin/auth/login', null, { email: fx.victim, password: `wrong-more-${i}`, side: 'tenant' });
+  log(`登录失败(补) #${i + 1}`, { status: r.status, err: r.json?.error });
+}
+
+const s = await call('PUT', '/api/admin/tenant', fx.cookieA, {
+  bigWinMultiplier: 75,
+  loginAlert: { enabled: false },
+  vip: { enabled: true, rebateClaimMinCents: 2550 },
+});
+log('租户设置保存(第二次)', { status: s.status, err: s.json?.error ?? null, applied: s.json?.data?.applied });
+
+appendFileSync(`${SP}/tw1-drive.txt`, '--- 第三轮 ---\n' + out.join('\n') + '\n');
+console.log(out.join('\n'));

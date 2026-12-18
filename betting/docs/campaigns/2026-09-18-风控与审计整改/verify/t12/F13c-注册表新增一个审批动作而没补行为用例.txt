@@ -1,0 +1,24 @@
+证伪 F13c · 注册表新增一个审批动作而没补行为用例
+文件:src/lib/approvalSpec.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:    submitPermission: 'users.resetPassword',     targetType: 'User',   }, ] as const; 
+  新:    submitPermission: 'users.resetPassword',     targetType: 'User',   },   { key: 't12.newAction', label: 'T12 证伪:新增的审批动作', submitPermission: 'users.view', targetType: 'User' }, ] as const; 
+判据:单测 test/approvalWiring.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 1 - 覆盖清单:审批注册表的每个动作,行为用例(走真实路由的 E2E)里都声明了覆盖(新增动作没补用例 = 红并点名)
+  error: |-
+    这些审批动作在注册表里,却没有在 scripts/e2e-approval-wiring-http.ts 的 COVERED_APPROVAL_ACTIONS 里声明覆盖 —— 它们「闸开 / 批准 / 闸关」三态没有行为用例(只靠读源码证明不了接线):t12.newAction
+    + actual - expected
+    
+    + [
+    +   't12.newAction'
+    + ]
+    - []
+    
+# tests 19
+# pass 18
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

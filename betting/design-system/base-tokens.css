@@ -1,0 +1,111 @@
+/* ============================================================
+   FGG · base-tokens.css  —  公共基座 · Token 层
+   主题变量 / 复位 / 排版原语 / 通用关键帧 / 工具类
+   唯一权威来源，改一处全站生效。数值与首页基线 1:1。
+   用法：<link rel="stylesheet" href="base/base-tokens.css">
+   页面根节点：<html data-mode="night|day" data-scheme="nebula|ember|jade" data-axis="x|y">
+   ============================================================ */
+
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false;}
+
+/* ---------- 主色三套皮肤 ---------- */
+/* 全站外壳三行的高度 —— **单源在这里**,CSS 与 JS 都从它读。
+   `--fgg-ann-h` / `--fgg-checkin-h` 默认 0:公告条「有公告才出现」、签到条「已登录且今日可领才出现」,
+   各自由组件挂载时写成真实高度、消失时抹掉。写死一个数的形态是「没有它时下方空一条」
+   或「有它时被压住」—— 正文的上留白也是从这四个变量加起来算的(`CHROME_HEIGHT`)。 */
+:root{ --fgg-top-h:78px; --fgg-ticker-h:34px; --fgg-ann-h:0px; --fgg-checkin-h:0px; }
+
+:root[data-scheme="nebula"]{ --g1:#5B7CFF; --g2:#22D3EE; --g3:#C084FC; }
+:root[data-scheme="ember"] { --g1:#FF7A45; --g2:#FF3D71; --g3:#FFC24B; }
+:root[data-scheme="jade"]  { --g1:#10B981; --g2:#34E0C4; --g3:#D9C15A; }
+
+/* ---------- 语义状态色（跨主题固定） ---------- */
+:root{
+  --ok:#2EE6A6; --warn:#FFAB3D; --danger:#FF5F5F; --live:#FF5D5D;
+  --hot1:#FF5F4D; --hot2:#FF9D3F;
+  --card-shadow:0 16px 40px -22px rgba(0,0,0,.5);
+  /* 间距刻度（4px 基准） */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px;
+  /* 圆角 */
+  --r-xs:8px; --r-sm:12px; --r-md:16px; --r-lg:20px; --r-xl:24px; --r-pill:44px;
+}
+
+/* ---------- 夜 ---------- */
+:root[data-mode="night"]{
+  --bg:#06070C; --bg2:#0B0D15; --ink:#EEF1FA; --mut:#8B93AC;
+  --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.08);
+  --bd:rgba(255,255,255,.10); --bd2:rgba(255,255,255,.18);
+  --canvas-blend:screen; --canvas-a:.9; --grain:.04;
+  --shadow:0 40px 90px -30px rgba(0,0,0,.8);
+  color-scheme:dark;
+}
+/* ---------- 日 ---------- */
+:root[data-mode="day"]{
+  --bg:#EEF1F8; --bg2:#FBFCFE; --ink:#0B1024; --mut:#5B6480;
+  --panel:rgba(255,255,255,.72); --panel2:#FFFFFF;
+  --bd:rgba(16,22,50,.10); --bd2:rgba(16,22,50,.20);
+  --canvas-blend:multiply; --canvas-a:.5; --grain:.015;
+  --shadow:0 40px 90px -34px rgba(30,45,110,.35);
+  --card-shadow:0 16px 40px -24px rgba(30,45,110,.22);
+  color-scheme:light;
+}
+
+/* ---------- 复位与基础 ---------- */
+*{margin:0;padding:0;box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{
+  font-family:"Space Grotesk",-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  background:var(--bg); color:var(--ink);
+  transition:background .6s ease,color .6s ease;
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  /* 共享头像组件(`ui/Avatar`)没图时那块渐变底 —— 皮肤在这里声明,组件不分支。
+     组件只有一份(2026-07-26 定:5 处各画一遍导致换了头像 3 处不变),
+     所以「换皮」不能靠加一个 skin 参数,只能靠让皮肤自己把颜色递进去。 */
+  --avatar-grad:linear-gradient(135deg,var(--g1),var(--g2));
+}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer;}
+input,textarea,select{font-family:inherit;}
+::selection{background:color-mix(in srgb,var(--g1) 35%,transparent);}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--g1),var(--g2));border-radius:99px;border:2px solid var(--bg);}
+::-webkit-scrollbar-track{background:transparent;}
+
+/* ---------- 排版原语 / 工具类 ---------- */
+.wrap{width:min(1200px,92vw);margin-inline:auto;}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+.grad-text{background:linear-gradient(100deg,var(--g1),var(--g2),var(--g3));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.glass{background:var(--panel);border:1px solid var(--bd);border-radius:var(--r-lg);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--card-shadow);}
+
+/* 进场（常规页用 IntersectionObserver 触发） */
+.reveal{opacity:0;transform:translateY(24px);
+  transition:opacity .8s cubic-bezier(.2,.65,.2,1),transform .8s cubic-bezier(.2,.65,.2,1);
+  transition-delay:var(--d,0s);}
+.reveal.in{opacity:1;transform:none;}
+
+/* 响应式栅格助手 */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s5);}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s5);}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s4);}
+@media (max-width:900px){
+  .grid-3,.grid-4{grid-template-columns:repeat(2,1fr);}
+}
+@media (max-width:560px){
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}
+}
+
+/* ---------- 通用关键帧（复用勿重造） ---------- */
+@keyframes blink{50%{opacity:.3;}}
+@keyframes rise{to{transform:none;}}
+@keyframes fadein{to{opacity:1;}}
+@keyframes floaty{50%{transform:translateY(-10px);}}
+@keyframes spin{to{--ang:360deg;}}
+@keyframes afin{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+@keyframes shake{0%,100%{transform:translateX(0);}20%,60%{transform:translateX(-7px);}40%,80%{transform:translateX(7px);}}
+@keyframes pulse{50%{transform:scale(1.08);}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;}
+}

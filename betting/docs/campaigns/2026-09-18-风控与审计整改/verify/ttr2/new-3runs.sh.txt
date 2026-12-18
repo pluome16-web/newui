@@ -1,0 +1,30 @@
+# TTR2 临时物(不提交):新写法整脚本连跑 3 次(不重启服务,同时有保活流量),每次前后核 localhost 绑定与本脚本域名残留。
+#   用法: bash ttr2-3runs.sh.log e2e-acquisition|e2e-track
+. ./ttr2-env.sh.log
+NAME=$1
+BASE=http://localhost:3071
+export DATABASE_URL="$PRIV_URL" BASE_URL="$BASE"
+loc() { psql "$PRIV_PSQL" -Atc "select coalesce((select t.slug from \"TenantDomain\" d join \"Tenant\" t on t.id=d.\"tenantId\" where d.host='localhost'),'<无此行>')"; }
+case "$NAME" in
+  e2e-acquisition) PFX='e2e-acq-%'; USERQ="select count(*) from \"User\" where username like 'e2e\\_acq\\_%'" ;;
+  e2e-track) PFX='e2e-track-%'; USERQ="select count(*) from \"User\" where username='e2e_track_newbie'" ;;
+  *) echo "NAME 必须是 e2e-acquisition / e2e-track"; exit 2 ;;
+esac
+npx tsx ttr2-seed.ts
+ALL=0
+for i in 1 2 3; do
+  echo "──── 第 $i 次:跑前 localhost -> $(loc);${NAME} 域名残留 $(psql "$PRIV_PSQL" -Atc "select count(*) from \"TenantDomain\" where host like '$PFX'");玩家残留 $(psql "$PRIV_PSQL" -Atc "$USERQ")"
+  # 复刻整轮里 e2e-track 排在前面时清 register: 限流窗的效果(10 次/10 分钟/IP;本脚本每轮注册 3 次,前面的复现/预热请求已占了额度)
+  psql "$PRIV_PSQL" -Atc "delete from \"RateWindow\" where key like 'register:%'" >/dev/null
+  # 保活流量:服务端缓存持续被 localhost 请求喂着(与整轮回归里前面各步同构)
+  ( while true; do curl -s -o /dev/null "$BASE/"; sleep 0.5; done ) &
+  KA=$!
+  npx tsx "scripts/$NAME.ts"
+  RC=$?
+  kill $KA 2>/dev/null
+  wait $KA 2>/dev/null
+  echo "──── 第 $i 次:EXIT=$RC;跑后 localhost -> $(loc);${NAME} 域名残留 $(psql "$PRIV_PSQL" -Atc "select count(*) from \"TenantDomain\" where host like '$PFX'");玩家残留 $(psql "$PRIV_PSQL" -Atc "$USERQ")"
+  [ $RC -eq 0 ] || ALL=1
+done
+echo "EXIT=$ALL"
+exit $ALL

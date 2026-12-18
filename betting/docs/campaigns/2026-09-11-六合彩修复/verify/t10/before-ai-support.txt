@@ -1,0 +1,8 @@
+AI 客服 orders(期号 · 期次状态 · 注单状态 · 派彩 → AI 原文):
+  T10-V-OPEN · OPEN · PENDING · 0.00 → 「待开奖」
+  T10-V-SET · SETTLED · WON · 40.00 → 「已中奖」
+  T10-V-SET · SETTLED · DRAWN · 10.00 → 「和局退款」
+  T10-V-SET · SETTLED · CANCELED · 0.00 → 「已撤单」
+  T10-V-REV · REVERSED · VOIDED · 0.00 → 「期次作废退款」
+  T10-V-REV · REVERSED · VOIDED · 40.00 → 「期次作废退款」
+  T10-V-VOID · VOIDED · VOIDED · 0.00 → 「期次作废退款」

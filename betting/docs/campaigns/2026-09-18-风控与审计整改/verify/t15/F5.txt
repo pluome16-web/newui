@@ -1,0 +1,15 @@
+# F5 · 拆掉的是:批准权限改回 approvals.review(复核员批不了)
+# 文件:src/lib/approvalSpec.ts
+# 跑:test/approvalSpec.test.ts test/lotteryVoidRequest.test.ts test/lotteryVoidApproval.test.ts
+
+not ok 12 - 六合彩封盘后作废:批准权限是 `lottery.review`(不是 `approvals.review`)
+not ok 57 - ④ 六合彩封盘后作废:总开关**关着**也要 1 个人批,批准权限是 `lottery.review`
+not ok 117 - ⑬b 批准权限是 `lottery.review` —— 六合彩复核员进不了审批待办页,这一把是他唯一的钥匙
+
+--- 报错文案(节选)---
+error: |-
+error: |-
+error: |-
+
+恢复回读:!! 恢复异常,人工检查
+EXIT=1

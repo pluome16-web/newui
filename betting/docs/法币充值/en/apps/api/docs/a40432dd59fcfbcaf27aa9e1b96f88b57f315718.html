@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Overview</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>Overview</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>Collection Order Interface</h1>
+<h3>Request URL</h3>
+<ul>
+<li>
+<p>https://{API domain}/api/v3/deposits</p>
+</li>
+</ul>
+<h3>Request Method</h3>
+<ul>
+<li>
+<p>application/json   POST</p>
+</li>
+</ul>
+<h3>Request Headers</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Field</th>
+<th align="left">Value</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Authorization</td>
+<td align="left">api-key 720cf440ed3a01f5</td>
+<td align="left">Merchant API Key，Obtain via merchant backend or contact customer service</td>
+</tr>
+<tr>
+<td align="left">Content-Type</td>
+<td align="left">application/json</td>
+<td align="left">application/json</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>For header setup, refer to the &quot;Header Setup Example&quot; screenshot on the Overview page.</p>
+</blockquote>
+<h3>Request Parameters</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Field</th>
+<th align="left">Type</th>
+<th align="center">Required</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">mid</td>
+<td align="left">Number</td>
+<td align="center">Yes</td>
+<td align="left">Merchant ID，Log in to the merchant's back-end to obtain or consult with the customer service.</td>
+</tr>
+<tr>
+<td align="left">amount</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Order amount, unit=&gt; Yuan, maximum 2 decimal places retained</td>
+</tr>
+<tr>
+<td align="left">order_no</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Merchant Order No.</td>
+</tr>
+<tr>
+<td align="left">gateway</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Channel Code，Obtain via merchant backend or contact customer service</td>
+</tr>
+<tr>
+<td align="left">ip</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Customer IP Address (Supports IPv6). Must provide real user IP to avoid fraud risks</td>
+</tr>
+<tr>
+<td align="left">notify_url</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Asynchronous Notification URL</td>
+</tr>
+<tr>
+<td align="left">return_url</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">The URL that the frontend should redirect to after payment is successful.</td>
+</tr>
+<tr>
+<td align="left">sign</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Signature</td>
+</tr>
+<tr>
+<td align="left">name</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Payer Name</td>
+</tr>
+<tr>
+<td align="left">bank_name</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Remittance Bank</td>
+</tr>
+<tr>
+<td align="left">card_no</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Remittance Bank Account Number</td>
+</tr>
+<tr>
+<td align="left">card_name</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Remitter's Real Name</td>
+</tr>
+</tbody>
+</table>
+<h4>For Thailand payment integration, the fields - bank_name, card_no, and card_name - are mandatory</h4>
+<h4>For Nepal payment integration, the fields 'card_no' and 'card_name' are mandatory.</h4>
+<h4>For South Korea payment integration, the fields - bank_name, card_no, and card_name - are mandatory</h4>
+<h4>Integration with Pakistan payment system, card_no=mobile number, field is mandatory</h4>
+<h3>Request Parameters Example</h3>
+<pre><code class="language-json">{
+    &quot;mid&quot;: &quot;1&quot;,
+    &quot;amount&quot;: &quot;300.00&quot;,
+    &quot;order_no&quot;: &quot;Test1629186205915&quot;,
+    &quot;gateway&quot;: &quot;test&quot;,
+    &quot;ip&quot;: &quot;127.0.0.1&quot;,
+    &quot;notify_url&quot;: &quot;http://localhost:8088/notify&quot;,
+    &quot;sign&quot;: &quot;VEoBHy5qXXyE4KT+yjBbCJ8sZ9Q=&quot;
+}
+</code></pre>
+<h3>Response Parameters</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Field</th>
+<th align="left">Type</th>
+<th align="center">Required</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">code</td>
+<td align="left">Number</td>
+<td align="center">Yes</td>
+<td align="left">200=&gt;Success，-9999=&gt;Failed</td>
+</tr>
+<tr>
+<td align="left">message</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Response Message</td>
+</tr>
+<tr>
+<td align="left">data</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Returned only when request succeeds</td>
+</tr>
+<tr>
+<td align="left">        url</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Payment Link</td>
+</tr>
+<tr>
+<td align="left">        no</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">System Order No.</td>
+</tr>
+<tr>
+<td align="left">        order_no</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Merchant Order No.</td>
+</tr>
+<tr>
+<td align="left">        bankCode</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Bank Code</td>
+</tr>
+<tr>
+<td align="left">        bankName</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Bank Name</td>
+</tr>
+<tr>
+<td align="left">        bankBranch</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Bank Branch</td>
+</tr>
+<tr>
+<td align="left">        cardNo</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Bank Card Number / Alipay/WeChat/Digital RMB Account</td>
+</tr>
+<tr>
+<td align="left">        cardName</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Cardholder Name</td>
+</tr>
+<tr>
+<td align="left">        qrCodeUrl</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">QR Code URL</td>
+</tr>
+<tr>
+<td align="left">        pay_amount</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Payment Amount</td>
+</tr>
+</tbody>
+</table>
+<h3>Response Example</h3>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;,
+    &quot;data&quot;: {
+        &quot;no&quot;: &quot;3202108171643502213746&quot;,
+        &quot;bankCode&quot;: &quot;ICBC&quot;,
+        &quot;bankName&quot;: &quot;工商银行&quot;,
+        &quot;cardNo&quot;: &quot;62*22*240*004*79&quot;,
+        &quot;cardName&quot;: &quot;邓*亮&quot;,
+        &quot;qrCodeUrl&quot;: &quot;&quot;,
+        &quot;bankBranch&quot;: &quot;&quot;,
+        &quot;order_no&quot;: &quot;1427547422346711040&quot;,
+        &quot;url&quot;: &quot;https://{api域名}/xxxxx/xxxxx&quot;
+    }
+}
+</code></pre>
+</article>
+    </section>
+  </div>
+</body>
+</html>

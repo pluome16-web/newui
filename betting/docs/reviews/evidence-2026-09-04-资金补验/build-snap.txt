@@ -1,0 +1,337 @@
+  ▲ Next.js 14.2.35
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/202) ...
+[api] 未预期异常 Error: Dynamic server usage: Route /api/account/sessions couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/account/bonus couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/account/stats couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/analytics/funnel couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/analytics/overview couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/analytics/timeline couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/2fa couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/account/referrals couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/analytics/events couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/deposits couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/game-plane/effective couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/deployment-guide couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/custody couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/approvals/config couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/custody/addresses couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/games couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/llm couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/lottery/bets couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/lottery/reports couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+   Generating static pages (50/202) 
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/pp-demo couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/reconciliation/funds couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/promo-cant-do couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/referrals/funnel couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/reports/finance couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/provider-settlement/attention couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/reward-budgets couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/reports couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/rounds couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/referrals couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/tenant couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/transactions couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/users/tags couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/announcements couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/admin/tenants/compare couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/account/login-events couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/feed couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+   Generating static pages (100/202) 
+[api] 未预期异常 Error: Dynamic server usage: Route /api/lottery/bets couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/lottery/draws couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/platform/solvency couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/vip couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/wallet couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/wallet/deposits couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/vip/rewards couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/wallet/history couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+[api] 未预期异常 Error: Dynamic server usage: Route /api/account/profile couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error @ at l (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/.next/server/chunks/7269.js:1:37221)
+   Generating static pages (151/202) 
+ ✓ Generating static pages (202/202)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                       Size     First Load JS
+┌ ƒ /                                             15 kB           103 kB
+├ ƒ /_not-found                                   879 B          88.4 kB
+├ ƒ /account                                      4.71 kB         118 kB
+├ ƒ /account/profile                              6.02 kB         112 kB
+├ ƒ /account/security                             10.3 kB         119 kB
+├ ƒ /admin                                        4.45 kB         433 kB
+├ ƒ /admin/analytics                              176 B           424 kB
+├ ƒ /admin/approvals                              8.32 kB         436 kB
+├ ƒ /admin/audit                                  175 B           422 kB
+├ ƒ /admin/banners                                6.55 kB         465 kB
+├ ƒ /admin/bonus-grants                           1.92 kB         423 kB
+├ ƒ /admin/change-password                        1.71 kB         274 kB
+├ ƒ /admin/checkin                                1.59 kB         318 kB
+├ ƒ /admin/config                                 14.8 kB         374 kB
+├ ƒ /admin/custody                                14.7 kB         440 kB
+├ ƒ /admin/deployment-guide                       181 B           442 kB
+├ ƒ /admin/deposits                               10.2 kB         452 kB
+├ ƒ /admin/game-categories                        195 B           468 kB
+├ ƒ /admin/game-plane                             8.69 kB         436 kB
+├ ƒ /admin/games                                  196 B           468 kB
+├ ƒ /admin/limits                                 7.08 kB         334 kB
+├ ƒ /admin/llm                                    10.4 kB         370 kB
+├ ƒ /admin/login                                  1.5 kB          274 kB
+├ ƒ /admin/lottery                                232 B           458 kB
+├ ƒ /admin/lottery-bets                           7.48 kB         429 kB
+├ ƒ /admin/lottery-config                         902 B           458 kB
+├ ƒ /admin/notifications                          192 B           468 kB
+├ ƒ /admin/operators                              183 B           439 kB
+├ ƒ /admin/promo-rules                            46.5 kB         503 kB
+├ ƒ /admin/reconciliation                         12.2 kB         431 kB
+├ ƒ /admin/referral-settings                      9.88 kB         329 kB
+├ ƒ /admin/referrals                              5.91 kB         420 kB
+├ ƒ /admin/reports                                182 B           439 kB
+├ ƒ /admin/reward-budgets                         5.23 kB         422 kB
+├ ƒ /admin/risk                                   185 B           433 kB
+├ ƒ /admin/risk-rules                             7.78 kB         336 kB
+├ ƒ /admin/roles                                  184 B           439 kB
+├ ƒ /admin/rounds                                 2.15 kB         419 kB
+├ ƒ /admin/security                               2.14 kB         319 kB
+├ ƒ /admin/services                               178 B           425 kB
+├ ƒ /admin/support                                11.1 kB         337 kB
+├ ƒ /admin/transactions                           2.2 kB          423 kB
+├ ƒ /admin/user-profile                           14.8 kB         407 kB
+├ ƒ /admin/users                                  18.9 kB         491 kB
+├ ƒ /admin/vip                                    3.94 kB         440 kB
+├ ƒ /admin/withdrawal-rules                       9.23 kB         329 kB
+├ ƒ /admin/withdrawals                            237 kB          708 kB
+├ ƒ /api/account/2fa/disable                      0 B                0 B
+├ ƒ /api/account/2fa/enable                       0 B                0 B
+├ ƒ /api/account/2fa/recovery-codes               0 B                0 B
+├ ƒ /api/account/2fa/setup                        0 B                0 B
+├ ƒ /api/account/bonus                            0 B                0 B
+├ ƒ /api/account/checkin                          0 B                0 B
+├ ƒ /api/account/email                            0 B                0 B
+├ ƒ /api/account/login-events                     0 B                0 B
+├ ƒ /api/account/password                         0 B                0 B
+├ ƒ /api/account/payment-password                 0 B                0 B
+├ ƒ /api/account/profile                          0 B                0 B
+├ ƒ /api/account/referrals                        0 B                0 B
+├ ƒ /api/account/referrals/claim                  0 B                0 B
+├ ƒ /api/account/sessions                         0 B                0 B
+├ ƒ /api/account/sessions/revoke                  0 B                0 B
+├ ƒ /api/account/stats                            0 B                0 B
+├ ƒ /api/account/support-token                    0 B                0 B
+├ ƒ /api/account/username                         0 B                0 B
+├ ƒ /api/acq                                      0 B                0 B
+├ ƒ /api/admin/2fa                                0 B                0 B
+├ ƒ /api/admin/2fa/disable                        0 B                0 B
+├ ƒ /api/admin/2fa/enable                         0 B                0 B
+├ ƒ /api/admin/2fa/setup                          0 B                0 B
+├ ƒ /api/admin/analytics/events                   0 B                0 B
+├ ƒ /api/admin/analytics/funnel                   0 B                0 B
+├ ƒ /api/admin/analytics/history                  0 B                0 B
+├ ƒ /api/admin/analytics/overview                 0 B                0 B
+├ ƒ /api/admin/analytics/timeline                 0 B                0 B
+├ ƒ /api/admin/announcements                      0 B                0 B
+├ ƒ /api/admin/announcements/[id]                 0 B                0 B
+├ ƒ /api/admin/approvals                          0 B                0 B
+├ ƒ /api/admin/approvals/config                   0 B                0 B
+├ ƒ /api/admin/approvals/pending-count            0 B                0 B
+├ ƒ /api/admin/audit                              0 B                0 B
+├ ƒ /api/admin/auth/change-password               0 B                0 B
+├ ƒ /api/admin/auth/login                         0 B                0 B
+├ ƒ /api/admin/auth/logout                        0 B                0 B
+├ ƒ /api/admin/banners                            0 B                0 B
+├ ƒ /api/admin/banners/[id]                       0 B                0 B
+├ ƒ /api/admin/banners/[id]/move                  0 B                0 B
+├ ƒ /api/admin/bonus-grants                       0 B                0 B
+├ ƒ /api/admin/bonus-grants/[id]                  0 B                0 B
+├ ƒ /api/admin/central                            0 B                0 B
+├ ƒ /api/admin/custody                            0 B                0 B
+├ ƒ /api/admin/custody/addresses                  0 B                0 B
+├ ƒ /api/admin/deployment-guide                   0 B                0 B
+├ ƒ /api/admin/deposits                           0 B                0 B
+├ ƒ /api/admin/deposits/[id]                      0 B                0 B
+├ ƒ /api/admin/deposits/manual-credit             0 B                0 B
+├ ƒ /api/admin/game-categories                    0 B                0 B
+├ ƒ /api/admin/game-categories/[id]               0 B                0 B
+├ ƒ /api/admin/game-categories/[id]/override      0 B                0 B
+├ ƒ /api/admin/game-plane/effective               0 B                0 B
+├ ƒ /api/admin/game-subcategories                 0 B                0 B
+├ ƒ /api/admin/game-subcategories/members         0 B                0 B
+├ ƒ /api/admin/game-vendors                       0 B                0 B
+├ ƒ /api/admin/games                              0 B                0 B
+├ ƒ /api/admin/games/[code]/category              0 B                0 B
+├ ƒ /api/admin/games/[code]/image                 0 B                0 B
+├ ƒ /api/admin/games/bulk                         0 B                0 B
+├ ƒ /api/admin/games/catalog                      0 B                0 B
+├ ƒ /api/admin/games/category/bulk                0 B                0 B
+├ ƒ /api/admin/games/delist                       0 B                0 B
+├ ƒ /api/admin/games/enabled                      0 B                0 B
+├ ƒ /api/admin/llm                                0 B                0 B
+├ ƒ /api/admin/lottery                            0 B                0 B
+├ ƒ /api/admin/lottery/bets                       0 B                0 B
+├ ƒ /api/admin/lottery/draws/[id]                 0 B                0 B
+├ ƒ /api/admin/lottery/reports                    0 B                0 B
+├ ƒ /api/admin/mail                               0 B                0 B
+├ ƒ /api/admin/notifications                      0 B                0 B
+├ ƒ /api/admin/notifications/read                 0 B                0 B
+├ ƒ /api/admin/operators                          0 B                0 B
+├ ƒ /api/admin/operators/[id]                     0 B                0 B
+├ ƒ /api/admin/pp-demo                            0 B                0 B
+├ ƒ /api/admin/promo-cant-do                      0 B                0 B
+├ ƒ /api/admin/promo-rules                        0 B                0 B
+├ ƒ /api/admin/promo-rules/[id]                   0 B                0 B
+├ ƒ /api/admin/promo-rules/[id]/grant             0 B                0 B
+├ ƒ /api/admin/promo-rules/[id]/stats             0 B                0 B
+├ ƒ /api/admin/promo-rules/ai-draft               0 B                0 B
+├ ƒ /api/admin/promo-rules/dry-run                0 B                0 B
+├ ƒ /api/admin/promo-rules/player-preview         0 B                0 B
+├ ƒ /api/admin/promo-rules/validate-spec          0 B                0 B
+├ ƒ /api/admin/provider-settlement                0 B                0 B
+├ ƒ /api/admin/provider-settlement/attention      0 B                0 B
+├ ƒ /api/admin/reconciliation/funds               0 B                0 B
+├ ƒ /api/admin/referrals                          0 B                0 B
+├ ƒ /api/admin/referrals/funnel                   0 B                0 B
+├ ƒ /api/admin/reports                            0 B                0 B
+├ ƒ /api/admin/reports/finance                    0 B                0 B
+├ ƒ /api/admin/reports/platform                   0 B                0 B
+├ ƒ /api/admin/reward-budgets                     0 B                0 B
+├ ƒ /api/admin/risk                               0 B                0 B
+├ ƒ /api/admin/risk/scan                          0 B                0 B
+├ ƒ /api/admin/roles                              0 B                0 B
+├ ƒ /api/admin/roles/[id]                         0 B                0 B
+├ ƒ /api/admin/rounds                             0 B                0 B
+├ ƒ /api/admin/services                           0 B                0 B
+├ ƒ /api/admin/settlements                        0 B                0 B
+├ ƒ /api/admin/support                            0 B                0 B
+├ ƒ /api/admin/tenant                             0 B                0 B
+├ ƒ /api/admin/tenant/logo                        0 B                0 B
+├ ƒ /api/admin/tenants                            0 B                0 B
+├ ƒ /api/admin/tenants/[id]                       0 B                0 B
+├ ƒ /api/admin/tenants/[id]/config                0 B                0 B
+├ ƒ /api/admin/tenants/[id]/domains               0 B                0 B
+├ ƒ /api/admin/tenants/[id]/games                 0 B                0 B
+├ ƒ /api/admin/tenants/[id]/games/bulk            0 B                0 B
+├ ƒ /api/admin/tenants/compare                    0 B                0 B
+├ ƒ /api/admin/transactions                       0 B                0 B
+├ ƒ /api/admin/user-profile                       0 B                0 B
+├ ƒ /api/admin/users                              0 B                0 B
+├ ƒ /api/admin/users/[id]/login-events            0 B                0 B
+├ ƒ /api/admin/users/[id]/orders                  0 B                0 B
+├ ƒ /api/admin/users/[id]/profile360              0 B                0 B
+├ ƒ /api/admin/users/[id]/risk-profile            0 B                0 B
+├ ƒ /api/admin/users/[id]/summary                 0 B                0 B
+├ ƒ /api/admin/users/reset-password               0 B                0 B
+├ ƒ /api/admin/users/tags                         0 B                0 B
+├ ƒ /api/admin/withdrawals                        0 B                0 B
+├ ƒ /api/announcements                            0 B                0 B
+├ ƒ /api/auth/forgot-password                     0 B                0 B
+├ ƒ /api/auth/login                               0 B                0 B
+├ ƒ /api/auth/logout                              0 B                0 B
+├ ƒ /api/auth/recover-by-credential               0 B                0 B
+├ ƒ /api/auth/register                            0 B                0 B
+├ ƒ /api/auth/reset-password                      0 B                0 B
+├ ƒ /api/captcha                                  0 B                0 B
+├ ƒ /api/central/heartbeat                        0 B                0 B
+├ ƒ /api/central/ingest                           0 B                0 B
+├ ƒ /api/central/license                          0 B                0 B
+├ ƒ /api/central/overview                         0 B                0 B
+├ ƒ /api/central/recon                            0 B                0 B
+├ ƒ /api/central/snapshot                         0 B                0 B
+├ ƒ /api/feed                                     0 B                0 B
+├ ƒ /api/games/[game]/play                        0 B                0 B
+├ ƒ /api/games/[game]/state                       0 B                0 B
+├ ƒ /api/games/[game]/verify                      0 B                0 B
+├ ƒ /api/games/browse                             0 B                0 B
+├ ƒ /api/games/image/[id]                         0 B                0 B
+├ ƒ /api/games/seed/rotate                        0 B                0 B
+├ ƒ /api/health                                   0 B                0 B
+├ ƒ /api/integrations/cryptogame/wallet/[action]  0 B                0 B
+├ ƒ /api/integrations/elitehubz/wallet/[action]   0 B                0 B
+├ ƒ /api/integrations/payments/[channel]          0 B                0 B
+├ ƒ /api/integrations/pp/wallet/[action]          0 B                0 B
+├ ƒ /api/integrations/support/data                0 B                0 B
+├ ƒ /api/internal/jobs                            0 B                0 B
+├ ƒ /api/internal/payouts                         0 B                0 B
+├ ƒ /api/internal/report                          0 B                0 B
+├ ƒ /api/internal/snapshot                        0 B                0 B
+├ ƒ /api/internal/sweep                           0 B                0 B
+├ ƒ /api/internal/watch                           0 B                0 B
+├ ƒ /api/lottery/bet                              0 B                0 B
+├ ƒ /api/lottery/bets                             0 B                0 B
+├ ƒ /api/lottery/bets/[id]/cancel                 0 B                0 B
+├ ƒ /api/lottery/draws                            0 B                0 B
+├ ƒ /api/mock-pp/game/start                       0 B                0 B
+├ ƒ /api/mock-pp/round                            0 B                0 B
+├ ƒ /api/mock-pp/state                            0 B                0 B
+├ ƒ /api/notifications                            0 B                0 B
+├ ƒ /api/platform/solvency                        0 B                0 B
+├ ƒ /api/platform/tokens                          0 B                0 B
+├ ƒ /api/track                                    0 B                0 B
+├ ƒ /api/vip                                      0 B                0 B
+├ ƒ /api/vip/rebate/claim                         0 B                0 B
+├ ƒ /api/vip/rewards                              0 B                0 B
+├ ƒ /api/wallet                                   0 B                0 B
+├ ƒ /api/wallet/addresses                         0 B                0 B
+├ ƒ /api/wallet/deposit                           0 B                0 B
+├ ƒ /api/wallet/deposit/rescan                    0 B                0 B
+├ ƒ /api/wallet/deposits                          0 B                0 B
+├ ƒ /api/wallet/history                           0 B                0 B
+├ ƒ /api/wallet/withdraw                          0 B                0 B
+├ ƒ /bonus                                        2.63 kB         116 kB
+├ ƒ /checkin                                      6.21 kB         112 kB
+├ ƒ /forgot-password                              7.04 kB        94.6 kB
+├ ƒ /games                                        148 B           104 kB
+├ ƒ /games/[game]                                 10.1 kB         130 kB
+├ ƒ /games/category/[cat]                         148 B           104 kB
+├ ƒ /games/launch/[code]                          204 B           120 kB
+├ ƒ /games/provider/[provider]                    148 B           104 kB
+├ ƒ /login                                        156 B          87.7 kB
+├ ƒ /lottery/[code]                               14.2 kB         122 kB
+├ ƒ /notifications                                5.8 kB          112 kB
+├ ƒ /platform                                     1.36 kB         421 kB
+├ ƒ /platform/analytics                           175 B           424 kB
+├ ƒ /platform/audit                               175 B           422 kB
+├ ƒ /platform/central                             7.52 kB         443 kB
+├ ƒ /platform/change-password                     1.71 kB         274 kB
+├ ƒ /platform/compare                             6.08 kB         426 kB
+├ ƒ /platform/deployment-guide                    180 B           442 kB
+├ ƒ /platform/game-categories                     196 B           468 kB
+├ ƒ /platform/games                               196 B           468 kB
+├ ƒ /platform/login                               1.5 kB          274 kB
+├ ƒ /platform/notifications                       195 B           468 kB
+├ ƒ /platform/operators                           184 B           439 kB
+├ ƒ /platform/provider-settlement                 12.7 kB         433 kB
+├ ƒ /platform/reports                             181 B           439 kB
+├ ƒ /platform/risk                                183 B           433 kB
+├ ƒ /platform/roles                               184 B           439 kB
+├ ƒ /platform/security                            2.14 kB         319 kB
+├ ƒ /platform/services                            178 B           425 kB
+├ ƒ /platform/solvency                            2.32 kB         416 kB
+├ ƒ /platform/tenants                             8.58 kB         450 kB
+├ ƒ /platform/tenants/[id]                        13.9 kB         467 kB
+├ ƒ /platform/tokens                              2.11 kB         417 kB
+├ ƒ /play/pp                                      5.05 kB        92.6 kB
+├ ƒ /promotions                                   7.29 kB         105 kB
+├ ƒ /rebate                                       2.61 kB         120 kB
+├ ƒ /referral                                     7.26 kB         120 kB
+├ ƒ /register                                     156 B          87.7 kB
+├ ƒ /reset-password                               6.34 kB        93.9 kB
+├ ƒ /vip                                          3.81 kB         121 kB
+├ ƒ /wallet                                       7.54 kB         113 kB
+├ ƒ /wallet/addresses                             7.89 kB         114 kB
+├ ƒ /wallet/deposit                               2.69 kB         122 kB
+└ ƒ /wallet/withdraw                              2.65 kB         117 kB
++ First Load JS shared by all                     87.6 kB
+  ├ chunks/0ea31ff4-4993ec92a89332ce.js           53.6 kB
+  ├ chunks/7045-8bc9b5806d47346c.js               31.9 kB
+  └ other shared chunks (total)                   2.02 kB
+
+
+ƒ Middleware                                      27.6 kB
+
+ƒ  (Dynamic)  server-rendered on demand
+
+EXIT=0

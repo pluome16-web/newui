@@ -1,0 +1,32 @@
+# F1 · 拆掉的是:固定开启:总开关关着时不再要人批(退回成一个人就能整期退款)
+# 文件:src/lib/approvalSpec.ts
+# 跑:test/approvalSpec.test.ts test/lotteryVoidRequest.test.ts test/lotteryVoidApproval.test.ts
+
+not ok 5 - **总开关关着时一切都是 0** —— 这是「关掉就跟今天完全一样」的唯一依据(固定开启的那几类除外)
+not ok 6 - 固定开启:配置里写 0 / 负数 / 缺字段,有效人数一律回落到 1(总开关开着关着都一样)
+not ok 31 - 固定开启:总开关**关着**也要判减人门槛(减到凑不齐就拒,并点名是哪一类)
+not ok 34 - 固定开启:**这一次**把它从凑得齐弄成凑不齐 → 仍然拒(上一条不许把闸整个放掉)
+not ok 44 - **关总开关 → 在途申请都进撤销范围**(不撤就是反向死锁);固定开启的那几类**不进**
+not ok 57 - ④ 六合彩封盘后作废:总开关**关着**也要 1 个人批,批准权限是 `lottery.review`
+not ok 116 - ⑬a 固定开启:**不读租户审批总开关** —— 关着也要另一个人批
+
+--- 报错文案(节选)---
+error: 'lottery.void 是固定开启的一类,总开关关着也必须 ≥ 1 人批'
+error: 'lottery.void(总开关 开,配置写 0)算出来是 0 —— 一个人就能整期退款了'
+error: |-
+error: |-
+error: |-
+'announcement.edit',
+'control.relax',
+'deposit.manualCredit',
++   'lottery.void',
+'notification.broadcast',
+'promo.activate',
+'user.adjust',
+'user.passwordReset',
+'withdrawal.approve'
+error: |-
+error: |-
+
+恢复回读:OK
+EXIT=1

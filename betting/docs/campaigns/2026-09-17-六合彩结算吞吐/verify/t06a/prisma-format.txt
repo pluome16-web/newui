@@ -1,0 +1,24 @@
+# T06a · prisma format 核对(2026-09-18)
+#
+# 前提事实:master(a0e85b6d)的 schema.prisma 本身就不是 `prisma format` 的输出 ——
+# 对整文件跑一次 format 会改动 30 余处与本单无关的对齐(Tenant / User / Operator / ProviderGame /
+# Transaction / SweepRecord / PromoRateBoost 等)。所以「format 后无 diff」按本单新增块判,
+# 不对整文件跑 format(那会把与本单无关的对齐改动带进提交)。
+#
+# 做法(在 scratchpad 副本上,不动工作树文件):
+#   head.prisma = git show HEAD:prisma/schema.prisma ; mine2.prisma = 本单最终 schema
+#   分别 cp 成 *.fmt.prisma 再 `prisma format --schema <副本>`
+#
+$ diff <(awk '/^model LotteryDrawEffect \{/,/^\}/' mine2.prisma) <(同块, mine2.fmt.prisma)
+(无输出,新增块 18 行)
+BLOCK_DIFF_EXIT=0
+
+$ diff <(grep '^[<>]' diff(head.prisma, mine2.prisma)) <(grep '^[<>]' diff(head.fmt.prisma, mine2.fmt.prisma))
+(无输出 —— format 前后,本单相对 HEAD 的差异逐字节相同)
+DIFF_OF_DIFFS_EXIT=0
+
+# 本单相对 HEAD:新增 29 行,删除 0 行(只加一个模型,不碰任何已有模型)。
+
+# 附:整文件 format 那一次误改了工作树(见回报 ⑤ 自曝),已用 format 前的字节级备份恢复:
+$ cp scratchpad/schema.preformat prisma/schema.prisma && cmp scratchpad/schema.preformat prisma/schema.prisma && echo restored
+restored

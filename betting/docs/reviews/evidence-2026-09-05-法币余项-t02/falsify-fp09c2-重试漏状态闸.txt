@@ -1,0 +1,49 @@
+  ✓ 出站闸在场:不开 SGPAY_E2E_ALLOW_LOCAL 时本地 stub 被拒
+  ✓ 启用校验:零通道开不了(逐项点名)
+  ✓ 启用校验:缺牌价开不了(Q7 的配置侧)
+  ✓ mid 全平台唯一:两租户同商户号被拒(资金混账防线)
+  ✓ 启用后持续校验:关掉唯一通道的保存被拒(不变量不破)
+  ✓ 玩家通道清单:启用后可见(未启用为空已由 fail-closed 组覆盖)
+  ✓ 建单 url 型:表单/externalId(mid 命名空间)/锁牌价/签名/认证头全对
+  ✓ 建单指引型:卡号/pay_amount 表单(按字段判形态,D4)
+  ✓ fail-closed:通道关/超限/三位小数/无 IP 全拒且提示明确
+  ✓ fail-closed:牌价未配拒绝建单,不回退静态汇率(Q7)
+  ✓ 滥用闸:每用户在途 CREATED ≤3,第 4 张被拒
+  ✓ 回调 succeeded:纯文本 ok 应答 · 按锁定牌价入账 · fxRate 不覆写 · 快照剔 sign
+  ✓ 回调重放 ×5:只入账一次(锁行 + 幂等锚)
+  ✓ 锁牌价:建单后改牌价不影响在途单(D3),断言连 fxRate 一起钉
+  ✓ 金额不符:按 actual_amount 自动入账 + reconStatus=MISMATCH 可筛 + 实付额落库(FP-01)
+  ✓ 缺 actual_amount:拒绝入账(fail-closed,不回退下单额)
+  ✓ 错签:400(让 SGPay 重发,Q8)+ 审计留痕
+  ✓ mid 不匹配被拒(归一化比对本身由单测覆盖两向相等)
+  ✓ 互斥①:mock 秘钥打 sgpay 单被拒(不能绕过验签与锁定牌价)
+[sgpay-cb] 回调指向的订单存在,但不是 sgpay 单(channel=mock-fiat-bank)—— 通道打串,不是单号丢了
+  ✓ 互斥②:sgpay 验签回调动不了 mock 单
+  ✓ 旧路径回归:mock 法币建单→回调→入账行为与改前一致(PRD 红线)
+  ✓ 条件更新(顺序化):failed 回调打在已 CREDITED 单上不覆盖状态
+  ✓ FAILED 后 succeeded 迟到回调照入账
+  ✓ EXPIRED 后迟到回调照入账(放弃线不弃钱)
+  ✓ 隔离:别家签名密钥签出的回调验不过本租户的单
+  ✓ 轮询:反查 succeeded → 同一入账函数入账;正常轮不触发降级
+  ✓ 轮询:10117 = 正常态(不标 FAILED、不黄)+ 逐单退避生效
+  ✓ 轮询:整轮全失败 → 降级黄灯(兜底失效要有人看见)
+  ✓ FP-02:入账被拒 → 审计 + 站内告警运营 + 订单标 creditBlocked(此前站内信 = 0)
+  ✓ FP-02:同一张单的重发告警按订单 10 分钟去重(不刷屏)
+  ✓ FP-03:同号同额重发 = 正常重试,不留痕不告警(正常的不许黄)
+  ✓ FP-03:二次到账不入账,但审计 + 告警 + 标 MISMATCH + 订单留痕(此前三项全为 0)
+  ✓ FP-06:建单往返期间回调先到账 —— 入账证据与支付表单并存,谁也不盖谁
+  ✓ FP-08:商户号不匹配过限流,且审计写入被封顶(第 31 发起 429)
+  ✓ FP-02 轮询路径:反查回来但入账被拒 → 审计 + 站内告警 + 订单留痕,via=poll(此前只有源码级断言)
+[sgpay] /api/v3/deposits http 500
+  ✓ FP-09:下单 HTTP 500 → 单子留 CREATED 且记 lastSubmitError(玩家端「可重试」态的两个来源)
+  ✓ FP-09:retrySgpayOrder 同号重下拿到表单,并清掉 lastSubmitError
+AssertionError [ERR_ASSERTION]: Missing expected rejection.
+    at async main (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/9d2dd35c-a23c-4ed9-981e-325bf74ae028/scratchpad/wt-t02/scripts/e2e-fiat-sgpay.ts:614:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: /待支付/,
+  operator: 'rejects',
+  diff: 'simple'
+}
+EXIT=1

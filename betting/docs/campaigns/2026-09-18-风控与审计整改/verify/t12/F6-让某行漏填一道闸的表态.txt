@@ -1,0 +1,24 @@
+证伪 F6 · 让某行漏填一道闸的表态
+文件:test/fundsEntrances.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:      原因必填: needs('self', '作废原因必填,会原样发给本期所有下过注的玩家'),
+  新:      // (F6 证伪:此处漏填了「原因必填」的表态)
+判据:单测 test/fundsEntrances.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 8 - B1 登记表本身合法:每行八道闸都表态 · 理由不是空话 · 每个 caller / 入口落点 / 辅助函数都真实存在
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'src/lib/lottery.ts#voidDraw:漏填闸「原因必填」的表态'
+    + ]
+    - []
+    
+# tests 79
+# pass 78
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

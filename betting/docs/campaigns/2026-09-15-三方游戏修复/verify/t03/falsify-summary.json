@@ -1,0 +1,112 @@
+[
+  {
+    "id": "F0",
+    "what": "对照组(不动任何文件)",
+    "exit": 0,
+    "ok": true
+  },
+  {
+    "id": "F1",
+    "what": "启动页 catch 分支把错误原文加回去",
+    "file": "src/app/games/launch/[code]/page.tsx",
+    "exit": 1,
+    "named": true,
+    "needle": "启动页又读了错误的 .message",
+    "restored": true,
+    "failed": [
+      "not ok 4 - A④ 启动页不许渲染错误原文(任何 .message 写法都不行)"
+    ]
+  },
+  {
+    "id": "F2",
+    "what": "启动页构造 `${err.message}` 变体",
+    "file": "src/app/games/launch/[code]/page.tsx",
+    "exit": 1,
+    "named": true,
+    "needle": "启动页又读了错误的 .message",
+    "restored": true,
+    "failed": [
+      "not ok 4 - A④ 启动页不许渲染错误原文(任何 .message 写法都不行)"
+    ]
+  },
+  {
+    "id": "F3",
+    "what": "玩家文案表删掉「network」一条",
+    "file": "src/lib/launchFailureSpec.ts",
+    "exit": 1,
+    "named": true,
+    "needle": "玩家文案表缺类别「network」",
+    "restored": true,
+    "failed": [
+      "not ok 1 - A① 每个类别:错误被归到该类别,页面渲染的正是玩家文案表那一句,原文一个字都不出现",
+      "not ok 2 - A② 玩家文案表覆盖全部类别,每条都干净,且与写给运营的名字是两份",
+      "not ok 5 - A⑤ 两个失败分支各渲染一次失败页组件,标题只有组件里那一个 h1"
+    ]
+  },
+  {
+    "id": "F4",
+    "what": "失败页删掉手机端客服入口",
+    "file": "src/components/games/LaunchFailureView.tsx",
+    "exit": 1,
+    "named": true,
+    "needle": "失败页没有手机端客服入口",
+    "restored": true,
+    "failed": [
+      "not ok 6 - A⑥ 客服入口 · 手机那一半:失败页有 SupportEntry(lg:hidden),跟着租户开通走"
+    ]
+  },
+  {
+    "id": "F5",
+    "what": "行为数据页手写一份原因名",
+    "file": "src/app/admin/analytics/AnalyticsClient.tsx",
+    "exit": 1,
+    "named": true,
+    "needle": "行为数据页手写了原因名「供应商连不上」",
+    "restored": true,
+    "failed": [
+      "not ok 10 - B② 占比表的原因中文名只从 LAUNCH_FAILURE_REASON_LABELS 来,页面不许另写一份"
+    ]
+  },
+  {
+    "id": "F6",
+    "what": "返回地址去掉 TenantDomain 归属判断",
+    "file": "src/lib/launchBackUrlSpec.ts",
+    "exit": 1,
+    "named": true,
+    "needle": "别的租户的域名被当成了返回地址",
+    "restored": true,
+    "failed": [
+      "not ok 15 - D① 请求 Host 属于本租户 → 用它;属于别的租户 / 任意串 → 回落 APP_URL"
+    ]
+  },
+  {
+    "id": "F7",
+    "what": "欠款档改回通用文案",
+    "file": "src/lib/fundsHoldNoticeSpec.ts",
+    "exit": 1,
+    "named": true,
+    "needle": "欠款档没说清可以自助解除",
+    "restored": true,
+    "failed": [
+      "not ok 13 - C① 欠款档说清充值补平自动解除;其它档照旧联系在线客服"
+    ]
+  },
+  {
+    "id": "F8",
+    "what": "未上架分支删掉失败埋点",
+    "file": "src/app/games/launch/[code]/page.tsx",
+    "exit": 1,
+    "named": true,
+    "needle": "未上架分支没发 game.launch_failed",
+    "restored": true,
+    "failed": [
+      "not ok 8 - A⑧ 未上架分支补发失败事件,类别是 unavailable"
+    ]
+  },
+  {
+    "id": "F9",
+    "what": "全部恢复后复跑",
+    "exit": 0,
+    "ok": true
+  }
+]

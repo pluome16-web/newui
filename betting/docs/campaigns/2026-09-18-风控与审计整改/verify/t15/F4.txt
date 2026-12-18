@@ -1,0 +1,13 @@
+# F4 · 拆掉的是:canReduceApprovers 对固定开启的动作在总开关关着时不判
+# 文件:src/lib/approvalSpec.ts
+# 跑:test/approvalSpec.test.ts
+
+not ok 31 - 固定开启:总开关**关着**也要判减人门槛(减到凑不齐就拒,并点名是哪一类)
+not ok 34 - 固定开启:**这一次**把它从凑得齐弄成凑不齐 → 仍然拒(上一条不许把闸整个放掉)
+
+--- 报错文案(节选)---
+error: |-
+error: |-
+
+恢复回读:OK
+EXIT=1

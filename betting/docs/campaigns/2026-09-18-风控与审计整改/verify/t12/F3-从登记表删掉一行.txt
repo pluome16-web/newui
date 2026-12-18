@@ -1,0 +1,26 @@
+证伪 F3 · 从登记表删掉一行
+文件:test/fundsEntrances.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  {     file: 'src/lib/lottery.ts', fn: 'cancelBet', direction: '入', amountFrom: ['规则计算'],     what: '六合彩封盘前撤单:全额退本金',     gates: playerSelf({ 单笔上限: none('金额 = 原注单本金,玩家不能改数;能不能撤由封盘时间判定(canCancelLotteryBet)') 
+  新:  // (F3 证伪:此处删掉了 cancelBet 一行)
+判据:单测 test/fundsEntrances.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 78 - C1 反向:直接调 postJournal( 的导出函数集合 == 登记表的集合(新加一个记账函数没登记即红并点名)
+  error: |-
+    这些导出函数直接(或经不导出的辅助函数)调了 postJournal(,却没登记进 test/fundsEntrances.ts:
+      src/lib/lottery.ts#cancelBet
+      → 给它加一行并给八道闸各自表态;它该过哪几道闸,先对着旁边同类入口逐条问「这条新路径走不走它」。
+    + actual - expected
+    
+    + [
+    +   'src/lib/lottery.ts#cancelBet'
+    + ]
+    - []
+    
+# tests 80
+# pass 79
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

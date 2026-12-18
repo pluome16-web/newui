@@ -1,0 +1,22 @@
+注入:riskListOrder 的非 OPEN 分支也改成创建时间升序(两档排序被顺手统一)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 2 - ① 已处理 / 全部:保持原来的时间降序(那两档是翻历史,最近的在前才顺手)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:2958'
+    |-
+    RESOLVED 页签的排序被改动了 —— 本单只改「待处理」那一档
+    + actual - expected
+    +   'f_old_high',
+not ok 3 - ① 两档的时间方向必须相反(与解析 / 排序实现无关的一条结构事实)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:3552'
+    |-
+    已处理那一档的时间方向被动过了
+    + actual - expected
+    +   createdAt: 'asc'
+
+# tests 28
+# pass 26
+# fail 2
+
+EXIT=1

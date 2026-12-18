@@ -1,0 +1,34 @@
+证伪 F3 · 风控规则默认值里新增一个叶子而不登记方向
+文件:src/lib/riskRulesSpec.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  largeBet: { enabled: true, thresholdUsd: 100 },
+  新:  largeBet: { enabled: true, thresholdUsd: 100, extraProbe: 1 },
+判据:test/controlWeakening.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 4 - ① 风控规则的每个叶子(由 RISK_RULE_DEFAULTS 现算)都登记了方向;登记表里的 risk.* 也没有多出来的
+  ---
+  duration_ms: 2.317416
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:7044'
+  failureType: 'testCodeFailure'
+  error: '风控叶子 risk.largeBet.extraProbe 没登记方向 —— 规则里新加一项而登记表没跟上'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:153:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# tests 71
+# pass 70
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

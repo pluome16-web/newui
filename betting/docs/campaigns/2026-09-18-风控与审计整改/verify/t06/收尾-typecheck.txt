@@ -1,0 +1,5 @@
+提交 256e1e9c 上跑 npm run typecheck
+
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+EXIT=0

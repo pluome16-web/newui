@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PHP-比索</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>PHP-比索</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>PHP-比索</h1>
+<blockquote>
+<p>本页用于补充当前币种在代付下单接口中的差异化请求参数。
+请求URL、请求方式、请求头、签名规则、返回参数、返回示例等通用内容，请参考上级“概述”文档。</p>
+</blockquote>
+<h2>完整请求参数</h2>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>必填</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mid</td>
+<td>Number</td>
+<td>是</td>
+<td>商户ID</td>
+</tr>
+<tr>
+<td>amount</td>
+<td>String</td>
+<td>是</td>
+<td>订单金额，单位：元，最多保留2位小数</td>
+</tr>
+<tr>
+<td>order_no</td>
+<td>String</td>
+<td>是</td>
+<td>商户订单号</td>
+</tr>
+<tr>
+<td>ip</td>
+<td>String</td>
+<td>是</td>
+<td>客户IP地址，支持Ip6，请携带用户真实ip，否则订单会有刷单风险</td>
+</tr>
+<tr>
+<td>notify_url</td>
+<td>String</td>
+<td>是</td>
+<td>异步通知地址</td>
+</tr>
+<tr>
+<td>bank_code</td>
+<td>String</td>
+<td>是</td>
+<td>银行代码，登录商户后台获取或咨询客服</td>
+</tr>
+<tr>
+<td>card_no</td>
+<td>String</td>
+<td>是</td>
+<td>银行卡卡号，或者 支付宝/微信/数字人名币 账号</td>
+</tr>
+<tr>
+<td>holder_name</td>
+<td>String</td>
+<td>是</td>
+<td>持卡人姓名</td>
+</tr>
+<tr>
+<td>sign</td>
+<td>String</td>
+<td>是</td>
+<td>签名</td>
+</tr>
+</tbody>
+</table>
+<h2>请求参数示例</h2>
+<pre><code class="language-json">{
+    &quot;mid&quot;: &quot;1&quot;,
+    &quot;amount&quot;: &quot;300.00&quot;,
+    &quot;order_no&quot;: &quot;TEST202605070001&quot;,
+    &quot;ip&quot;: &quot;127.0.0.1&quot;,
+    &quot;notify_url&quot;: &quot;http://localhost:8088/notify&quot;,
+    &quot;bank_code&quot;: &quot;ICBC&quot;,
+    &quot;card_no&quot;: &quot;62284808584935671&quot;,
+    &quot;holder_name&quot;: &quot;test&quot;,
+    &quot;sign&quot;: &quot;q1ANw2987a1Y647PTJ4MFOARVnc=&quot;
+}
+</code></pre>
+<h2>返回参数</h2>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>必填</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>code</td>
+<td>Number</td>
+<td>是</td>
+<td>200=&gt;成功，-9999=&gt;失败</td>
+</tr>
+<tr>
+<td>message</td>
+<td>String</td>
+<td>是</td>
+<td>返回信息</td>
+</tr>
+<tr>
+<td>data</td>
+<td>String</td>
+<td>可选</td>
+<td>请求成功时，才返回</td>
+</tr>
+<tr>
+<td>        no</td>
+<td>String</td>
+<td>可选</td>
+<td>系统订单号</td>
+</tr>
+<tr>
+<td>        order_no</td>
+<td>String</td>
+<td>可选</td>
+<td>商户订单号</td>
+</tr>
+</tbody>
+</table>
+<h2>返回示例</h2>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;,
+    &quot;data&quot;: {
+        &quot;no&quot;: &quot;3202108171643502213746&quot;,
+        &quot;order_no&quot;: &quot;1427547422346711040&quot;
+    }
+}
+</code></pre>
+</article>
+    </section>
+  </div>
+</body>
+</html>

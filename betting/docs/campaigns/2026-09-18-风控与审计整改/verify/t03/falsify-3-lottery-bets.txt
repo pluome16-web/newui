@@ -1,0 +1,33 @@
+# 证伪 3-lottery-bets:六合彩注单接口去掉页码(只留 take,永远第一页)
+# 被拆文件:src/app/api/admin/lottery/bets/route.ts
+# 拆法:把查询里的 skip, take, 改成 take,(不再按页码跳过)
+# 备份:改前一刻 cp 的字节级备份;恢复只用这份(恢复命令里没有 git)
+
+## ① 行为断言:scripts/e2e-admin-list-paging.ts(实例 :3217,连 betting_test)
+  ✓ 风控告警「OPEN」:20 / 20 / 5 条逐页取完不重不漏(含 12 条同一时刻),总数 45
+  ✓ 风控告警「RESOLVED」:20 / 3 条逐页取完不重不漏(含 12 条同一时刻),总数 23
+  ✓ 风控告警「ALL」:20 / 20 / 20 / 8 条逐页取完不重不漏(含 12 条同一时刻),总数 68
+  ✓ 风控告警:待处理数 45 与计数函数一致(在「已处理」页上也是);不带参数 = 待处理第 1 页;越界 = 空页;每页 50 一页装完
+  ✓ 审批「inbox」:20 / 20 / 8 条逐页取完不重不漏,总数 48(等得最久的在前)
+  ✓ 审批「mine」:20 / 20 / 6 条逐页取完不重不漏,总数 46(最新在前)
+  ✓ 审批「history」:20 / 20 / 4 条逐页取完不重不漏,总数 44(最新在前)
+❌ 三张列表服务端分页 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 六合彩注单 不带筛选:逐页取完出现了重复的行 —— 翻页串了
+20 !== 60
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 20,
+  expected: 60,
+  operator: 'strictEqual',
+
+## ② 源码守卫:test/scaleGuard.test.ts + test/adminListPaging.test.ts(经本机重活闸)
+not ok 26 - ⑨ 必须分页:src/app/api/admin/lottery/bets/route.ts GET(lotteryBet)带可变上限 + 翻页参数
+  error: |-
+    src/app/api/admin/lottery/bets/route.ts GET:GET 的 prisma.lotteryBet.findMany 有 take 但没有 skip / cursor —— 只能看第一页,翻不到后面。
+      这张列表登记为「必须分页」(六合彩注单查询。不带筛选时就是整个租户的全部注单,客诉核单要够得着任何一期。)。改回服务端分页:照 fundsListSpec.parseFundsPage 取 skip / take,
+      并同时给出筛选条件下的总数 —— 别用写死的 take 顶上(那是 A1 管的硬截断,翻到底会以为就这么多)。
+# tests 26
+# pass 25
+# fail 1
+
+# 恢复核对:cmp 与改前备份一致(cmp=0),回读第 65 行 skip, take, 在
+EXIT=1

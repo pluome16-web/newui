@@ -1,0 +1,26 @@
+{
+  "label": "before",
+  "playerStats": {
+    "netCents": "11500",
+    "net": "$115.00",
+    "betCount": 7
+  },
+  "dashboardTop": {
+    "note": "六合彩 · 未分档",
+    "netCents": "-6000"
+  },
+  "profilePreference": [
+    {
+      "label": "六合彩",
+      "turnover": "$330.00"
+    },
+    {
+      "label": "mock·slot1",
+      "turnover": "$50.00"
+    }
+  ],
+  "riskPassThrough": {
+    "cancelOnlyPlayerFlagged": false,
+    "noBetControlFlagged": true
+  }
+}

@@ -1,0 +1,12 @@
+# F15 · 拆掉的是:三列被重新读
+# 文件:src/lib/lottery.ts
+# 跑:test/lotteryVoidRequest.test.ts
+
+not ok 47 - ⑪ `voidRequestedBy` 在 src 的代码行里零引用(T15 起三列停止读写)
+
+--- 报错文案(节选)---
+error: |-
++   'src/lib/lottery.ts: const legacy = (draw as unknown as { voidRequestedBy: string | null }).voidRequestedBy;'
+
+恢复回读:OK
+EXIT=1

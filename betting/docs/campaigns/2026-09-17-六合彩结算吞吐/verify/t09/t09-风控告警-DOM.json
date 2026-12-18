@@ -1,0 +1,42 @@
+{
+  "viewport": 1350,
+  "heads": [
+    "类型",
+    "严重度",
+    "用户",
+    "详情",
+    "时间",
+    "操作"
+  ],
+  "detailIdx": 3,
+  "rows": [
+    {
+      "type": "对冲下注(疑刷返佣)",
+      "user": null,
+      "rowH": 49,
+      "detail": "why: 两个已关联的账户在同一期押了互为对立面的两面盘:必有一输一赢,而赢的一方不产生负佣金、输的一方照常产生正佣金,合计只亏庄家边际却换来一笔返佣。 · play: liangmian · sides: [\"BIG\",\"SMALL\"] · drawId: cmu6qeunf000bit2x5iatxgv2 · amounts: [\"1000\",\"900\"] · accounts: [\"t09_A_big\",\"t09_B_small\"] · sharedWithdrawalAddress: false",
+      "detailCellW": 296,
+      "rowText": "对冲下注(疑刷返佣)高风险t09_B_smallwhy: 两个已关联的账户在同一期押了互为对立面的两面盘:必有一输一赢,而赢的一方不产生负佣金、输的一方照常产生正佣金,合计只亏庄家边际却换来一笔返佣。 · play: liangmian · sides: [\"BIG\",\"SMALL\"] · drawId: cmu6qeunf000bit2x5iatxgv2 · amounts: [\"1000\",\"900\"] · accounts: [\"t09_A_big\",\"t09_B_small\"] · sharedWithdrawalAddress: false2026-09-18 17:04冻结发提醒处理"
+    },
+    {
+      "type": "对冲下注(疑刷返佣)",
+      "user": null,
+      "rowH": 49,
+      "detail": "why: 两个已关联的账户在同一期押了互为对立面的两面盘:必有一输一赢,而赢的一方不产生负佣金、输的一方照常产生正佣金,合计只亏庄家边际却换来一笔返佣。 · play: liangmian · sides: [\"BIG\",\"SMALL\"] · drawId: cmu6qeunf000bit2x5iatxgv2 · amounts: [\"1000\",\"900\"] · accounts: [\"t09_A_big\",\"t09_B_small\"] · sharedWithdrawalAddress: false",
+      "detailCellW": 296,
+      "rowText": "对冲下注(疑刷返佣)高风险t09_A_bigwhy: 两个已关联的账户在同一期押了互为对立面的两面盘:必有一输一赢,而赢的一方不产生负佣金、输的一方照常产生正佣金,合计只亏庄家边际却换来一笔返佣。 · play: liangmian · sides: [\"BIG\",\"SMALL\"] · drawId: cmu6qeunf000bit2x5iatxgv2 · amounts: [\"1000\",\"900\"] · accounts: [\"t09_A_big\",\"t09_B_small\"] · sharedWithdrawalAddress: false2026-09-18 17:04冻结发提醒处理"
+    },
+    {
+      "type": "大额投注",
+      "user": null,
+      "rowH": 49,
+      "detail": "game: dice · amountUsd: 1200",
+      "detailCellW": 296,
+      "rowText": "大额投注中风险t09_C_refgame: dice · amountUsd: 12002026-09-18 17:04冻结发提醒处理"
+    }
+  ],
+  "pageHScroll": false,
+  "literalStars": false,
+  "tooltipText": "why: 两个已关联的账户在同一期押了互为对立面的两面盘:必有一输一赢,而赢的一方不产生负佣金、输的一方照常产生正佣金,合计只亏庄家边际却换来一笔返佣。 · play: liangmian · sides: [\"BIG\",\"SMALL\"] · drawId: cmu6qeunf000bit2x5iatxgv2 · amounts: [\"1000\",\"900\"] · accounts: [\"t09_A_big\",\"t09_B_small\"] · sharedWithdrawalAddress: false",
+  "consoleErrorsOrWarnings": []
+}

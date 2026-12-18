@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>原型 v5 · 租户概览重做(2026-08-11)</title>
+<!--
+  租户后台「概览」页重做原型 v5。
+  v4 变更(用户 2026-08-11 三条意见):两张趋势图各自独占整行 + 悬停浮窗显具体数字;
+  输赢榜回竖列表;整体按「信息消费方式」重排 —— 读数字 → 处理事情 → 看状态 → 看趋势。
+
+  页面结构(自上而下,v5:敞口并入第一行;图表补横轴逐日日期 + 纵轴):
+    ① .db-strip   今日六格(hero 首格带营销成本第二行;第六格 = 资金敞口两行值)
+    ② .row2       三栏等高:待你处理 | 今日动态 | 今日输赢榜(竖)
+    ③ .row3       系统健康横条(整行)
+    ④ .db-chart   近 14 天盈亏 GGR —— 整行,横轴逐日 + 纵轴金额 + 悬停浮窗
+    ⑤ .db-chart   近 14 天充值 vs 提现 —— 同上
+
+  骨架类名 → 实现类名映射(实现时在 globals.css 块头部照抄本表):
+    .db-stat / .db-delta       今日格 + 环比胶囊(提现格恒 flat)
+    .db-todo                   待办行列表(为 0 的行不渲染;全 0 换空态)
+    .db-feed                   动态流(类型胶囊 + 一句话 + 时间)
+    .db-top                    输赢榜竖列表(红=玩家赢我们付 绿=玩家输我们赚)
+    .db-health-strip           健康横条(状态点横排,整行)
+    .db-stat.money             第一行第六格 = 资金敞口(两行值;彩票未开盘时该行显示 $0,行数恒定)
+    .db-chart / .db-tip        整行趋势图 + 悬停浮窗(实现=给自研 LineChart 加 tooltip,报表页同步受益)
+  数据口径全部复用既有读侧;「今天」按租户时区;环比 = vs 昨天同时段。
+-->
+<style>
+  :root{
+    --p:#6d5df6; --p-soft:#f1effe;
+    --up:#16a34a; --down:#dc2626; --warn:#d97706;
+    --ink:#1f2330; --sub:#8a90a3; --line:#eceef4; --bg:#f5f5f7; --card:#fff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:24px;font-size:14px}
+  .num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  .page{max-width:1180px;margin:0 auto}
+  .hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+  .hd h1{font-size:20px;font-weight:600;display:inline}
+  .db-online{display:inline-flex;align-items:center;gap:6px;margin-left:14px;font-size:12.5px;color:var(--sub);vertical-align:2px}
+  .db-online .pd{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 3px #f0faf3;animation:pulse 2s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 5px rgba(22,163,74,.12)}}
+  .hd .sub{color:var(--sub);font-size:13px;margin-top:4px}
+  .hd .asof{color:var(--sub);font-size:12px;text-align:right;line-height:1.7}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+  .card .ct{padding:13px 16px 8px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .card .ct .mut{font-weight:400;font-size:11.5px;color:var(--sub)}
+
+  /* ── ① 今日六格(第六格 = 资金敞口) ───────────── */
+  .db-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
+  .db-stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:15px 18px}
+  .db-stat .lb{color:var(--sub);font-size:12.5px;margin-bottom:7px}
+  .db-stat .v{font-size:25px;font-weight:640;letter-spacing:-.3px;line-height:1.1}
+  .db-stat .v small{font-size:13px;font-weight:400;color:var(--sub);margin-left:4px}
+  .db-delta{display:inline-flex;align-items:center;gap:3px;font-size:12px;margin-top:7px;padding:1px 8px;border-radius:99px}
+  .db-delta.up{color:var(--up);background:#f0faf3}
+  .db-delta.down{color:var(--down);background:#fdf2f1}
+  .db-delta.flat{color:var(--sub);background:#f3f4f7}
+  .db-stat.hero{background:linear-gradient(135deg,#6d5df6 0%,#8b7cf9 100%);border:none;color:#fff}
+  .db-stat.hero .lb{color:rgba(255,255,255,.75)}
+  .db-stat.hero .db-delta.up{color:#d7f5df;background:rgba(255,255,255,.16)}
+  .db-stat.hero .cost{margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.22);font-size:12px;color:rgba(255,255,255,.85);display:flex;justify-content:space-between}
+  .db-stat.hero .cost b{font-weight:600;color:#fff}
+  /* 敞口格:同一格两行值(要付出去的钱)。行数恒定,不随数据消失 —— 彩票未开盘时显示 $0 */
+  .db-stat.money .mr{display:flex;justify-content:space-between;align-items:baseline;padding:2.5px 0}
+  .db-stat.money .mr .k{font-size:12px;color:var(--sub)}
+  .db-stat.money .mr b{font-size:15.5px;font-weight:620}
+  .db-stat.money .mr b.att{color:var(--warn)}
+
+  /* ── ② 三栏等高:待办 | 动态 | 输赢榜 ─────────── */
+  .row2{display:grid;grid-template-columns:1.25fr 1fr .95fr;gap:12px;margin-bottom:12px}
+  .db-todo{padding:2px 8px 8px}
+  .db-todo a{display:flex;align-items:center;gap:11px;padding:9px 8px;border-radius:8px;text-decoration:none;color:var(--ink);transition:background .12s}
+  .db-todo a:hover{background:var(--p-soft)}
+  .db-todo .n{font-size:18px;font-weight:640;min-width:40px;text-align:center;border-radius:8px;padding:2px 0}
+  .db-todo .n.hot{background:#fdf2f1;color:var(--down)}
+  .db-todo .n.warm{background:#fef7ec;color:var(--warn)}
+  .db-todo .n.cool{background:var(--p-soft);color:var(--p)}
+  .db-todo .t{flex:1;min-width:0}
+  .db-todo .t b{font-weight:560;font-size:13px;display:block}
+  .db-todo .t span{color:var(--sub);font-size:11.5px}
+  .db-todo .go{color:var(--sub);font-size:15px}
+
+  .db-feed{padding:2px 16px 10px}
+  .db-feed .it{display:flex;align-items:flex-start;gap:9px;padding:8.5px 0;border-bottom:1px dashed var(--line)}
+  .db-feed .it:last-child{border-bottom:none}
+  .tag{flex:none;font-size:11px;padding:1px 7px;border-radius:5px;font-weight:560;margin-top:1px}
+  .tag.win{background:#fef7ec;color:var(--warn)}
+  .tag.dep{background:#f0faf3;color:var(--up)}
+  .tag.first{background:var(--p-soft);color:var(--p)}
+  .tag.reg{background:#f3f4f7;color:var(--sub)}
+  .db-feed .tx{flex:1;font-size:12.5px;line-height:1.45}
+  .db-feed .tx .who{font-weight:560}
+  .db-feed .tm{flex:none;color:var(--sub);font-size:11px;margin-top:2px}
+
+  .db-top{padding:2px 8px 8px}
+  .db-top a{display:flex;align-items:center;gap:10px;padding:8.5px 8px;border-radius:8px;text-decoration:none;color:var(--ink)}
+  .db-top a:hover{background:var(--p-soft)}
+  .db-top .av{width:26px;height:26px;border-radius:50%;background:var(--p-soft);color:var(--p);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+  .db-top .u{flex:1;min-width:0}
+  .db-top .u b{font-size:12.5px;font-weight:560;display:block}
+  .db-top .u span{font-size:11px;color:var(--sub)}
+  .db-top .amt{font-size:13.5px;font-weight:620}
+  .db-top .amt.pw{color:var(--down)}   /* 玩家赢 = 我们付,红 */
+  .db-top .amt.pl{color:var(--up)}    /* 玩家输 = 我们赚,绿 */
+  .db-top .note{font-size:11px;color:var(--sub);padding:6px 8px 2px}
+
+  /* ── ③ 状态横条:系统健康(整行) ───────────────── */
+  .row3{margin-bottom:12px}
+  .strip{display:flex;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap}
+  .strip .sl{font-size:13px;font-weight:600;margin-right:6px;flex:none}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .dot.ok{background:var(--up);box-shadow:0 0 0 3px #f0faf3}
+  .dot.na{background:#c3c8d4;box-shadow:0 0 0 3px #f3f4f7}
+  .dot.warn{background:var(--warn);box-shadow:0 0 0 3px #fef7ec}
+  .strip .hi{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--sub);padding:3px 10px 3px 6px;border-radius:99px;background:#fafafc}
+  .strip .hi b{color:var(--ink);font-weight:540}
+  .strip .lk{margin-left:auto;font-size:12px;color:var(--p);text-decoration:none;flex:none}
+  .strip .mi{display:inline-flex;align-items:baseline;gap:7px;font-size:12.5px;color:var(--sub)}
+  .strip .mi b{font-size:16px;font-weight:620;color:var(--ink)}
+  .strip .mi b.att{color:var(--warn)}
+  .strip .sep{width:1px;height:18px;background:var(--line);margin:0 4px;flex:none}
+
+  /* ── ④⑤ 整行趋势图 + 悬停浮窗 ────────────────── */
+  .db-chart{margin-bottom:12px}
+  .db-chart .wrap{position:relative;padding:4px 16px 14px}
+  .db-chart svg{display:block;width:100%}
+  .db-chart svg text{font-size:10px;fill:#a6abbd;font-family:ui-monospace,monospace}
+  .legend{display:flex;gap:12px;font-size:11.5px;color:var(--sub);padding:0 16px 2px}
+  .legend i{width:10px;height:3px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:middle}
+  .db-tip{position:absolute;pointer-events:none;background:#23263a;color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;line-height:1.7;box-shadow:0 6px 20px rgba(0,0,0,.18);opacity:0;transition:opacity .1s;white-space:nowrap;z-index:5}
+  .db-tip .d{color:#aab;font-size:11px}
+  .db-tip .r{display:flex;align-items:center;gap:6px}
+  .db-tip .r i{width:8px;height:8px;border-radius:2px;display:inline-block}
+  .gline{stroke:#c9c4f5;stroke-width:1;stroke-dasharray:3 3;opacity:0}
+  .gdot{opacity:0}
+  @media (max-width:1280px){.db-strip{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:1024px){.db-strip{grid-template-columns:repeat(2,1fr)}.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="hd">
+    <div>
+      <h1>概览</h1><span class="db-online"><span class="pd"></span>在线 23 人</span>
+      <div class="sub">今天的生意、等你处理的事、系统健康 —— 想细看趋势去「报表分析」。</div>
+    </div>
+    <div class="asof">今日口径:租户时区 UTC+8<br>环比 = vs 昨天同时段(截至 14:32)</div>
+  </div>
+
+  <!-- ① 今日五格 -->
+  <div class="db-strip">
+    <div class="db-stat hero">
+      <div class="lb">今日盈亏(GGR)</div>
+      <div class="v num">$1,284.50</div>
+      <span class="db-delta up">▲ 23% vs 昨天同时段</span>
+      <div class="cost"><span>已发营销 <b class="num">$312</b></span><span>毛利 <b class="num">$972</b></span></div>
+    </div>
+    <div class="db-stat"><div class="lb">今日充值</div><div class="v num">$3,420<small>· 12 笔</small></div><span class="db-delta up">▲ 8%</span></div>
+    <div class="db-stat"><div class="lb">今日提现</div><div class="v num">$1,150<small>· 4 笔</small></div><span class="db-delta flat">▲ 2 笔</span></div>
+    <div class="db-stat"><div class="lb">今日净存款</div><div class="v num">$2,270</div><span class="db-delta up">▲ 11%</span></div>
+    <div class="db-stat"><div class="lb">今日活跃玩家</div><div class="v num">47<small>· 892 笔</small></div><span class="db-delta down">▼ 6%</span></div>
+    <div class="db-stat money">
+      <div class="lb">资金敞口 · 要付出去的钱</div>
+      <div class="mr"><span class="k">待付提现</span><b class="num att">$1,170</b></div>
+      <div class="mr"><span class="k">彩票在售</span><b class="num">$2,450</b></div>
+    </div>
+  </div>
+
+  <!-- ② 三栏等高:待办 | 动态 | 输赢榜(竖) -->
+  <div class="row2">
+    <div class="card">
+      <div class="ct">待你处理 <span class="mut">点击直达</span></div>
+      <div class="db-todo">
+        <a href="#/admin/withdrawals"><span class="n hot num">3</span>
+          <span class="t"><b>待审提现</b><span>最早一笔已等待 2 小时 · 合计 $860</span></span><span class="go">›</span></a>
+        <a href="#/admin/withdrawals"><span class="n hot num">2</span>
+          <span class="t"><b>待打款</b><span>合计 $310 · 人工模式:需你用金库钱包打币回填哈希</span></span><span class="go">›</span></a>
+        <a href="#/admin/promo-rules"><span class="n hot num">1</span>
+          <span class="t"><b>活动停发中</b><span>预算未配或已耗尽 —— 玩家看得到但一分不发</span></span><span class="go">›</span></a>
+        <a href="#/admin/lottery"><span class="n hot num">1</span>
+          <span class="t"><b>六合彩待录开奖</b><span>2026-088 期已封盘 11 天 · 投注款冻结中</span></span><span class="go">›</span></a>
+        <a href="#/admin/risk"><span class="n warm num">9</span>
+          <span class="t"><b>未处置风控告警</b><span>大额投注 ×4 · 关联账户 ×2 · 最早 3 天前</span></span><span class="go">›</span></a>
+        <a href="#/admin/approvals"><span class="n cool num">2</span>
+          <span class="t"><b>待我审批</b><span>提现放行 ×1 · 活动启用 ×1</span></span><span class="go">›</span></a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ct">今日动态 <span class="mut">大奖 · 充值 · 首充 · 注册</span></div>
+      <div class="db-feed">
+        <div class="it"><span class="tag win">大奖</span><span class="tx"><span class="who">pl***88</span> 在 Limbo 赢 <b class="num">$96</b>(×32)</span><span class="tm">14:21</span></div>
+        <div class="it"><span class="tag dep">充值</span><span class="tx"><span class="who">wh***01</span> 充值 <b class="num">$500</b>(USDT · Arb)</span><span class="tm">13:47</span></div>
+        <div class="it"><span class="tag first">首充</span><span class="tx"><span class="who">ne***23</span> 首充 <b class="num">$50</b> · 注册后 2 小时</span><span class="tm">12:30</span></div>
+        <div class="it"><span class="tag win">大奖</span><span class="tx"><span class="who">lu***66</span> 六合彩特码中 <b class="num">$489</b></span><span class="tm">11:58</span></div>
+        <div class="it"><span class="tag reg">注册</span><span class="tx">今日新增 <b>5</b> 人 · 3 人来自推广链接</span><span class="tm">汇总</span></div>
+        <div class="it"><span class="tag dep">充值</span><span class="tx"><span class="who">pl***88</span> 充值 <b class="num">$200</b>(USDC · Arb)</span><span class="tm">09:12</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ct">今日输赢榜 <span class="mut">点击看画像</span></div>
+      <div class="db-top">
+        <a href="#/admin/users"><span class="av">L</span><span class="u"><b>lu***66</b><span>六合彩 · 高风险档</span></span><span class="amt pw num">+$489</span></a>
+        <a href="#/admin/users"><span class="av">W</span><span class="u"><b>wh***01</b><span>Dice · S 档</span></span><span class="amt pl num">−$820</span></a>
+        <a href="#/admin/users"><span class="av">P</span><span class="u"><b>pl***88</b><span>Limbo · B 档</span></span><span class="amt pl num">−$410</span></a>
+        <a href="#/admin/users"><span class="av">C</span><span class="u"><b>cr***15</b><span>三方厅 · A 档</span></span><span class="amt pw num">+$203</span></a>
+        <a href="#/admin/users"><span class="av">D</span><span class="u"><b>dd***09</b><span>Plinko · C 档</span></span><span class="amt pl num">−$150</span></a>
+        <div class="note">红 = 玩家净赢(我们付) · 绿 = 玩家净输(我们赚)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ 状态横条:系统健康(整行;敞口已并入第一行第六格) -->
+  <div class="row3">
+    <div class="card strip db-health-strip">
+      <span class="sl">系统健康</span>
+      <span class="hi"><span class="dot ok"></span><b>充值扫描</b> 3 分钟前有心跳</span>
+      <span class="hi"><span class="dot na"></span><b>出款打款</b> 人工模式</span>
+      <span class="hi"><span class="dot warn"></span><b>定时任务</b> 2 条降级:六合彩封盘超期 · 返水日结 1 租户失败</span>
+      <a class="lk" href="#/admin/services">服务状况 →</a>
+    </div>
+  </div>
+
+  <!-- ④ 近 14 天盈亏:整行 + 悬停浮窗 -->
+  <div class="card db-chart" id="c1">
+    <div class="ct">近 14 天盈亏(GGR)<span class="mut">与报表页同口径 · 悬停看每日数字</span></div>
+    <div class="wrap">
+      <svg viewBox="0 0 1120 170" preserveAspectRatio="none" height="170"></svg>
+      <div class="db-tip"></div>
+    </div>
+  </div>
+
+  <!-- ⑤ 近 14 天充值 vs 提现:整行 + 悬停浮窗 -->
+  <div class="card db-chart" id="c2">
+    <div class="ct">近 14 天充值 vs 提现</div>
+    <div class="legend"><span><i style="background:#16a34a"></i>充值</span><span><i style="background:#dc2626"></i>提现</span></div>
+    <div class="wrap">
+      <svg viewBox="0 0 1120 150" preserveAspectRatio="none" height="150"></svg>
+      <div class="db-tip"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 原型级图表:数据 → 折线 + 悬停浮窗。实现时这套交互进自研 LineChart(报表页同步受益)。
+const DAYS = ['07-29','07-30','07-31','08-01','08-02','08-03','08-04','08-05','08-06','08-07','08-08','08-09','08-10','08-11'];
+const GGR  = [420,510,468,690,612,905,798,1010,940,1230,1080,1350,1195,1284];
+const DEP  = [1800,2050,1900,2400,2200,2900,2600,3100,2850,3500,3200,3800,3400,3420];
+const WD   = [600,650,590,820,720,980,880,1100,990,1250,1120,1400,1240,1150];
+
+// 「好看的步长」:100/200/250/500×10^n 里选最小的能盖住 raw 的
+function niceStep(raw){
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  for(const m of [1,2,2.5,5,10]){ if(m*pow >= raw) return m*pow; }
+  return 10*pow;
+}
+
+function draw(id, series){  // series: [{name,data,color,fill?}]
+  const card = document.getElementById(id);
+  const svg = card.querySelector('svg'); const tip = card.querySelector('.db-tip');
+  const vb = svg.viewBox.baseVal, W = vb.width, H = vb.height;
+  const P = {l:56,r:16,t:12,b:24};   // 左侧留给纵轴金额标签
+  // 纵轴刻度:上限取整到「好看的步长」,4 格
+  const rawMax = Math.max(...series.flatMap(s=>s.data));
+  const step = niceStep(rawMax/4), max = step*4;
+  const x = i => P.l + i*(W-P.l-P.r)/(DAYS.length-1);
+  const y = v => H-P.b - v/max*(H-P.t-P.b);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e};
+  // 纵轴:横向网格线 + 金额标签(含 $0 基线)
+  for(let g=0; g<=4; g++){
+    const gy = y(step*g);
+    el('line',{x1:P.l,x2:W-P.r,y1:gy,y2:gy,stroke:g===0?'#dfe2ec':'#f0f1f6','stroke-width':1});
+    const t = el('text',{x:P.l-8,y:gy+3.5,'text-anchor':'end'});
+    t.textContent = '$'+(step*g).toLocaleString();
+  }
+  series.forEach(s=>{
+    const pts = s.data.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+    if(s.fill) el('polygon',{points:`${P.l},${H-P.b} ${pts} ${W-P.r},${H-P.b}`,fill:s.color,opacity:.09});
+    el('polyline',{points:pts,fill:'none',stroke:s.color,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
+    el('circle',{cx:x(s.data.length-1),cy:y(s.data[s.data.length-1]),r:3.5,fill:s.color});
+  });
+  // 横轴:逐日日期(整行宽度下 14 个 MM-DD 放得开;实现时窄屏隔一显示)
+  DAYS.forEach((d,i)=>{
+    const t = el('text',{x:x(i),y:H-7,'text-anchor':'middle'});
+    t.textContent = d;
+  });
+  const guide = el('line',{class:'gline',y1:P.t,y2:H-P.b});
+  const dots = series.map(s=>el('circle',{class:'gdot',r:4,fill:s.color,stroke:'#fff','stroke-width':1.5}));
+
+  const wrap = card.querySelector('.wrap');
+  wrap.addEventListener('mousemove', ev=>{
+    const r = svg.getBoundingClientRect();
+    const fx = (ev.clientX-r.left)/r.width*W;
+    const i = Math.max(0, Math.min(DAYS.length-1, Math.round((fx-P.l)/((W-P.l-P.r)/(DAYS.length-1)))));
+    guide.setAttribute('x1',x(i)); guide.setAttribute('x2',x(i)); guide.style.opacity=1;
+    series.forEach((s,k)=>{dots[k].setAttribute('cx',x(i));dots[k].setAttribute('cy',y(s.data[i]));dots[k].style.opacity=1});
+    tip.innerHTML = '<div class="d">'+DAYS[i]+'</div>' + series.map(s=>
+      '<div class="r"><i style="background:'+s.color+'"></i>'+s.name+' <b class="num">$'+s.data[i].toLocaleString()+'</b></div>').join('');
+    tip.style.opacity=1;
+    const px = x(i)/W*r.width;
+    tip.style.left = Math.min(r.width-150, Math.max(6, px+14)) + 'px';
+    tip.style.top = '10px';
+  });
+  wrap.addEventListener('mouseleave', ()=>{tip.style.opacity=0;guide.style.opacity=0;dots.forEach(d=>d.style.opacity=0)});
+}
+draw('c1', [{name:'盈亏', data:GGR, color:'#6d5df6', fill:true}]);
+draw('c2', [{name:'充值', data:DEP, color:'#16a34a'}, {name:'提现', data:WD, color:'#dc2626'}]);
+</script>
+</body>
+</html>

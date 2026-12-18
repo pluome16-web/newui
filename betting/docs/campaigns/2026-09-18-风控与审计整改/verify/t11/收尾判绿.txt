@@ -1,0 +1,27 @@
+T11 收尾判绿(在提交 5c7432b8 之后的干净 worktree 上跑;原始全量日志存 .log 不入库,这里只留末行摘要)
+
+── npm run typecheck
+EXIT=0
+
+── npm test
+# tests 6658
+# pass 6658
+# fail 0
+EXIT=0
+(基线 6613 → 6658。新增两个测试文件共 43 条:纯口径 test/manualDepositSpec.test.ts 12 条 + 接线守卫 test/manualDepositEntry.test.ts 31 条;
+ 与基线的差 45 里另有 2 条没有逐条定位到 —— 6613 取自任务单,我第一次全量跑时删了 settlementImport.ts 而暂存区里旧路由还在,导入中止的守卫文件让总数掉过,那次读数不能当基线)
+
+── npm run docs:check
+docs:check 通过 — 清单与代码一致(105 模型 / 203 路由 / 467 lib)。
+EXIT=0
+
+── E2E(betting_test;两条 HTTP 的打 worktree 里的 next dev :3102,PLATFORM_ADMIN_HOST= 置空)
+e2e-manual-deposit-http EXIT=0    (新建,29 组断言)
+e2e-deposit-credit EXIT=0
+e2e-fiat-sgpay EXIT=0             (47 组)
+e2e-approvals EXIT=0
+e2e-audit-same-tx EXIT=0          (T17 服务层,随新入口改调用,意图不变)
+e2e-audit-same-tx-http EXIT=0     (T17 HTTP 层,6 组)
+
+── 残留回查
+自建租户 e2e-t11* / e2e-t17* 剩余 = 0;本单没有建一次性库 betting_test_<任务号>(pg_database 里 betting_test_% 只有 betting_test_instance,先于本单存在)。

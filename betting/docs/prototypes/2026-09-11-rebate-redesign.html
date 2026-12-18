@@ -1,0 +1,459 @@
+<title>返水页改版示意</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+/* ── 文档外框的令牌(跟随查看者的昼夜) ───────────────────────────── */
+:root{
+  --d-ground:#F2F3F8; --d-surface:#FFFFFF; --d-ink:#161923; --d-sub:#5E6577; --d-hair:#DCE0EA;
+  --d-acc:#2F5BFF; --d-acc-soft:#E6ECFF; --d-warn:#9A5B12; --d-warn-soft:#FBF0DF;
+  --sans:"DM Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --d-ground:#0E1016; --d-surface:#161922; --d-ink:#E8EBF3; --d-sub:#9AA1B4; --d-hair:#262B38;
+    --d-acc:#7C9CFF; --d-acc-soft:#1C2544; --d-warn:#E3A857; --d-warn-soft:#2E2413;
+  }
+}
+:root[data-theme="dark"]{
+  --d-ground:#0E1016; --d-surface:#161922; --d-ink:#E8EBF3; --d-sub:#9AA1B4; --d-hair:#262B38;
+  --d-acc:#7C9CFF; --d-acc-soft:#1C2544; --d-warn:#E3A857; --d-warn-soft:#2E2413;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--d-ground);color:var(--d-ink);font:15px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+.doc{max-width:1120px;margin:0 auto;padding:44px 24px 96px;display:flex;flex-direction:column;gap:32px}
+h1,h2,h3{margin:0;line-height:1.3;text-wrap:balance}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--d-sub)}
+header{display:flex;flex-direction:column;gap:10px}
+header h1{font-size:32px;font-weight:800;letter-spacing:-.01em}
+.lede{color:var(--d-sub);font-size:16px;max-width:66ch}
+.decided{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.decided span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--d-surface);border:1px solid var(--d-hair)}
+.decided b{color:var(--d-acc)}
+
+.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:center;position:sticky;top:0;z-index:5;padding:10px 0;background:var(--d-ground)}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--d-surface);border:1px solid var(--d-hair)}
+.seg button{font:600 14px var(--sans);color:var(--d-sub);background:none;border:0;padding:7px 16px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--d-acc);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--d-acc);outline-offset:2px}
+.ctl-label{font-size:12px;color:var(--d-sub)}
+
+.panel{display:flex;flex-direction:column;gap:28px}
+.panel-head{display:flex;flex-direction:column;gap:6px}
+.panel-head h2{font-size:22px;font-weight:800}
+.panel-head p{color:var(--d-sub);max-width:70ch}
+.row{display:grid;grid-template-columns:395px 1fr;gap:28px;align-items:start}
+.notes{display:flex;flex-direction:column;gap:12px}
+.note{background:var(--d-surface);border:1px solid var(--d-hair);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.note h3{font-size:15px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.note p{font-size:14px;color:var(--d-sub)}
+.src{font:600 11px var(--mono);padding:1px 7px;border-radius:5px;letter-spacing:.02em}
+.src.have{background:var(--d-acc-soft);color:var(--d-acc)}
+.src.small{background:var(--d-acc-soft);color:var(--d-acc)}
+.src.p2{background:var(--d-warn-soft);color:var(--d-warn)}
+.callout{border-radius:12px;padding:14px 16px;background:var(--d-warn-soft);color:var(--d-ink);font-size:14px}
+.callout b{color:var(--d-warn)}
+.frame-cap{font:600 12px var(--mono);color:var(--d-sub);letter-spacing:.04em;margin-bottom:8px}
+.deskwrap{overflow-x:auto;padding-bottom:6px}
+
+/* ── 玩家端画面的令牌:直接取自 globals.css 的 Aurora 夜 / 昼两套 ───────── */
+.au{
+  --bg:#05060E; --ink:#EEF1FF; --sub:#9AA3C7; --glass:rgba(18,22,44,.42); --chip:rgba(255,255,255,.10);
+  --hair:rgba(255,255,255,.12); --navon:rgba(255,255,255,.10); --accf:#22D3EE; --acct:#7C9CFF; --onacc:#061020;
+  --tag:#9BE8FF; --up:#34E3A2; --down:#FF7D9C; --b1:rgba(124,58,237,.38); --b2:rgba(34,211,238,.20);
+  color:var(--ink); font-family:var(--sans);
+  background:radial-gradient(420px 320px at 12% 8%,var(--b1),transparent 70%),radial-gradient(460px 360px at 92% 38%,var(--b2),transparent 70%),var(--bg);
+}
+.au[data-m="day"]{
+  --bg:#EEF0F7; --ink:#171A26; --sub:#6B7085; --glass:rgba(255,255,255,.55); --chip:rgba(47,91,255,.08);
+  --hair:rgba(23,26,38,.10); --navon:rgba(47,91,255,.10); --accf:#2F5BFF; --acct:#7AA5FF; --onacc:#FFFFFF;
+  --tag:#2F5BFF; --up:#0AA574; --down:#D43F5F; --b1:rgba(154,123,255,.26); --b2:rgba(47,91,255,.16);
+}
+.au .gl{background:var(--glass);border:1px solid var(--hair);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.au .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.au .sub{color:var(--sub)}
+.au .up{color:var(--up)}
+.au .tag{color:var(--tag)}
+.au .cap{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--sub);white-space:nowrap}
+.au .cap.hi{color:var(--tag)}
+.au .btn{display:inline-flex;align-items:center;justify-content:center;font:700 13px var(--sans);padding:9px 16px;border-radius:999px;border:0;color:var(--onacc);background:linear-gradient(135deg,var(--accf),var(--acct));white-space:nowrap}
+.au .link{font-size:12px;font-weight:600;color:var(--tag);white-space:nowrap}
+.au .bar{height:6px;border-radius:999px;background:var(--chip);overflow:hidden}
+.au .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accf),var(--acct))}
+
+/* 手机 */
+.phone{width:395px;border-radius:44px;border:10px solid #0A0B10;overflow:hidden;box-shadow:0 18px 40px -18px rgba(0,0,0,.45)}
+.phone .scr{padding:14px 12px 10px;display:flex;flex-direction:column;gap:10px}
+.m-h1{font-size:22px;font-weight:800;padding:2px 4px 0}
+.m-tabs{display:flex;gap:4px;padding:5px;border-radius:999px}
+.m-tabs span{font-size:13px;font-weight:600;color:var(--sub);padding:7px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.m-tabs .on{color:var(--ink);background:var(--navon);box-shadow:inset 0 0 0 1px var(--hair)}
+.m-tabs i{width:6px;height:6px;border-radius:50%;background:var(--tag)}
+.m-top{border-radius:22px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px}
+.m-top .claim{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.m-top small{font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.03em}
+.m-amt{font-family:var(--mono);font-weight:800;font-size:30px;line-height:1.1;color:var(--tag)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid var(--hair);padding-top:10px}
+.stats div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.stats small{font-size:10.5px;font-weight:600;color:var(--sub)}
+.stats b{font-family:var(--mono);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.stats .fresh b{color:var(--up)}
+.m-level{border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.m-level .l1{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px}
+.m-level .l1 b{font-weight:800}
+.m-capline{border-radius:16px;padding:10px 12px;font-size:12px;color:var(--sub);display:flex;flex-direction:column;gap:3px}
+.m-capline b{color:var(--ink);font-family:var(--mono)}
+.m-body{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start}
+.m-rail{display:flex;flex-direction:column;gap:4px;border-radius:18px;padding:5px}
+.m-rail span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:13px;font-size:11px;font-weight:600;color:var(--sub)}
+.m-rail span.on{background:var(--navon);color:var(--tag);box-shadow:inset 0 0 0 1px var(--hair)}
+.m-rail svg{width:20px;height:20px}
+.m-cards{display:flex;flex-direction:column;gap:8px;min-width:0}
+.card{border-radius:16px;padding:11px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.card.dim{opacity:.55}
+.vh{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.vh b{font-size:13.5px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rate{display:flex;align-items:baseline;gap:7px}
+.rate .big{font-family:var(--mono);font-weight:800;font-size:22px;color:var(--tag);font-variant-numeric:tabular-nums}
+.rate span{font-size:11.5px;color:var(--sub)}
+.kv{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11.5px;color:var(--sub)}
+.kv b{font-family:var(--mono);color:var(--ink);font-weight:700}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--sub);border-top:1px solid var(--hair);padding-top:7px}
+.prog{display:flex;flex-direction:column;gap:4px}
+.prog .ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--sub)}
+.prog .ends b{font-family:var(--mono);color:var(--ink)}
+.hint{font-size:12px;color:var(--ink)}
+.hint b{font-family:var(--mono);color:var(--tag)}
+details.lad{font-size:11.5px}
+details.lad summary{cursor:pointer;color:var(--sub);list-style:none;font-weight:600}
+details.lad summary::-webkit-details-marker{display:none}
+details.lad summary::after{content:" ▾"}
+details.lad[open] summary::after{content:" ▴"}
+details.lad ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+details.lad li{display:flex;justify-content:space-between;color:var(--sub)}
+details.lad li.hit{color:var(--ink)}
+details.lad li b{font-family:var(--mono)}
+details.lad li.hit b{color:var(--tag)}
+.more{font-size:11.5px;color:var(--sub);text-align:center;padding:8px;border-radius:14px;border:1px dashed var(--hair)}
+.m-tabbar{margin-top:4px;border-radius:24px;display:grid;grid-template-columns:repeat(5,1fr);padding:9px 6px 8px;text-align:center;font-size:10.5px;color:var(--sub);font-weight:600}
+.m-tabbar .on{color:var(--ink);font-weight:800}
+.m-tabbar .wal{display:flex;justify-content:center}
+.m-tabbar .wal i{width:38px;height:38px;margin-top:-20px;border-radius:50%;background:linear-gradient(135deg,var(--accf),var(--acct));display:block}
+
+/* 电脑 */
+.desk{min-width:1000px;border-radius:14px;border:1px solid var(--d-hair);overflow:hidden;padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px}
+.d-top{display:flex;align-items:center;gap:18px;padding:9px 12px 9px 18px;border-radius:999px;font-size:14px;font-weight:600;color:var(--sub)}
+.d-top .brand{color:var(--ink);font-weight:800}
+.d-top .sp{flex:1}
+.d-top .promo{color:var(--tag);padding:5px 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--tag)}
+.d-top .bal{font-family:var(--mono);color:var(--ink);padding:5px 12px;border-radius:999px;background:var(--chip)}
+.d-top .av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accf),var(--acct))}
+.d-tick{height:26px;border-radius:999px;display:flex;align-items:center;padding:0 16px;font-size:11.5px;color:var(--sub);gap:24px;overflow:hidden;white-space:nowrap}
+.d-body{display:grid;grid-template-columns:196px 1fr;gap:16px;align-items:start;margin-top:4px}
+.d-left{display:flex;flex-direction:column;gap:10px}
+.d-left h4{margin:0;font-size:22px;font-weight:800;padding:0 4px}
+.d-rail{border-radius:20px;padding:8px;display:flex;flex-direction:column;gap:2px}
+.d-rail span{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;font-size:13.5px;color:var(--sub);font-weight:600}
+.d-rail span.on{background:var(--navon);color:var(--ink);font-weight:800}
+.d-rail em{margin-left:auto;font:700 10px var(--mono);font-style:normal;padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--tag)}
+.d-rail em.mute{color:var(--sub)}
+.d-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.d-intro{font-size:13px;color:var(--sub)}
+.d-topcard{border-radius:22px;padding:18px 20px;display:grid;grid-template-columns:1fr auto;gap:14px 24px;align-items:center}
+.d-topcard .amt{font-family:var(--mono);font-weight:800;font-size:34px;color:var(--tag);line-height:1.1}
+.d-topcard small{font-size:11.5px;font-weight:700;color:var(--sub)}
+.d-topcard .stats{grid-column:1/-1}
+.d-topcard .stats b{font-size:15px}
+.d-chips{display:flex;gap:8px;flex-wrap:wrap}
+.d-chips span{font-size:13px;font-weight:600;color:var(--sub);padding:7px 14px;border-radius:999px}
+.d-chips span.on{color:var(--ink);background:var(--navon);box-shadow:inset 0 0 0 1px var(--hair)}
+.d-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.d-grid .card{padding:13px 14px}
+.d-sec{border-radius:20px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}
+.d-sec span{font-size:12px;color:var(--sub);font-weight:500}
+
+@media (max-width:900px){ .row{grid-template-columns:1fr} .phone{margin:0 auto} }
+@media (prefers-reduced-motion:no-preference){ .seg button{transition:background .15s,color .15s} }
+</style>
+
+<main class="doc">
+<header>
+  <span class="eyebrow">示意 v2 · 2026-09-11 PO 批 · 所有金额都是示例</span>
+  <h1>返水页改版示意</h1>
+  <p class="lede">两种返水模式各一套:比例由 VIP 等级决定时,页面主角是等级进度;比例由当天打了多少决定时,主角是每个场馆的冲档进度条。可领取与领取按钮在两种模式下都保持最醒目。</p>
+  <div class="decided">
+    <span>已定 <b>1B</b> 阶梯模式的现有缺陷等第二期一起修</span>
+    <span>已定 <b>2B</b> 卡片不写「升一级返多少」</span>
+    <span>已定 <b>3A</b> 顶部加「昨日返水」(按昨天打的流水算)</span><span>已定 场馆卡片不显示「厂商」这类标记</span>
+    <span>已定 类别切换:手机左侧图标列,电脑顶部胶囊</span>
+  </div>
+</header>
+
+<div class="controls">
+  <span class="ctl-label">返水模式</span>
+  <div class="seg" role="group" aria-label="返水模式">
+    <button type="button" data-show="matrix" aria-pressed="true">等级定价(现在所有租户)</button>
+    <button type="button" data-show="tiered" aria-pressed="false">阶梯定价</button>
+  </div>
+  <span class="ctl-label">玩家端外观</span>
+  <div class="seg" role="group" aria-label="玩家端外观">
+    <button type="button" data-look="night" aria-pressed="true">夜</button>
+    <button type="button" data-look="day" aria-pressed="false">昼</button>
+  </div>
+</div>
+
+<!-- ═════════════════════ 等级定价 ═════════════════════ -->
+<section class="panel" data-panel="matrix">
+  <div class="panel-head">
+    <h2>等级定价:比例看 VIP 等级</h2>
+    <p>每个场馆一个固定比例,由玩家的 VIP 等级决定;多打只让基数变大,比例不变。所以让返水变多的办法只有升级 —— 等级进度放在顶部,场馆卡片不放进度条。</p>
+  </div>
+  <div class="row">
+    <div>
+      <div class="frame-cap">手机 · 375</div>
+      <div class="phone au" data-look-target>
+        <div class="scr">
+          <div class="m-h1">优惠</div>
+          <div class="m-tabs gl"><span>活动</span><span>签到<i></i></span><span class="on">返水<i></i></span><span>VIP</span><span>奖金</span></div>
+          <div class="m-top gl">
+            <div class="claim">
+              <div><small>可领取返水</small><div class="m-amt">$38.60</div></div>
+              <span class="btn">领取到余额</span>
+            </div>
+            <div class="stats">
+              <div class="fresh"><small>昨日返水</small><b>$12.40</b></div>
+              <div><small>累计返水</small><b>$1,286.20</b></div>
+              <div><small>已领取</small><b>$1,247.60</b></div>
+            </div>
+          </div>
+          <div class="m-level gl">
+            <div class="l1"><span><b>VIP 3</b> <span class="sub">· 黄金</span></span><span class="link">查看 VIP ›</span></div>
+            <div class="bar"><i style="width:92%"></i></div>
+            <div class="l1"><span class="sub">比例由等级决定 · 还差 <b class="mono" style="color:var(--ink)">1,580</b> 经验升 VIP 4</span></div>
+          </div>
+          <div class="m-body">
+            <div class="m-rail gl">
+              <span class="on"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="7" r="3.2"/><path d="M4 17c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/></svg>真人</span>
+              <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="12" rx="2.5"/><path d="M7 8v4M10 8v4M13 8v4"/></svg>电子</span>
+              <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="10" height="14" rx="2"/><path d="M10 7.5l2 2.5-2 2.5-2-2.5z"/></svg>棋牌</span>
+              <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 10c2.5-3.5 7-4.5 11 0-4 4.5-8.5 3.5-11 0z"/><path d="M14 10l3-2.5v5z"/></svg>捕鱼</span>
+              <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5l3 2.2-1.1 3.5H8.1L7 8.7z"/></svg>体育</span>
+              <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h14v2.5a1.5 1.5 0 0 0 0 3V14H3v-2.5a1.5 1.5 0 0 0 0-3z"/></svg>彩票</span>
+            </div>
+            <div class="m-cards">
+              <div class="card gl">
+                <div class="vh"><b>EVO 真人</b><span class="cap hi">实时</span></div>
+                <div class="rate"><span class="big">0.60%</span><span>我的比例 · VIP 3</span></div>
+                <div class="kv"><span>今日有效投注 <b>$1,250.00</b></span><span>今日已返 <b class="up">$7.50</b></span></div>
+                <div class="foot"><span>下注结算后即到可领取</span><span class="link">明细 ›</span></div>
+              </div>
+              <div class="card gl">
+                <div class="vh"><b>PG 真人</b><span class="cap">次日</span></div>
+                <div class="rate"><span class="big">0.50%</span><span>我的比例 · VIP 3</span></div>
+                <div class="kv"><span>今日流水明天结算</span><span>昨日返 <b>$3.20</b></span></div>
+                <div class="foot"><span>每天次日到可领取</span><span class="link">明细 ›</span></div>
+              </div>
+              <div class="card gl">
+                <div class="vh"><b>SA 真人</b><span class="cap">次日</span></div>
+                <div class="rate"><span class="big">0.40%</span><span>我的比例 · VIP 3</span></div>
+                <div class="kv"><span>今日流水明天结算</span><span>昨日返 <b>$0.00</b></span></div>
+                <div class="foot"><span>每天次日到可领取</span><span class="link">明细 ›</span></div>
+              </div>
+              <div class="more">还有 2 个场馆暂未设比例(不返水) ▾</div>
+            </div>
+          </div>
+          <div class="m-tabbar gl"><span>大厅</span><span>游戏</span><span class="wal"><i></i></span><span class="on">优惠</span><span>我的</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <div class="note"><h3>顶部:可领取 + 三个事实数字 <span class="src small">昨日返水需服务端小改</span></h3>
+        <p>「昨日返水」= 昨天打的流水产生的返水,含今天凌晨才结出来的次日结算部分(3A,口径 A)。它回答「我昨天打的返水到了没」,是已经结算的真实数字。不放「今日预计」 —— 顶部只出现已经发生的钱。</p></div>
+      <div class="note"><h3>等级进度条 <span class="src have">现有数据</span></h3>
+        <p>比例由等级决定,升级是唯一能让比例变高的办法,所以进度放在顶部、点了进 VIP 标签。按 2B,不写「升到 VIP 4 返多少」。站点关了 VIP(等级被冻结)或已是最高级时,这一条不出现。</p></div>
+      <div class="note"><h3>场馆卡片:主数字是「我的比例」 <span class="src have">现有数据</span></h3>
+        <p>没有进度条 —— 多打不会提高比例,放了就是误导。结算方式写成人话:实时场馆「下注结算后即到可领取」,次日场馆「每天次日到可领取」。</p></div>
+      <div class="note"><h3>实时场馆给今天的数,次日场馆给昨天的数 <span class="src have">实时:现有</span> <span class="src small">昨日返:小改</span></h3>
+        <p>实时场馆当天就有结算行,「今日有效投注 / 今日已返」是真实数字;次日场馆当天拿不到数(第二天才结算),所以写「今日流水明天结算」,并给出「昨日返」。</p></div>
+      <div class="note"><h3>类别切换 + 未设比例的场馆收在最后 <span class="src have">现有数据</span></h3>
+        <p>手机左侧图标列(与游戏厅手机端一致),电脑顶部一行胶囊。没设比例的场馆写「不返水」,不当成「返 0%」。</p></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="frame-cap">电脑 · 1280(按 1000 宽缩画)</div>
+    <div class="deskwrap">
+      <div class="desk au" data-look-target>
+        <div class="d-top gl"><span class="brand">演示站</span><span>首页</span><span>原创</span><span>电子</span><span>真人</span><span>彩票</span><span class="sp"></span><span class="promo">优惠</span><span class="bal">$1,024.50</span><span class="btn" style="padding:6px 14px">存款</span><span class="av"></span></div>
+        <div class="d-tick gl"><span>连续签到 7 天,奖励升到最高档</span><span>加密充值秒到账 · 提现链上可查</span><span>邀请好友 · 投注流水返佣实时入账</span></div>
+        <div class="d-body">
+          <div class="d-left">
+            <h4>优惠</h4>
+            <div class="d-rail gl"><span>活动</span><span>签到<em>今日可签</em></span><span class="on">返水<em>可领 $38.60</em></span><span>VIP</span><span>奖金<em class="mute">锁定 $50.00</em></span></div>
+          </div>
+          <div class="d-main">
+            <p class="d-intro">有效投注自动计提返水,满门槛一键领取到可用余额。</p>
+            <div class="d-topcard gl">
+              <div><small>可领取返水</small><div class="amt">$38.60</div></div>
+              <span class="btn">领取到余额</span>
+              <div class="stats"><div class="fresh"><small>昨日返水</small><b>$12.40</b></div><div><small>累计返水</small><b>$1,286.20</b></div><div><small>已领取</small><b>$1,247.60</b></div></div>
+            </div>
+            <div class="m-level gl" style="flex-direction:row;align-items:center;gap:14px">
+              <span style="font-size:13px;white-space:nowrap"><b>VIP 3</b> <span class="sub">· 黄金</span></span>
+              <div class="bar" style="flex:1"><i style="width:92%"></i></div>
+              <span class="sub" style="font-size:12.5px;white-space:nowrap">比例由等级决定 · 还差 <b class="mono" style="color:var(--ink)">1,580</b> 经验升 VIP 4</span>
+              <span class="link">查看 VIP ›</span>
+            </div>
+            <div class="d-chips"><span class="on">真人</span><span>电子</span><span>棋牌</span><span>捕鱼</span><span>体育</span><span>彩票</span></div>
+            <div class="d-grid">
+              <div class="card gl"><div class="vh"><b>EVO 真人</b><span class="cap hi">实时</span></div><div class="rate"><span class="big">0.60%</span><span>我的比例 · VIP 3</span></div><div class="kv"><span>今日有效投注 <b>$1,250.00</b></span><span>今日已返 <b class="up">$7.50</b></span></div><div class="foot"><span>下注结算后即到可领取</span><span class="link">明细 ›</span></div></div>
+              <div class="card gl"><div class="vh"><b>PG 真人</b><span class="cap">次日</span></div><div class="rate"><span class="big">0.50%</span><span>我的比例 · VIP 3</span></div><div class="kv"><span>今日流水明天结算</span><span>昨日返 <b>$3.20</b></span></div><div class="foot"><span>每天次日到可领取</span><span class="link">明细 ›</span></div></div>
+              <div class="card gl"><div class="vh"><b>SA 真人</b><span class="cap">次日</span></div><div class="rate"><span class="big">0.40%</span><span>我的比例 · VIP 3</span></div><div class="kv"><span>今日流水明天结算</span><span>昨日返 <b>$0.00</b></span></div><div class="foot"><span>每天次日到可领取</span><span class="link">明细 ›</span></div></div>
+            </div>
+            <div class="more">还有 2 个场馆暂未设比例(不返水) ▾</div>
+            <div class="d-sec gl">返水明细 · 领取记录<span>点场馆卡片的「明细 ›」只看那一个场馆 · 列表按天分组</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════════════ 阶梯定价 ═════════════════════ -->
+<section class="panel" data-panel="tiered" hidden>
+  <div class="panel-head">
+    <h2>阶梯定价:比例看今天在这个场馆打了多少</h2>
+    <p>每个场馆各有自己的档位;当天在这个场馆的有效投注达到哪一档,<b>当天全部流水</b>就按那一档返,一律次日到账,站点时间零点重置。VIP 等级不影响比例,只决定每日上限。所以主角是每个场馆的冲档进度条。</p>
+  </div>
+  <div class="callout"><b>依赖第二期:</b>进度条要用「阶梯场馆当天的有效投注」,这个数现在一整天都是 0(日结场馆当天没有结算行)。按你定的 1B,现有页面先不动,第二期把当天流水改成实时汇总 —— 口径必须与次日结算那一份逐位相同(扣退款、乘游戏系数、剔除不参与返水的游戏),否则进度和第二天到账的钱对不上。</div>
+  <div class="row">
+    <div>
+      <div class="frame-cap">手机 · 375</div>
+      <div class="phone au" data-look-target>
+        <div class="scr">
+          <div class="m-h1">优惠</div>
+          <div class="m-tabs gl"><span>活动</span><span>签到<i></i></span><span class="on">返水<i></i></span><span>VIP</span><span>奖金</span></div>
+          <div class="m-top gl">
+            <div class="claim">
+              <div><small>可领取返水</small><div class="m-amt">$38.60</div></div>
+              <span class="btn">领取到余额</span>
+            </div>
+            <div class="stats">
+              <div class="fresh"><small>昨日返水</small><b>$12.40</b></div>
+              <div><small>累计返水</small><b>$1,286.20</b></div>
+              <div><small>已领取</small><b>$1,247.60</b></div>
+            </div>
+          </div>
+          <div class="m-capline gl">
+            <span>今日返水上限 <b>$500.00</b>(VIP 3 · 等级只影响上限)</span>
+            <span>今日 24:00(站点时间)重置 · 阶梯返水次日到账</span>
+          </div>
+          <div class="m-body">
+            <div class="m-rail gl">
+              <span class="on"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="7" r="3.2"/><path d="M4 17c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/></svg>真人</span>
+              <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="12" rx="2.5"/><path d="M7 8v4M10 8v4M13 8v4"/></svg>电子</span>
+              <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="10" height="14" rx="2"/><path d="M10 7.5l2 2.5-2 2.5-2-2.5z"/></svg>棋牌</span>
+              <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 10c2.5-3.5 7-4.5 11 0-4 4.5-8.5 3.5-11 0z"/><path d="M14 10l3-2.5v5z"/></svg>捕鱼</span>
+              <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5l3 2.2-1.1 3.5H8.1L7 8.7z"/></svg>体育</span>
+              <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h14v2.5a1.5 1.5 0 0 0 0 3V14H3v-2.5a1.5 1.5 0 0 0 0-3z"/></svg>彩票</span>
+            </div>
+            <div class="m-cards">
+              <div class="card gl">
+                <div class="vh"><b>SA 真人</b><span class="cap hi">第 1 档 · 0.15%</span></div>
+                <div class="prog"><div class="bar"><i style="width:90%"></i></div><div class="ends"><span>今日 <b>$900.00</b></span><span>下一档 <b>$1,000.00</b></span></div></div>
+                <div class="hint">再打 <b>$100.00</b>,今天全部流水按 <b>0.20%</b> 返</div>
+                <details class="lad"><summary>3 个档位</summary><ul><li class="hit"><span>满 $500.00</span><b>0.15% ✓</b></li><li><span>满 $1,000.00</span><b>0.20%</b></li><li><span>满 $3,000.00</span><b>0.30%</b></li></ul></details>
+                <div class="foot"><span>次日到账</span><span class="link">明细 ›</span></div>
+              </div>
+              <div class="card gl">
+                <div class="vh"><b>EVO 真人</b><span class="cap hi">第 2 档 · 0.20%</span></div>
+                <div class="prog"><div class="bar"><i style="width:50%"></i></div><div class="ends"><span>今日 <b>$1,500.00</b></span><span>下一档 <b>$3,000.00</b></span></div></div>
+                <div class="hint">再打 <b>$1,500.00</b>,今天全部流水按 <b>0.30%</b> 返</div>
+                <details class="lad"><summary>3 个档位</summary><ul><li class="hit"><span>满 $500.00</span><b>0.15% ✓</b></li><li class="hit"><span>满 $1,000.00</span><b>0.20% ✓</b></li><li><span>满 $3,000.00</span><b>0.30%</b></li></ul></details>
+                <div class="foot"><span>次日到账</span><span class="link">明细 ›</span></div>
+              </div>
+              <div class="card gl dim">
+                <div class="vh"><b>PG 真人</b><span class="cap">今天还没玩</span></div>
+                <div class="hint" style="color:var(--sub)">满 <b>$500.00</b> 起返 <b>0.15%</b>,最高 <b>0.30%</b></div>
+              </div>
+              <div class="more">还有 2 个场馆暂未设档位(不返水) ▾</div>
+            </div>
+          </div>
+          <div class="m-tabbar gl"><span>大厅</span><span>游戏</span><span class="wal"><i></i></span><span class="on">优惠</span><span>我的</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <div class="note"><h3>进度条是主角 <span class="src p2">第二期</span></h3>
+        <p>「再打 $X,<b>今天全部流水</b>按 Y% 返」—— 阶梯是整天按达到的档位算,不是分段算,冲上一档前面打的也跟着提档。这是阶梯模式最打动人的一点,要写明白。</p></div>
+      <div class="note"><h3>排序:今天打过的在前,离下一档最近的最前 <span class="src p2">第二期</span></h3>
+        <p>SA 差 $100 就升档,排在差 $1,500 的 EVO 前面;今天还没玩的场馆变淡,只写起返门槛和最高比例。</p></div>
+      <div class="note"><h3>顶部:上限与重置时间,不放等级进度 <span class="src have">现有数据</span></h3>
+        <p>这个模式下等级不影响比例,只决定每日上限 —— 冲档冲过上限也拿不到更多,所以把上限写在顶部;零点按站点时间重置、次日到账,也在这里一次说清。</p></div>
+      <div class="note"><h3>档位表收起,点开才看 <span class="src have">现有数据</span></h3>
+        <p>现在的页面把每个场馆的全部档位默认铺开,场馆一多就很长。改成默认只显示进度与下一档,完整档位表点开看,已达到的档打勾。</p></div>
+      <div class="note"><h3>顶部「可领取 / 昨日返水」与等级模式一致 <span class="src small">昨日返水需服务端小改</span></h3>
+        <p>阶梯返水全部次日结算,所以「昨日返水」在这个模式下尤其有用 —— 它就是玩家昨天冲档的结果。</p></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="frame-cap">电脑 · 1280(按 1000 宽缩画)</div>
+    <div class="deskwrap">
+      <div class="desk au" data-look-target>
+        <div class="d-top gl"><span class="brand">演示站</span><span>首页</span><span>原创</span><span>电子</span><span>真人</span><span>彩票</span><span class="sp"></span><span class="promo">优惠</span><span class="bal">$1,024.50</span><span class="btn" style="padding:6px 14px">存款</span><span class="av"></span></div>
+        <div class="d-tick gl"><span>连续签到 7 天,奖励升到最高档</span><span>加密充值秒到账 · 提现链上可查</span><span>邀请好友 · 投注流水返佣实时入账</span></div>
+        <div class="d-body">
+          <div class="d-left">
+            <h4>优惠</h4>
+            <div class="d-rail gl"><span>活动</span><span>签到<em>今日可签</em></span><span class="on">返水<em>可领 $38.60</em></span><span>VIP</span><span>奖金<em class="mute">锁定 $50.00</em></span></div>
+          </div>
+          <div class="d-main">
+            <p class="d-intro">当天在场馆的有效投注越多,返水比例越高;次日按达到的档位整天结算。</p>
+            <div class="d-topcard gl">
+              <div><small>可领取返水</small><div class="amt">$38.60</div></div>
+              <span class="btn">领取到余额</span>
+              <div class="stats"><div class="fresh"><small>昨日返水</small><b>$12.40</b></div><div><small>累计返水</small><b>$1,286.20</b></div><div><small>已领取</small><b>$1,247.60</b></div></div>
+            </div>
+            <div class="m-capline gl" style="flex-direction:row;justify-content:space-between;align-items:center">
+              <span>今日返水上限 <b>$500.00</b>(VIP 3 · 等级只影响上限)</span>
+              <span>今日 24:00(站点时间)重置 · 阶梯返水次日到账</span>
+            </div>
+            <div class="d-chips"><span class="on">真人</span><span>电子</span><span>棋牌</span><span>捕鱼</span><span>体育</span><span>彩票</span></div>
+            <div class="d-grid">
+              <div class="card gl"><div class="vh"><b>SA 真人</b><span class="cap hi">第 1 档 · 0.15%</span></div><div class="prog"><div class="bar"><i style="width:90%"></i></div><div class="ends"><span>今日 <b>$900.00</b></span><span>下一档 <b>$1,000.00</b></span></div></div><div class="hint">再打 <b>$100.00</b>,今天全部流水按 <b>0.20%</b> 返</div><details class="lad"><summary>3 个档位</summary><ul><li class="hit"><span>满 $500.00</span><b>0.15% ✓</b></li><li><span>满 $1,000.00</span><b>0.20%</b></li><li><span>满 $3,000.00</span><b>0.30%</b></li></ul></details><div class="foot"><span>次日到账</span><span class="link">明细 ›</span></div></div>
+              <div class="card gl"><div class="vh"><b>EVO 真人</b><span class="cap hi">第 2 档 · 0.20%</span></div><div class="prog"><div class="bar"><i style="width:50%"></i></div><div class="ends"><span>今日 <b>$1,500.00</b></span><span>下一档 <b>$3,000.00</b></span></div></div><div class="hint">再打 <b>$1,500.00</b>,今天全部流水按 <b>0.30%</b> 返</div><details class="lad"><summary>3 个档位</summary><ul><li class="hit"><span>满 $500.00</span><b>0.15% ✓</b></li><li class="hit"><span>满 $1,000.00</span><b>0.20% ✓</b></li><li><span>满 $3,000.00</span><b>0.30%</b></li></ul></details><div class="foot"><span>次日到账</span><span class="link">明细 ›</span></div></div>
+              <div class="card gl dim"><div class="vh"><b>PG 真人</b><span class="cap">今天还没玩</span></div><div class="hint" style="color:var(--sub)">满 <b>$500.00</b> 起返 <b>0.15%</b>,最高 <b>0.30%</b></div></div>
+            </div>
+            <div class="more">还有 2 个场馆暂未设档位(不返水) ▾</div>
+            <div class="d-sec gl">返水明细 · 领取记录<span>点场馆卡片的「明细 ›」只看那一个场馆 · 列表按天分组</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  var modeBtns = document.querySelectorAll('[data-show]');
+  var lookBtns = document.querySelectorAll('[data-look]');
+  modeBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      modeBtns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      document.querySelectorAll('[data-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== b.getAttribute('data-show'); });
+    });
+  });
+  lookBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      lookBtns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      var v = b.getAttribute('data-look');
+      document.querySelectorAll('[data-look-target]').forEach(function (f) { if (v === 'day') f.setAttribute('data-m', 'day'); else f.removeAttribute('data-m'); });
+    });
+  });
+})();
+</script>

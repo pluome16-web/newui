@@ -1,0 +1,474 @@
+<title>优惠中心信息架构</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --ground:#F4F6F7; --surface:#FFFFFF; --ink:#15191C; --sub:#5A6470; --hair:#DEE3E6; --hair2:#C4CCD1;
+  --accent:#17866A; --accent-soft:#E2F2EC; --accent-ink:#0F5E4A;
+  --warn:#9A5B12; --warn-soft:#FBF0DF; --gone:#A8433A; --gone-soft:#F8E5E2; --chip:#ECEFF1;
+  --sans:"DM Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#111416; --surface:#181C1F; --ink:#E7EBEE; --sub:#9AA4AE; --hair:#283036; --hair2:#3A444B;
+    --accent:#3DC19C; --accent-soft:#16302A; --accent-ink:#8FE0C6;
+    --warn:#E3A857; --warn-soft:#2E2413; --gone:#E48A80; --gone-soft:#33201E; --chip:#22282C;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#111416; --surface:#181C1F; --ink:#E7EBEE; --sub:#9AA4AE; --hair:#283036; --hair2:#3A444B;
+  --accent:#3DC19C; --accent-soft:#16302A; --accent-ink:#8FE0C6;
+  --warn:#E3A857; --warn-soft:#2E2413; --gone:#E48A80; --gone-soft:#33201E; --chip:#22282C;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:15px/1.7 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:940px;margin:0 auto;padding:48px 24px 96px;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:34px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:15px;font-weight:700}
+p{margin:0;max-width:68ch}
+.mono{font-family:var(--mono);font-size:.86em}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
+header{display:flex;flex-direction:column;gap:12px}
+.lede{font-size:17px;color:var(--sub);max-width:60ch}
+section{display:flex;flex-direction:column;gap:18px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+.sec-head p{color:var(--sub)}
+
+/* decision strip */
+.decisions{display:grid;grid-template-columns:1.25fr 1fr;gap:1px;background:var(--hair);border:1px solid var(--hair);border-radius:14px;overflow:hidden}
+.decisions > div{background:var(--surface);padding:18px 18px 20px;display:flex;flex-direction:column;gap:10px}
+.decisions ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.decisions li{display:flex;gap:8px;align-items:baseline}
+.decisions li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--hair2);transform:translateY(-2px)}
+.decisions .fresh::before{background:var(--accent)}
+.fresh-note{font-size:12px;color:var(--sub)}
+.fresh-note i{font-style:normal;display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:5px;vertical-align:1px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:999px;width:fit-content}
+.t-done{background:var(--accent-soft);color:var(--accent-ink)}
+.t-mine{background:var(--chip);color:var(--sub)}
+
+/* figure */
+figure{margin:0;background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:20px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.fig-scroll{overflow-x:auto}
+figure svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+figcaption{font-size:13px;color:var(--sub);padding:0 6px;max-width:none}
+.d-box{fill:var(--surface);stroke:var(--hair2);stroke-width:1.2}
+.d-soft{fill:var(--ground);stroke:var(--hair2);stroke-width:1.2}
+.d-hub{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+.d-tab{fill:var(--surface);stroke:var(--hair2);stroke-width:1}
+.d-t{fill:var(--ink);font:700 13px var(--sans)}
+.d-t2{fill:var(--sub);font:500 11.5px var(--sans)}
+.d-m{fill:var(--sub);font:400 11px var(--mono)}
+.d-h{fill:var(--accent-ink);font:800 14px var(--sans)}
+.d-lab{fill:var(--sub);font:500 11px var(--sans)}
+.d-labA{fill:var(--accent-ink);font:700 11px var(--sans)}
+.d-line{stroke:var(--sub);stroke-width:1.2;fill:none}
+.d-lineA{stroke:var(--accent);stroke-width:1.5;fill:none}
+.d-pill{fill:var(--accent)}
+.d-pillt{fill:var(--surface);font:700 10px var(--sans)}
+.d-arrow{fill:var(--sub)}
+.d-arrowA{fill:var(--accent)}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--hair);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:760px}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--hair)}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.04em;background:var(--ground)}
+td ol{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:2px}
+td .mono{color:var(--sub)}
+.tabname{font-weight:800;font-size:15px;white-space:nowrap}
+.badge{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);white-space:nowrap}
+.badge.grey{background:var(--chip);color:var(--sub)}
+.none{color:var(--sub)}
+.chg{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:5px;white-space:nowrap}
+.c-new{background:var(--accent-soft);color:var(--accent-ink)}
+.c-ren{background:var(--warn-soft);color:var(--warn)}
+.c-del{background:var(--gone-soft);color:var(--gone)}
+.c-same{background:var(--chip);color:var(--sub)}
+.note{font-size:13px;color:var(--sub)}
+
+/* wireframes */
+.wf-row{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
+.wf-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.wf-cap{font-family:var(--mono);font-size:11.5px;color:var(--sub);letter-spacing:.04em}
+.phone{border:1.5px solid var(--hair2);border-radius:30px;background:var(--surface);padding:14px 12px 10px;display:flex;flex-direction:column;gap:10px;font-size:12px}
+.wf-title{font-weight:800;font-size:16px;padding:0 4px}
+.wf-tabs{display:flex;gap:14px;border-bottom:1px solid var(--hair);padding:0 4px;white-space:nowrap;overflow:hidden}
+.wf-tabs span{padding:6px 0 8px;color:var(--sub);font-weight:600;position:relative}
+.wf-tabs .on{color:var(--accent-ink)}
+.wf-tabs .on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent);border-radius:2px}
+.wf-dot{display:inline-block;margin-left:3px;font-family:var(--mono);font-size:9.5px;padding:0 5px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);vertical-align:1px}
+.wf-card{border:1px solid var(--hair);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.wf-card.lift{background:var(--accent-soft);border-color:transparent}
+.wf-amt{font-family:var(--mono);font-weight:600;font-size:20px;font-variant-numeric:tabular-nums}
+.wf-btn{align-self:flex-start;font-weight:700;font-size:11.5px;padding:5px 12px;border-radius:999px;background:var(--accent);color:var(--surface)}
+.bar{height:7px;border-radius:4px;background:var(--chip)}
+.wf-lbl{font-size:11px;color:var(--sub)}
+.wf-tabbar{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--hair);padding-top:8px;text-align:center;font-size:11px;color:var(--sub)}
+.wf-tabbar .on{color:var(--accent-ink);font-weight:800}
+.desk{border:1.5px solid var(--hair2);border-radius:12px;background:var(--surface);padding:10px;display:flex;flex-direction:column;gap:12px;font-size:12px}
+.wf-top{display:flex;align-items:center;gap:10px;border:1px solid var(--hair);border-radius:999px;padding:6px 10px;color:var(--sub);white-space:nowrap;overflow:hidden}
+.wf-top b{color:var(--ink)}
+.wf-top .on{color:var(--accent-ink);font-weight:800}
+.wf-top .sp{flex:1}
+.pill{display:inline-block;height:14px;border-radius:7px;background:var(--chip);flex:none}
+.desk-body{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:start}
+.wf-rail{display:flex;flex-direction:column;gap:3px;border:1px solid var(--hair);border-radius:12px;padding:8px}
+.wf-rail .rt{font-weight:800;font-size:14px;padding:2px 8px 6px}
+.wf-rail .it{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:6px 8px;border-radius:8px;color:var(--sub);font-weight:600;white-space:nowrap}
+.wf-rail .it.on{background:var(--accent-soft);color:var(--accent-ink)}
+.wf-main{display:flex;flex-direction:column;gap:10px;min-width:0}
+.wf-chips{display:flex;gap:8px;overflow:hidden}
+.wf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ul.plain{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px;max-width:70ch}
+
+.mine{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:4px 20px}
+.mine > div{display:grid;grid-template-columns:190px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--hair);font-size:14px}
+.mine > div:first-child{border-top:0}
+.mine b{font-weight:700}
+.next{background:var(--accent-soft);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.next h3{color:var(--accent-ink)}
+
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:760px){
+  .decisions{grid-template-columns:1fr}
+  .wf-row{grid-template-columns:1fr}
+  .phone{max-width:300px}
+  .mine > div{grid-template-columns:1fr;gap:4px}
+  h1{font-size:28px}
+}
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">信息架构 · 草案 v2 · 2026-09-11 · 待审</span>
+  <h1>优惠中心</h1>
+  <p class="lede">活动、签到、返水、VIP、奖金收进一个页面，从手机底部 Tab 或电脑顶栏的「优惠」点一下就能进。领钱仍在各自页面；发放规则、金额和后台配置都不动。</p>
+</header>
+
+<section aria-labelledby="s-dec">
+  <div class="sec-head"><h2 id="s-dec">这份架构基于哪些决定</h2></div>
+  <div class="decisions">
+    <div>
+      <span class="tag t-done">你已拍板</span>
+      <ul>
+        <li><span>手机和电脑的入口都改叫<b>「优惠」</b></span></li>
+        <li><span><b>不做「待领取」汇总页</b>，返水、签到、佣金都在各自页面领</span></li>
+        <li><span>推广返佣<b>留在「我的」</b>，不进优惠中心</span></li>
+        <li class="fresh"><span><b>不单独拆「任务」</b>，签到自己一个标签；游戏挑战留在活动里</span></li>
+        <li><span>电脑个人中心左菜单<b>删掉「优惠」组</b></span></li>
+        <li class="fresh"><span>电脑端五个标签<b>放在左侧</b>，竖着排</span></li>
+      </ul>
+      <span class="fresh-note"><i></i>本轮新定，v2 已按它改</span>
+    </div>
+    <div>
+      <span class="tag t-mine">我替你定的（理由见文末）</span>
+      <ul>
+        <li><span>手机端标签仍放在<b>顶部横排</b></span></li>
+        <li><span>标签顺序：活动 · 签到 · 返水 · VIP · 奖金</span></li>
+        <li><span>底部 Tab 不加「可领」红点</span></li>
+        <li><span>未登录点进签到，就在页内显示登录引导，不再直接跳到登录页</span></li>
+        <li><span>电脑左侧标签栏在页面滚动时固定在顶栏下方</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="s-map">
+  <div class="sec-head">
+    <h2 id="s-map">结构总图</h2>
+    <p>左边是全站入口，中间是优惠中心的五个标签，右边是「我的」里的提醒怎么把人送进来。</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+    <svg viewBox="0 0 880 450" role="img" aria-label="优惠中心结构：底部 Tab 和顶栏的优惠入口默认落在活动标签；运营 Banner 可指向任一标签；我的页的待办提醒分别指向签到、返水和推广返佣，其中佣金提醒是新增的。">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-arrow"/></marker>
+        <marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-arrowA"/></marker>
+      </defs>
+
+      <text x="20" y="22" class="d-lab">全站入口</text>
+      <text x="300" y="22" class="d-lab">优惠中心 · 5 个标签（电脑左侧竖排，手机顶部横排）</text>
+      <text x="660" y="22" class="d-lab">「我的」</text>
+
+      <!-- left entries -->
+      <rect x="20" y="79" width="180" height="44" rx="10" class="d-box"/>
+      <text x="34" y="98" class="d-t">底部 Tab「优惠」</text>
+      <text x="34" y="114" class="d-t2">手机 · 原「活动」改名</text>
+
+      <rect x="20" y="146" width="180" height="44" rx="10" class="d-box"/>
+      <text x="34" y="165" class="d-t">顶栏「优惠」</text>
+      <text x="34" y="181" class="d-t2">电脑 · 原「活动」改名</text>
+
+      <rect x="20" y="236" width="180" height="44" rx="10" class="d-soft"/>
+      <text x="34" y="255" class="d-t">运营 Banner 链接</text>
+      <text x="34" y="271" class="d-t2">后台配置的跳转地址</text>
+
+      <!-- hub -->
+      <rect x="300" y="36" width="300" height="402" rx="16" class="d-hub"/>
+      <text x="320" y="60" class="d-h">优惠中心</text>
+
+      <rect x="320" y="72" width="260" height="58" rx="10" class="d-tab"/>
+      <text x="336" y="96" class="d-t">活动</text>
+      <text x="336" y="116" class="d-m">/promotions</text>
+      <rect x="526" y="84" width="40" height="18" rx="9" class="d-pill"/>
+      <text x="546" y="97" class="d-pillt" text-anchor="middle">默认</text>
+
+      <rect x="320" y="144" width="260" height="58" rx="10" class="d-tab"/>
+      <text x="336" y="168" class="d-t">签到</text>
+      <text x="336" y="188" class="d-m">/checkin</text>
+      <text x="564" y="168" class="d-labA" text-anchor="end">今日可签</text>
+
+      <rect x="320" y="216" width="260" height="58" rx="10" class="d-tab"/>
+      <text x="336" y="240" class="d-t">返水</text>
+      <text x="336" y="260" class="d-m">/rebate</text>
+      <text x="564" y="240" class="d-labA" text-anchor="end">可领 $X</text>
+
+      <rect x="320" y="288" width="260" height="58" rx="10" class="d-tab"/>
+      <text x="336" y="312" class="d-t">VIP</text>
+      <text x="336" y="332" class="d-m">/vip</text>
+
+      <rect x="320" y="360" width="260" height="58" rx="10" class="d-tab"/>
+      <text x="336" y="384" class="d-t">奖金</text>
+      <text x="336" y="404" class="d-m">/bonus</text>
+      <text x="564" y="384" class="d-lab" text-anchor="end">锁定 $X</text>
+
+      <text x="320" y="432" class="d-lab">右侧小字 = 标签上的角标（与现在左菜单同一份数）</text>
+
+      <!-- left arrows -->
+      <line x1="200" y1="101" x2="316" y2="101" class="d-lineA" marker-end="url(#ahA)"/>
+      <text x="212" y="94" class="d-labA">一步进入</text>
+      <path d="M200,168 C250,168 270,116 316,116" class="d-lineA" marker-end="url(#ahA)"/>
+      <line x1="200" y1="258" x2="296" y2="258" class="d-line" marker-end="url(#ah)"/>
+      <text x="212" y="251" class="d-lab">可指向任一标签</text>
+
+      <!-- right: 我的 -->
+      <rect x="660" y="130" width="200" height="250" rx="16" class="d-soft"/>
+      <text x="676" y="154" class="d-t">我的</text>
+      <text x="712" y="154" class="d-m">/account</text>
+
+      <rect x="676" y="180" width="168" height="48" rx="10" class="d-box"/>
+      <text x="690" y="200" class="d-t">待办提醒</text>
+      <text x="690" y="217" class="d-t2">有钱可领时出现</text>
+
+      <rect x="676" y="310" width="168" height="54" rx="10" class="d-box"/>
+      <text x="690" y="331" class="d-t">推广返佣</text>
+      <text x="690" y="349" class="d-m">/referral · 留在我的</text>
+
+      <line x1="676" y1="194" x2="584" y2="176" class="d-line" marker-end="url(#ah)"/>
+      <text x="630" y="178" class="d-lab" text-anchor="middle">今日可签</text>
+      <line x1="676" y1="214" x2="584" y2="244" class="d-line" marker-end="url(#ah)"/>
+      <text x="634" y="252" class="d-lab" text-anchor="middle">返水可领</text>
+      <line x1="760" y1="228" x2="760" y2="306" class="d-lineA" marker-end="url(#ahA)"/>
+      <text x="768" y="272" class="d-labA">佣金可领 · 新增</text>
+    </svg>
+    </div>
+    <figcaption>这次没有新增地址。绿色箭头是新接上的路径：两个「优惠」入口点一下就进；「我的」待办里新增一条佣金提醒（现在佣金攒够门槛也没有任何提示）。</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="s-tabs">
+  <div class="sec-head">
+    <h2 id="s-tabs">五个标签各放什么</h2>
+    <p>五个标签就是现有的五个页面，内容顺序不变，只换了外框。游戏挑战仍是活动里的一个筛选项。</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th style="width:92px">标签</th><th>页面内容（自上而下）</th><th style="width:150px">领钱</th><th style="width:100px">标签角标</th><th style="width:170px">未登录时</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><div class="tabname">活动</div><div class="mono">/promotions</div></td>
+          <td><ol><li>筛选：全部 · 充值送 · 投注送 · 游戏挑战 · 返现</li><li>活动卡：条款、档位、参与条件、进度、「去充值 / 去玩」</li></ol></td>
+          <td class="none">自动发放，无领取</td>
+          <td class="none">无</td>
+          <td>可看列表，登录后显示参与状态（同现在）</td>
+        </tr>
+        <tr>
+          <td><div class="tabname">签到</div><div class="mono">/checkin</div></td>
+          <td><ol><li>已连签天数</li><li>7 天奖励表</li><li>签到按钮</li></ol></td>
+          <td>本页签到领</td>
+          <td><span class="badge">今日可签</span></td>
+          <td>页内登录引导<div class="note">现在是直接跳到登录页</div></td>
+        </tr>
+        <tr>
+          <td><div class="tabname">返水</div><div class="mono">/rebate</div></td>
+          <td><ol><li>可领取返水 + 领取按钮</li><li>返水比例表（类别 → 场馆）</li><li>返水明细 / 领取记录</li><li>规则说明</li></ol></td>
+          <td>本页领，门槛不变</td>
+          <td><span class="badge">可领 $X</span><div class="note">达门槛才亮</div></td>
+          <td>登录引导（同现在）</td>
+        </tr>
+        <tr>
+          <td><div class="tabname">VIP</div><div class="mono">/vip</div></td>
+          <td><ol><li>等级卡与经验进度</li><li>福利总览</li><li>礼金记录</li><li>规则说明</li></ol></td>
+          <td class="none">礼金自动到账</td>
+          <td class="none">无</td>
+          <td>登录引导（同现在）</td>
+        </tr>
+        <tr>
+          <td><div class="tabname">奖金</div><div class="mono">/bonus</div></td>
+          <td><ol><li>进行中（打码进度）</li><li>排队中</li><li>历史奖金</li></ol></td>
+          <td class="none">打够流水自动转入余额</td>
+          <td><span class="badge grey">锁定 $X</span></td>
+          <td>登录引导（同现在）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">角标就是现在个人中心左菜单上那几个数，只是换了位置。不新增计算，角标也不自己另算一遍。</p>
+</section>
+
+<section aria-labelledby="s-frame">
+  <div class="sec-head">
+    <h2 id="s-frame">页面骨架</h2>
+    <p>五个标签共用一个外框：手机上标签在顶部，电脑上标签在左侧。下面是线框示意，只表达位置关系，<b>不是视觉稿</b>，金额都是示例。</p>
+  </div>
+  <div class="wf-row">
+    <div class="wf-col">
+      <span class="wf-cap">手机 · 停在「返水」</span>
+      <div class="phone" aria-label="手机线框示意：顶部横排五个标签">
+        <div class="wf-title">优惠</div>
+        <div class="wf-tabs"><span>活动</span><span>签到<span class="wf-dot">可签</span></span><span class="on">返水<span class="wf-dot">可领</span></span><span>VIP</span><span>奖金</span></div>
+        <div class="wf-card lift">
+          <span class="wf-lbl">可领取返水（示例）</span>
+          <span class="wf-amt">$12.40</span>
+          <span class="wf-btn">领取到余额</span>
+        </div>
+        <div class="wf-card">
+          <span class="wf-lbl">返水比例表</span>
+          <div class="bar" style="width:92%"></div><div class="bar" style="width:78%"></div><div class="bar" style="width:84%"></div>
+        </div>
+        <div class="wf-card">
+          <span class="wf-lbl">返水明细 · 领取记录</span>
+          <div class="bar" style="width:70%"></div><div class="bar" style="width:60%"></div>
+        </div>
+        <div class="wf-tabbar"><span>大厅</span><span>游戏</span><span>钱包</span><span class="on">优惠</span><span>我的</span></div>
+      </div>
+    </div>
+    <div class="wf-col">
+      <span class="wf-cap">电脑 · 停在「活动」</span>
+      <div class="desk" aria-label="电脑线框示意：左侧竖排五个标签，右侧内容">
+        <div class="wf-top"><b>品牌</b><span>首页</span><span class="pill" style="width:44px"></span><span class="pill" style="width:44px"></span><span class="pill" style="width:44px"></span><span class="sp"></span><span class="on">优惠</span><span class="pill" style="width:70px"></span><span class="pill" style="width:22px;border-radius:50%"></span></div>
+        <div class="desk-body">
+          <div class="wf-rail">
+            <span class="rt">优惠</span>
+            <span class="it on">活动</span>
+            <span class="it">签到<span class="wf-dot">可签</span></span>
+            <span class="it">返水<span class="wf-dot">可领</span></span>
+            <span class="it">VIP</span>
+            <span class="it">奖金<span class="wf-dot" style="background:var(--chip);color:var(--sub)">锁定</span></span>
+          </div>
+          <div class="wf-main">
+            <div class="wf-chips"><span class="pill" style="width:40px"></span><span class="pill" style="width:52px"></span><span class="pill" style="width:52px"></span><span class="pill" style="width:60px"></span><span class="pill" style="width:40px"></span></div>
+            <div class="wf-grid">
+              <div class="wf-card"><span class="wf-lbl">活动卡</span><div class="bar"></div><div class="bar" style="width:70%"></div></div>
+              <div class="wf-card"><span class="wf-lbl">活动卡</span><div class="bar"></div><div class="bar" style="width:60%"></div></div>
+              <div class="wf-card"><span class="wf-lbl">活动卡</span><div class="bar"></div><div class="bar" style="width:66%"></div></div>
+              <div class="wf-card"><span class="wf-lbl">活动卡</span><div class="bar"></div><div class="bar" style="width:52%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ul class="plain">
+    <li><b>手机</b>：不显示顶栏，现在的活动页和个人中心也是这样。标题「优惠」下面是一排横向标签，吸顶、高度固定，放不下时横向滑动。<b>不显示返回箭头</b>：这是底部 Tab 直达的一级页面，不是「我的」的子页。五个地址上底部「优惠」都高亮。</li>
+    <li><b>电脑</b>：顶栏保留，五个地址上「优惠」都高亮。左侧是竖排标签栏，标题「优惠」加五个标签，角标写在标签右边，排法与现在个人中心左菜单一样。右侧放内容。页面滚动时标签栏固定在顶栏下方。</li>
+    <li>每个标签都是一个真实地址：刷新、分享、Banner 直链都能打开对应标签。</li>
+  </ul>
+  <p class="note">跟以前的决定不冲突：2026-07-25 删掉的是全站侧栏，那时换游戏厅改走顶栏。这次的左侧标签栏只在优惠中心这一页出现，性质和个人中心左菜单一样。</p>
+</section>
+
+<section aria-labelledby="s-entry">
+  <div class="sec-head">
+    <h2 id="s-entry">入口改前与改后</h2>
+    <p>删入口前，我按屏宽数了一遍剩下的入口：手机靠底部 Tab，电脑靠顶栏，都是点一下就进，两种屏宽都还有入口。</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th style="width:190px">位置</th><th>现在</th><th>改后</th><th style="width:80px">变化</th></tr></thead>
+      <tbody>
+        <tr><td>手机底部 Tab 第 4 项</td><td>活动 → <span class="mono">/promotions</span></td><td>优惠 → <span class="mono">/promotions</span>，五个地址都高亮</td><td><span class="chg c-ren">改名</span></td></tr>
+        <tr><td>电脑顶栏</td><td>活动</td><td>优惠，五个地址都高亮</td><td><span class="chg c-ren">改名</span></td></tr>
+        <tr><td>手机「我的」分组列表</td><td>优惠组：奖金 / 返水 / VIP / 签到</td><td>整组删除；推广组保留</td><td><span class="chg c-del">删除</span></td></tr>
+        <tr><td>电脑个人中心左菜单</td><td>优惠组 4 项，带角标</td><td>整组删除，角标挪到优惠中心的标签上</td><td><span class="chg c-del">删除</span></td></tr>
+        <tr><td>电脑头像下拉菜单</td><td>VIP / 返水 / 奖金 / 推广</td><td>只留推广，因为顶栏「优惠」就在旁边</td><td><span class="chg c-del">删 3 项</span></td></tr>
+        <tr><td>「我的」待办：返水可领 / 今日可签到</td><td>→ <span class="mono">/rebate</span> · <span class="mono">/checkin</span></td><td>地址不变，现在打开的是优惠中心里的对应标签</td><td><span class="chg c-same">不变</span></td></tr>
+        <tr><td>「我的」待办：推广佣金可领</td><td>没有</td><td>→ <span class="mono">/referral</span>，攒够门槛时出现</td><td><span class="chg c-new">新增</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="s-url">
+  <div class="sec-head">
+    <h2 id="s-url">地址</h2>
+    <p><b>这次不新增、不改动任何地址。</b>运营 Banner 的跳转和玩家的书签都指向这些地址，它们都照常可用。</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th style="width:230px">地址</th><th>去向</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">/promotions</td><td>优惠中心默认打开的页面（活动）</td></tr>
+        <tr><td class="mono">/checkin · /rebate · /vip · /bonus</td><td>地址不变，外框从「个人中心」换成「优惠中心」</td></tr>
+        <tr><td class="mono">/referral</td><td>不变，留在「我的」</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="s-edge">
+  <div class="sec-head"><h2 id="s-edge">租户开关与边界情况</h2></div>
+  <ul class="plain">
+    <li><b>租户关了签到</b>：「签到」标签整个隐藏。直接打开 <span class="mono">/checkin</span> 仍显示现在的「本站暂未开放」兜底页，不会 404，旧链接不会变成死链。这时两排标签里都没有高亮项。</li>
+    <li><b>租户关了 VIP</b>：「VIP」标签整个隐藏。直接打开 <span class="mono">/vip</span> 仍显示「暂未开放」（同现在）。</li>
+    <li><b>返水开关关了</b>：「返水」标签照常显示。这个开关只停止产生新的返水，已经挣到的照常能领（沿用现有规则）。</li>
+    <li><b>没有进行中的活动</b>：保留现有的空页面提示和「去签到」按钮；签到关闭时不显示这个按钮（同现在）。</li>
+    <li><b>标签被隐藏后</b>：不留空位，其余标签顺序不变。</li>
+  </ul>
+</section>
+
+<section aria-labelledby="s-keep">
+  <div class="sec-head"><h2 id="s-keep">不变的</h2></div>
+  <ul class="plain">
+    <li>领取按钮、领取门槛、到账方式都不变。每种钱仍然只在一个地方领。</li>
+    <li>发放规则、金额、活动配置都不动，<b>后台不需要改</b>。</li>
+    <li>推广返佣页的内容不动。</li>
+    <li>游戏内余额不足时弹出的充值窗口不动。</li>
+  </ul>
+</section>
+
+<section aria-labelledby="s-cost">
+  <div class="sec-head"><h2 id="s-cost">做之前你该知道的</h2></div>
+  <ul class="plain">
+    <li>返水、VIP、奖金、签到四页在电脑上原本嵌在个人中心左菜单旁边，改成优惠中心左侧标签栏后，内容区宽度差不多，但要实机看一遍排版。</li>
+    <li>有一批自动测试专门检查「入口放在哪」（导航、个人中心、签到开关），这次会跟着改，它们变红是预期内的。改的时候我会逐条写明为什么要动它。</li>
+    <li>手机「我的」页会短一截，少一组 4 项。</li>
+    <li>这次改动涉及路由、导航、待办、自动测试好几层。你批完这份架构，我按模板写 PRD 送你审，<b>审完才写代码</b>。粗估 2 天左右，主要花在手机和电脑逐屏实机验收上。</li>
+  </ul>
+</section>
+
+<section aria-labelledby="s-mine">
+  <div class="sec-head">
+    <h2 id="s-mine">我替你定的</h2>
+    <p>不同意直接说，我改。</p>
+  </div>
+  <div class="mine">
+    <div><b>手机端标签仍在顶部</b><span>你说的是电脑端放左边。手机屏幕窄，左边再放一列标签，右侧的返水比例表和活动卡会被挤得很窄；截图那家手机上也是标签放顶部。</span></div>
+    <div><b>标签顺序</b><span>活动 · 签到 · 返水 · VIP · 奖金，按玩家使用频率排：先看活动，每天签到，每天领返水，偶尔看等级，查奖金进度。</span></div>
+    <div><b>底部 Tab 不加红点</b><span>红点意味着每打开一个页面都要查一次「有没有钱可领」，10 万日活下这是一笔常驻开销。可领的提醒已经由「我的」待办和标签角标承担。想加的话，以后单独提。</span></div>
+    <div><b>签到未登录改成页内引导</b><span>其他四个标签未登录时都在页内显示登录引导，只有签到会直接跳到登录页，一跳标签栏就没了。统一成页内引导后，玩家还能切去看活动。</span></div>
+    <div><b>左侧标签栏滚动时固定</b><span>返水、VIP 页面比较长，滚到下面时标签栏还在，想切标签不用滚回顶部。标签栏高度固定，不随滚动变化。</span></div>
+  </div>
+  <div class="next">
+    <h3>这轮要你做的</h3>
+    <p>看一眼这份架构。没问题就回「批」，我开始写 PRD。</p>
+  </div>
+</section>
+
+</div>

@@ -1,0 +1,15 @@
+注入:加了「持续」列却没同改 RISK_TABLE_X(scroll.x ≠ 列宽之和)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskWithdrawalUi.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 7 - ④ 风控告警页:每列都写宽度、取自档位,scroll.x = 列宽之和(不再是 max-content)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskWithdrawalUi.test.ts:2:11940'
+    |-
+    RISK_TABLE_X=1140 ≠ 列宽之和 1310 —— 固定在右的操作列会盖住相邻列,或挂出无谓横滚条
+    1140 !== 1310
+
+# tests 7
+# pass 6
+# fail 1
+
+EXIT=1

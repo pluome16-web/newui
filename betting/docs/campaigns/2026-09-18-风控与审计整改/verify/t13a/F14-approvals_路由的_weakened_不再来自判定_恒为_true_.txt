@@ -1,0 +1,60 @@
+证伪 F14 · approvals 路由的 weakened 不再来自判定(恒为 true)
+文件:src/app/api/admin/approvals/config/route.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  weakened: weakenedItems.length > 0,
+  新:  weakened: true,
+判据:test/controlWeakening.test.ts + scripts/e2e-control-weakening-http.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 69 - ⑥ PUT /api/admin/approvals/config 的 weakened 来自统一判定,并带 weakenedPaths
+  ---
+  duration_ms: 3.497417
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:32446'
+  failureType: 'testCodeFailure'
+  error: 'weakened 不是由判定结果给出的'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import { z } from 'zod';
+    import { prisma } from '@/lib/prisma';
+    import { adminScope } from '@/lib/adminScope';
+    import { hasPermission } from '@/lib/adminSession';
+    import { updateTenantConfig } from '@/lib/tenant';
+    import { writeAudit } from '@/lib/audit';
+    import {
+      cancelScopedRequests, countApprovers, countPendingInScope, loadApprovalConfig,
+    } from '@/lib/approvals';
+    import {
+      APPROVAL_ACTIONS, APPROVAL_ACTION_KEYS, MIN_APPROVERS_TO_ENABLE,
+      approvalWeakenings, cancelScopeOnConfigChange, canEnableApprovals,
+      parseApprovalConfig, requiredFor,
+    } from '@/lib/approvalSpec';
+    import { jsonOk, jsonError, handleError } from '@/lib/api';
+    
+    
+# tests 71
+# pass 70
+# fail 1
+
+── HTTP E2E(退出码 1)──
+① 收紧一个资金闸
+  ✓ $1,000(默认)→ $500:资金闸动作名、无 weakened、条目 weakened=false
+② 放松一个资金闸
+  ✓ $500 → $50,000:审计 weakened=true + 路径;保存照旧直接生效
+③ 混合保存
+  ✓ 放松 1 项 + 收紧 2 项 + 写成默认值 1 项:weakenedPaths 只有那 1 项,且排最前
+④ 风控规则关掉
+  ✓ 关掉「快进快出提现转人工」:动作名走资金闸档、标 weakened、条目有中文名
+⑤ 无关改动
+  ✓ 改品牌名:普通 tenant.update、无 weakened
+⑥ 审批配置的保存
+  ✓ 审批人数 2 → 1:approval.config 审计 weakened=true + 路径
+  ✓ 关总开关:weakened=true,路径 approvals.enabled
+❌ T13a 放松管控判定 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 关着再存一次「关着」不是放松
+  actual: true,
+  expected: false,
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

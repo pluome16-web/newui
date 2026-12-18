@@ -1,0 +1,46 @@
+name: 回填 · 存量租户「提现必须支付密码」(手动)
+
+# ⚠️ **这不是发布路径**,是一次性运维动作的入口(2026-08-31 装)。
+# 为什么用 CI 跑而不是本地跑,见 `backfill-playerno.yml` 头部(同一批、同一个理由)。
+#
+# ── ⚠️ 它改的是**活租户的资金规则**,不是一条无害的补数据 ──────────────────
+# 跑完之后,**没设支付密码的玩家提现会被挡下并引导去设置**。这是用户拍板的行为
+# (默认值 2026-08-30 改成"必须"),但仍然是一次面向玩家的变化 ——
+# **点 "Run workflow" 的时机就是它生效的时机,挑低峰,别在充提高峰点。**
+#
+# 为什么需要它:默认值改了之后新建租户拿到 `true`,而**存量租户不受默认值影响** ——
+# 它们的 config 里显式写着 `false`(后台表单保存整块时写进去的,不是有意关掉)。
+# 不跑这一条,那个决定对所有现存租户**一个都不生效**,而后台每一页看起来都正常。
+#
+# **手动触发**:Gitea 网页 → Actions → 本 workflow → "Run workflow"。
+#
+# **幂等**:已经是 `true` 的不动,只翻这一个键,同一个 `withdrawal` 块里其余配置一字不动。
+# 跑完脚本再数一遍还剩几个 `false`,不是 0 就非 0 退出(job 变红)。
+on:
+  workflow_dispatch:
+
+concurrency:
+  # 同一条回填不许并发跑两份;**绝不 cancel-in-progress** —— 它正在写生产库。
+  group: backfill-paypwd
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        continue-on-error: true # 同 deploy.yml:版本钉不住是小事,堵死入口是大事
+        with:
+          node-version: 20
+          cache: npm
+      - name: 打印实际用的 node/npm 版本
+        run: node -v && npm -v
+      - name: 装依赖
+        run: bash scripts/ci-npm-ci.sh  # npm ci + 缓存损坏自愈,见该脚本头部
+      - name: 生成 Prisma 客户端
+        run: npx prisma generate
+      - name: 翻开存量租户的「提现必须支付密码」(生产库)
+        run: npm run paypwd:require-backfill
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}

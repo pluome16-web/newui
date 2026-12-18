@@ -1,0 +1,25 @@
+证伪 F3 · 去掉原因必填(确认到账)
+文件:src/lib/manualDepositRun.ts(已用字节级备份恢复并回读比对)
+判据:单测 test/manualDepositEntry.test.ts test/manualDepositSpec.test.ts test/fundsHardening.test.ts test/tenantScopeGuard.test.ts test/auditSameTx.test.ts test/riskTypeLabels.test.ts test/approvalWiring.test.ts + 新 HTTP E2E
+
+── 单测(退出码 1,只留红的用例与汇总)──
+not ok 114 - 法币确认到账:状态闸 · 原因必填 · 上限 · 入账时状态复检(锁内)· 落 manual_credit 标记
+  error: '确认到账没要求原因'
+# tests 167
+# pass 166
+# fail 1
+
+── E2E(scripts/e2e-manual-deposit-http.ts)退出码 1,红处 ──
+最后一个通过的断言:
+  ✓ 权限不变:确认到账 / 补记 / 结算导入对没有对应权限的账号一律挡下(没有新增权限 key)
+红:
+❌ T11 人工入账统一入口 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 原因为空(纯空白)→ 400
+
+200 !== 400
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:163:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:163:10)
+EXIT=1

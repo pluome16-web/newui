@@ -1,0 +1,21 @@
+  ✓ 默认值:新用户 low,riskBandAt 未设(可据此识别"从未刷新")
+  ✓ 刷新:物化列跟上实时口径;**未变化的行不写**(User 在捕获链上,全量 update 会造上报洪水)
+  ✓ 刷新幂等:内容未变则零写入
+  ✓ 批量读:一次查询覆盖全部候选人(禁 per-rule 查询的落地形态)
+  ✓ 租户隔离:materializedRiskBands 必须带 tenantId
+  ✓ 全租户刷新 + 降级判据双向可用
+  ✓ **双口径源码级断言**:提现走实时、不得改读物化列(行为测试拦不住这类"统一口径")
+  ✓ ⑧同类同级 5 行:读侧折成一组 → 8 分 / 低档(不按库里的行数计分),抽屉的「待处理告警」仍显示 5 行
+AssertionError [ERR_ASSERTION]: 同类型混合严重度算出 30 分,期望按类的 20 分 —— 按条计分会是 30 分
+
+30 !== 20
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-ad100cc35301de765/scripts/e2e-risk-band.ts:158:14) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 30,
+  expected: 20,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+EXIT=1

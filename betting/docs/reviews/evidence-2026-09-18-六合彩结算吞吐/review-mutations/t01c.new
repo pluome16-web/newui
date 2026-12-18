@@ -1,0 +1,3 @@
+        where: { tenantId, drawId, status: 'PENDING' }, take: SETTLE_BATCH, orderBy: { id: 'asc' },
+      });
+      // review-falsify: 注入口拆掉

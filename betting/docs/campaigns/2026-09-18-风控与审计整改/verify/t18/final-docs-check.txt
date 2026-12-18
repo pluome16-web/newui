@@ -1,0 +1,8 @@
+# final-docs-check:npm run docs:check
+# (原始全量输出在 worktree 根目录的 t18-ev-final-docs-check.raw,未入库;下面是末尾摘要)
+
+> betting-saas@0.1.0 docs:check
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(105 模型 / 203 路由 / 464 lib)。
+EXIT=0

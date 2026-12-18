@@ -1,0 +1,98 @@
+TAP version 13
+# Subtest: ① 白名单与加密层实际读的键**双向一致** —— 少了哪一把,那把在本机子进程里就没有
+ok 1 - ① 白名单与加密层实际读的键**双向一致** —— 少了哪一把,那把在本机子进程里就没有
+  ---
+  duration_ms: 1.023042
+  type: 'test'
+  ...
+# Subtest: ① shell 里没有、.env 里有:CUSTODY_ENC_KEY 与 CUSTODY_ENC_KEY_OLD 被补进来,值与 .env 逐字相同
+ok 2 - ① shell 里没有、.env 里有:CUSTODY_ENC_KEY 与 CUSTODY_ENC_KEY_OLD 被补进来,值与 .env 逐字相同
+  ---
+  duration_ms: 0.53075
+  type: 'test'
+  ...
+# Subtest: ① 接线:聚合器在**任何 spawn 之前**调了 fillEnvFromFile(.env),且子进程 env 仍从 process.env 展开
+ok 3 - ① 接线:聚合器在**任何 spawn 之前**调了 fillEnvFromFile(.env),且子进程 env 仍从 process.env 展开
+  ---
+  duration_ms: 0.606
+  type: 'test'
+  ...
+# Subtest: ② 反例:喂一份含 DATABASE_URL(指向 betting)的 .env,补进来的键只能在白名单内 —— 聚合器自己的库址不许被改
+ok 4 - ② 反例:喂一份含 DATABASE_URL(指向 betting)的 .env,补进来的键只能在白名单内 —— 聚合器自己的库址不许被改
+  ---
+  duration_ms: 1.27925
+  type: 'test'
+  ...
+# Subtest: ② 聚合器自己不整份加载 .env、不读 process.env.DATABASE_URL —— 库址只有 TEST_URL 一个来源
+ok 5 - ② 聚合器自己不整份加载 .env、不读 process.env.DATABASE_URL —— 库址只有 TEST_URL 一个来源
+  ---
+  duration_ms: 0.423083
+  type: 'test'
+  ...
+# Subtest: ③ 没有 .env(CI 形态):不报错、不拒绝、不改环境里任何值
+ok 6 - ③ 没有 .env(CI 形态):不报错、不拒绝、不改环境里任何值
+  ---
+  duration_ms: 0.326375
+  type: 'test'
+  ...
+# Subtest: ③ 环境里已有且与 .env 一致:不拒绝、不改
+ok 7 - ③ 环境里已有且与 .env 一致:不拒绝、不改
+  ---
+  duration_ms: 0.799875
+  type: 'test'
+  ...
+# Subtest: ③ .env 里没有这把:不发明钥匙、不拒绝
+ok 8 - ③ .env 里没有这把:不发明钥匙、不拒绝
+  ---
+  duration_ms: 0.230417
+  type: 'test'
+  ...
+# Subtest: ④ shell 里有另一把:判成拒绝并点名这把钥匙,且不补、不改环境
+ok 9 - ④ shell 里有另一把:判成拒绝并点名这把钥匙,且不补、不改环境
+  ---
+  duration_ms: 0.777541
+  type: 'test'
+  ...
+# Subtest: ④ shell 里设成空串(.env 里有值):同样判成拒绝 —— 两边都不会用 .env 那把
+ok 10 - ④ shell 里设成空串(.env 里有值):同样判成拒绝 —— 两边都不会用 .env 那把
+  ---
+  duration_ms: 0.346375
+  type: 'test'
+  ...
+# Subtest: ④ 接线:聚合器按 reject 退出,且**退出排在第一处 spawn 之前**
+not ok 11 - ④ 接线:聚合器按 reject 退出,且**退出排在第一处 spawn 之前**
+  ---
+  duration_ms: 1.681541
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/test/e2eEnvFill.test.ts:4:7141'
+  failureType: 'testCodeFailure'
+  error: 'scripts/test-rewards.mjs 顶层没有「ENC_FILL.reject 非空就打印 rejectMessage 并 process.exit(1)」—— shell 里的 CUSTODY_ENC_KEY 与 .env 不一致时聚合器会照跑,测试库里的密文全部解不开,红出现在与加密无关的地方'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/wonderful-franklin-8e724d/test/e2eEnvFill.test.ts:195:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 给人看的输出里**不出现任何值**(含库址)—— 放行与拒绝两种说明都查
+ok 12 - 给人看的输出里**不出现任何值**(含库址)—— 放行与拒绝两种说明都查
+  ---
+  duration_ms: 0.899
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 11
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 309.796875

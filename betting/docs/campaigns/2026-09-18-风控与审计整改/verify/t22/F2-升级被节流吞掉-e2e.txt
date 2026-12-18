@@ -1,0 +1,10 @@
+注入:src/lib/riskDedupeSpec.ts decideCaseWrite 把「升级」判到节流之后 —— 窗内的升级会被当成 skip 吞掉
+命令:npx tsx scripts/e2e-risk-case.ts(betting_test)
+
+红的那几条(核过:报错点名了被拆掉的那一项):
+✗ ①严重度升级:**不新开**、案件升为 HIGH、再通知一次(升级不受 10 分钟节流约束) — 1 行 · MEDIUM · 通知 1
+✗ ①升级之后来一次中档:严重度仍是 HIGH(案件不许被降级),也不再通知 — MEDIUM · 通知 1
+✗ ④跨租户:B 家升级不影响 A 家的严重度 — A MEDIUM · B MEDIUM
+
+恢复:cp 备份回写并回读确认 = OK
+EXIT=1

@@ -1,0 +1,21 @@
+ttr-seed 就绪,localhost 绑在它上面
+前置: localhost 绑在 ttr-seed
+等 11 秒,让旧缓存彻底过期……
+预热: 服务端此刻缓存住 localhost -> 种子租户(状态码 400)
+=== 开跑 mode=old (scripts/ttr2-old-acquisition.ts) ===
+① 带 UTM 进站 → 一行,字段齐全
+❌ 获客来源采集 E2E 失败: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 1
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0aa705df0ea9bf20/scripts/ttr2-old-acquisition.ts:116:12) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+跑后: localhost 绑在 <无此行>
+跑后: e2e-acq-* 域名残留 0
+EXIT=1

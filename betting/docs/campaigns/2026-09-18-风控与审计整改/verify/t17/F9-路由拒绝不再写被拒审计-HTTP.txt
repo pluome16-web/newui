@@ -1,0 +1,14 @@
+① 后台确认到账 / 冲正 / 反查
+❌ T17 审计同事务 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 被拒记一条
+
+0 !== 1
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8c1b9a26fb24feb4/scripts/e2e-audit-same-tx-http.ts:90:10) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+EXIT=1

@@ -1,0 +1,9 @@
+. ./ttr2-env.sh.log
+set -e
+EXISTS=$(psql "$ADMIN_PSQL" -Atc "select count(*) from pg_database where datname='betting_test_ttr2'")
+[ "$EXISTS" = "0" ] || { echo "betting_test_ttr2 已存在,先删"; exit 1; }
+psql "$ADMIN_PSQL" -Atc "CREATE DATABASE betting_test_ttr2" >/dev/null
+pg_dump --schema-only --no-owner "$TEST_PSQL" | psql -q "$PRIV_PSQL" >/dev/null 2>ttr2-setup-psql.err.log
+echo "tables: $(psql "$PRIV_PSQL" -Atc "select count(*) from information_schema.tables where table_schema='public'")"
+DATABASE_URL="$PRIV_URL" npx tsx scripts/seed-e2e-fixture.ts
+DATABASE_URL="$PRIV_URL" npx tsx ttr2-seed.ts

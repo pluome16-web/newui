@@ -1,0 +1,1159 @@
+证伪:F9-自动放行不看本笔判定结果(unit)· 基于提交 46316727 · 2026-09-18 22:12:01
+TAP version 13
+# Subtest: 合成:自研已结算 + 三方净额 + 六合彩有效注;被排除的部分只进明细
+ok 1 - 合成:自研已结算 + 三方净额 + 六合彩有效注;被排除的部分只进明细
+  ---
+  duration_ms: 1.061958
+  type: 'test'
+  ...
+# Subtest: 作废局与撤单作废的注**不许**加进已投注(只进明细)
+ok 2 - 作废局与撤单作废的注**不许**加进已投注(只进明细)
+  ---
+  duration_ms: 10.363333
+  type: 'test'
+  ...
+# Subtest: 三方:退款多于窗口内下注时扣到 0 为止,不许扣成负数吃掉别的来源
+ok 3 - 三方:退款多于窗口内下注时扣到 0 为止,不许扣成负数吃掉别的来源
+  ---
+  duration_ms: 0.189875
+  type: 'test'
+  ...
+# Subtest: 扣除明细恰好三个字段、字符串形式(与 depositedCents 同形)
+ok 4 - 扣除明细恰好三个字段、字符串形式(与 depositedCents 同形)
+  ---
+  duration_ms: 0.097917
+  type: 'test'
+  ...
+# Subtest: **自研**:进已投注的那条局查询必须只算 SETTLED(作废局不算)
+ok 5 - **自研**:进已投注的那条局查询必须只算 SETTLED(作废局不算)
+  ---
+  duration_ms: 0.209334
+  type: 'test'
+  ...
+# Subtest: **三方**:下注减去这些下注的退款(按原注时间、只查这个玩家),回查失败必须抛出
+ok 6 - **三方**:下注减去这些下注的退款(按原注时间、只查这个玩家),回查失败必须抛出
+  ---
+  duration_ms: 0.611541
+  type: 'test'
+  ...
+# Subtest: **六合彩**:进已投注的那条注单查询必须带有效注谓词(撤单 / 作废不算)
+ok 7 - **六合彩**:进已投注的那条注单查询必须带有效注谓词(撤单 / 作废不算)
+  ---
+  duration_ms: 0.144916
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 自研 selfSettled:下注侧与退款回查共用 [windowStart, now)
+ok 8 - **时间窗** · 自研 selfSettled:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.046375
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 自研(明细) selfVoided:下注侧与退款回查共用 [windowStart, now)
+ok 9 - **时间窗** · 自研(明细) selfVoided:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.193292
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 三方 providerBet:下注侧与退款回查共用 [windowStart, now)
+ok 10 - **时间窗** · 三方 providerBet:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.296042
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 六合彩 lotteryValid:下注侧与退款回查共用 [windowStart, now)
+ok 11 - **时间窗** · 六合彩 lotteryValid:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.037833
+  type: 'test'
+  ...
+# Subtest: **时间窗** · 六合彩(明细) lotteryExcluded:下注侧与退款回查共用 [windowStart, now)
+ok 12 - **时间窗** · 六合彩(明细) lotteryExcluded:下注侧与退款回查共用 [windowStart, now)
+  ---
+  duration_ms: 0.027625
+  type: 'test'
+  ...
+# Subtest: 判定与详情都读合成结果:比较用 wageredCents,打标详情展开 deductions
+ok 13 - 判定与详情都读合成结果:比较用 wageredCents,打标详情展开 deductions
+  ---
+  duration_ms: 0.065333
+  type: 'test'
+  ...
+# Subtest: **提现接口**:风控评估抛错 → 强制转人工,且发生在自动放行之前
+ok 14 - **提现接口**:风控评估抛错 → 强制转人工,且发生在自动放行之前
+  ---
+  duration_ms: 0.283666
+  type: 'test'
+  ...
+# Subtest: **提现接口**:多账号检测抛错 → 强制转人工(命中只落标记,出错不许放行)
+ok 15 - **提现接口**:多账号检测抛错 → 强制转人工(命中只落标记,出错不许放行)
+  ---
+  duration_ms: 0.196375
+  type: 'test'
+  ...
+# Subtest: 合成 · 四道全通过 → 通过
+ok 16 - 合成 · 四道全通过 → 通过
+  ---
+  duration_ms: 0.942125
+  type: 'test'
+  ...
+# Subtest: 合成 · 缺「withdrawal_rules」这一道 → 转人工,并点名缺的是它
+ok 17 - 合成 · 缺「withdrawal_rules」这一道 → 转人工,并点名缺的是它
+  ---
+  duration_ms: 0.176875
+  type: 'test'
+  ...
+# Subtest: 合成 · 缺「promo_review」这一道 → 转人工,并点名缺的是它
+ok 18 - 合成 · 缺「promo_review」这一道 → 转人工,并点名缺的是它
+  ---
+  duration_ms: 0.104875
+  type: 'test'
+  ...
+# Subtest: 合成 · 缺「high_risk_band」这一道 → 转人工,并点名缺的是它
+ok 19 - 合成 · 缺「high_risk_band」这一道 → 转人工,并点名缺的是它
+  ---
+  duration_ms: 0.058375
+  type: 'test'
+  ...
+# Subtest: 合成 · 缺「multi_account」这一道 → 转人工,并点名缺的是它
+ok 20 - 合成 · 缺「multi_account」这一道 → 转人工,并点名缺的是它
+  ---
+  duration_ms: 0.049625
+  type: 'test'
+  ...
+# Subtest: 合成 · 任一道出错 → 转人工(出错那道进 errored)
+ok 21 - 合成 · 任一道出错 → 转人工(出错那道进 errored)
+  ---
+  duration_ms: 0.186459
+  type: 'test'
+  ...
+# Subtest: 合成 · 任一道转人工 → 转人工
+ok 22 - 合成 · 任一道转人工 → 转人工
+  ---
+  duration_ms: 0.142333
+  type: 'test'
+  ...
+# Subtest: 合成 · 多账号检测命中 → 仍算通过(命中只落标记)
+ok 23 - 合成 · 多账号检测命中 → 仍算通过(命中只落标记)
+  ---
+  duration_ms: 0.062208
+  type: 'test'
+  ...
+# Subtest: 合成 · 多账号检测出错 → 转人工
+ok 24 - 合成 · 多账号检测出错 → 转人工
+  ---
+  duration_ms: 0.240875
+  type: 'test'
+  ...
+# Subtest: 合成 · 规则被租户关掉的那一道报到并报通过 → 不影响放行(关着 ≠ 缺席)
+ok 25 - 合成 · 规则被租户关掉的那一道报到并报通过 → 不影响放行(关着 ≠ 缺席)
+  ---
+  duration_ms: 0.346791
+  type: 'test'
+  ...
+# Subtest: 合成 · 同一道既报通过又报转人工 → 转人工(不许被通过盖掉)
+ok 26 - 合成 · 同一道既报通过又报转人工 → 转人工(不许被通过盖掉)
+  ---
+  duration_ms: 0.055167
+  type: 'test'
+  ...
+# Subtest: 兜底原因:判不了(出错 / 缺席)或有写入失败才补写;单纯命中转人工不补写
+ok 27 - 兜底原因:判不了(出错 / 缺席)或有写入失败才补写;单纯命中转人工不补写
+  ---
+  duration_ms: 0.094
+  type: 'test'
+  ...
+# Subtest: **接线** · 「withdrawal_rules」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+ok 28 - **接线** · 「withdrawal_rules」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+  ---
+  duration_ms: 0.187834
+  type: 'test'
+  ...
+# Subtest: **接线** · 「promo_review」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+ok 29 - **接线** · 「promo_review」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+  ---
+  duration_ms: 0.076375
+  type: 'test'
+  ...
+# Subtest: **接线** · 「high_risk_band」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+ok 30 - **接线** · 「high_risk_band」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+  ---
+  duration_ms: 0.07025
+  type: 'test'
+  ...
+# Subtest: **接线** · 「multi_account」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+ok 31 - **接线** · 「multi_account」在提现接口那一段报到,判定抛错 → 报「出错」(转人工)
+  ---
+  duration_ms: 0.076
+  type: 'test'
+  ...
+# Subtest: **接线** · 多账号那一段出错转人工(单独钉:它命中算通过,最容易被顺手改成「出错也算通过」)
+ok 32 - **接线** · 多账号那一段出错转人工(单独钉:它命中算通过,最容易被顺手改成「出错也算通过」)
+  ---
+  duration_ms: 0.131833
+  type: 'test'
+  ...
+# Subtest: **接线** · 合成在自动放行之前,自动放行收的是合成出来的判定结果
+ok 33 - **接线** · 合成在自动放行之前,自动放行收的是合成出来的判定结果
+  ---
+  duration_ms: 0.098042
+  type: 'test'
+  ...
+# Subtest: **接线** · 写入失败汇总:两个判定函数返回的 + 高风险档那一处,都进同一份清单
+ok 34 - **接线** · 写入失败汇总:两个判定函数返回的 + 高风险档那一处,都进同一份清单
+  ---
+  duration_ms: 0.160208
+  type: 'test'
+  ...
+# Subtest: **自动放行**:第一句就看本笔判定结果,不是通过直接留在待审核
+not ok 35 - **自动放行**:第一句就看本笔判定结果,不是通过直接留在待审核
+  ---
+  duration_ms: 1.754541
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/13e7ce04-5b81-4cb6-a34a-65491c7ead9d/scratchpad/wt-fals/test/withdrawalRiskVerdict.test.ts:2:11291'
+  failureType: 'testCodeFailure'
+  error: 'maybeAutoApproveWithdrawal 不再把「本笔判定结果不是通过」放在第一道 —— 库里那格标记又成了唯一依据'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import 'server-only';
+    import { randomUUID } from 'node:crypto';
+    import { DomainError } from './domainError';
+    import { Prisma, type Tenant, type DepositNetwork, type Transaction } from '@prisma/client';
+    import { prisma } from './prisma';
+    import { getOrCreateAccount, postJournal, InsufficientFundsError } from './ledger';
+    import { toMinorUnits, fromMinorUnits, DEPOSIT_CURRENCIES, ACCOUNT_CURRENCY } from './money';
+    import { writeAudit } from './audit';
+    import { ALL_NETWORKS, isNetworkAllowed, networkConfig, familyOf } from './networks';
+    import { sendToTenantUsers } from './notifications';
+    import { tenantById, tenantTzOffsetMin } from './tenant';
+    import { isValidTxHash, TX_HASH_SHAPE, formatBaseUnits, type TxHashFamily } from './fundsMath';
+    import { evaluateHolds } from './promoWithdrawalHolds';
+    import { tzDayStartUtc } from './reportWindow';
+    import { cooldownVerdict, cooldownMessageWithHours } from './passwordResetSpec';
+    import { findExistingPayoutTx } from './payoutProbe';
+    import { readPayoutTx, addrKey, treasuryKeys } from './payoutChainCheck';
+    import {
+      decideProbe, candidateHashes, txKey, transferOwnership, matchPayoutTransfers, explainPayoutMismatch, mismatchWhat, proofProblems, DISPUTE_MSG, unknownNextStep,
+      type ProbeOutcome, type ManualPayoutProof,
+    } from './payoutDisputeSpec';
+    import { releaseOutcome, sanitizeReleaseReason } from './payoutRetrySpec';
+    import { computeWithdrawalFee, payoutBaseUnits, perTxLimitVerdict, dailyLimitVerdict, parsePayoutMode } from './fundsMath';
+    import { isFamilyVerified, tenantPayoutSecret, tenantRpcUrl } from './custody';
+    import { WITHDRAWAL_DEFAULTS, type WithdrawalConfig } from './withdrawalConfigSpec';
+    import { AnalyticsEvents } from './analyticsEvents';
+    import { fundsHoldOf, FUNDS_HOLD_PLAYER_MESSAGE } from './fundsHold';
+    import { riskFlagType } from './riskTypeLabels';
+    import type { WithdrawalRiskVerdict } from './withdrawalRiskVerdict';
+    
+    export class WithdrawalError extends DomainError {}
+    
+    export class PayoutCandidateError extends WithdrawalError {
+      readonly candidateTxHash: string;
+      constructor(message: string, candidateTxHash: string) {
+        super(message);
+        this.candidateTxHash = candidateTxHash;
+      }
+    }
+    
+    function emitWithdrawResolved(p: {
+      tenantId: string; userId: string;
+      outcome: 'APPROVED' | 'REJECTED' | 'PAID' | 'FAILED';
+      usdCents: bigint; network: string | null;
+    }): void {
+      AnalyticsEvents.withdrawResolved(prisma, p).catch(() => {});
+    }
+    
+    export type { WithdrawalConfig };
+    export { WITHDRAWAL_DEFAULTS };
+    
+    function num(v: unknown, d: number): number {
+      return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d;
+    }
+    
+    export function withdrawalConfig(tenant?: Tenant | null): WithdrawalConfig {
+      const cfg = (tenant?.config as Record<string, unknown> | null) ?? {};
+      const w = (cfg.withdrawal as Record<string, unknown> | undefined) ?? {};
+      const D = WITHDRAWAL_DEFAULTS;
+      return {
+        autoApprove: typeof w.autoApprove === 'boolean' ? w.autoApprove : D.autoApprove,
+        requirePaymentPassword: typeof w.requirePaymentPassword === 'boolean' ? w.requirePaymentPassword : D.requirePaymentPassword,
+        minUsd: num(w.minUsd, D.minUsd),
+        maxUsd: num(w.maxUsd, D.maxUsd),
+        feePercent: num(w.feePercent, D.feePercent),
+        feeFixedUsd: num(w.feeFixedUsd, D.feeFixedUsd),
+        dailyMaxUsd: num(w.dailyMaxUsd, D.dailyMaxUsd),
+        dailyMaxCount: num(w.dailyMaxCount, D.dailyMaxCount),
+        payoutNetworks: Array.isArray(w.payoutNetworks) ? (w.payoutNetworks as unknown[]).filter((x): x is string => typeof x === 'string') : D.payoutNetworks,
+        cryptoAutoApproveMaxUsd: num(w.cryptoAutoApproveMaxUsd, D.cryptoAutoApproveMaxUsd),
+        whitelistOnly: typeof w.whitelistOnly === 'boolean' ? w.whitelistOnly : D.whitelistOnly,
+        addressCooldownHours: num(w.addressCooldownHours, D.addressCooldownHours),
+        resetCooldownHours: num(w.resetCooldownHours, D.resetCooldownHours),
+        payoutMode: parsePayoutMode(w.payoutMode),
+      };
+    }
+    
+    export function isManualPayout(tenant?: Tenant | null): boolean {
+      return withdrawalConfig(tenant).payoutMode === 'MANUAL';
+    }
+    
+    export function availablePayoutNetworks(tenant: Tenant | null): DepositNetwork[] {
+      const enabled = withdrawalConfig(tenant).payoutNetworks;
+      const tronReady = !!tenant && isFamilyVerified(tenant, 'TRON')
+        && (isManualPayout(tenant) || !!tenantPayoutSecret(tenant));
+      return enabled.filter((n): n is DepositNetwork => {
+        if (!ALL_NETWORKS.includes(n as DepositNetwork)) return false;
+        const c = networkConfig(n as DepositNetwork);
+        if (!isNetworkAllowed(n as DepositNetwork) || !c.payoutToken) return false;
+        if (c.family === 'EVM') return true;
+        if (c.family === 'TRON') return tronReady;
+        return false;
+      });
+    }
+    
+    
+    export async function assertWithdrawalLimits(args: { tenant: Tenant; userId: string; amountCents: bigint; client?: Prisma.TransactionClient }): Promise<void> {
+      const cfg = withdrawalConfig(args.tenant);
+    
+      if (cfg.resetCooldownHours > 0) {
+        const db = args.client ?? prisma;
+        const u = await db.user.findUnique({ where: { id: args.userId }, select: { passwordResetAt: true } });
+        const v = cooldownVerdict(u?.passwordResetAt, cfg.resetCooldownHours, new Date());
+        if (v.blocked && v.openAt) {
+          throw new WithdrawalError(cooldownMessageWithHours(v.openAt, tenantTzOffsetMin(args.tenant), cfg.resetCooldownHours));
+        }
+      }
+      {
+        const ev = await evaluateHolds({
+          tenantId: args.tenant.id, userId: args.userId,
+          tzOffsetMin: tenantTzOffsetMin(args.tenant),
+          client: args.client,
+        });
+        if (ev.blockMessage) throw new WithdrawalError(ev.blockMessage);
+      }
+    
+      const perTx = perTxLimitVerdict(args.amountCents, cfg);
+      if (perTx) throw new WithdrawalError(perTx);
+    
+      if (cfg.dailyMaxUsd > 0 || cfg.dailyMaxCount > 0) {
+        const db = args.client ?? prisma;
+        const start = tzDayStartUtc(new Date(), tenantTzOffsetMin(args.tenant));
+        const rows = await db.transaction.findMany({
+          where: { tenantId: args.tenant.id, userId: args.userId, type: 'WITHDRAWAL', status: { in: ['PENDING', 'PROCESSING', 'COMPLETED'] }, createdAt: { gte: start } },
+          select: { amount: true },
+        });
+        const verdict = dailyLimitVerdict({ todayAmountsCents: rows.map((r) => r.amount), amountCents: args.amountCents, cfg });
+        if (verdict) throw new WithdrawalError(verdict);
+      }
+    }
+    
+    
+    export async function requestWithdrawal(args: {
+      tenantId: string;
+      userId: string;
+      usdAmount: bigint;    // USD cents (full requested amount, debited)
+      feeCents?: bigint;    // fee kept by platform (recognized to HOUSE on approval)
+      netCents?: bigint;    // amount actually paid out (usdAmount − fee)
+      payoutCurrency: string;
+      payoutAmount: string; // human crypto amount for the NET
+      rate: number;
+      idempotencyKey?: string; // dedupes double-submits (unique per tenant)
+      network?: DepositNetwork | null; // set → on-chain crypto payout; null → fiat/legacy
+      toAddress?: string | null;
+      payoutTokenContract?: string | null;
+      payoutTokenDecimals?: number | null;
+      tenant?: Tenant | null; // pass → authoritative in-tx daily-limit enforcement (TOCTOU-safe)
+    }) {
+      if (await fundsHoldOf(prisma, args.userId)) throw new WithdrawalError(FUNDS_HOLD_PLAYER_MESSAGE);
+      if (args.usdAmount <= 0n) throw new WithdrawalError('提现金额必须大于 0');
+      if (args.network && (!args.payoutTokenContract || args.payoutTokenDecimals == null)) {
+        throw new WithdrawalError('这条链此刻没有出款代币,提现暂不可用');
+      }
+      try {
+        return await prisma.$transaction(async (tx) => {
+          if (args.tenant) {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`wd:${args.tenantId}:${args.userId}`}, 0))`;
+            await assertWithdrawalLimits({ tenant: args.tenant, userId: args.userId, amountCents: args.usdAmount, client: tx });
+          }
+          const userAcc = await getOrCreateAccount(tx, { tenantId: args.tenantId, type: 'USER', currency: ACCOUNT_CURRENCY, userId: args.userId });
+          const extAcc = await getOrCreateAccount(tx, { tenantId: args.tenantId, type: 'EXTERNAL', currency: ACCOUNT_CURRENCY });
+          const txId = randomUUID();
+          const entry = await postJournal(tx, {
+            tenantId: args.tenantId, type: 'WITHDRAWAL',
+            idempotencyKey: `withdraw:request:${txId}`,
+            postings: [
+              { account: userAcc, amount: -args.usdAmount },
+              { account: extAcc, amount: args.usdAmount },
+            ],
+          });
+          return tx.transaction.create({
+            data: {
+              id: txId, // 上面那条凭证的锚指着它
+              tenantId: args.tenantId, userId: args.userId, type: 'WITHDRAWAL', status: 'PENDING',
+              currency: ACCOUNT_CURRENCY, amount: args.usdAmount, journalEntryId: entry.id,
+              idempotencyKey: args.idempotencyKey ?? null,
+              network: args.network ?? null, toAddress: args.toAddress ?? null,
+              payoutTokenContract: args.payoutTokenContract ?? null,
+              payoutTokenDecimals: args.payoutTokenDecimals ?? null,
+              metadata: {
+                payoutCurrency: args.payoutCurrency, payoutAmount: args.payoutAmount, rate: args.rate,
+                feeCents: (args.feeCents ?? 0n).toString(), netCents: (args.netCents ?? args.usdAmount).toString(),
+              },
+            },
+          });
+        });
+      } catch (e) {
+        if (e instanceof InsufficientFundsError) throw new WithdrawalError('余额不足');
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+          throw new WithdrawalError('请勿重复提交,请在记录中查看该笔提现');
+        }
+        throw e;
+      }
+    }
+    
+    export async function approveWithdrawal(args: {
+      transactionId: string; tenantId: string; actorLabel: string; isPlatform: boolean; ackRisk?: boolean; ip?: string;
+    }) {
+      const done = await prisma.$transaction(async (tx) => {
+        const txRow = await tx.transaction.findUnique({ where: { id: args.transactionId } });
+        if (!txRow || txRow.type !== 'WITHDRAWAL') throw new WithdrawalError('提现单不存在');
+        if (!args.isPlatform && txRow.tenantId !== args.tenantId) throw new WithdrawalError('无权操作');
+        if (txRow.status !== 'PENDING') throw new WithdrawalError('该提现单已处理');
+    
+        const meta = (txRow.metadata as Record<string, unknown>) ?? {};
+        if (meta.riskReview === true && !args.ackRisk) {
+          throw new WithdrawalError('该提现被风控标记为需审核,请确认已核实后再放行');
+        }
+    
+        const isPayout = txRow.network != null;
+    
+        const payoutCurrency = String(meta.payoutCurrency ?? '');
+        if (!isPayout && DEPOSIT_CURRENCIES.includes(payoutCurrency)) {
+          throw new WithdrawalError(
+            `这笔是 ${payoutCurrency} 提现,但没有出款网络 —— 该租户还没配置链上出款。`
+            + '现在放行会把单子标成「已完成」而链上不会打款。请先在「加密托管」配好出款网络,再来放行。',
+          );
+        }
+        const claim = await tx.transaction.updateMany({
+          where: { id: txRow.id, status: 'PENDING' },
+          data: {
+            status: isPayout ? 'PROCESSING' : 'COMPLETED',
+            ...(isPayout ? { payoutStatus: 'QUEUED' as const } : {}),
+            metadata: { ...meta, riskReview: false, ...(meta.riskReview === true ? { riskClearedBy: args.actorLabel } : {}) } as Prisma.InputJsonValue,
+          },
+        });
+        if (claim.count !== 1) throw new WithdrawalError('该提现单已处理');
+    
+        const feeCents = BigInt((meta.feeCents as string) ?? '0');
+        if (feeCents > 0n) {
+          const extAcc = await getOrCreateAccount(tx, { tenantId: txRow.tenantId, type: 'EXTERNAL', currency: txRow.currency });
+          const houseAcc = await getOrCreateAccount(tx, { tenantId: txRow.tenantId, type: 'HOUSE', currency: txRow.currency });
+          await postJournal(tx, {
+            tenantId: txRow.tenantId, type: 'ADJUSTMENT', reference: txRow.id,
+            idempotencyKey: `withdraw:fee:${txRow.id}`,
+            metadata: { reason: 'withdrawal_fee' },
+            postings: [
+              { account: extAcc, amount: -feeCents },
+              { account: houseAcc, amount: feeCents },
+            ],
+          });
+        }
+    
+        await tx.auditLog.create({
+          data: {
+            tenantId: txRow.tenantId, actorLabel: args.actorLabel, action: 'withdrawal.approve',
+            targetType: 'transaction', targetId: txRow.id,
+            metadata: { amount: txRow.amount.toString(), currency: txRow.currency, riskReviewed: meta.riskReview === true, payout: isPayout }, ip: args.ip,
+          },
+        });
+        return {
+          status: (isPayout ? 'PROCESSING' : 'COMPLETED') as 'PROCESSING' | 'COMPLETED',
+          tenantId: txRow.tenantId, userId: txRow.userId, amount: txRow.amount, network: txRow.network,
+        };
+      });
+      emitWithdrawResolved({
+        tenantId: done.tenantId, userId: done.userId, outcome: 'APPROVED',
+        usdCents: done.amount, network: done.network,
+      });
+      return { status: done.status };
+    }
+    
+    export async function maybeAutoApproveWithdrawal(args: { tenant: Tenant; transactionId: string; verdict: WithdrawalRiskVerdict }): Promise<'PENDING' | 'COMPLETED' | 'PROCESSING'> {
+      const cfg = withdrawalConfig(args.tenant);
+      if (!cfg.autoApprove) return 'PENDING';
+      const tx = await prisma.transaction.findUnique({ where: { id: args.transactionId }, select: { status: true, metadata: true, network: true, amount: true } });
+      if (!tx || tx.status !== 'PENDING') return 'PENDING';
+      const flagged = ((tx.metadata as Record<string, unknown>) ?? {}).riskReview === true;
+      if (flagged) return 'PENDING';
+      if (tx.network == null) return 'PENDING';
+      if (cfg.cryptoAutoApproveMaxUsd <= 0 || tx.amount > toMinorUnits(String(cfg.cryptoAutoApproveMaxUsd), ACCOUNT_CURRENCY)) return 'PENDING';
+      const res = await approveWithdrawal({ transactionId: args.transactionId, tenantId: args.tenant.id, actorLabel: '系统自动放行', isPlatform: false });
+      return res.status;
+    }
+    
+    export async function rejectWithdrawal(args: {
+      transactionId: string; tenantId: string; actorLabel: string; isPlatform: boolean; reason?: string; ip?: string;
+    }) {
+      const rejectNote = (args.reason ?? '').trim();
+      if (!rejectNote) throw new WithdrawalError('请填写拒绝原因 —— 这句话会展示给玩家,留空他只会看到一笔无法解释的退款');
+    
+      const done = await prisma.$transaction(async (tx) => {
+        const txRow = await tx.transaction.findUnique({ where: { id: args.transactionId } });
+        if (!txRow || txRow.type !== 'WITHDRAWAL') throw new WithdrawalError('提现单不存在');
+        if (!args.isPlatform && txRow.tenantId !== args.tenantId) throw new WithdrawalError('无权操作');
+        if (txRow.status !== 'PENDING') throw new WithdrawalError('该提现单已处理');
+    
+        const meta = (txRow.metadata as Record<string, unknown>) ?? {};
+        const claim = await tx.transaction.updateMany({
+          where: { id: txRow.id, status: 'PENDING' },
+          data: { status: 'CANCELLED', metadata: { ...meta, rejectReason: rejectNote } as Prisma.InputJsonValue },
+        });
+        if (claim.count !== 1) throw new WithdrawalError('该提现单已处理');
+    
+        const userAcc = await getOrCreateAccount(tx, { tenantId: txRow.tenantId, type: 'USER', currency: txRow.currency, userId: txRow.userId });
+        const extAcc = await getOrCreateAccount(tx, { tenantId: txRow.tenantId, type: 'EXTERNAL', currency: txRow.currency });
+        await postJournal(tx, {
+          tenantId: txRow.tenantId, type: 'ADJUSTMENT', reference: txRow.id,
+          idempotencyKey: `withdraw:reject:${txRow.id}`,
+          metadata: { reason: 'withdrawal_rejected', ...(rejectNote ? { rejectNote } : {}) },
+          postings: [
+            { account: extAcc, amount: -txRow.amount },
+            { account: userAcc, amount: txRow.amount },
+          ],
+        });
+        await tx.auditLog.create({
+          data: {
+            tenantId: txRow.tenantId, actorLabel: args.actorLabel, action: 'withdrawal.reject',
+            targetType: 'transaction', targetId: txRow.id,
+            metadata: { amount: txRow.amount.toString(), reason: args.reason ?? '' }, ip: args.ip,
+          },
+        });
+        return {
+          status: 'CANCELLED' as const,
+          tenantId: txRow.tenantId, userId: txRow.userId, amount: txRow.amount, network: txRow.network,
+        };
+      });
+      emitWithdrawResolved({
+        tenantId: done.tenantId, userId: done.userId, outcome: 'REJECTED',
+        usdCents: done.amount, network: done.network,
+      });
+      return { status: done.status };
+    }
+    
+    
+    
+    async function logPayoutRecoveryFailure(transactionId: string, tenantId: string, txHash: string, err: unknown) {
+      await prisma.auditLog.create({
+        data: {
+          tenantId, actorLabel: 'system', action: 'payout.recover.failed',
+          targetType: 'transaction', targetId: transactionId,
+          metadata: { txHash, error: err instanceof Error ? err.message : String(err),
+            note: '链上已查到该笔转账,但回写 SENT 失败 —— 钱已出账、单子仍在排队,需人工核对' },
+        },
+      }).catch(() => {});
+    }
+    
+    async function payoutTxHashTakenByOther(tenantId: string, txHash: string, exceptId: string, db: Prisma.TransactionClient | typeof prisma = prisma): Promise<boolean> {
+      const hit = await db.transaction.findFirst({
+        where: { tenantId, type: 'WITHDRAWAL', txHash: { equals: txHash, mode: 'insensitive' }, id: { not: exceptId } },
+        select: { id: true },
+      });
+      return hit !== null;
+    }
+    
+    async function logPayoutRecoverSkipped(transactionId: string, tenantId: string, txHash: string) {
+      await prisma.auditLog.create({
+        data: {
+          tenantId, actorLabel: 'system', action: 'payout.recover.skipped',
+          targetType: 'transaction', targetId: transactionId,
+          metadata: { txHash, note: '探针找到的这笔链上转账已是本租户另一笔提现的付款,不认领给这一单;本单照常交签名器' },
+        },
+      }).catch(() => {});
+    }
+    
+    const probeUnknown = (e: unknown): ProbeOutcome => ({ kind: 'unknown', why: e instanceof Error ? e.message.slice(0, 120) : String(e) });
+    
+    async function takenHashSet(tenantId: string, hashes: string[], exceptId: string): Promise<Set<string>> {
+      if (hashes.length === 0) return new Set();
+      const rows = await prisma.transaction.findMany({
+        where: { tenantId, type: 'WITHDRAWAL', id: { not: exceptId }, OR: hashes.map((h) => ({ txHash: { equals: h, mode: 'insensitive' as const } })) },
+        select: { txHash: true },
+      });
+      return new Set(rows.map((r) => txKey(r.txHash ?? '')));
+    }
+    
+    function firstTaken(o: ProbeOutcome, taken: Set<string>): string | null {
+      return o.kind === 'scanned' ? o.candidates.find((c) => taken.has(txKey(c.txHash)))?.txHash ?? null : null;
+    }
+    
+    async function noteProbeHold(transactionId: string, tenantId: string, why: string): Promise<void> {
+      const row = await prisma.transaction.findFirst({ where: { id: transactionId, tenantId, payoutStatus: 'QUEUED' }, select: { metadata: true } });
+      if (!row) return;
+      const meta = (row.metadata as Record<string, unknown>) ?? {};
+      const note = `链上核对失败,本轮未派单(防止重复打款):${why}`;
+      if (meta.payoutFailNote === note) return;
+      await prisma.transaction.updateMany({
+        where: { id: transactionId, tenantId, payoutStatus: 'QUEUED' },
+        data: { metadata: { ...meta, payoutFailNote: note, payoutFailAt: new Date().toISOString() } as never },
+      }).catch(() => { /* 留痕失败不该让这一轮派单中断 */ });
+    }
+    
+    async function closeContestedFlags(
+      db: Prisma.TransactionClient | typeof prisma, tenantId: string, transactionId: string, resolvedById: string | null, resolution: string,
+    ): Promise<number> {
+      const r = await db.riskFlag.updateMany({
+        where: { tenantId, type: 'payout_transfer_contested', status: 'OPEN', detail: { path: ['transactionId'], equals: transactionId } },
+        data: { status: 'RESOLVED', resolvedById, resolvedAt: new Date(), resolution },
+      });
+      return r.count;
+    }
+    
+    async function postPayoutRefund(
+      tx: Prisma.TransactionClient, row: Pick<Transaction, 'id' | 'tenantId' | 'userId' | 'currency' | 'amount' | 'metadata'>,
+    ): Promise<void> {
+      const meta = (row.metadata as Record<string, unknown>) ?? {};
+      const feeCents = BigInt((meta.feeCents as string) ?? '0');
+      const netCents = row.amount - feeCents;
+      const userAcc = await getOrCreateAccount(tx, { tenantId: row.tenantId, type: 'USER', currency: row.currency, userId: row.userId });
+      const extAcc = await getOrCreateAccount(tx, { tenantId: row.tenantId, type: 'EXTERNAL', currency: row.currency });
+      const postings = [
+        { account: extAcc, amount: -netCents },
+        { account: userAcc, amount: row.amount },
+      ];
+      if (feeCents > 0n) {
+        const houseAcc = await getOrCreateAccount(tx, { tenantId: row.tenantId, type: 'HOUSE', currency: row.currency });
+        postings.push({ account: houseAcc, amount: -feeCents });
+      }
+      await postJournal(tx, { tenantId: row.tenantId, type: 'ADJUSTMENT', reference: row.id, idempotencyKey: `withdraw:payout-failed:${row.id}`, metadata: { reason: 'payout_failed' }, postings });
+      await sendToTenantUsers({ tenantId: row.tenantId, senderLabel: '提现', title: '提现已退回', body: `您的提现 ${fromMinorUnits(row.amount, ACCOUNT_CURRENCY)} USD 打款失败,已退回余额。`, targetUserId: row.userId }).catch(() => {});
+    }
+    
+    export async function markPayoutSent(args: {
+      transactionId: string; tenantId: string; isPlatform: boolean; txHash: string; actorLabel: string; ip?: string;
+    }) {
+      const txHash = args.txHash.trim();
+      return prisma.$transaction(async (tx) => {
+        const row = await tx.transaction.findUnique({ where: { id: args.transactionId } });
+        if (!row || row.type !== 'WITHDRAWAL') throw new WithdrawalError('提现单不存在');
+        const family = row.network ? (familyOf(row.network as DepositNetwork) as TxHashFamily) : null;
+        if (!isValidTxHash(txHash, family)) {
+          throw new WithdrawalError(`txHash 格式不正确 —— 需要${family ? TX_HASH_SHAPE[family].hint : '有效的交易哈希'}`);
+        }
+        if (!args.isPlatform && row.tenantId !== args.tenantId) throw new WithdrawalError('无权操作');
+        if (await payoutTxHashTakenByOther(row.tenantId, txHash, row.id, tx)) throw new WithdrawalError('该交易哈希已用于本租户另一笔提现,不能再记给这一单');
+        const claim = await tx.transaction.updateMany({
+          where: { id: row.id, payoutStatus: { in: ['QUEUED', 'STALLED'] } },
+          data: { payoutStatus: 'SENT', txHash },
+        });
+        if (claim.count !== 1) throw new WithdrawalError('该出款已处理或不在待打款状态');
+        await tx.auditLog.create({ data: { tenantId: row.tenantId, actorLabel: args.actorLabel, action: 'payout.sent', targetType: 'transaction', targetId: row.id, metadata: { txHash }, ip: args.ip } });
+        return { ok: true };
+      });
+    }
+    
+    export async function confirmPayout(transactionId: string, logRef: string): Promise<'ok' | 'taken' | 'noop'> {
+      const holder = await prisma.transaction.findUnique({ where: { payoutLogRef: logRef }, select: { id: true } });
+      if (holder && holder.id !== transactionId) return 'taken';
+      try {
+        const claim = await prisma.transaction.updateMany({
+          where: { id: transactionId, payoutStatus: 'SENT' },
+          data: { payoutStatus: 'CONFIRMED', status: 'COMPLETED', payoutLogRef: logRef },
+        });
+        if (claim.count !== 1) return 'noop';
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return 'taken';
+        throw e;
+      }
+      const tx = await prisma.transaction.findUnique({ where: { id: transactionId }, select: { tenantId: true, userId: true, amount: true, network: true, metadata: true } });
+      if (tx) {
+        await sendToTenantUsers({ tenantId: tx.tenantId, senderLabel: '提现', title: '提现已到账', body: `您的提现 ${fromMinorUnits(tx.amount, ACCOUNT_CURRENCY)} USD 已链上打款并确认。`, targetUserId: tx.userId }).catch(() => {});
+        emitWithdrawResolved({ tenantId: tx.tenantId, userId: tx.userId, outcome: 'PAID', usdCents: tx.amount, network: tx.network });
+        if (((tx.metadata as Record<string, unknown>) ?? {}).disputedAt) {
+          await closeContestedFlags(prisma, tx.tenantId, transactionId, null, `随提现 ${transactionId.slice(0, 8)} 链上到账一并关闭`).catch(() => {});
+        }
+      }
+      return 'ok';
+    }
+    
+    export async function failPayout(args: {
+      transactionId: string; tenantId: string; isPlatform: boolean; reason: string; allowSent?: boolean; actorLabel: string; ip?: string;
+    }): Promise<boolean> {
+      if (!args.allowSent) {
+        const pre = await prisma.transaction.findUnique({
+          where: { id: args.transactionId },
+          select: { type: true, tenantId: true, payoutStatus: true, payoutClaimedAt: true, payoutFirstClaimedAt: true, createdAt: true,
+            network: true, toAddress: true, amount: true, metadata: true, payoutTokenContract: true, payoutTokenDecimals: true },
+        });
+        if (pre && pre.type === 'WITHDRAWAL' && (args.isPlatform || pre.tenantId === args.tenantId)
+            && (pre.payoutStatus === 'QUEUED' || pre.payoutStatus === 'STALLED') && pre.payoutClaimedAt && pre.network && pre.toAddress) {
+          const tenant = await tenantById(pre.tenantId);
+          if (tenant && pre.payoutTokenContract && pre.payoutTokenDecimals != null) {
+            const meta = (pre.metadata as Record<string, unknown>) ?? {};
+            const netCents = meta.netCents ? BigInt(meta.netCents as string) : pre.amount;
+            const netBaseUnits = payoutBaseUnits(netCents, pre.payoutTokenDecimals);
+            const outcome = await findExistingPayoutTx({
+              tenant, network: pre.network, toAddress: pre.toAddress, netBaseUnits,
+              tokenContract: pre.payoutTokenContract,
+              sinceMs: (pre.payoutFirstClaimedAt ?? pre.createdAt).getTime(),
+            }).catch(probeUnknown);
+            const taken = await takenHashSet(pre.tenantId, candidateHashes(outcome), args.transactionId);
+            const d = decideProbe(outcome, netBaseUnits, (h) => taken.has(txKey(h)), 'refund');
+            const skipped = firstTaken(outcome, taken);
+            if (skipped && d.action !== 'recover') await logPayoutRecoverSkipped(args.transactionId, pre.tenantId, skipped);
+            if (d.action === 'recover') {
+              const existingTx = d.txHash;
+              await markPayoutSent({ transactionId: args.transactionId, tenantId: pre.tenantId, isPlatform: true, txHash: existingTx, actorLabel: 'recover:onchain-probe(failPayout)' })
+                .catch((e) => logPayoutRecoveryFailure(args.transactionId, pre.tenantId, existingTx, e));
+              return false; // already paid on-chain → not failed, not refunded
+            }
+            if (d.action === 'refuseCandidate') {
+              throw new PayoutCandidateError(`链上发现一笔可能是这单付款的转账 ${d.txHash} —— 金额与应付不完全一致,系统不自动认领,也不退款。请人工核对链上后处理`, d.txHash);
+            }
+            if (d.action === 'refuseUnknown') {
+              throw new WithdrawalError(`链上核对失败,不能退回(防止重复打款):${d.why}。${unknownNextStep(d.why)}`);
+            }
+            if (pre.payoutClaimedAt.getTime() > Date.now() - PAYOUT_CLAIM_TTL_MS) {
+              throw new WithdrawalError('该出款正被签名器领取处理,可能即将广播,请稍后重试');
+            }
+          } else {
+            throw new WithdrawalError('单据上没有出款代币(2026-09-02 之前建的历史单),无法核对链上是否已经付过,不能自动退回。请人工核对链上后找技术');
+          }
+        }
+      }
+      const done = await prisma.$transaction(async (tx) => {
+        const row = await tx.transaction.findUnique({ where: { id: args.transactionId } });
+        if (!row || row.type !== 'WITHDRAWAL') throw new WithdrawalError('提现单不存在');
+        if (!args.isPlatform && row.tenantId !== args.tenantId) throw new WithdrawalError('无权操作');
+        const from: ('QUEUED' | 'SENT' | 'STALLED')[] = args.allowSent ? ['QUEUED', 'STALLED', 'SENT'] : ['QUEUED', 'STALLED'];
+        const claim = await tx.transaction.updateMany({
+          where: { id: row.id, payoutStatus: { in: from } },
+          data: { payoutStatus: 'FAILED', status: 'CANCELLED', payoutError: args.reason },
+        });
+        if (claim.count !== 1) return null; // 没抢到 = 已是终态,不该再发一条"失败"
+        await postPayoutRefund(tx, row);
+        await tx.auditLog.create({ data: { tenantId: row.tenantId, actorLabel: args.actorLabel, action: 'payout.fail', targetType: 'transaction', targetId: row.id, metadata: { reason: args.reason }, ip: args.ip } });
+        return { tenantId: row.tenantId, userId: row.userId, amount: row.amount, network: row.network };
+      });
+      if (!done) return false;
+      emitWithdrawResolved({
+        tenantId: done.tenantId, userId: done.userId, outcome: 'FAILED',
+        usdCents: done.amount, network: done.network,
+      });
+      return true;
+    }
+    
+    const PAYOUT_CLAIM_TTL_MS = 10 * 60 * 1000;
+    
+    export interface ClaimedPayout {
+      id: string;
+      network: string;
+      tokenContract: string;
+      tokenDecimals: number;
+      toAddress: string;
+      amountBaseUnits: string; // token base units (net) to send
+      netUsdDisplayOnly: number;
+      rpcUrl: string | null;
+    }
+    
+    async function noteMissingPinnedToken(transactionId: string, tenantId: string): Promise<void> {
+      await prisma.transaction.updateMany({
+        where: { id: transactionId, tenantId, payoutStatus: 'QUEUED' },
+        data: { payoutError: '单据上没有出款代币(2026-09-02 之前建的历史单)—— 请人工核对后重建或手动打款' },
+      }).catch(() => { /* 留痕失败不该让这一轮派单中断 */ });
+    }
+    
+    
+    export async function claimQueuedPayouts(tenantId: string, limit = 20): Promise<ClaimedPayout[]> {
+      const now = new Date();
+      const stale = new Date(Date.now() - PAYOUT_CLAIM_TTL_MS);
+      const staleOr = [{ payoutClaimedAt: null }, { payoutClaimedAt: { lt: stale } }];
+      const candidates = await prisma.transaction.findMany({
+        where: {
+          tenantId, type: 'WITHDRAWAL', payoutStatus: 'QUEUED', network: { not: null },
+          AND: [{ OR: staleOr }, { OR: [{ payoutRetryAt: null }, { payoutRetryAt: { lte: now } }] }],
+        },
+        take: limit, orderBy: { createdAt: 'asc' },
+        select: { id: true, network: true, toAddress: true, amount: true, metadata: true, payoutClaimedAt: true,
+          payoutFirstClaimedAt: true, createdAt: true, payoutTokenContract: true, payoutTokenDecimals: true },
+      });
+      let tenant: Tenant | null | undefined; // lazily loaded, only for on-chain probes
+      const won: ClaimedPayout[] = [];
+      for (const c of candidates) {
+        if (!c.network || !c.toAddress) continue;
+        if (!c.payoutTokenContract || c.payoutTokenDecimals == null) {
+          await noteMissingPinnedToken(c.id, tenantId);
+          continue;
+        }
+        const meta = (c.metadata as Record<string, unknown>) ?? {};
+        const netCents = meta.netCents ? BigInt(meta.netCents as string) : c.amount;
+        const netBaseUnits = payoutBaseUnits(netCents, c.payoutTokenDecimals);
+    
+        if (c.payoutClaimedAt) {
+          if (tenant === undefined) tenant = await tenantById(tenantId);
+          const outcome: ProbeOutcome = tenant
+            ? await findExistingPayoutTx({
+              tenant, network: c.network, toAddress: c.toAddress, netBaseUnits,
+              tokenContract: c.payoutTokenContract,
+              sinceMs: (c.payoutFirstClaimedAt ?? c.createdAt).getTime(),
+            }).catch(probeUnknown)
+            : { kind: 'unknown', why: '租户不存在' };
+          const taken = await takenHashSet(tenantId, candidateHashes(outcome), c.id);
+          const d = decideProbe(outcome, netBaseUnits, (h) => taken.has(txKey(h)), 'claim');
+          const skipped = firstTaken(outcome, taken);
+          if (skipped && d.action !== 'recover') await logPayoutRecoverSkipped(c.id, tenantId, skipped);
+          if (d.action === 'recover') {
+            const existingTx = d.txHash;
+            await markPayoutSent({ transactionId: c.id, tenantId, isPlatform: true, txHash: existingTx, actorLabel: 'recover:onchain-probe' })
+              .catch((e) => logPayoutRecoveryFailure(c.id, tenantId, existingTx, e));
+            continue; // recovered — do NOT hand to signer
+          }
+          if (d.action === 'refuseUnknown') {
+            await noteProbeHold(c.id, tenantId, d.why);
+            continue;
+          }
+        }
+    
+        const claim = await prisma.transaction.updateMany({
+          where: { id: c.id, payoutStatus: 'QUEUED', OR: staleOr },
+          data: { payoutClaimedAt: now },
+        });
+        if (claim.count !== 1) continue;
+        await prisma.transaction.updateMany({ where: { id: c.id, payoutFirstClaimedAt: null }, data: { payoutFirstClaimedAt: now } });
+        if (tenant === undefined) tenant = await tenantById(tenantId); // rpcUrl 下发需要租户 config
+        won.push({
+          id: c.id, network: c.network, tokenContract: c.payoutTokenContract, tokenDecimals: c.payoutTokenDecimals,
+          toAddress: c.toAddress, amountBaseUnits: netBaseUnits.toString(), netUsdDisplayOnly: Number(netCents) / 100,
+          rpcUrl: (tenant ? tenantRpcUrl(tenant, c.network) : null) || networkConfig(c.network).rpcUrl || null,
+        });
+      }
+      return won;
+    }
+    
+    const RELEASED_CLAIM_SENTINEL = new Date(0);
+    export async function releasePayoutClaim(id: string, tenantId: string, reason?: string): Promise<boolean> {
+      const row = await prisma.transaction.findFirst({
+        where: { id, tenantId, payoutStatus: 'QUEUED' },
+        select: { payoutAttempts: true, payoutClaimedAt: true, metadata: true },
+      });
+      if (!row) return false;
+      const { attempts, stalled, retryAt } = releaseOutcome(row.payoutAttempts, Date.now());
+      const note = sanitizeReleaseReason(reason);
+      const meta = (row.metadata as Record<string, unknown>) ?? {};
+      const r = await prisma.transaction.updateMany({
+        where: { id, tenantId, payoutStatus: 'QUEUED', payoutClaimedAt: row.payoutClaimedAt },
+        data: {
+          payoutClaimedAt: RELEASED_CLAIM_SENTINEL,
+          payoutAttempts: attempts,
+          payoutRetryAt: retryAt,
+          ...(stalled ? { payoutStatus: 'STALLED' as const } : {}),
+          metadata: { ...meta, payoutFailNote: note, payoutFailAt: new Date().toISOString() } as never,
+        },
+      });
+      if (r.count === 1 && stalled) {
+        await prisma.auditLog.create({
+          data: {
+            tenantId, actorLabel: 'M2 signer', action: 'payout.stalled', targetType: 'transaction', targetId: id,
+            metadata: { attempts, reason: note, note: '广播前失败重试耗尽 —— 钱未动、未退款,等运营在提现审核页「重新打款」或退回' },
+          },
+        }).catch(() => {});
+      }
+      return r.count === 1;
+    }
+    
+    export async function retryStalledPayout(args: {
+      transactionId: string; tenantId: string; isPlatform: boolean; actorLabel: string; ip?: string;
+    }): Promise<void> {
+      const row = await prisma.transaction.findUnique({
+        where: { id: args.transactionId },
+        select: { type: true, tenantId: true, payoutStatus: true, payoutAttempts: true, metadata: true },
+      });
+      if (!row || row.type !== 'WITHDRAWAL') throw new WithdrawalError('提现单不存在');
+      if (!args.isPlatform && row.tenantId !== args.tenantId) throw new WithdrawalError('无权操作');
+      const r = await prisma.transaction.updateMany({
+        where: { id: args.transactionId, payoutStatus: 'STALLED' },
+        data: { payoutStatus: 'QUEUED', payoutAttempts: 0, payoutRetryAt: null },
+      });
+      if (r.count !== 1) throw new WithdrawalError('该单不在「打款失败·待处理」状态');
+      const meta = (row.metadata as Record<string, unknown>) ?? {};
+      await prisma.auditLog.create({
+        data: {
+          tenantId: row.tenantId, actorLabel: args.actorLabel, action: 'payout.retry', targetType: 'transaction', targetId: args.transactionId,
+          metadata: { previousAttempts: row.payoutAttempts, lastFailNote: (meta.payoutFailNote as string) ?? null }, ip: args.ip,
+        },
+      });
+    }
+    
+    
+    export async function markPayoutDisputed(
+      transactionId: string, args: { txHash: string; logRef: string; transferBaseUnits: bigint },
+    ): Promise<boolean> {
+      const row = await prisma.transaction.findUnique({ where: { id: transactionId }, select: { type: true, tenantId: true, userId: true, metadata: true } });
+      if (!row || row.type !== 'WITHDRAWAL') return false;
+      const holder = await prisma.transaction.findUnique({ where: { payoutLogRef: args.logRef }, select: { id: true, tenantId: true } });
+      const occupierId = holder && holder.tenantId === row.tenantId ? holder.id : null;
+      const meta = (row.metadata as Record<string, unknown>) ?? {};
+      const now = new Date().toISOString();
+      const note = `记录的打款哈希已是另一笔提现${occupierId ? `(${occupierId.slice(0, 8)})` : ''}的付款 —— 这笔提现没有属于自己的链上付款证据,请在提现审核页核实处理`;
+      const r = await prisma.transaction.updateMany({
+        where: { id: transactionId, payoutStatus: 'SENT', txHash: args.txHash },
+        data: {
+          payoutStatus: 'DISPUTED',
+          metadata: {
+            ...meta, disputedWith: occupierId, disputedLogRef: args.logRef, disputedTransferBaseUnits: args.transferBaseUnits.toString(),
+            disputedAt: now, payoutCheckNote: note, payoutCheckAt: now,
+          } as never,
+        },
+      });
+      if (r.count !== 1) return false;
+      await prisma.auditLog.create({
+        data: {
+          tenantId: row.tenantId, actorLabel: '出款监听', action: 'payout.disputed', targetType: 'transaction', targetId: transactionId,
+          metadata: { txHash: args.txHash, logRef: args.logRef, occupierId, transferBaseUnits: args.transferBaseUnits.toString() },
+        },
+      }).catch(() => {});
+      const open = await prisma.riskFlag.findFirst({
+        where: { tenantId: row.tenantId, type: 'payout_transfer_contested', status: 'OPEN', detail: { path: ['transactionId'], equals: transactionId } },
+        select: { id: true },
+      });
+      if (!open) {
+        await prisma.riskFlag.create({
+          data: {
+            tenantId: row.tenantId, userId: row.userId, type: riskFlagType('payout_transfer_contested'), severity: 'HIGH',
+            detail: { transactionId, note, txHash: args.txHash, occupierId },
+          },
+        }).catch(() => {});
+      }
+      return true;
+    }
+    
+    async function loadDisputed(transactionId: string, tenantId: string, isPlatform: boolean) {
+      const row = await prisma.transaction.findUnique({ where: { id: transactionId } });
+      if (!row || row.type !== 'WITHDRAWAL') throw new WithdrawalError('提现单不存在');
+      if (!isPlatform && row.tenantId !== tenantId) throw new WithdrawalError('无权操作');
+      if (row.payoutStatus !== 'DISPUTED') throw new WithdrawalError(DISPUTE_MSG.notDisputed);
+      if (!row.network || !row.toAddress || !row.payoutTokenContract || row.payoutTokenDecimals == null) {
+        throw new WithdrawalError('单据缺少链 / 收款地址 / 出款代币,无法核对链上。请找技术');
+      }
+      const meta = (row.metadata as Record<string, unknown>) ?? {};
+      const netCents = meta.netCents ? BigInt(meta.netCents as string) : row.amount;
+      return {
+        row, meta,
+        network: row.network, toAddress: row.toAddress, tokenContract: row.payoutTokenContract,
+        tokenDecimals: row.payoutTokenDecimals,
+        tokenSymbol: typeof meta.payoutCurrency === 'string' ? meta.payoutCurrency : '',
+        need: payoutBaseUnits(netCents, row.payoutTokenDecimals),
+      };
+    }
+    
+    export async function refundDisputedPayout(args: {
+      transactionId: string; tenantId: string; isPlatform: boolean; reason?: string; attestNoOffTreasury?: boolean;
+      actorLabel: string; actorId?: string | null; ip?: string;
+    }): Promise<void> {
+      const reason = (args.reason ?? '').trim();
+      if (!reason) throw new WithdrawalError(DISPUTE_MSG.reason);
+      if (args.attestNoOffTreasury !== true) throw new WithdrawalError(DISPUTE_MSG.attest);
+      const { row, meta, network, toAddress, tokenContract, need } = await loadDisputed(args.transactionId, args.tenantId, args.isPlatform);
+      const tenant = await tenantById(row.tenantId);
+      if (!tenant) throw new WithdrawalError('租户不存在');
+    
+      const occ = row.txHash
+        ? await prisma.transaction.findFirst({
+          where: {
+            tenantId: row.tenantId, type: 'WITHDRAWAL', id: { not: row.id }, payoutStatus: 'CONFIRMED',
+            payoutLogRef: { startsWith: `${network}:${row.txHash}:`, mode: 'insensitive' },
+          },
+          select: { id: true, userId: true, toAddress: true, amount: true, metadata: true, payoutTokenContract: true, payoutTokenDecimals: true },
+        })
+        : null;
+      if (!occ) throw new WithdrawalError(DISPUTE_MSG.occupierGone);
+    
+      const occMeta = (occ.metadata as Record<string, unknown>) ?? {};
+      const occNet = occMeta.netCents ? BigInt(occMeta.netCents as string) : occ.amount;
+      const ownership = transferOwnership({
+        transferBaseUnits: typeof meta.disputedTransferBaseUnits === 'string' ? BigInt(meta.disputedTransferBaseUnits) : null,
+        selfNeed: need,
+        occupierNeed: occ.payoutTokenDecimals != null ? payoutBaseUnits(occNet, occ.payoutTokenDecimals) : null,
+        sameToken: !!occ.payoutTokenContract && addrKey(network, occ.payoutTokenContract) === addrKey(network, tokenContract),
+        sameUser: occ.userId === row.userId,
+        sameAddress: !!occ.toAddress && addrKey(network, occ.toAddress) === addrKey(network, toAddress),
+      });
+      if (ownership === 'self') throw new WithdrawalError(DISPUTE_MSG.self);
+      if (ownership === 'unclear') throw new WithdrawalError(DISPUTE_MSG.unclear);
+    
+      const outcome = await findExistingPayoutTx({
+        tenant, network, toAddress, netBaseUnits: need, tokenContract,
+        sinceMs: (row.payoutFirstClaimedAt ?? row.createdAt).getTime(),
+      }).catch(probeUnknown);
+      const taken = await takenHashSet(row.tenantId, candidateHashes(outcome), row.id);
+      const d = decideProbe(outcome, need, (h) => taken.has(txKey(h)), 'disputeRefund');
+      if (d.action === 'refuseCandidate') throw new PayoutCandidateError(DISPUTE_MSG.candidate(d.txHash), d.txHash);
+      if (d.action === 'refuseUnknown') throw new WithdrawalError(DISPUTE_MSG.unknown(d.why));
+    
+      const now = new Date().toISOString();
+      await prisma.$transaction(async (tx) => {
+        const claim = await tx.transaction.updateMany({
+          where: { id: row.id, payoutStatus: 'DISPUTED' },
+          data: {
+            payoutStatus: 'FAILED', status: 'CANCELLED', payoutError: reason, txHash: null,
+            metadata: { ...meta, disputedTxHash: row.txHash, payoutCheckNote: null, disputeResolution: { kind: 'refund', by: args.actorLabel, at: now, reason, ownership, occupierId: occ.id } } as never,
+          },
+        });
+        if (claim.count !== 1) throw new WithdrawalError(DISPUTE_MSG.notDisputed);
+        await postPayoutRefund(tx, row);
+        const closedFlags = await closeContestedFlags(tx, row.tenantId, row.id, args.actorId ?? null, `随提现 ${row.id.slice(0, 8)} 核实退回一并关闭`);
+        await tx.auditLog.create({
+          data: {
+            tenantId: row.tenantId, actorLabel: args.actorLabel, action: 'payout.dispute.refund', targetType: 'transaction', targetId: row.id,
+            metadata: { reason, attestNoOffTreasury: true, recordedTxHash: row.txHash, occupierId: occ.id, ownership, probe: 'none', closedFlags },
+            ip: args.ip,
+          },
+        });
+      });
+      emitWithdrawResolved({ tenantId: row.tenantId, userId: row.userId, outcome: 'FAILED', usdCents: row.amount, network });
+    }
+    
+    async function verifyManualTransfer(
+      d: Awaited<ReturnType<typeof loadDisputed>>, tenant: Tenant, txHash: string, opts: { requireTreasury: boolean; requireConfirmations: boolean },
+    ) {
+      const family = familyOf(d.network) as TxHashFamily;
+      if (!isValidTxHash(txHash, family)) throw new WithdrawalError(`txHash 格式不正确 —— 需要${TX_HASH_SHAPE[family].hint}`);
+      if (await payoutTxHashTakenByOther(d.row.tenantId, txHash, d.row.id)) throw new WithdrawalError(DISPUTE_MSG.hashTaken);
+      if (d.row.txHash && txKey(d.row.txHash) === txKey(txHash)) throw new WithdrawalError(DISPUTE_MSG.logRefTaken);
+      const read = await readPayoutTx(tenant, d.network, txHash);
+      if (read.kind === 'unknown') throw new WithdrawalError(DISPUTE_MSG.unknown(read.why));
+      if (read.kind === 'not_mined') throw new WithdrawalError(DISPUTE_MSG.notMined);
+      if (read.kind === 'reverted') throw new WithdrawalError(DISPUTE_MSG.reverted);
+      const need = networkConfig(d.network).confirmations;
+      if (opts.requireConfirmations && read.confirmations < need) throw new WithdrawalError(DISPUTE_MSG.unconfirmed(read.confirmations, need));
+      const to = addrKey(d.network, d.toAddress);
+      const token = addrKey(d.network, d.tokenContract);
+      if (!to || !token) throw new WithdrawalError('单据上的收款地址或出款代币认不出来,无法核对链上。请找技术');
+      const want = { token, to, minBaseUnits: d.need };
+      const off = explainPayoutMismatch(read.transfers, want);
+      if (off) {
+        const fmt = (b: bigint) => `${formatBaseUnits(b, d.tokenDecimals)}${d.tokenSymbol ? ` ${d.tokenSymbol}` : ''}`;
+        throw new WithdrawalError(DISPUTE_MSG.mismatch(mismatchWhat(off, fmt, d.need)));
+      }
+      const content = matchPayoutTransfers(read.transfers, want);
+      if (!opts.requireTreasury) return content;
+      const fromOk = matchPayoutTransfers(content, { ...want, fromSet: treasuryKeys(tenant, d.network) });
+      if (fromOk.length === 0) throw new WithdrawalError(DISPUTE_MSG.notTreasury);
+      return fromOk;
+    }
+    
+    export async function repointDisputedPayout(args: {
+      transactionId: string; tenantId: string; isPlatform: boolean; txHash: string; reason?: string; actorLabel: string; ip?: string;
+    }): Promise<void> {
+      const reason = (args.reason ?? '').trim();
+      if (!reason) throw new WithdrawalError(DISPUTE_MSG.reason);
+      const d = await loadDisputed(args.transactionId, args.tenantId, args.isPlatform);
+      const tenant = await tenantById(d.row.tenantId);
+      if (!tenant) throw new WithdrawalError('租户不存在');
+      const txHash = args.txHash.trim();
+      await verifyManualTransfer(d, tenant, txHash, { requireTreasury: true, requireConfirmations: false });
+      const now = new Date().toISOString();
+      const r = await prisma.transaction.updateMany({
+        where: { id: d.row.id, payoutStatus: 'DISPUTED' },
+        data: {
+          payoutStatus: 'SENT', txHash,
+          metadata: { ...d.meta, disputedTxHash: d.row.txHash, payoutCheckNote: null, disputeResolution: { kind: 'repoint', by: args.actorLabel, at: now, reason, txHash } } as never,
+        },
+      });
+      if (r.count !== 1) throw new WithdrawalError(DISPUTE_MSG.notDisputed);
+      await prisma.auditLog.create({
+        data: {
+          tenantId: d.row.tenantId, actorLabel: args.actorLabel, action: 'payout.dispute.repoint', targetType: 'transaction', targetId: d.row.id,
+          metadata: { reason, fromTxHash: d.row.txHash, toTxHash: txHash }, ip: args.ip,
+        },
+      });
+    }
+    
+    export async function markDisputedPaid(args: {
+      transactionId: string; tenantId: string; isPlatform: boolean; proof: ManualPayoutProof;
+      actorLabel: string; actorId?: string | null; ip?: string;
+    }): Promise<void> {
+      const problems = proofProblems(args.proof, Date.now());
+      if (problems.length) throw new WithdrawalError(`付款证明缺少:${problems.join('、')}`);
+      const d = await loadDisputed(args.transactionId, args.tenantId, args.isPlatform);
+      let bind: { txHash: string; logRef: string } | null = null;
+      if (args.proof.method === 'onchain') {
+        const tenant = await tenantById(d.row.tenantId);
+        if (!tenant) throw new WithdrawalError('租户不存在');
+        const txHash = args.proof.txHash.trim();
+        const matches = await verifyManualTransfer(d, tenant, txHash, { requireTreasury: false, requireConfirmations: true });
+        for (const m of matches) {
+          const logRef = `${d.network}:${txHash}:${m.logIndex}`;
+          const holder = await prisma.transaction.findUnique({ where: { payoutLogRef: logRef }, select: { id: true } });
+          if (!holder) { bind = { txHash, logRef }; break; }
+        }
+        if (!bind) throw new WithdrawalError(DISPUTE_MSG.logRefTaken);
+      }
+      const p = args.proof;
+      const proofRecord = p.method === 'onchain'
+        ? { method: 'onchain' as const, txHash: bind!.txHash, note: p.note.trim(), verified: 'onchain' as const }
+        : { method: 'offchain' as const, ref: p.ref.trim(), paidAt: new Date(Date.parse(p.paidAt)).toISOString(), payer: p.payer.trim(), note: p.note.trim(), verified: 'offchain' as const };
+      const now = new Date().toISOString();
+      try {
+        await prisma.$transaction(async (tx) => {
+          const r = await tx.transaction.updateMany({
+            where: { id: d.row.id, payoutStatus: 'DISPUTED' },
+            data: {
+              payoutStatus: 'CONFIRMED', status: 'COMPLETED', txHash: bind?.txHash ?? null, payoutLogRef: bind?.logRef ?? null,
+              metadata: { ...d.meta, disputedTxHash: d.row.txHash, payoutCheckNote: null, manualPayout: { ...proofRecord, by: args.actorLabel, at: now } } as never,
+            },
+          });
+          if (r.count !== 1) throw new WithdrawalError(DISPUTE_MSG.notDisputed);
+          const closedFlags = await closeContestedFlags(tx, d.row.tenantId, d.row.id, args.actorId ?? null, `随提现 ${d.row.id.slice(0, 8)} 人工标记已付一并关闭`);
+          await tx.auditLog.create({
+            data: {
+              tenantId: d.row.tenantId, actorLabel: args.actorLabel, action: 'payout.mark-paid', targetType: 'transaction', targetId: d.row.id,
+              metadata: { proof: proofRecord, recordedTxHash: d.row.txHash, closedFlags }, ip: args.ip,
+            },
+          });
+        });
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new WithdrawalError(DISPUTE_MSG.logRefTaken);
+        throw e;
+      }
+      await sendToTenantUsers({ tenantId: d.row.tenantId, senderLabel: '提现', title: '提现已完成打款', body: `您的提现 ${fromMinorUnits(d.row.amount, ACCOUNT_CURRENCY)} USD 已完成打款。`, targetUserId: d.row.userId }).catch(() => {});
+      emitWithdrawResolved({ tenantId: d.row.tenantId, userId: d.row.userId, outcome: 'PAID', usdCents: d.row.amount, network: d.network });
+    }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/13e7ce04-5b81-4cb6-a34a-65491c7ead9d/scratchpad/wt-fals/test/withdrawalRiskVerdict.test.ts:137:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: **先判后写** · 提现风控三条规则全部判完之后才开始写标记 / 告警
+ok 36 - **先判后写** · 提现风控三条规则全部判完之后才开始写标记 / 告警
+  ---
+  duration_ms: 0.377083
+  type: 'test'
+  ...
+# Subtest: **不许吞**:risk.ts 里写待审标记不再挂 .catch(写失败由收集逻辑接住)
+ok 37 - **不许吞**:risk.ts 里写待审标记不再挂 .catch(写失败由收集逻辑接住)
+  ---
+  duration_ms: 0.440417
+  type: 'test'
+  ...
+# Subtest: `_setReviewMarkFaultForTest` 只许在 E2E 脚本里调用,且注入用例真的在用它
+ok 38 - `_setReviewMarkFaultForTest` 只许在 E2E 脚本里调用,且注入用例真的在用它
+  ---
+  duration_ms: 156.512416
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 37
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1199.23925
+EXIT=1

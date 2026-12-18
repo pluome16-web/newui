@@ -1,0 +1,88 @@
+T19 收尾判绿(在本任务分支的提交之后跑;判绿只认退出码,命令不加 head)
+============================================================
+
+── 三绿 ────────────────────────────────────────────────────────────
+$ npm run typecheck
+EXIT=0
+
+$ npm test
+# tests 6778
+# pass  6778
+# fail  0
+EXIT=0
+  基线 6744(派单提交 34c520b4)→ 6778,+34 条,逐项:
+    · auditSameTx.test.ts 新增 T19 两组 ……………………………………… +30
+      - 四个动作 ×「成功审计带事务句柄」+「路由不再写成功审计」 …… 8
+      - 整期冲正两个出口各写一次 / .note 走事务外 ………………………… 2
+      - 手动发放幂等短路与不传 audit 不写 ……………………………………… 1
+      - 过期没收不写 bonus.cancel ………………………………………………… 1
+      - 三处原因必填 ×(服务层判 + 路由拦一道并留痕) ………………… 6
+      - 标记打款失败不再给默认原因 ……………………………………………… 1
+      - 三处后台入口都用共享弹窗 + 弹窗三条口径 …………………………… 1
+      - 提现页两颗 payout-fail 按钮都接了弹窗 ……………………………… 1
+      - (其余为上列循环在四个动作 / 三处原因上展开的实例) ………… 9
+    · fundsEntrances:7 条 gap → needs,每条按「层」各生成一条 B4 正向 … +9
+    · fundsEntrances:C2「死代码标记」按退休条款①退役 ………………………… −1
+    · testDbGate / e2eSharedDbScope:两个新 E2E + 一个实机夹具登记 …… +（含在上列)
+  (口径:6744 → 6778 差 +34,与上面逐项之和一致)
+
+$ npm run docs:check
+docs:check 通过 — 清单与代码一致(105 模型 / 203 路由 / 467 lib)
+EXIT=0
+
+── E2E(全部连 betting_test;HTTP 那两条打 next dev :3105,PLATFORM_ADMIN_HOST= 置空)──
+新写的两条:
+$ npx tsx scripts/e2e-audit-same-tx-t19.ts                      EXIT=0   (5 组 / 25 条 ✓)
+$ BASE_URL=http://localhost:3105 npx tsx scripts/e2e-reason-required-http.ts   EXIT=0   (7 组)
+
+既有的、与本单改动面相交的(回归):
+$ npx tsx scripts/e2e-audit-same-tx.ts                          EXIT=0   T17 审计同事务
+$ BASE_URL=… npx tsx scripts/e2e-audit-same-tx-http.ts          EXIT=0   T17 HTTP(6 组)
+$ npx tsx scripts/e2e-promo-invocation.ts                       EXIT=0   手动发放执行器(7 组)
+$ npx tsx scripts/e2e-payout-flow.ts                            EXIT=0   链上出款(含 failPayout)
+$ npx tsx scripts/e2e-lottery.ts                                EXIT=0   六合彩(80 断言,含整期冲正)
+$ npx tsx scripts/e2e-wallet-fund-gates.ts                      EXIT=0   两家钱包(35 组,含挂起局作废)
+
+── 实机走查(next dev :3105,数据在 betting_test,走完按 `t19-live-` 前缀删租户)──
+三处弹窗各点过一遍,提交后列表刷新、toast 讲结果、控制台零报错(干净标签页复核):
+
+  1) 六合彩期次管理页 `/admin/lottery-draws` · 整期冲正
+     回显:「本期 1 张注单、投注额 $123.45、已派彩 $0.00 …… 此操作不可撤销」
+     原因为空:确认键置灰 + 悬停「请先填写冲正原因 —— 这是动钱且不可撤销的操作,事后追责只能靠它」
+     (置灰按钮 `pointer-events:none`、外层 span `cursor:not-allowed`,实测 tooltip 真弹得出来)
+     填了原因 → 按钮转红 → 提交 → 行变「已冲正」、操作格恒定渲染「—」
+     审计实查:`lottery.reverse` metadata.reason = 「录错特码,按官方开奖重新结算」;
+               `lottery.reverse.note` 带 notified=1 / notifyFailed=0
+     表格几何:1350 → 11 列、列宽和 1660 = scroll.x,容器 1037(表内横滚,既有形态)
+               1920 → 同 1660;两档页面本身都不左右拖(docScrollX=false);行高恒 49
+
+  2) 提现审核页 `/admin/withdrawals` · 标记打款失败(**两个入口都走**)
+     QUEUED「退回」:「将把 250.00 USD(整单金额,含手续费)全额退回玩家余额…系统会先查一遍链上…」
+     STALLED「退回」:「…该单已失败 3 次、钱未上链;退回后玩家余额恢复。」
+     原因为空:置灰 + 悬停「请先填写失败原因 ——…」;填了原因提交 → 行离开「打款中」档
+     审计实查:`payout.fail` metadata.reason = 「金库 gas 不足,今日无法打款」
+     表格几何:1350 → 7 列、列宽和 940、表格被拉伸到容器 1037(无横滚);1920 → 1607;行高恒 74
+
+  3) 奖金记录页 `/admin/bonus-grants` · 撤销奖金
+     回显:「将没收 <玩家> 名下这笔来自「手动奖金」的锁定奖金 $88.00(已打码 $50.00 / 需 $264.00)…」
+     原因为空:置灰 + 悬停「请先填写撤销原因 ——…」;填了原因提交 → toast「已取消,锁定金额已收回」、
+               行变「已取消」、操作格「—」
+     表格几何:1350 → 表格 1110 / 容器 1037(表内横滚,既有 `scroll:{x:'max-content'}`,本单没动);
+               1920 → 1607;行高恒 65
+
+  弹窗本体:三处都是同一个 `ReasonConfirmModal`,宽 520、1350 与 1920 两档都不溢出屏幕。
+
+  ⚠️ 实机当场抓到两个**只有打开浏览器才看得见**的缺陷(都已修,见 ⑤ 自曝):
+     · 「标记打款失败」弹窗原来回显 `netUsd`(扣完手续费的净额),而 `postPayoutRefund` 退的是
+       **net + fee 的全额** —— 数字比真退的少一截;没接真实出款币的单子上 `netUsd`/`token` 还都是
+       null,屏幕上只剩一个光秃秃的数;
+     · 改成 `fmtUsd(amount)` 之后整页变错误页(`Cannot convert 80.00 to a BigInt`)—— 列表读侧
+       已经把 `amount` 换算成小数串了,再喂给收「分」的 `fmtUsd` 当场抛。最终按 `amount + currency`
+       原样渲染。两次都是 typecheck 与 6778 条单测全绿。
+
+── 共享库残留回查 ─────────────────────────────────────────────────
+$ 实机夹具租户(t19-live-*):deleted 3 / leftLive 0
+$ E2E 自建租户(e2e-t19*):leftE2E 0
+$ 平台域审计(tenantId=null,actorLabel='plat@t19'):0
+  (`provider.pending.void` 写的是平台域行,**不随租户一起删** —— E2E 自己在 finally 里按行键清,
+   收尾挂在「跑完」上而不是「跑绿」上;这条是补上去的,见 ⑤ 自曝)

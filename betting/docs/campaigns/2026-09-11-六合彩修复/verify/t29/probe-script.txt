@@ -1,0 +1,54 @@
+// T29 取数对照探针:在 betting_test 自建租户造六合彩各状态注单 → 走 AI 客服取数完整编排 → 打印 JSON → 清理。
+// 用法:DATABASE_URL=<betting_test> npx tsx <本文件> <标签>
+import { prisma } from '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/src/lib/prisma';
+import { runSupportDataQuery } from '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/src/lib/supportDataApi';
+import { assertTestDb } from '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/scripts/assertTestDb';
+
+assertTestDb();
+const label = process.argv[2] ?? 'probe';
+const T = Date.now();
+const BASE = Date.parse('2026-03-05T00:00:00.000Z');
+const at = (h: number) => new Date(BASE + h * 3_600_000);
+
+async function main() {
+  const tenant = await prisma.tenant.create({ data: { slug: `t29-probe-${T}`, name: 'T29Probe', status: 'ACTIVE' } });
+  try {
+    const u = await prisma.user.create({ data: { tenantId: tenant.id, username: `t29-${T}`, displayName: 't29', passwordHash: 'x', role: 'PLAYER', status: 'ACTIVE' } });
+    const draw = (issue: string, status: 'OPEN' | 'SETTLED' | 'VOIDED' | 'REVERSED', h: number) =>
+      prisma.lotteryDraw.create({ data: { tenantId: tenant.id, issue: `${T}-${issue}`, status, closeAt: at(h) } });
+    const [open, settled, voided, reversed] = await Promise.all([draw('open', 'OPEN', 200), draw('settled', 'SETTLED', 10), draw('void', 'VOIDED', 20), draw('rev', 'REVERSED', 30)]);
+    // 冲正那笔:照 lottery.ts 整期冲正的写法 —— 注单原是 WON(payoutCents>0),只把状态改 VOIDED,payoutCents 原值保留。
+    const kinds: Array<[string, string, string, bigint, number]> = [
+      ['正常中奖', settled.id, 'WON', 8000n, 1],
+      ['未中奖', settled.id, 'LOST', 0n, 2],
+      ['和局退款', settled.id, 'DRAWN', 200n, 3],
+      ['期次作废退款', voided.id, 'VOIDED', 0n, 4],
+      ['中奖后被整期冲正', reversed.id, 'VOIDED', 8000n, 5],
+      ['已撤单', open.id, 'CANCELED', 0n, 6],
+      ['待开奖', open.id, 'PENDING', 0n, 7],
+    ];
+    const idToKind = new Map<string, string>();
+    for (const [kind, drawId, status, payoutCents, h] of kinds) {
+      const b = await prisma.lotteryBet.create({
+        data: { tenantId: tenant.id, userId: u.id, drawId, play: 'special', option: '1', oddsMilli: 40_000, amountCents: 200n, payoutCents, status: status as never, createdAt: at(h), ...(status !== 'PENDING' ? { settledAt: at(h) } : {}) },
+      });
+      idToKind.set(b.id, kind);
+    }
+    const r = await runSupportDataQuery(tenant, { v: 1, type: 'orders', userId: u.id, limit: 10 } as never, 'https://play.e2e.local');
+    if (!r.ok) throw new Error(`被拒:${r.denial}`);
+    const rows = (r.body as { rows: Array<Record<string, unknown>> }).rows
+      .map((row) => ({ 夹具: idToKind.get(row.id as string), status: row.status, amount: row.amount, payout: row.payout }))
+      .sort((a, b) => String(a.夹具).localeCompare(String(b.夹具)));
+    console.log(JSON.stringify({ label, rows }, null, 2));
+  } finally {
+    await prisma.roundNo.deleteMany({ where: { tenantId: tenant.id } }).catch(() => {});
+    await prisma.lotteryBet.deleteMany({ where: { tenantId: tenant.id } });
+    await prisma.lotteryDraw.deleteMany({ where: { tenantId: tenant.id } });
+    await prisma.tenant.delete({ where: { id: tenant.id } }).catch((e) => console.error('清理租户失败', e));
+    const left = await prisma.lotteryBet.count({ where: { tenantId: tenant.id } });
+    const leftT = await prisma.tenant.count({ where: { slug: { startsWith: 't29-probe-' } } });
+    console.log(`残留:注单 ${left} · 探针租户 ${leftT}`);
+    await prisma.$disconnect();
+  }
+}
+main().catch((e) => { console.error(e); process.exit(1); });

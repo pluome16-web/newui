@@ -1,0 +1,39 @@
+# deps / build
+node_modules
+# **通配,不要逐个列举**(2026-08-31 换掉)。
+# 原来这里写的是 `.next` + `.next-verify` + `.next-dev` 三行,注释还写着
+# 「别把产物提交进来」—— 意图是对的,机制错了:`NEXT_DIST_DIR` 让任何人都能起一个
+# 新名字的构建目录,而名单式判据**每加一个就要有人记得回来补一行**,
+# 漏掉时的表现是「只在别人机器上出现」。
+# 实际后果:`.next-3007` 没进名单,1976 个文件(解压 ~934MB)被提交进了版本库,
+# 而那个目录属于一个还在跑的实例 —— 它每次读写构建缓存都会让 git 看到一批修改,
+# 于是下一个在主 checkout 里 `git add -A` 的人会再压进去一整份。这是个会反复响的棘轮。
+.next*
+dist
+# 打包后的出款签名器(npm run build:signer,镜像构建时生成)
+dist-signer
+coverage
+
+# secrets & local env — NEVER commit (.env holds PP_SECRET_KEY / AUTH_SECRET / keys)
+.env
+.env.*
+!.env.example
+
+# logs / os / generated
+*.log
+.DS_Store
+next-env.d.ts
+
+# temp / scratch (E2E scratch scripts, server-only stub, etc.)
+scratch-*.ts
+scratch-*.mjs
+
+# 构建时写入的版本号(/api/health 读它);每次构建都变,不提交
+.build-info.json
+
+# ts build cache
+tsconfig.tsbuildinfo
+
+# 指挥官会话开工自检「实测写」的落点(L-32,2026-09-10):写完可能删不掉,
+# 不忽略的话垃圾文件会留在扫描面上(scanFiles 扫的是已跟踪 ∪ 未跟踪但未被忽略)
+docs/campaigns/_to_delete/

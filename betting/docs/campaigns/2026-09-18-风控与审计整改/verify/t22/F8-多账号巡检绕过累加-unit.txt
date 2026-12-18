@@ -1,0 +1,9 @@
+注入:src/lib/risk.ts 多账号巡检 scanMultiAccount 绕过 raiseFlag,直接 riskFlag.create(回到「每 40 小时对同一个人再打一条」)
+命令:npx tsx --test test/riskCaseModel.test.ts
+
+红的那几条(核过:报错点名了被拆掉的那一项):
+not ok 34 - 落点 · 多账户两条路径走的是同一个累加(\#16:不再每 40 小时重复新开)
+    error: '多账户 · 每 20 小时巡检 不再经 raiseFlag —— 它绕过了案件累加'
+
+恢复:cp 备份回写并回读确认 = OK
+EXIT=1

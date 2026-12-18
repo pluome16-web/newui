@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Collection Result Notification (Callback)</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>Collection Result Notification (Callback)</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>Collection Result Notification (Callback)</h1>
+<h3>Notification URL</h3>
+<ul>
+<li>
+<p>Notification address: The notify_url provided in the request</p>
+</li>
+</ul>
+<h3>Request Method</h3>
+<ul>
+<li>
+<p>application/json   POST</p>
+</li>
+</ul>
+<h3>Return Result</h3>
+<ul>
+<li>
+<p>After receiving the notification request, the merchant needs to return the string 'ok' to the system. The system receiving 'ok' indicates a successful notification. If the merchant returns anything other than 'ok', it indicates a failed notification, and the system will send the notification again (5 notifications, one every 5 seconds).</p>
+</li>
+</ul>
+<h3>Callback Parameters</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Field</th>
+<th align="left">Type</th>
+<th align="center">Required</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">code</td>
+<td align="left">Number</td>
+<td align="center">Yes</td>
+<td align="left">200=&gt;Success，-9999=&gt;Failed</td>
+</tr>
+<tr>
+<td align="left">message</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Response Message</td>
+</tr>
+<tr>
+<td align="left">utr</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">utr</td>
+</tr>
+<tr>
+<td align="left">data</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Returned only when request succeeds</td>
+</tr>
+<tr>
+<td align="left">        mid</td>
+<td align="left">Number</td>
+<td align="center">Optional</td>
+<td align="left">Merchant ID</td>
+</tr>
+<tr>
+<td align="left">        no</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">System Order No.</td>
+</tr>
+<tr>
+<td align="left">        order_no</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Merchant Order No.</td>
+</tr>
+<tr>
+<td align="left">        amount</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Order amount, unit=&gt; Yuan, maximum 2 decimal places retained</td>
+</tr>
+<tr>
+<td align="left">        actual_amount</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Actual Payment Amount</td>
+</tr>
+<tr>
+<td align="left">        fee</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Order Fee</td>
+</tr>
+<tr>
+<td align="left">        created_time</td>
+<td align="left">Number</td>
+<td align="center">Optional</td>
+<td align="left">Order Creation Time</td>
+</tr>
+<tr>
+<td align="left">        deposit_time</td>
+<td align="left">Number</td>
+<td align="center">Optional</td>
+<td align="left">Order Payment Time</td>
+</tr>
+<tr>
+<td align="left">        notify_time</td>
+<td align="left">Number</td>
+<td align="center">Optional</td>
+<td align="left">Order Callback Time</td>
+</tr>
+<tr>
+<td align="left">        status</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Order Status，Processing=&gt;inprogress，Success=&gt;succeeded，Failed=&gt;failed</td>
+</tr>
+<tr>
+<td align="left">        extra</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Pass-through parameter, returned to the merchant as-is</td>
+</tr>
+<tr>
+<td align="left">        orig_amount</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Original order amount</td>
+</tr>
+<tr>
+<td align="left">        payer_name</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Payer Name</td>
+</tr>
+<tr>
+<td align="left">        sign</td>
+<td align="left">String</td>
+<td align="center">Optional</td>
+<td align="left">Signature</td>
+</tr>
+</tbody>
+</table>
+<h3>Callback Example</h3>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;,
+    &quot;utr&quot;: &quot;123123123&quot;,
+    &quot;data&quot;: {
+        &quot;mid&quot;: 21,
+        &quot;no&quot;: &quot;D202504202090274764176358&quot;,
+        &quot;order_no&quot;: &quot;CZ202542012093WFGI&quot;,
+        &quot;amount&quot;: &quot;100.00&quot;,
+        &quot;actual_amount&quot;: &quot;100.00&quot;,
+        &quot;fee&quot;: &quot;4.50&quot;,
+        &quot;created_time&quot;: 1745122142,
+        &quot;deposit_time&quot;: 1745122200,
+        &quot;notify_time&quot;: 1745122206,
+        &quot;status&quot;: &quot;succeeded&quot;,
+        &quot;extra&quot;: null,
+        &quot;orig_amount&quot;: &quot;100.00&quot;,
+        &quot;payer_name&quot;: &quot;张友&quot;,
+        &quot;sign&quot;: &quot;N7QuBC5a1eOFqtxamA1vYbyPTsI=&quot;
+    }
+}
+</code></pre>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;,
+    &quot;data&quot;: {
+        &quot;mid&quot;: 21,
+        &quot;no&quot;: &quot;D202504202090274764176358&quot;,
+        &quot;order_no&quot;: &quot;CZ202542012093WFGI&quot;,
+        &quot;amount&quot;: &quot;100.00&quot;,
+        &quot;actual_amount&quot;: &quot;0&quot;,
+        &quot;fee&quot;: &quot;0&quot;,
+        &quot;created_time&quot;: 1745122142,
+        &quot;deposit_time&quot;: &quot;&quot;,
+        &quot;notify_time&quot;: 1745122206,
+        &quot;status&quot;: &quot;failed&quot;,
+        &quot;extra&quot;: null,
+        &quot;orig_amount&quot;: &quot;100.00&quot;,
+        &quot;payer_name&quot;: &quot;张友&quot;,
+        &quot;sign&quot;: &quot;N7QuBC5a1eOFqtxamA1vYbyPTsI=&quot;
+    }
+}
+</code></pre>
+<h3>Callback description</h3>
+<ul>
+<li>Only sign the data in the 'data' field</li>
+<li>Signature Key：9a979c9975b056985cd7387604e7e23b</li>
+<li>Signature String：actual_amount=100.00&amp;amount=100.00&amp;created_time=1745122142&amp;deposit_time=1745122200&amp;fee=4.50&amp;mid=21&amp;no=D202504202090274764176358&amp;notify_time=1&amp;order_no=CZ202542012093WFGI&amp;orig_amount=100.00&amp;payer_name=张友&amp;status=succeeded</li>
+</ul>
+</article>
+    </section>
+  </div>
+</body>
+</html>

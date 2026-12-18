@@ -1,0 +1,256 @@
+TAP version 13
+# Subtest: 有效注 · PENDING 计入
+ok 1 - 有效注 · PENDING 计入
+  ---
+  duration_ms: 0.714125
+  type: 'test'
+  ...
+# Subtest: 有效注 · WON 计入
+ok 2 - 有效注 · WON 计入
+  ---
+  duration_ms: 0.152209
+  type: 'test'
+  ...
+# Subtest: 有效注 · LOST 计入
+ok 3 - 有效注 · LOST 计入
+  ---
+  duration_ms: 0.129083
+  type: 'test'
+  ...
+# Subtest: 有效注 · DRAWN 计入
+ok 4 - 有效注 · DRAWN 计入
+  ---
+  duration_ms: 0.048708
+  type: 'test'
+  ...
+# Subtest: 有效注 · CANCELED 不计入
+ok 5 - 有效注 · CANCELED 不计入
+  ---
+  duration_ms: 0.043833
+  type: 'test'
+  ...
+# Subtest: 有效注 · VOIDED 不计入
+ok 6 - 有效注 · VOIDED 不计入
+  ---
+  duration_ms: 0.036833
+  type: 'test'
+  ...
+# Subtest: **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+ok 7 - **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+  ---
+  duration_ms: 0.620125
+  type: 'test'
+  ...
+# Subtest: 排除清单由全集表推出,且恰好是撤单与作废
+ok 8 - 排除清单由全集表推出,且恰好是撤单与作废
+  ---
+  duration_ms: 0.052833
+  type: 'test'
+  ...
+# Subtest: where 片段每次给新对象 —— 调用方改了不会污染下一次
+ok 9 - where 片段每次给新对象 —— 调用方改了不会污染下一次
+  ---
+  duration_ms: 0.224458
+  type: 'test'
+  ...
+# Subtest: **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+ok 10 - **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+  ---
+  duration_ms: 1.578167
+  type: 'test'
+  ...
+# Subtest: **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+ok 11 - **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+  ---
+  duration_ms: 2.32375
+  type: 'test'
+  ...
+# Subtest: **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+ok 12 - **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+  ---
+  duration_ms: 0.416875
+  type: 'test'
+  ...
+# Subtest: 个人中心 + 优惠中心的 15 个地址一字未改:路由分组不许出现在 URL 里
+ok 13 - 个人中心 + 优惠中心的 15 个地址一字未改:路由分组不许出现在 URL 里
+  ---
+  duration_ms: 22.545459
+  type: 'test'
+  ...
+# Subtest: 菜单每一项都有真实页面,不许有死链
+ok 14 - 菜单每一项都有真实页面,不许有死链
+  ---
+  duration_ms: 1.237333
+  type: 'test'
+  ...
+# Subtest: 我的数据必须合三个注单来源,漏一个就是静默错数
+ok 15 - 我的数据必须合三个注单来源,漏一个就是静默错数
+  ---
+  duration_ms: 0.448
+  type: 'test'
+  ...
+# Subtest: 存取款表单只有一份实现(弹窗与页面共用)
+ok 16 - 存取款表单只有一份实现(弹窗与页面共用)
+  ---
+  duration_ms: 180.878667
+  type: 'test'
+  ...
+# Subtest: 角标不许自己重算口径,必须调各功能的读侧函数
+ok 17 - 角标不许自己重算口径,必须调各功能的读侧函数
+  ---
+  duration_ms: 0.176083
+  type: 'test'
+  ...
+# Subtest: 个人中心的页头只有一份实现,没有页面自己写大标题
+ok 18 - 个人中心的页头只有一份实现,没有页面自己写大标题
+  ---
+  duration_ms: 79.504917
+  type: 'test'
+  ...
+# Subtest: 返回箭头:只在移动端、只在子页、指向 /account
+ok 19 - 返回箭头:只在移动端、只在子页、指向 /account
+  ---
+  duration_ms: 0.29225
+  type: 'test'
+  ...
+# Subtest: 个人中心页头统一成「返回 + 标题 + 副标题」,两侧不挂东西
+ok 20 - 个人中心页头统一成「返回 + 标题 + 副标题」,两侧不挂东西
+  ---
+  duration_ms: 8.556708
+  type: 'test'
+  ...
+# Subtest: 页头不许被按屏宽的容器包住 —— 那会让返回箭头在任何屏宽都不出现
+ok 21 - 页头不许被按屏宽的容器包住 —— 那会让返回箭头在任何屏宽都不出现
+  ---
+  duration_ms: 8.585875
+  type: 'test'
+  ...
+# Subtest: 移动端进「我的」不渲染顶栏与跑马灯
+ok 22 - 移动端进「我的」不渲染顶栏与跑马灯
+  ---
+  duration_ms: 7.874417
+  type: 'test'
+  ...
+# Subtest: 个人中心各页不互相挂「整卡式」入口,导航只在菜单里
+ok 23 - 个人中心各页不互相挂「整卡式」入口,导航只在菜单里
+  ---
+  duration_ms: 0.760541
+  type: 'test'
+  ...
+# Subtest: 退出登录:桌面与移动各自都有,且没有第二份实现
+ok 24 - 退出登录:桌面与移动各自都有,且没有第二份实现
+  ---
+  duration_ms: 0.305
+  type: 'test'
+  ...
+# Subtest: 玩家端没有没人引用的孤儿组件
+ok 25 - 玩家端没有没人引用的孤儿组件
+  ---
+  duration_ms: 0.089209
+  type: 'test'
+  ...
+# Subtest: 客服入口①:桌面靠悬浮球,左菜单里不许再放一个(同一入口一屏两处)
+ok 26 - 客服入口①:桌面靠悬浮球,左菜单里不许再放一个(同一入口一屏两处)
+  ---
+  duration_ms: 0.119667
+  type: 'test'
+  ...
+# Subtest: 客服入口②:移动端分组列表有一处
+ok 27 - 客服入口②:移动端分组列表有一处
+  ---
+  duration_ms: 0.13525
+  type: 'test'
+  ...
+# Subtest: 客服入口③:登录/注册弹窗有一处(匿名玩家唯一的门)
+ok 28 - 客服入口③:登录/注册弹窗有一处(匿名玩家唯一的门)
+  ---
+  duration_ms: 0.160292
+  type: 'test'
+  ...
+# Subtest: 客服入口:两处都受「租户开通了没有」门控,不许出现点了没反应的假入口
+ok 29 - 客服入口:两处都受「租户开通了没有」门控,不许出现点了没反应的假入口
+  ---
+  duration_ms: 0.194958
+  type: 'test'
+  ...
+# Subtest: 客服悬浮球只在移动端隐藏,且断点与底部 Tab 栏一致
+ok 30 - 客服悬浮球只在移动端隐藏,且断点与底部 Tab 栏一致
+  ---
+  duration_ms: 0.263292
+  type: 'test'
+  ...
+# Subtest: 玩家文案里不许出现字面 markdown 星号 —— 页面会原样显示成 `**`
+ok 31 - 玩家文案里不许出现字面 markdown 星号 —— 页面会原样显示成 `**`
+  ---
+  duration_ms: 48.851125
+  type: 'test'
+  ...
+# Subtest: **定稿原型必须进仓库** —— 留在临时目录 = 下一轮只能照注释猜(2026-08-09 连栽三轮的根因)
+ok 32 - **定稿原型必须进仓库** —— 留在临时目录 = 下一轮只能照注释猜(2026-08-09 连栽三轮的根因)
+  ---
+  duration_ms: 1.0855
+  type: 'test'
+  ...
+# Subtest: **原型骨架类必须在 globals.css 里有定义** —— 且按完整边界匹配(改名会红)
+ok 33 - **原型骨架类必须在 globals.css 里有定义** —— 且按完整边界匹配(改名会红)
+  ---
+  duration_ms: 1.519417
+  type: 'test'
+  ...
+# Subtest: **CSS 块头部必须留「原型类名 → 实现类名」映射表** —— 没有它,改原型时没人知道回改哪几个类
+ok 34 - **CSS 块头部必须留「原型类名 → 实现类名」映射表** —— 没有它,改原型时没人知道回改哪几个类
+  ---
+  duration_ms: 0.4055
+  type: 'test'
+  ...
+# Subtest: **概览的每个数都调它所属功能的读侧,不自己重算** —— 重算的形态是「概览说 3 条,点进去看到 5 条」
+ok 35 - **概览的每个数都调它所属功能的读侧,不自己重算** —— 重算的形态是「概览说 3 条,点进去看到 5 条」
+  ---
+  duration_ms: 0.551458
+  type: 'test'
+  ...
+# Subtest: **输赢榜不许自己聚合注额算净输赢** —— 只许拿 netLossByUser 的结果
+ok 36 - **输赢榜不许自己聚合注额算净输赢** —— 只许拿 netLossByUser 的结果
+  ---
+  duration_ms: 0.219917
+  type: 'test'
+  ...
+# Subtest: **$queryRaw 的时间边界不许裸绑 JS Date** —— 会话时区是 UTC+8,整整少 8 小时且零报错
+ok 37 - **$queryRaw 的时间边界不许裸绑 JS Date** —— 会话时区是 UTC+8,整整少 8 小时且零报错
+  ---
+  duration_ms: 0.618208
+  type: 'test'
+  ...
+# Subtest: **金额跨边界一律是字符串分** —— BigInt 过不了边界,number 会在大额上悄悄丢精度
+ok 38 - **金额跨边界一律是字符串分** —— BigInt 过不了边界,number 会在大额上悄悄丢精度
+  ---
+  duration_ms: 0.4895
+  type: 'test'
+  ...
+# Subtest: **出口形状长在无 IO 的纯层里** —— 页面是客户端组件,取数层顶着 server-only
+ok 39 - **出口形状长在无 IO 的纯层里** —— 页面是客户端组件,取数层顶着 server-only
+  ---
+  duration_ms: 0.420333
+  type: 'test'
+  ...
+# Subtest: **平台运营的概览还在**(本次只改租户侧,用户 2026-08-11 定的范围)
+ok 40 - **平台运营的概览还在**(本次只改租户侧,用户 2026-08-11 定的范围)
+  ---
+  duration_ms: 0.554792
+  type: 'test'
+  ...
+# Subtest: **报表页的 LineChart 没被改成带轴的形态** —— 5 个页面把它当窄栏迷你线用
+ok 41 - **报表页的 LineChart 没被改成带轴的形态** —— 5 个页面把它当窄栏迷你线用
+  ---
+  duration_ms: 72.578166
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 913.6655

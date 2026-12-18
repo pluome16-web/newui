@@ -1,0 +1,10 @@
+#!/bin/zsh
+# 临时辅助:F1 —— 在预热(保活流量)条件下跑被改回「改绑 localhost」的脚本。
+( while true; do curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:3081/api/auth/register; sleep 0.2; done ) &
+LOOP=$!
+sleep 1.5
+BASE_URL=http://localhost:3081 ./ttr-run.sh npx tsx scripts/e2e-track.ts
+echo "EXIT=$?"
+kill $LOOP 2>/dev/null
+wait $LOOP 2>/dev/null
+exit 0

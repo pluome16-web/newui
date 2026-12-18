@@ -1,0 +1,7 @@
+T10-V-OPEN PENDING PENDING 0 → 「待开奖」 canCancel=false
+T10-V-SET WON WON 4000 → 「已中奖」 canCancel=false
+T10-V-SET DRAWN DRAWN 1000 → 「和局退款」 canCancel=false
+T10-V-SET CANCELED CANCELED 0 → 「已撤单」 canCancel=false
+T10-V-REV VOIDED REVERSED 0 → 「整期冲正 · 已撤销」 canCancel=false
+T10-V-REV VOIDED REVERSED 4000 → 「整期冲正 · 已撤销」 canCancel=false
+T10-V-VOID VOIDED VOIDED 0 → 「期次作废退款」 canCancel=false

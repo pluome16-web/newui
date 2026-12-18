@@ -1,0 +1,6 @@
+# F3b:F3 基础上把 'withdraw' 从禁止词表删掉 · 期望:整文件转绿(EXIT=0),证明 F3 的红来自词表里的 withdraw
+# (摘自同目录 F3b-对照.log —— 被 .gitignore 忽略的原始输出;下为全部 not ok 行、违规原文、汇总与退出码)
+# tests 9
+# pass 9
+# fail 0
+EXIT=0

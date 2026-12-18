@@ -1,0 +1,88 @@
+
+$ npx tsx scripts/e2e-eh-betnsettle.ts   (RUNNER_DB=betting_test_t08;3s)
+
+── ① 正常:一次回调落两行 ──
+  ✓ ① 下注 $10 + 派彩 $25:余额 $115 · 两行(BET / WIN,锚不同)· 两张凭证 · 注单号 1 个 · 下注事件 1 条 · 整局结算 1 条(1000 / 2500)· 打码按下注额 +$10
+
+── ② 输局:派彩 0 ──
+  ✓ ② 下注 $10 + 派彩 0:余额 $90 · 只有下注一行一张凭证 · 整局结算事件照发
+
+── ③ 余额不足按下注额判 ──
+  ✓ ③ 余额 $5 / 下注 $10 / 派彩 $20:301 · Value 只带当前余额 · 余额不变 · 零凭证零流水 · 落了余额不足信号
+
+── ④ 重投与他人交易号 ──
+prisma:error 
+Invalid `tx.providerTransaction.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/wtf/src/integrations/elitehubz/wallet.ts:609:51
+
+  606     { account: houseAcc, amount: betCents },
+  607   ],
+  608 });
+→ 609 const betRow = await tx.providerTransaction.create(
+Unique constraint failed on the fields: (`provider`,`txRef`)
+  ✓ ④ 同一请求重投回放首次结果(不重复扣、不多行、不重复计打码与事件)· 他人交易号撞锚 → 905,一分不动
+
+── ⑤ 防重复之后的几道闸 ──
+  ✓ ⑤ 冻结(已受理的重投仍回首次 · 新局 202)· 资金保护态 202 且不落余额不足信号 · 租户停用 202 · 未上架 905 · 下注额超上限 302
+
+── ⑥ 作废 / 对方取消过的局 ──
+  ✓ ⑥ 人工作废 / 对方取消整局之后的 BetNSettle:403 + 当前余额 · 余额与凭证不动 · 风控标记分得开两种原因
+
+── ⑦ 参数 ──
+[elitehubz] ← betnsettle ip=? 业务拒:905 elitehubz 金额格式非法: 1.23456
+  ✓ ⑦ Type≠19 / 下注额 0 / 派彩为负 / CreditToWallet=false → 905;金额串认不出经路由 → 905 amount_format_invalid;路由分支本身通
+
+── ⑧ 逐笔勾对 ──
+  ✓ ⑧ 逐笔勾对:BetNSettle 的局连得上 · 普通下注(Type 1)照旧连得上 · 给错交易号的那一局照旧报「锚点对不上」(1 局)
+
+── ⑨ /refund 引用 BetNSettle 的交易号 ──
+  ✓ ⑨ 收回派彩(17)解析到 BetNSettle 的派彩行 · 取消指定交易(9)同号两行 → 501 一分不动(现状,已上报)· 取消整局把两行一起冲掉
+
+── ⑩⑪⑫ 隔离 / 并发 / 与普通下注混用 ──
+prisma:error 
+Invalid `tx.journalEntry.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/wtf/src/lib/ledger.ts:124:39
+
+  121 const rejection = journalRejection(args.tenantId, args.postings);
+  122 if (rejection) throw new Error(rejection);
+  123 
+→ 124 const entry = await tx.journalEntry.create(
+Unique constraint failed on the fields: (`tenantId`,`idempotencyKey`)
+  ✓ ⑩ 两个租户同局号互不串 · ⑪ 并发同一请求两次只动一次钱、只落两行 · ⑫ 与普通下注混用同一局时整局结算按全部行聚合($15)
+
+── ⑬ BetNSettle 的局一回调即完结:悬单 / 注单 / 抽屉 / AI 客服 同一个判据(T08 · D-286)──
+  ✓ ⑬ BetNSettle 输 / 赢局(拨到 25 小时前):悬单表不列 · 注单「已结算 · 输 / 赢」· 抽屉同 · AI 客服不说还在等 · 纯层 ≡ 注单页 SQL(7 局逐局)· 作废拒绝且一分不动;对照:普通悬单仍在表里、仍可作废 · JILI 输局照旧不进悬单 · 混用局整局完结
+  ✓ ⑬ 局内明细:BetNSettle 与 /deduct 两条写侧带 GameRoundInfo → 列表「玩法」· 导出五列 · 抽屉明细都有值;对方没给的那局抽屉照旧为空
+
+✅ EliteHubz BetNSettle E2E 通过(12 组断言)
+
+[该命令] EXIT=0
+
+$ npx tsx scripts/e2e-rounds-fold.ts   (RUNNER_DB=betting_test_t08;1s)
+  ✓ 局数一致(6 局)且 total 与之相等
+  ✓ 逐局比对:投注 / 派彩 / 退款标记 / 时间全部相同
+  ✓ 两个玩家同局号 + 同玩家跨游戏同局号:各归各,没有被并成一行
+  ✓ 状态筛选:赢 / 已退款 各自筛得对,且总数跟着筛选走
+  ✓ 跨窗口边界的局:金额按整局算完整,没有只统计窗口内那几笔
+  ✓ 一局归哪个窗口按它最后一笔的时间(= 列表上显示的那个时间)
+  ✓ D1 18 种形状逐局:SQL 的「还在等」=== 纯层悬单折叠(含纯钱包动作与五种厂牌码,且与夹具期望相同)
+  ✓ A1/A2 两个筛选项各自只出自己那一档(SQL 与整页两层)
+  ✓ A3 两档无交集,并集 = 全部还在等的局,总数跟着筛选走
+  ✓ A4 选任一档,整页一条自研局都不出现
+  ✓ A5 阈值 −1 分钟 → 待结算;刚好 / +1 分钟 → 待结算 · 超时;SQL 与显示层一致
+  ✓ D2 SQL 侧的划分 === JS 侧 awaitingSettlement + pendingOverdue 的划分,整页标签与所选档一致
+  ✓ X1 导出全集:命中 25 局 → CSV 25 行
+  ✓ X1 对照:同一批经分页解析只有 20 行(改之前导出就是这样)
+  ✓ X2 上限调到 10:拒绝导出(业务拒绝),文案含上限 10 与命中数 25
+  ✓ X3 带局内明细与启动来源的局:选项 / 赔率 / 每线注额×线数 / 对局 / IP / 设备 六列全部有值
+  ✓ X3′ 同一份存库明细:列表「玩法」每局有值 · 抽屉明细读得出玩法与选项
+  ✓ X4 状态列是中文、与状态列标签同词([已结算 · 输 / 已结算 · 赢])
+  ✓ X5 导出只含本租户(另一租户同名玩家的局不在里面)
+  ✓ R1 已退役 PP 的派彩行没写游戏码:补码后与下注折成一局、判已结清,不是悬单
+  ✓ R2 悬单表:已退役供应商的局一条都不列;在册供应商的真悬单照常列出
+  ✓ R3 作废出口:已退役供应商的局拒绝(PendingVoidError),凭证与流水一行都没多
+
+✅ e2e-rounds-fold 全绿(22 条)
+
+[该命令] EXIT=0
+EXIT=0

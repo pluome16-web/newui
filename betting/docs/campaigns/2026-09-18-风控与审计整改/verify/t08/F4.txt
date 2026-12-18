@@ -1,0 +1,8 @@
+# F4:新建未跟踪文件 src/lib/vipFake.ts,import scoringSpec · 期望:红并点名 vipFake 与「vip」(扫描面含未 add 的新文件)
+# (摘自同目录 F4.log —— 被 .gitignore 忽略的原始输出;下为全部 not ok 行、违规原文、汇总与退出码)
+not ok 2 - 评级数据的读者只许是登记过的文件,且都不在资金 / 圈人路径上
+    未登记的评级读者:src/lib/vipFake.ts(读到了 import ./scoringSpec);且它位于资金 / 圈人路径(路径含「vip」),登记也不放行
+# tests 9
+# pass 8
+# fail 1
+EXIT=1

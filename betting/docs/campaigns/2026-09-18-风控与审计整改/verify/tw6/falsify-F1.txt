@@ -1,0 +1,14 @@
+证伪 F1:玩家登录路由 src/app/api/auth/login/route.ts 里的话术调用改回原来写死的「请稍后再试」
+命令:PATH="$PWD/node_modules/.bin:$PATH" node scripts/heavy-gate.mjs 单测 -- tsx --test test/tw6Naming.test.ts
+恢复:cp 改前的字节级备份(恢复命令里没有任何版本控制命令),回读关键行 + cmp 确认字节一致
+
+not ok 6 - ① 接线 · 玩家登录(auth/login/route.ts):话术读解锁时刻,路由里不留写死的「请稍后再试」
+  error: |-
+    锁定期内的拒绝话术没有读解锁时刻(应是 lockedRetryMessage(LOCK_HEAD.login, user.lockedUntil, new Date())):
+        if (user && isLocked(user.lockedUntil)) return jsonError('登录失败次数过多,账户已临时锁定,请稍后再试', 429);
+        
+
+# tests 35
+# pass 34
+# fail 1
+EXIT=1

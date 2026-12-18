@@ -1,0 +1,8 @@
+# F1:src/lib/promoExecutor.ts 末尾临时加一行读 userScore(未登记)· 期望:红并点名该文件与「promo」
+# (摘自同目录 F1.log —— 被 .gitignore 忽略的原始输出;下为全部 not ok 行、违规原文、汇总与退出码)
+not ok 2 - 评级数据的读者只许是登记过的文件,且都不在资金 / 圈人路径上
+    未登记的评级读者:src/lib/promoExecutor.ts(读到了 userScore);且它位于资金 / 圈人路径(路径含「promo」),登记也不放行
+# tests 9
+# pass 8
+# fail 1
+EXIT=1

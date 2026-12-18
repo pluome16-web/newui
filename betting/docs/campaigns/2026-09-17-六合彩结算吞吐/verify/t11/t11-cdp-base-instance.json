@@ -1,0 +1,70 @@
+{
+  "label": "base-instance",
+  "results": [
+    {
+      "case": "tenant",
+      "pre": {
+        "url": "http://localhost:3947/admin/services",
+        "desc": "本租户相关服务的运行状态,以及与本租户相关的定时任务(数字只算本租户)。红色代表该功能当前不工作,不是显示问题。",
+        "which": [
+          "central"
+        ],
+        "headerHeight": 46,
+        "headerToNextGap": 16,
+        "headerMarginBottom": "16px",
+        "pageScrollWidth": 1335,
+        "pageClientWidth": 1335,
+        "cardTitles": [
+          "三方整局结算缺口 · 按厂牌 · 返佣覆盖",
+          "冲正里没追回的量 · 只留痕",
+          "本租户需要常驻的服务"
+        ],
+        "cron": null,
+        "apiRequestsHeld": 4
+      },
+      "post": {
+        "url": "http://localhost:3947/admin/services",
+        "desc": "本实例常驻服务与全部后台定时任务的运行状态。红色代表该功能当前不工作,不是显示问题。",
+        "which": [
+          "instance"
+        ],
+        "headerHeight": 46,
+        "headerToNextGap": 16,
+        "headerMarginBottom": "16px",
+        "pageScrollWidth": 1335,
+        "pageClientWidth": 1335,
+        "cardTitles": [
+          "后台定时任务",
+          "三方整局结算缺口 · 按厂牌 · 返佣覆盖",
+          "冲正里没追回的量 · 只留痕",
+          "本租户需要常驻的服务"
+        ],
+        "cron": {
+          "title": "后台定时任务",
+          "extra": "全部由本实例 worker 进程里的「定时任务调度循环」驱动 —— 上方那张卡一停,下面全部停",
+          "banner": false,
+          "tableWidth": 1053,
+          "tableStyleMinWidth": "100%",
+          "containerClient": 1053,
+          "containerScroll": 1053,
+          "colWidths": [
+            258,
+            129,
+            129,
+            97,
+            183,
+            258
+          ],
+          "rowCount": 49,
+          "rowHeights": [
+            49
+          ]
+        }
+      },
+      "apiRequestsSeen": 4,
+      "console": [
+        "[log.error] Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:3947/favicon.ico"
+      ]
+    }
+  ]
+}

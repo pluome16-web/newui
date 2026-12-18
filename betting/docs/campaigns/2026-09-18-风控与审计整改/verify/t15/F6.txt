@@ -1,0 +1,11 @@
+# F6 · 拆掉的是:批准接口不按动作取权限
+# 文件:src/app/api/admin/approvals/route.ts
+# 跑:test/lotteryVoidApproval.test.ts test/approvalWiring.test.ts
+
+not ok 33 - ⑥ 审批待办那条路由**按动作**取批准权限(写死一把的话,这一类会被不该批的人批了)
+
+--- 报错文案(节选)---
+error: '批准 / 驳回接口没有按这张单的动作取批准权限 —— 六合彩作废会被只有 `approvals.review` 的人批掉,而真正该批的六合彩复核员反倒被 403'
+
+恢复回读:OK
+EXIT=1

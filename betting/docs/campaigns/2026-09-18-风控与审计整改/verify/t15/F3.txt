@@ -1,0 +1,11 @@
+# F3 · 拆掉的是:保存时允许把这一类调成 0
+# 文件:src/app/api/admin/approvals/config/route.ts
+# 跑:test/lotteryVoidApproval.test.ts
+
+not ok 2 - ① 保存审批人数时调了 `alwaysOnFloorOk`,**判不过真的拒**,且排在可行性校验之前
+
+--- 报错文案(节选)---
+error: '保存时没有「固定开启的那一类判不过就拒」这一整句 —— 只算不拒的话运营照样能把它设成 0'
+
+恢复回读:OK
+EXIT=1

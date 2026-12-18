@@ -1,0 +1,15 @@
+注入:RiskClient 的详情格不再调 renderRiskDetail,改回自己拼「英文键: 值」
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 25 - ⑤ 页面的详情格调纯层渲染,不再自己拼「键: 值」
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:23650'
+    '详情格没调 renderRiskDetail,或没把**租户时区**的格式化器传进去'
+    name: 'AssertionError'
+    'use client';
+
+# tests 28
+# pass 27
+# fail 1
+
+EXIT=1

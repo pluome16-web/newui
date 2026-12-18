@@ -1,0 +1,98 @@
+// B6:自研与六合彩两支的输出「改前改后逐字不变」。
+// 在**当前工作目录**那份代码上跑(cwd = master 的 worktree 或 T09 的 worktree),夹具 id 与时间全部钉死,
+// 两次输出逐字节比。只连 betting_test(由 e2e-env.sh 包一层)。
+import { resolve } from 'node:path';
+
+async function main() {
+  const ROOT = process.cwd();
+  const { prisma } = await import(resolve(ROOT, 'src/lib/prisma'));
+  const { runSupportDataQuery } = await import(resolve(ROOT, 'src/lib/supportDataApi'));
+  if (!/betting_test/.test(process.env.DATABASE_URL ?? '')) throw new Error('拒绝:必须指向 betting_test');
+
+  const TID = 'b6cmp_tenant';
+  const at = (h: number) => new Date(Date.parse('2026-03-05T00:00:00.000Z') + h * 3_600_000);
+  const seed = { serverSeed: 's', serverSeedHash: 'h', clientSeed: 'c', nonce: 1 };
+  const out: string[] = [];
+  const clean = async () => {
+    await prisma.providerTransaction.deleteMany({ where: { tenantId: TID } });
+    await prisma.providerBetOrder.deleteMany({ where: { tenantId: TID } });
+    await prisma.lotteryBet.deleteMany({ where: { tenantId: TID } });
+    await prisma.lotteryDraw.deleteMany({ where: { tenantId: TID } });
+    await prisma.gameRound.deleteMany({ where: { tenantId: TID } });
+    await prisma.user.deleteMany({ where: { tenantId: TID } });
+    await prisma.tenant.deleteMany({ where: { id: TID } });
+  };
+  await clean();
+  try {
+    const tenant = await prisma.tenant.create({ data: { id: TID, slug: 'b6cmp', name: 'B6', status: 'ACTIVE' } });
+    for (const n of ['alice', 'bob']) {
+      await prisma.user.create({ data: { id: `b6u_${n}`, tenantId: TID, username: `b6cmp-${n}`, displayName: n, passwordHash: 'x', role: 'PLAYER', status: 'ACTIVE' } });
+    }
+    const gr = (id: string, u: string, bet: bigint, pay: bigint, status: 'SETTLED' | 'VOID', h: number) =>
+      prisma.gameRound.create({ data: { id, tenantId: TID, userId: u, game: 'dice', currency: 'USD', betAmount: bet, payoutAmount: pay, status, ...seed, createdAt: at(h) } });
+    await gr('b6gr_01', 'b6u_alice', 1000n, 2500n, 'SETTLED', 80);
+    await gr('b6gr_02', 'b6u_alice', 1000n, 1000n, 'SETTLED', 81);
+    await gr('b6gr_03', 'b6u_alice', 1000n, 300n, 'SETTLED', 82);
+    await gr('b6gr_04', 'b6u_alice', 1000n, 0n, 'VOID', 83);
+    await gr('b6gr_05', 'b6u_alice', 700n, 0n, 'SETTLED', 83); // 与上一局同一时刻:次级序按 id
+    await gr('b6gr_11', 'b6u_bob', 1000n, 2500n, 'SETTLED', 80);
+    await gr('b6gr_12', 'b6u_bob', 1000n, 0n, 'SETTLED', 79);
+    await prisma.lotteryDraw.create({ data: { id: 'b6draw', tenantId: TID, issue: 'b6cmp', status: 'OPEN', closeAt: at(200) } });
+    const lb = (id: string, u: string, status: 'PENDING' | 'WON' | 'LOST' | 'DRAWN' | 'CANCELED' | 'VOIDED', h: number) =>
+      prisma.lotteryBet.create({ data: {
+        id, tenantId: TID, userId: u, drawId: 'b6draw', play: 'special', option: '1', oddsMilli: 40_000,
+        amountCents: 200n, payoutCents: status === 'WON' ? 8000n : 0n, status, createdAt: at(h),
+        ...(status === 'PENDING' ? {} : { settledAt: at(h + 1) }),
+      } });
+    await lb('b6lb_01', 'b6u_alice', 'PENDING', 60);
+    await lb('b6lb_02', 'b6u_alice', 'WON', 61);
+    await lb('b6lb_03', 'b6u_alice', 'LOST', 62);
+    await lb('b6lb_04', 'b6u_alice', 'DRAWN', 63);
+    await lb('b6lb_05', 'b6u_alice', 'CANCELED', 64);
+    await lb('b6lb_06', 'b6u_alice', 'VOIDED', 65);
+    await lb('b6lb_11', 'b6u_bob', 'WON', 70);
+    // bob 的三方:两张表都造一份 —— 改前的代码读拉单表,改后的读流水;比的是**非三方**那几行。
+    await prisma.providerBetOrder.create({ data: {
+      id: 'b6pbo_1', provider: 'elitehubz', tenantId: TID, userId: 'b6u_bob', orderId: 'b6o1', roundRef: 'b6r1', gameCode: 'x',
+      betTxnId: 'b6bt1', betAmount: 500n, payout: 1500n, betTime: at(75), settleDate: at(75), settleTime: at(76),
+    } });
+    await prisma.providerTransaction.createMany({ data: [
+      { id: 'b6ptx_1', provider: 'elitehubz', tenantId: TID, userId: 'b6u_bob', gameCode: 'eh:x', roundRef: 'b6r1', txRef: 'b6bt1', type: 'BET', amount: 500n, currency: 'USD', createdAt: at(75) },
+      { id: 'b6ptx_2', provider: 'elitehubz', tenantId: TID, userId: 'b6u_bob', gameCode: 'eh:x', roundRef: 'b6r1', txRef: 'b6wt1', type: 'WIN', amount: 1500n, currency: 'USD', createdAt: at(76) },
+    ] });
+
+    const q = async (userId: string, limit: number, filters?: Record<string, unknown>) => {
+      const r = await runSupportDataQuery(tenant, { v: 1, type: 'orders', userId, limit, ...(filters ? { filters } : {}) } as never, 'https://b6.local');
+      return r;
+    };
+    const PROVIDER = new Set(['b6pbo_1', 'b6ptx_1']);
+    const log = (label: string, v: unknown) => out.push(`${label}\t${JSON.stringify(v)}`);
+
+    // ── alice:没有任何三方数据 → 整个响应必须逐字节相同 ──
+    log('alice 不筛', await q('b6u_alice', 10));
+    for (const status of ['已结算 · 赢', '已结算 · 平局', '已结算 · 输', '已作废', '待开奖', '已中奖', '未中奖', '和局退款', '已撤单', '期次作废退款']) {
+      log(`alice 筛 ${status}`, await q('b6u_alice', 10, { status }));
+    }
+    for (const id of ['b6gr_02', 'b6lb_02', 'nope']) log(`alice 单号 ${id}`, await q('b6u_alice', 10, { id }));
+    log('alice 时间窗', await q('b6u_alice', 10, { dateFrom: at(61).toISOString(), dateTo: at(81).toISOString() }));
+    let cursor: string | undefined;
+    for (let p = 0; p < 10; p++) {
+      const r = await q('b6u_alice', 3, cursor ? { cursor } : undefined);
+      log(`alice 翻页 第${p + 1}页`, r);
+      const body = (r as { ok: boolean; body: { hasMore: boolean; nextCursor?: string } }).body;
+      if (!body.hasMore) break;
+      cursor = body.nextCursor;
+    }
+    // ── bob:有三方数据 → 只比非三方的那几行 ──
+    const nonProv = (r: unknown) => ((r as { body: { rows: { id: string }[] } }).body.rows).filter((x) => !PROVIDER.has(x.id));
+    log('bob 不筛·非三方行', nonProv(await q('b6u_bob', 10)));
+    log('bob 筛赢·非三方行', nonProv(await q('b6u_bob', 10, { status: '已结算 · 赢' })));
+    log('bob 筛已中奖', await q('b6u_bob', 10, { status: '已中奖' }));
+  } finally {
+    await clean();
+    await prisma.$disconnect();
+  }
+  process.stdout.write(out.join('\n') + '\n');
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

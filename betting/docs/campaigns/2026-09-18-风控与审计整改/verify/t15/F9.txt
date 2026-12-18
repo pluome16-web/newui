@@ -1,0 +1,11 @@
+# F9 · 拆掉的是:执行器不复检期次状态
+# 文件:src/lib/lottery.ts
+# 跑:test/lotteryVoidRequest.test.ts
+
+not ok 13 - ④ 批准后那一段仍然锁行复检期次状态(改锚:T15 起它叫 executeApprovedVoid,只有审批执行器调得到)
+
+--- 报错文案(节选)---
+error: '复检「此刻还能不能作废」要问动作表,不在这里另写一份 if'
+
+恢复回读:OK
+EXIT=1

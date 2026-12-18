@@ -1,0 +1,13 @@
+# F13 · 拆掉的是:路由不走引擎批准(第二份判定)
+# 文件:src/app/api/admin/lottery/draws/[id]/route.ts
+# 跑:test/lotteryVoidRequest.test.ts
+
+not ok 42 - ⑨ 接口有「voidConfirm」这个动作,调 approveDrawVoid,要 lottery.review
+
+--- 报错文案(节选)---
+error: 'voidConfirm 没有走审批引擎的 approveDrawVoid —— 又在路由里自己判了一遍'
+'enter', 'review', 'reject', 'void', 'reverse', 'setOdds', 'close', 'publish',
+'voidRequest', 'voidWithdraw', 'voidReject', 'voidConfirm',
+
+恢复回读:OK
+EXIT=1

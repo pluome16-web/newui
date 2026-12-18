@@ -1,0 +1,19 @@
+# 修前(分支 9707deb0,内置春节表):运营只配 2026/2027 两年年界,导入一行 2024 年的日期
+运营配置的年界: 2026-02-17 HORSE · 2027-02-06 GOAT
+导入原文: 24/050 2024-05-02 1 2 3 4 5 6 7
+预览: {
+ "ok": true,
+ "errorCount": 0,
+ "rows": [
+  {
+   "issue": "24/050",
+   "drawDate": "2024-05-02",
+   "zodiacYear": "DRAGON",
+   "errors": [],
+   "hint": null
+  }
+ ]
+}
+确认导入: {"imported":true,"count":1}
+落库行: [{"issue":"24/050","drawDate":"2024-05-02","zodiacYear":"DRAGON"}]
+EXIT=0

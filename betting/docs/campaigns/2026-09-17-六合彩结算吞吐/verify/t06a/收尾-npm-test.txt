@@ -1,0 +1,12 @@
+# T06a 收尾 · npm test(在提交 428ec7ca 之上,本 worktree;全量输出太长,只留汇总段)
+# 基线:改动前同一 worktree 在 a0e85b6d 上跑 → # tests 6260 / # fail 0 / EXIT=0(本单不新增测试,总数应持平)
+1..6238
+# tests 6260
+# suites 6
+# pass 6260
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 52231.791291
+EXIT=0

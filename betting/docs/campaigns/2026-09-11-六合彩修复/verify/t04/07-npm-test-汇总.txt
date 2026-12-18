@@ -1,0 +1,9 @@
+# tests 5125
+# suites 5
+# pass 5125
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 210312.645875
+EXIT=0

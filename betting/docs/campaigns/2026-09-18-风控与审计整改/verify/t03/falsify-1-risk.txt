@@ -1,0 +1,29 @@
+# 证伪 1-risk:风控告警读侧去掉 skip / take(回到 09-15 删上限后的形状)
+# 被拆文件:src/lib/adminRiskList.ts
+# 拆法:删掉 listRiskFlags 查询里的 skip, take, 那一行
+# 备份:改前一刻 cp 的字节级备份;恢复只用这份(恢复命令里没有 git)
+
+## ① 行为断言:scripts/e2e-admin-list-paging.ts(实例 :3217,连 betting_test)
+❌ 三张列表服务端分页 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 风控告警 OPEN:逐页取完出现了重复的行 —— 翻页串了
+45 !== 135
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 45,
+  expected: 135,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+E2E_EXIT=1
+
+## ② 源码守卫:test/scaleGuard.test.ts + test/adminListPaging.test.ts(经本机重活闸)
+not ok 24 - ⑨ 必须分页:src/lib/adminRiskList.ts listRiskFlags(riskFlag)带可变上限 + 翻页参数
+  error: |-
+    src/lib/adminRiskList.ts listRiskFlags:listRiskFlags 的 prisma.riskFlag.findMany 没有 take —— 一次取全表(09-15 删上限就是这个形状)。
+      这张列表登记为「必须分页」(风控告警列表(页面首屏直出 + 接口共用)。「已处理 / 全部」只增不减,运营要能翻到最早一条。)。改回服务端分页:照 fundsListSpec.parseFundsPage 取 skip / take,
+      并同时给出筛选条件下的总数 —— 别用写死的 take 顶上(那是 A1 管的硬截断,翻到底会以为就这么多)。
+# tests 26
+# pass 25
+# fail 1
+
+# 恢复核对:cmp 与改前备份一致(cmp=0),回读第 41 行 skip, take, 在
+EXIT=1

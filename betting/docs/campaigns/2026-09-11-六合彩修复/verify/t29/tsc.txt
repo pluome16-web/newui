@@ -1,0 +1,152 @@
+基线(修前)tsc:
+EXIT=2
+error TS 行数      142
+修后 tsc:
+EXIT=2
+error TS 行数      142
+修前修后报错逐行 diff:
+(完全相同,DIFF=0)
+
+修后报错全文:
+docs/campaigns/2026-09-11-六合彩修复/verify/t08/scripts/session.ts(29,191): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type 'LotteryDrawSelect<DefaultArgs>'.
+docs/campaigns/2026-09-11-六合彩修复/verify/t08/scripts/session.ts(38,164): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type 'LotteryDrawSelect<DefaultArgs>'.
+docs/campaigns/2026-09-11-六合彩修复/verify/t08/scripts/session.ts(76,64): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type '(Without<LotteryDrawCreateInput, LotteryDrawUncheckedCreateInput> & LotteryDrawUncheckedCreateInput) | (Without<...> & LotteryDrawCreateInput)'.
+docs/campaigns/2026-09-11-六合彩修复/verify/t17/scripts/fixture.ts(60,18): error TS2339: Property 'lotteryRuleDoc' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+docs/campaigns/2026-09-11-六合彩修复/verify/t17/scripts/fixture.ts(61,18): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+docs/campaigns/2026-09-11-六合彩修复/verify/t17/scripts/fixture.ts(70,31): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+docs/campaigns/2026-09-11-六合彩修复/verify/t17/scripts/fixture.ts(90,38): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+docs/campaigns/2026-09-11-六合彩修复/verify/t17/scripts/fixture.ts(91,34): error TS2339: Property 'lotteryRuleDoc' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-deposit-scan-lag.ts(147,123): error TS2339: Property 'lagMeasuredAt' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+scripts/e2e-deposit-scan-lag.ts(147,54): error TS2339: Property 'lagSeconds' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+scripts/e2e-deposit-scan-lag.ts(148,31): error TS2339: Property 'lagSeconds' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+scripts/e2e-deposit-scan-lag.ts(148,52): error TS2339: Property 'lagMeasuredAt' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+scripts/e2e-deposit-scan-lag.ts(158,30): error TS2339: Property 'lagMeasuredAt' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+scripts/e2e-deposit-scan-lag.ts(165,29): error TS2339: Property 'lagMeasuredAt' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+scripts/e2e-deposit-scan-lag.ts(191,100): error TS2339: Property 'lagSeconds' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+scripts/e2e-deposit-scan-lag.ts(191,29): error TS2339: Property 'lagSeconds' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+scripts/e2e-lottery-history.ts(124,37): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-lottery-history.ts(72,29): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type '(Without<LotteryDrawCreateInput, LotteryDrawUncheckedCreateInput> & LotteryDrawUncheckedCreateInput) | (Without<...> & LotteryDrawCreateInput)'.
+scripts/e2e-lottery-rules.ts(154,28): error TS2339: Property 'lotteryRuleDoc' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-lottery-rules.ts(99,44): error TS2339: Property 'lotteryRuleDoc' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-caps.ts(105,16): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-opt-in.ts(167,16): error TS2339: Property 'promoEnrollment' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-opt-in.ts(168,16): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-opt-in.ts(219,20): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+scripts/e2e-promo-opt-in.ts(242,20): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+scripts/e2e-promo-opt-in.ts(262,34): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+scripts/e2e-promo-opt-in.ts(264,35): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+scripts/e2e-promo-opt-in.ts(269,33): error TS2339: Property 'promoEnrollment' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-opt-in.ts(286,33): error TS2339: Property 'promoEnrollment' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-opt-in.ts(327,20): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+scripts/e2e-promo-opt-in.ts(329,20): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+scripts/e2e-promo-opt-in.ts(371,20): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+scripts/e2e-promo-opt-in.ts(390,20): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+scripts/e2e-promo-opt-in.ts(391,20): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+scripts/e2e-promo-withdrawal-holds.ts(138,16): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(162,33): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(174,34): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(176,31): error TS7006: Parameter 'h' implicitly has an 'any' type.
+scripts/e2e-promo-withdrawal-holds.ts(186,33): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(210,33): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(236,34): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(253,20): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(276,20): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(290,33): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(301,34): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(312,35): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(326,20): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(329,20): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(404,34): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/e2e-promo-withdrawal-holds.ts(413,38): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+scripts/lottery-drawdate-backfill.ts(28,14): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type 'LotteryDrawWhereInput'.
+scripts/lottery-drawdate-backfill.ts(51,28): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type 'LotteryDrawWhereInput'.
+scripts/lottery-drawdate-backfill.ts(51,54): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type '(Without<LotteryDrawUpdateManyMutationInput, LotteryDrawUncheckedUpdateManyInput> & LotteryDrawUncheckedUpdateManyInput) | (Without<...> & LotteryDrawUpdateManyMutationInput)'.
+scripts/lottery-drawdate-backfill.ts(64,58): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type 'LotteryDrawWhereInput'.
+scripts/t10-verify.ts(76,102): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type '(Without<LotteryDrawCreateInput, LotteryDrawUncheckedCreateInput> & LotteryDrawUncheckedCreateInput) | (Without<...> & LotteryDrawCreateInput)'.
+src/app/api/admin/lottery/route.ts(100,42): error TS2339: Property 'drawDate' does not exist on type '{ id: string; tenantId: string; lotteryCode: string; issue: string; status: LotteryDrawStatus; closeAt: Date; openAt: Date | null; confirmedBy: string | null; ... 17 more ...; settledAt: Date | null; }'.
+src/app/api/admin/lottery/route.ts(149,51): error TS2339: Property 'drawDate' does not exist on type 'CreatedDraw'.
+src/app/api/admin/lottery/route.ts(153,65): error TS2339: Property 'drawDate' does not exist on type 'CreatedDraw'.
+src/app/api/admin/promo-rules/route.ts(51,45): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+src/app/api/admin/reconciliation/funds/route.ts(216,56): error TS2339: Property 'lagSeconds' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+src/app/api/admin/reconciliation/funds/route.ts(216,95): error TS2339: Property 'lagMeasuredAt' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+src/app/api/admin/users/[id]/rate-boosts/route.ts(22,25): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/lib/lottery.ts(144,51): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type '(Without<LotteryDrawCreateInput, LotteryDrawUncheckedCreateInput> & LotteryDrawUncheckedCreateInput) | (Without<...> & LotteryDrawCreateInput)'.
+src/lib/lottery.ts(355,17): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type 'LotteryDrawOrderByWithRelationInput'.
+src/lib/lotteryHistory.ts(116,12): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/lotteryHistory.ts(117,12): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/lotteryHistory.ts(119,42): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Db'.
+src/lib/lotteryHistory.ts(119,83): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/lib/lotteryHistory.ts(122,21): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/lib/lotteryHistory.ts(139,29): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">'.
+src/lib/lotteryHistory.ts(143,45): error TS2345: Argument of type '{ cfg: any; importedIssues: Map<unknown, unknown>; importedDates: Map<unknown, unknown>; settledDates: any; excludeId: string | undefined; }' is not assignable to parameter of type 'HistoryCheckContext'.
+src/lib/lotteryHistory.ts(143,64): error TS2345: Argument of type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">' is not assignable to parameter of type 'Db'.
+src/lib/lotteryHistory.ts(145,28): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">'.
+src/lib/lotteryHistory.ts(157,26): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">'.
+src/lib/lotteryHistory.ts(159,14): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">'.
+src/lib/lotteryHistory.ts(170,29): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/lotteryHistory.ts(22,31): error TS2344: Type '"lotteryDraw" | "lotteryHistoryDraw"' does not satisfy the constraint 'keyof PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/lotteryHistory.ts(31,63): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type 'LotteryDrawWhereInput'.
+src/lib/lotteryHistory.ts(31,96): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type 'LotteryDrawWhereInput'.
+src/lib/lotteryHistory.ts(32,15): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type 'LotteryDrawSelect<DefaultArgs>'.
+src/lib/lotteryHistory.ts(35,55): error TS2339: Property 'drawDate' does not exist on type '{ id: string; tenantId: string; lotteryCode: string; issue: string; status: LotteryDrawStatus; closeAt: Date; openAt: Date | null; confirmedBy: string | null; ... 17 more ...; settledAt: Date | null; }'.
+src/lib/lotteryHistory.ts(45,9): error TS18046: 'db.lotteryHistoryDraw' is of type 'unknown'.
+src/lib/lotteryHistory.ts(54,43): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/lib/lotteryHistory.ts(55,42): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/lib/lotteryHistory.ts(65,41): error TS2345: Argument of type '{ cfg: any; importedIssues: Map<unknown, unknown>; importedDates: Map<unknown, unknown>; settledDates: any; excludeId: string | undefined; }' is not assignable to parameter of type 'HistoryCheckContext'.
+src/lib/lotteryHistory.ts(71,22): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Db'.
+src/lib/lotteryHistory.ts(88,39): error TS2345: Argument of type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">' is not assignable to parameter of type 'Db'.
+src/lib/lotteryHistory.ts(96,14): error TS2339: Property 'lotteryHistoryDraw' does not exist on type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">'.
+src/lib/lotteryRuleDoc.ts(19,17): error TS2339: Property 'lotteryRuleDoc' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/lotteryRuleDoc.ts(30,28): error TS2339: Property 'lotteryRuleDoc' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/lotteryRuleDoc.ts(43,29): error TS2339: Property 'lotteryRuleDoc' does not exist on type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">'.
+src/lib/lotteryRuleDoc.ts(46,34): error TS2339: Property 'lotteryRuleDoc' does not exist on type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">'.
+src/lib/lotteryRuleDoc.ts(49,14): error TS2339: Property 'lotteryRuleDoc' does not exist on type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">'.
+src/lib/oneTimeOps.ts(57,78): error TS2353: Object literal may only specify known properties, and 'drawDate' does not exist in type 'LotteryDrawWhereInput'.
+src/lib/oneTimeOps.ts(58,22): error TS2345: Argument of type '(PickEnumerable<LotteryDrawGroupByOutputType, LotteryDrawScalarFieldEnum | LotteryDrawScalarFieldEnum[]> & { ...; })[]' is not assignable to parameter of type 'readonly { tenantId: string; _count: { _all: number; }; }[]'.
+src/lib/promoBoost.ts(125,16): error TS2344: Type '"promoRateBoost"' does not satisfy the constraint 'symbol | "tenant" | "rewardBudget" | "$queryRaw" | "$executeRaw" | "$queryRawUnsafe" | "$executeRawUnsafe" | "tenantDomain" | "user" | "geoIpRange" | "session" | "loginEvent" | ... 87 more ... | "promoCantDo"'.
+src/lib/promoBoost.ts(130,22): error TS18046: 'db.promoRateBoost' is of type 'unknown'.
+src/lib/promoBoost.ts(194,12): error TS2339: Property 'promoRateBoost' does not exist on type 'TransactionClient'.
+src/lib/promoBoost.ts(210,17): error TS2339: Property 'promoRateBoost' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoBoost.ts(234,26): error TS2339: Property 'promoRateBoost' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoBoost.ts(239,17): error TS2339: Property 'promoRateBoost' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoBoost.ts(253,26): error TS2339: Property 'promoRateBoost' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoBoost.ts(62,29): error TS2339: Property 'promoRateBoost' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoBoost.ts(99,22): error TS2339: Property 'promoRateBoost' does not exist on type 'TransactionClient'.
+src/lib/promoExecutor.ts(179,43): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+src/lib/promoExecutor.ts(611,27): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+src/lib/promoOptIn.ts(114,16): error TS2344: Type '"promoEnrollment"' does not satisfy the constraint 'symbol | "tenant" | "rewardBudget" | "$queryRaw" | "$executeRaw" | "$queryRawUnsafe" | "$executeRawUnsafe" | "tenantDomain" | "user" | "geoIpRange" | "session" | "loginEvent" | ... 87 more ... | "promoCantDo"'.
+src/lib/promoOptIn.ts(118,21): error TS18046: 'db.promoEnrollment' is of type 'unknown'.
+src/lib/promoOptIn.ts(122,21): error TS18046: 'db.promoEnrollment' is of type 'unknown'.
+src/lib/promoOptIn.ts(163,17): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+src/lib/promoOptIn.ts(43,16): error TS2344: Type '"promoEnrollment"' does not satisfy the constraint 'symbol | "tenant" | "rewardBudget" | "$queryRaw" | "$executeRaw" | "$queryRawUnsafe" | "$executeRawUnsafe" | "tenantDomain" | "user" | "geoIpRange" | "session" | "loginEvent" | ... 87 more ... | "promoCantDo"'.
+src/lib/promoOptIn.ts(49,22): error TS18046: 'db.promoEnrollment' is of type 'unknown'.
+src/lib/promoOptIn.ts(53,36): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/lib/promoOptIn.ts(54,36): error TS2322: Type '{} | null' is not assignable to type 'Date | null'.
+src/lib/promoOptIn.ts(65,16): error TS2344: Type '"promoEnrollment"' does not satisfy the constraint 'symbol | "tenant" | "rewardBudget" | "$queryRaw" | "$executeRaw" | "$queryRawUnsafe" | "$executeRawUnsafe" | "tenantDomain" | "user" | "geoIpRange" | "session" | "loginEvent" | ... 87 more ... | "promoCantDo"'.
+src/lib/promoOptIn.ts(71,22): error TS18046: 'db.promoEnrollment' is of type 'unknown'.
+src/lib/promoOptIn.ts(75,28): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/lib/promoOptIn.ts(80,16): error TS2344: Type '"promoEnrollment"' does not satisfy the constraint 'symbol | "tenant" | "rewardBudget" | "$queryRaw" | "$executeRaw" | "$queryRawUnsafe" | "$executeRawUnsafe" | "tenantDomain" | "user" | "geoIpRange" | "session" | "loginEvent" | ... 87 more ... | "promoCantDo"'.
+src/lib/promoOptIn.ts(84,10): error TS18046: 'db.promoEnrollment' is of type 'unknown'.
+src/lib/promoOptIn.ts(89,16): error TS2344: Type '"promoEnrollment"' does not satisfy the constraint 'symbol | "tenant" | "rewardBudget" | "$queryRaw" | "$executeRaw" | "$queryRawUnsafe" | "$executeRawUnsafe" | "tenantDomain" | "user" | "geoIpRange" | "session" | "loginEvent" | ... 87 more ... | "promoCantDo"'.
+src/lib/promoOptIn.ts(94,22): error TS18046: 'db.promoEnrollment' is of type 'unknown'.
+src/lib/promoOptIn.ts(99,28): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/lib/promoPlayer.ts(522,27): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+src/lib/promoRuleStats.ts(146,12): error TS2339: Property 'promoEnrollment' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoRuleStats.ts(155,12): error TS2339: Property 'promoEnrollment' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoRuleStats.ts(167,48): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/lib/promoRuleStats.ts(176,25): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/lib/promoSweepExecutor.ts(130,34): error TS2345: Argument of type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>' is not assignable to parameter of type 'Pick<Tx, "promoEnrollment">'.
+src/lib/promoWithdrawalHolds.ts(106,25): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'TransactionClient'.
+src/lib/promoWithdrawalHolds.ts(228,12): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoWithdrawalHolds.ts(232,12): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoWithdrawalHolds.ts(248,31): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoWithdrawalHolds.ts(260,30): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoWithdrawalHolds.ts(294,26): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoWithdrawalHolds.ts(299,28): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoWithdrawalHolds.ts(306,29): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/lib/promoWithdrawalHolds.ts(72,22): error TS2694: Namespace '"/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/node_modules/.prisma/client/index".Prisma' has no exported member 'PromoWithdrawalHoldCreateManyInput'.
+src/lib/promoWithdrawalHolds.ts(97,22): error TS2339: Property 'promoWithdrawalHold' does not exist on type 'TransactionClient'.
+src/lib/referrals.ts(213,47): error TS2345: Argument of type 'Omit<PrismaClient<PrismaClientOptions, never, DefaultArgs>, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">' is not assignable to parameter of type 'Pick<TransactionClient, "promoRateBoost">'.
+src/lib/serviceHealth.ts(346,108): error TS2353: Object literal may only specify known properties, and 'lagSeconds' does not exist in type 'ChainScanStatusSelect<DefaultArgs>'.
+src/lib/serviceHealth.ts(362,52): error TS2339: Property 'lagSeconds' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.
+src/lib/serviceHealth.ts(362,91): error TS2339: Property 'lagMeasuredAt' does not exist on type '{ tenantId: string; network: DepositNetwork; attemptedAt: Date; outcome: string; detail: string | null; }'.

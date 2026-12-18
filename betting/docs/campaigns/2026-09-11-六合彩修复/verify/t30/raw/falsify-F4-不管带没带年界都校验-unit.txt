@@ -1,0 +1,290 @@
+TAP version 13
+# Subtest: 日历日按香港时间 UTC+8 折:香港初一凌晨那一刻属于初一,不属于除夕
+ok 1 - 日历日按香港时间 UTC+8 折:香港初一凌晨那一刻属于初一,不属于除夕
+  ---
+  duration_ms: 2.749625
+  type: 'test'
+  ...
+# Subtest: **租户时区改成别的值,这一维不跟着变** —— 它是彩种的属性,不是租户的
+ok 2 - **租户时区改成别的值,这一维不跟着变** —— 它是彩种的属性,不是租户的
+  ---
+  duration_ms: 0.211375
+  type: 'test'
+  ...
+# Subtest: 源码:生肖年这条路上不许出现 `tenantTzOffsetMin`
+ok 3 - 源码:生肖年这条路上不许出现 `tenantTzOffsetMin`
+  ---
+  duration_ms: 2.7065
+  type: 'test'
+  ...
+# Subtest: **跨春节判对**:封盘在除夕、开奖日填初一 → 新的一年;改回除夕 → 旧的一年
+ok 4 - **跨春节判对**:封盘在除夕、开奖日填初一 → 新的一年;改回除夕 → 旧的一年
+  ---
+  duration_ms: 22.370334
+  type: 'test'
+  ...
+# Subtest: 年界比的是**哪一天**、不是那一刻:年界当天晚一点落库,当天开奖仍算新年
+ok 5 - 年界比的是**哪一天**、不是那一刻:年界当天晚一点落库,当天开奖仍算新年
+  ---
+  duration_ms: 0.548333
+  type: 'test'
+  ...
+# Subtest: 闸一 · 一条年映射都没配 → 拒建(不是硬默认马年)
+ok 6 - 闸一 · 一条年映射都没配 → 拒建(不是硬默认马年)
+  ---
+  duration_ms: 0.201875
+  type: 'test'
+  ...
+# Subtest: 闸一 · 开奖日期早于所有年界 → 拒建(不是退到最早一年)
+ok 7 - 闸一 · 开奖日期早于所有年界 → 拒建(不是退到最早一年)
+  ---
+  duration_ms: 1.476125
+  type: 'test'
+  ...
+# Subtest: 闸一的提示**不按公历年点名**(D-223):年界配在春节、开奖日在同年春节前 → 叫运营补「起点早于开奖日」的那条
+ok 8 - 闸一的提示**不按公历年点名**(D-223):年界配在春节、开奖日在同年春节前 → 叫运营补「起点早于开奖日」的那条
+  ---
+  duration_ms: 0.69175
+  type: 'test'
+  ...
+# Subtest: 纯口径:年界到开奖日期的天数(闸三的唯一算法)
+ok 9 - 纯口径:年界到开奖日期的天数(闸三的唯一算法)
+  ---
+  duration_ms: 0.809125
+  type: 'test'
+  ...
+# Subtest: 纯口径:相邻年界间隔 352 / 353 / 385 / 386 / 708 天的判定(建期闸三与保存校验共用)
+ok 10 - 纯口径:相邻年界间隔 352 / 353 / 385 / 386 / 708 天的判定(建期闸三与保存校验共用)
+  ---
+  duration_ms: 0.742083
+  type: 'test'
+  ...
+# Subtest: **闸三 · 报告那组逐日**:缺羊年时离马年年界不少于 353 天的日子全拒、原因同一句;352 天及以前放行
+ok 11 - **闸三 · 报告那组逐日**:缺羊年时离马年年界不少于 353 天的日子全拒、原因同一句;352 天及以前放行
+  ---
+  duration_ms: 2.936959
+  type: 'test'
+  ...
+# Subtest: 闸三 · 没有下一条年界时维持旧规则:离最后一条 353~364 天(同一公历年内)不许被新判据误拒
+ok 12 - 闸三 · 没有下一条年界时维持旧规则:离最后一条 353~364 天(同一公历年内)不许被新判据误拒
+  ---
+  duration_ms: 0.40625
+  type: 'test'
+  ...
+# Subtest: 闸三 · 配齐三年(1 月 1 日形态与真实春节形态)→ 全年每一天都放行,生肖年正确
+ok 13 - 闸三 · 配齐三年(1 月 1 日形态与真实春节形态)→ 全年每一天都放行,生肖年正确
+  ---
+  duration_ms: 96.569084
+  type: 'test'
+  ...
+# Subtest: 闸三 · 存量混用(马 2026-01-01 + 羊 2027-02-06,相隔 401 天):离马年年界不少于 353 天即拒;改成真实春节后放行
+ok 14 - 闸三 · 存量混用(马 2026-01-01 + 羊 2027-02-06,相隔 401 天):离马年年界不少于 353 天即拒;改成真实春节后放行
+  ---
+  duration_ms: 0.465041
+  type: 'test'
+  ...
+# Subtest: **保存校验**:相邻间隔 708 → 拒并点名那一对;300 → 拒(太近);352 / 386 → 拒;353 / 385 → 放行
+ok 15 - **保存校验**:相邻间隔 708 → 拒并点名那一对;300 → 拒(太近);352 / 386 → 拒;353 / 385 → 放行
+  ---
+  duration_ms: 0.388333
+  type: 'test'
+  ...
+# Subtest: 保存校验只看本次带没带年界:不带(默认赔率模板页只提交 plays)→ 不校验;带空数组 / 一条 → 放行
+ok 16 - 保存校验只看本次带没带年界:不带(默认赔率模板页只提交 plays)→ 不校验;带空数组 / 一条 → 放行
+  ---
+  duration_ms: 0.060041
+  type: 'test'
+  ...
+# Subtest: 接线:保存配置先过年界间隔校验、不合格抛业务错,且在写库之前;只拿本次提交的 patch 判
+not ok 17 - 接线:保存配置先过年界间隔校验、不合格抛业务错,且在写库之前;只拿本次提交的 patch 判
+  ---
+  duration_ms: 11.296208
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/awesome-mestorf-8a7933/test/lotteryDrawDate.test.ts:3:5692'
+  failureType: 'testCodeFailure'
+  error: '保存配置没有调 yearMappingsSaveCheck(patch) 并在不合格时抛 LotteryError —— 缺年配置会被静默存下,或者拿合并后的整份配置去判,连改赔率模板都会被拒'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    export async function saveLotteryConfig(tenantId: string, patch: Partial<LotteryConfigShape>, lotteryCode = DEFAULT_CODE) {
+      const spans = yearMappingsSaveCheck({ yearMappings: { ...(await loadLotteryConfig(tenantId, lotteryCode)), ...patch }.yearMappings });
+      if (!spans.ok) throw new LotteryError(spans.message);
+      const merged = normalizeConfig({ ...(await loadLotteryConfig(tenantId, lotteryCode)), ...patch });
+      await prisma.lotteryConfig.upsert({
+        where: { tenantId_lotteryCode: { tenantId, lotteryCode } },
+        create: {
+          tenantId, lotteryCode, enabled: merged.enabled, plays: merged.plays as unknown as Prisma.InputJsonValue,
+          zodiacYear: merged.zodiacYear, wuxing: merged.wuxing as Prisma.InputJsonValue,
+          yearMappings: merged.yearMappings as unknown as Prisma.InputJsonValue,
+          reviewersRequired: merged.reviewersRequired, maxSelections: merged.maxSelections,
+        },
+        update: {
+          enabled: merged.enabled, plays: merged.plays as unknown as Prisma.InputJsonValue,
+          zodiacYear: merged.zodiacYear, wuxing: merged.wuxing as Prisma.InputJsonValue,
+          yearMappings: merged.yearMappings as unknown as Prisma.InputJsonValue,
+          reviewersRequired: merged.reviewersRequired, maxSelections: merged.maxSelections,
+        },
+      });
+      return merged;
+    }
+    
+    export interface CreatedDraw extends LotteryDraw { warnings: string[] }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/awesome-mestorf-8a7933/test/lotteryDrawDate.test.ts:236:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 源码:353 / 385 只在常量声明处出现,判定一律经 classifyYearMappingSpan(建期闸三与保存校验同一份)
+ok 18 - 源码:353 / 385 只在常量声明处出现,判定一律经 classifyYearMappingSpan(建期闸三与保存校验同一份)
+  ---
+  duration_ms: 1.704417
+  type: 'test'
+  ...
+# Subtest: **闸三 · 中间缺一年要拒**:配 2026、2028 漏 2027 → 2027 年的日期判 gapYear;配齐 → 放行
+ok 19 - **闸三 · 中间缺一年要拒**:配 2026、2028 漏 2027 → 2027 年的日期判 gapYear;配齐 → 放行
+  ---
+  duration_ms: 0.743167
+  type: 'test'
+  ...
+# Subtest: 接线:建期缺年时拒建、原因原样用 requireYearMapping 的那句话(含 gapYear 那档)
+ok 20 - 接线:建期缺年时拒建、原因原样用 requireYearMapping 的那句话(含 gapYear 那档)
+  ---
+  duration_ms: 1.715208
+  type: 'test'
+  ...
+# Subtest: **闸二 · 漏配下一年也要拒**:配到 2027 为止,建 2028 年的期必须被拒
+ok 21 - **闸二 · 漏配下一年也要拒**:配到 2027 为止,建 2028 年的期必须被拒
+  ---
+  duration_ms: 1.016625
+  type: 'test'
+  ...
+# Subtest: **闸二不许放宽成「跨一个公历年也放行」**:元旦起未配下一年即拒,这是刻意的
+ok 22 - **闸二不许放宽成「跨一个公历年也放行」**:元旦起未配下一年即拒,这是刻意的
+  ---
+  duration_ms: 0.41
+  type: 'test'
+  ...
+# Subtest: **宽容版不许被一并改掉**:同一份漏配的配置,配置页展示与玩家侧回退仍然给得出值
+ok 23 - **宽容版不许被一并改掉**:同一份漏配的配置,配置页展示与玩家侧回退仍然给得出值
+  ---
+  duration_ms: 0.293
+  type: 'test'
+  ...
+# Subtest: 那一年配了映射但五行为空 → **不拒建**,回退系统默认五行并标记要提示运营(Q-3 = A)
+ok 24 - 那一年配了映射但五行为空 → **不拒建**,回退系统默认五行并标记要提示运营(Q-3 = A)
+  ---
+  duration_ms: 0.444667
+  type: 'test'
+  ...
+# Subtest: 年界读写互逆,且与运营浏览器时区无关
+ok 25 - 年界读写互逆,且与运营浏览器时区无关
+  ---
+  duration_ms: 0.070167
+  type: 'test'
+  ...
+# Subtest: 源码:配置页的年界输入只选日期,写库只经 `yearBoundaryStartAt`
+ok 26 - 源码:配置页的年界输入只选日期,写库只经 `yearBoundaryStartAt`
+  ---
+  duration_ms: 0.524916
+  type: 'test'
+  ...
+# Subtest: 源码:配置页那两句文案跟着新规则走(改了机制,名字不许还活在运营文案里)
+ok 27 - 源码:配置页那两句文案跟着新规则走(改了机制,名字不许还活在运营文案里)
+  ---
+  duration_ms: 0.139916
+  type: 'test'
+  ...
+# Subtest: 开奖日期格式:认 YYYY-MM-DD,拒掉 2026-02-31 这种合法形状的假日期
+ok 28 - 开奖日期格式:认 YYYY-MM-DD,拒掉 2026-02-31 这种合法形状的假日期
+  ---
+  duration_ms: 0.28575
+  type: 'test'
+  ...
+# Subtest: 读侧兜底:存量期次(开奖日期为空)退到它 closeAt 的那一天,不显示空白
+ok 29 - 读侧兜底:存量期次(开奖日期为空)退到它 closeAt 的那一天,不显示空白
+  ---
+  duration_ms: 0.091708
+  type: 'test'
+  ...
+# Subtest: 接线① 建期按**开奖日期**解析,不许改回 `closeAt`
+ok 30 - 接线① 建期按**开奖日期**解析,不许改回 `closeAt`
+  ---
+  duration_ms: 2.328375
+  type: 'test'
+  ...
+# Subtest: 接线② 开奖日期入参**没有默认值**,也不许在建期里给它兜底
+ok 31 - 接线② 开奖日期入参**没有默认值**,也不许在建期里给它兜底
+  ---
+  duration_ms: 1.683792
+  type: 'test'
+  ...
+# Subtest: 接线③ 建期接口只收**单期对象**,不许退回数组
+ok 32 - 接线③ 建期接口只收**单期对象**,不许退回数组
+  ---
+  duration_ms: 0.689667
+  type: 'test'
+  ...
+# Subtest: 接线④ 漏配那道闸真的会拦下建期(不是算完就扔)
+ok 33 - 接线④ 漏配那道闸真的会拦下建期(不是算完就扔)
+  ---
+  duration_ms: 1.290625
+  type: 'test'
+  ...
+# Subtest: 接线⑤ 建期表单调**同一个纯函数**,不许前端另写一份年份判定
+ok 34 - 接线⑤ 建期表单调**同一个纯函数**,不许前端另写一份年份判定
+  ---
+  duration_ms: 1.654292
+  type: 'test'
+  ...
+# Subtest: 接线⑥ 玩家侧回退取**开奖日期**,不许再直接把 `closeAt` 喂给解析
+ok 35 - 接线⑥ 玩家侧回退取**开奖日期**,不许再直接把 `closeAt` 喂给解析
+  ---
+  duration_ms: 1.718958
+  type: 'test'
+  ...
+# Subtest: 接线⑦ 玩家端近期开奖按开奖日期倒序(T15 要用同一个合并键)
+ok 36 - 接线⑦ 玩家端近期开奖按开奖日期倒序(T15 要用同一个合并键)
+  ---
+  duration_ms: 1.1105
+  type: 'test'
+  ...
+# Subtest: 建期弹窗:点「取消」必须 `form.resetFields()`,并且与「手改过开奖日期」的记录一起重置
+ok 37 - 建期弹窗:点「取消」必须 `form.resetFields()`,并且与「手改过开奖日期」的记录一起重置
+  ---
+  duration_ms: 2.020542
+  type: 'test'
+  ...
+# Subtest: 建期弹窗取消守卫的自检:注释里的调用不算、别的表单的调用不算
+ok 38 - 建期弹窗取消守卫的自检:注释里的调用不算、别的表单的调用不算
+  ---
+  duration_ms: 2.638166
+  type: 'test'
+  ...
+# Subtest: 种子给 demo 租户带一条年映射 —— 否则每个新环境都会撞一次「六合彩建不了期」
+ok 39 - 种子给 demo 租户带一条年映射 —— 否则每个新环境都会撞一次「六合彩建不了期」
+  ---
+  duration_ms: 7.349042
+  type: 'test'
+  ...
+# Subtest: 年映射的 demo 数据只有**一份**,种子与四个建期 E2E 共用
+ok 40 - 年映射的 demo 数据只有**一份**,种子与四个建期 E2E 共用
+  ---
+  duration_ms: 3.270292
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 39
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4248.967334

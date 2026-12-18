@@ -1,0 +1,98 @@
+证伪 F4 · 未设→0 被判成没变(不限不再当无穷大)
+文件:src/lib/configAudit.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  const cap = (n: bigint | number): number => (Number(n) === 0 ? Infinity : Number(n));
+  新:  const cap = (n: bigint | number): number => Number(n);
+判据:test/controlWeakening.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 3 个红的用例,只列前 3 个)
+not ok 55 - ③ 未设 → 0:变成「不限」算松(默认不是 0 的上限类);默认本来就是不限的,未设 → 0 有效值没变,不算
+  ---
+  duration_ms: 2.541625
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:15563'
+  failureType: 'testCodeFailure'
+  error: |-
+    未设(平台默认 $5,000)→ 0(不限)是放松
+    + actual - expected
+    
+    + []
+    - [
+    -   'gameLimits.maxBetCents'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'gameLimits.maxBetCents'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:249:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+not ok 58 - ③ 历史特性照实反映:gameLimits 的空串被取值层当成 0(不限)—— 判定跟着取值层走,不比它更宽容
+  ---
+  duration_ms: 0.503
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:21379'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'gameLimits.maxBetCents'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'gameLimits.maxBetCents'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:313:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+not ok 60 - ③ 0 → 正数:0 = 不限,变成有限值是收紧
+  ---
+  duration_ms: 0.259417
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:2:23072'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'gameLimits.maxBetCents'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'gameLimits.maxBetCents'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/controlWeakening.test.ts:329:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+# tests 71
+# pass 68
+# fail 3
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

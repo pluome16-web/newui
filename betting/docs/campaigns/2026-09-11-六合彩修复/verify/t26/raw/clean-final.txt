@@ -1,0 +1,2 @@
+夹具租户 id = cmtzwyd140000uewn4fw6i0em
+{"deleted":{"audit":0,"analytics":0,"notification":0,"dispatch":0,"riskFlag":0,"tx":3,"user":3,"operator":1},"tenantLeft":0}

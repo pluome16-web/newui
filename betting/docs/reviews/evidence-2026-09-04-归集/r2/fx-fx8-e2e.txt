@@ -1,0 +1,17 @@
+✓ 前置:链登记表拿到的是桩地址(env 在 import 前注入) — http://127.0.0.1:62295
+✓ 前置:出款代币已配置
+✓ ①领取前的旧付款不被认成新单:B 照常交签名器 — handed=true QUEUED/null
+✗ ①探针真的走到了链上(桩收到 eth_getLogs 与块时间戳查询)
+✓ ④已有首次领取时刻的单,再领取不改写它
+✓ ②探到的转账已是另一笔提现的付款:不认领、B 照常交签名器 — QUEUED/null
+✗ ②占用跳过有审计留痕
+✗ ③领取后、未被占用的付款被认领:B → SENT 带其 txHash,不交签名器 — handed=true QUEUED/null
+✓ ④首次领取写入 payoutFirstClaimedAt
+✓ ④release 只盖 payoutClaimedAt(哨兵),payoutFirstClaimedAt 原样 — claimedAt=1970-01-01T00:00:00.000Z first=2026-09-04T06:29:15.116Z
+✓ ⑤retryAt 为空的 STALLED 单在卡单线上(上一版 NOT>gt 把它整条排除) — cmtmkpwxf000dwi43vm7mvvuh,cmtmkpwxi000hwi43nmfuwfyy
+✓ ⑤退避到点仍没人领的单在列
+✓ ⑤退避中的单不在列(设计内等待不是异常)
+✓ ⑤没超时的单不在列
+
+出款探针与卡单线 E2E:失败
+EXIT=1

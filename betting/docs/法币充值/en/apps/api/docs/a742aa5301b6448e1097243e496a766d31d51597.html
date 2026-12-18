@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payout Verification</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>Payout Verification</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>Payout Verification</h1>
+<h3>Request URL</h3>
+<ul>
+<li>
+<p>https://{API domain}/api/v3/transfers/check</p>
+</li>
+</ul>
+<h3>Request Method</h3>
+<ul>
+<li>
+<p>application/json   POST</p>
+</li>
+</ul>
+<h3>Request Headers</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Field</th>
+<th align="left">Value</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Content-Type</td>
+<td align="left">application/json</td>
+<td align="left">application/json</td>
+</tr>
+</tbody>
+</table>
+<h3>Request Parameters</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Field</th>
+<th align="left">Type</th>
+<th align="center">Required</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">cid</td>
+<td align="left">Number</td>
+<td align="center">Yes</td>
+<td align="left">Channel ID</td>
+</tr>
+<tr>
+<td align="left">amount</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Order amount, unit=&gt; Yuan, maximum 2 decimal places retained</td>
+</tr>
+<tr>
+<td align="left">ordernumber</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">System Order Number</td>
+</tr>
+<tr>
+<td align="left">sign</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Signature</td>
+</tr>
+</tbody>
+</table>
+<h3>Request Parameters Example</h3>
+<pre><code class="language-json">{
+    &quot;cid&quot;: &quot;1&quot;,
+    &quot;amount&quot;: &quot;300.00&quot;,
+    &quot;ordernumber&quot;: &quot;Test1629186205915&quot;,
+    &quot;sign&quot;: &quot;q1ANw2987a1Y647PTJ4MFOARVnc=&quot;
+}
+</code></pre>
+<h3>Response Parameters</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Field</th>
+<th align="left">Type</th>
+<th align="center">Required</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">code</td>
+<td align="left">Number</td>
+<td align="center">Yes</td>
+<td align="left">200=&gt;Success，-9999=&gt;Failed</td>
+</tr>
+<tr>
+<td align="left">message</td>
+<td align="left">String</td>
+<td align="center">Yes</td>
+<td align="left">Response Message</td>
+</tr>
+</tbody>
+</table>
+<h3>Response Example</h3>
+<pre><code class="language-json">{
+    &quot;code&quot;: 200,
+    &quot;message&quot;: &quot;OK&quot;
+}
+
+</code></pre>
+</article>
+    </section>
+  </div>
+</body>
+</html>

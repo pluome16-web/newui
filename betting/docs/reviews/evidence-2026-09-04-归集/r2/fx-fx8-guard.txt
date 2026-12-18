@@ -1,0 +1,147 @@
+TAP version 13
+# Subtest: 探针只认我方金库发出的转账;金库集合为空直接不认领(fail-closed)
+ok 1 - 探针只认我方金库发出的转账;金库集合为空直接不认领(fail-closed)
+  ---
+  duration_ms: 0.495709
+  type: 'test'
+  ...
+# Subtest: Tron 取数层:from 不在集合里的转账直接跳过;时间下限进查询参数
+ok 2 - Tron 取数层:from 不在集合里的转账直接跳过;时间下限进查询参数
+  ---
+  duration_ms: 0.162375
+  type: 'test'
+  ...
+# Subtest: 两个调用点的时间下限都锚在首次领取时刻(历史行退到 createdAt),不锚在会被 release 改写的 payoutClaimedAt
+not ok 3 - 两个调用点的时间下限都锚在首次领取时刻(历史行退到 createdAt),不锚在会被 release 改写的 payoutClaimedAt
+  ---
+  duration_ms: 1.027416
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/1f5fdb50-17fb-4e03-9759-83dec2c2a58b/scratchpad/wt/test/payoutProbe.test.ts:2:3747'
+  failureType: 'testCodeFailure'
+  error: '派单探针的下限不锚首次领取了'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    export async function claimQueuedPayouts(tenantId: string, limit = 20): Promise<ClaimedPayout[]> {
+      const now = new Date();
+      const stale = new Date(Date.now() - PAYOUT_CLAIM_TTL_MS);
+      const staleOr = [{ payoutClaimedAt: null }, { payoutClaimedAt: { lt: stale } }];
+      const candidates = await prisma.transaction.findMany({
+        
+        
+        where: {
+          tenantId, type: 'WITHDRAWAL', payoutStatus: 'QUEUED', network: { not: null },
+          AND: [{ OR: staleOr }, { OR: [{ payoutRetryAt: null }, { payoutRetryAt: { lte: now } }] }],
+        },
+        take: limit, orderBy: { createdAt: 'asc' },
+        select: { id: true, network: true, toAddress: true, amount: true, metadata: true, payoutClaimedAt: true,
+          payoutFirstClaimedAt: true, createdAt: true, payoutTokenContract: true, payoutTokenDecimals: true },
+      });
+      let tenant: Tenant | null | undefined; 
+      const won: ClaimedPayout[] = [];
+      for (const c of candidates) {
+        if (!c.network || !c.toAddress) continue;
+        
+        
+        
+        
+        if (!c.payoutTokenContract || c.payoutTokenDecimals == null) {
+          await noteMissingPinnedToken(c.id, tenantId);
+          continue;
+        }
+        const meta = (c.metadata as Record<string, unknown>) ?? {};
+        const netCents = meta.netCents ? BigInt(meta.netCents as string) : c.amount;
+        const netBaseUnits = payoutBaseUnits(netCents, c.payoutTokenDecimals);
+    
+        
+        
+        
+        
+        
+        if (c.payoutClaimedAt) {
+          if (tenant === undefined) tenant = await tenantById(tenantId);
+          if (tenant) {
+            const probed = await findExistingPayoutTx({
+              tenant, network: c.network, toAddress: c.toAddress, netBaseUnits,
+              tokenContract: c.payoutTokenContract,
+              
+              
+              sinceMs: c.payoutClaimedAt.getTime(),
+            }).catch(() => null);
+            
+            const existingTx = probed && !(await payoutTxHashTakenByOther(tenantId, probed, c.id)) ? probed : null;
+            if (probed && !existingTx) await logPayoutRecoverSkipped(c.id, tenantId, probed);
+            if (existingTx) {
+              
+              
+              
+              await markPayoutSent({ transactionId: c.id, tenantId, isPlatform: true, txHash: existingTx, actorLabel: 'recover:onchain-probe' })
+                .catch((e) => logPayoutRecoveryFailure(c.id, tenantId, existingTx, e));
+              continue; 
+            }
+          }
+        }
+    
+        
+        const claim = await prisma.transaction.updateMany({
+          where: { id: c.id, payoutStatus: 'QUEUED', OR: staleOr },
+          data: { payoutClaimedAt: now },
+        });
+        if (claim.count !== 1) continue;
+        
+        await prisma.transaction.updateMany({ where: { id: c.id, payoutFirstClaimedAt: null }, data: { payoutFirstClaimedAt: now } });
+        if (tenant === undefined) tenant = await tenantById(tenantId); 
+        won.push({
+          id: c.id, network: c.network, tokenContract: c.payoutTokenContract, tokenDecimals: c.payoutTokenDecimals,
+          toAddress: c.toAddress, amountBaseUnits: netBaseUnits.toString(), netUsdDisplayOnly: Number(netCents) / 100,
+          rpcUrl: (tenant ? tenantRpcUrl(tenant, c.network) : null) || networkConfig(c.network).rpcUrl || null,
+        });
+      }
+      return won;
+    }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    const RELEASED_CLAIM_SENTINEL = new Date(0);
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/1f5fdb50-17fb-4e03-9759-83dec2c2a58b/scratchpad/wt/test/payoutProbe.test.ts:45:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 首次领取时刻只写一次;release 与重新打款都不碰它
+ok 4 - 首次领取时刻只写一次;release 与重新打款都不碰它
+  ---
+  duration_ms: 0.126375
+  type: 'test'
+  ...
+# Subtest: 探到的 txHash 先查占用,再认领;人工回填同样拦(一笔转账只能付一单)
+ok 5 - 探到的 txHash 先查占用,再认领;人工回填同样拦(一笔转账只能付一单)
+  ---
+  duration_ms: 0.142125
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 173.462167
+EXIT=1

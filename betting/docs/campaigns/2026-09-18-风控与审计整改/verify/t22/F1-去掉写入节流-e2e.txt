@@ -1,0 +1,7 @@
+注入:src/lib/riskDedupeSpec.ts decideCaseWrite 的节流分支改成恒返回 update(窗内命中也写库)
+命令:npx tsx scripts/e2e-risk-case.ts(betting_test)
+
+红的那几条(报错点名了被拆掉的那一项):
+✗ ①节流窗内连打 6 次:没有新案件、没有任何写入(最近一次命中仍为空)、不再通知 — 1 行 · 最近一次=Sun Sep 20 2026 11:41:03 GMT+0800 (Malaysia Time) · 通知 1
+
+EXIT=1

@@ -1,0 +1,14 @@
+
+✓ ① 单选项上限累计(两笔探针的结果):pre-flip-VOIDED vs post-flip-VOIDED → 相同
+  pre-flip-VOIDED: {"probe $7.00(上限 − 有效 $3)":"LotteryError: 「07」本期接单已达上限($10)","probe $7.01":"LotteryError: 「07」本期接单已达上限($10)"}
+
+✓ ② finalizeDraw 回写期次:pre-flip-VOIDED vs post-flip-VOIDED → 相同
+  pre-flip-VOIDED: {"D":{"status":"SETTLED","betCount":3,"betCents":"1900n","payoutCents":"24497n"},"B_after_reverse":{"status":"REVERSED","betCount":0,"betCents":"0n","payoutCents":"0n"},"C":{"status":"VOIDED","betCount":0,"betCents":"0n","payoutCents":"0n"}}
+
+✓ ③ drawExposure 敞口看板(摘要;比较用完整返回):pre-flip-VOIDED vs post-flip-VOIDED → 相同
+  pre-flip-VOIDED: {"A":{"total":"800n","worst7":"-33496n","options":"tema/07=700n liangmian/BIG=100n"},"B":{"total":"700n","worst7":"-18898n","options":"tema/07=400n tema/10=300n"},"C":{"total":"600n","worst7":"600n","options":"tema/11=600n"},"D":{"total":"1900n","worst7":"-22597n","options":"tema/12=800n tema/08=600n tema/07=500n"}}
+
+✓ ④ GET /api/admin/lottery 期次列表:pre-flip-VOIDED vs post-flip-VOIDED → 相同
+  pre-flip-VOIDED: {"T25-A":{"status":"OPEN","betCount":3,"betCents":"800","payoutCents":"0"},"T25-B":{"status":"REVERSED","betCount":2,"betCents":"700","payoutCents":"19598"},"T25-C":{"status":"VOIDED","betCount":1,"betCents":"600","payoutCents":"0"},"T25-D":{"status":"SETTLED","betCount":3,"betCents":"1900","payoutCents":"24497"}}
+
+全部符合预期(--expect-same)

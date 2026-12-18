@@ -1,0 +1,503 @@
+<title>返水三旋钮拆分原型</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+:root{
+  --ground:#f5f4f9; --surface:#ffffff; --sunk:#fbfaff;
+  --ink:#1f1d2e; --body:#413e55; --muted:#6f6b87; --faint:#918da8;
+  --line:#e5e2ef; --line-firm:#cfcadf;
+  --ops:#6d5df6; --ops-soft:#efecff; --ops-ink:#3a2fa8;
+  --risk:#c8483f; --risk-soft:#fdeeec; --risk-ink:#8d2f28;
+  --vip:#0d8f6f; --vip-soft:#e7f6f1; --vip-ink:#0a604b;
+  --warn:#a86a08; --warn-soft:#fdf2dd;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'Noto Sans SC',-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --ground:#131221; --surface:#1c1a2c; --sunk:#191727;
+  --ink:#eceaf6; --body:#c6c2d8; --muted:#9b96b3; --faint:#726d8c;
+  --line:#2e2b41; --line-firm:#403c58;
+  --ops:#9b8ffb; --ops-soft:#292347; --ops-ink:#c5bcff;
+  --risk:#ee8078; --risk-soft:#3a2220; --risk-ink:#f3a49e;
+  --vip:#3fbf9c; --vip-soft:#16302a; --vip-ink:#6fd6b8;
+  --warn:#d9a03d; --warn-soft:#332816;
+}}
+:root[data-theme="dark"]{
+  --ground:#131221; --surface:#1c1a2c; --sunk:#191727;
+  --ink:#eceaf6; --body:#c6c2d8; --muted:#9b96b3; --faint:#726d8c;
+  --line:#2e2b41; --line-firm:#403c58;
+  --ops:#9b8ffb; --ops-soft:#292347; --ops-ink:#c5bcff;
+  --risk:#ee8078; --risk-soft:#3a2220; --risk-ink:#f3a49e;
+  --vip:#3fbf9c; --vip-soft:#16302a; --vip-ink:#6fd6b8;
+  --warn:#d9a03d; --warn-soft:#332816;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--body);font-family:var(--sans);font-size:14px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 24px 72px;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{color:var(--ink);margin:0;text-wrap:balance;font-weight:700}
+h1{font-size:26px;letter-spacing:-.01em}
+h2{font-size:17px}
+h3{font-size:14px;font-weight:500}
+p{margin:0}
+.lede{color:var(--muted);max-width:62ch}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:500}
+.demo-note{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--warn);background:var(--warn-soft);border-radius:99px;padding:3px 11px;font-weight:500}
+
+.now{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.now-row{display:flex;flex-wrap:wrap;gap:10px}
+.knob{flex:1 1 200px;border:1px dashed var(--line-firm);border-radius:8px;padding:11px 13px;background:var(--sunk)}
+.knob b{display:block;color:var(--ink);font-size:13px;font-weight:500}
+.knob span{font-size:12px;color:var(--muted)}
+.chain{font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--sunk);border:1px solid var(--line);border-radius:6px;padding:8px 12px;overflow-x:auto;white-space:nowrap}
+
+.page{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.page-bar{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;padding:14px 22px;border-bottom:1px solid var(--line);border-left:3px solid var(--tone);border-radius:0}
+.path{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.owner{font-size:11px;font-weight:500;padding:2px 9px;border-radius:99px;background:var(--tone-soft);color:var(--tone-ink);letter-spacing:.02em}
+.page-body{padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+.duty{color:var(--muted);font-size:13px;max-width:66ch}
+.p-ops{--tone:var(--ops);--tone-soft:var(--ops-soft);--tone-ink:var(--ops-ink)}
+.p-risk{--tone:var(--risk);--tone-soft:var(--risk-soft);--tone-ink:var(--risk-ink)}
+.p-vip{--tone:var(--vip);--tone-soft:var(--vip-soft);--tone-ink:var(--vip-ink)}
+
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.seg{display:inline-flex;border:1px solid var(--line-firm);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--muted);padding:6px 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line-firm)}
+.seg button[aria-pressed="true"]{background:var(--tone);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--tone);outline-offset:-2px}
+.ghost{font:inherit;font-size:13px;border:1px solid var(--line-firm);background:var(--surface);color:var(--body);border-radius:8px;padding:6px 13px;cursor:pointer}
+.ghost:hover{border-color:var(--tone);color:var(--tone)}
+.ghost:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+.spacer{flex:1}
+.hint{font-size:12px;color:var(--faint)}
+
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+thead th{font-size:11px;font-weight:500;color:var(--faint);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line-firm)}
+tbody tr:last-child td{border-bottom:0}
+.venue{color:var(--ink);font-weight:500}
+.vend{color:var(--faint);font-weight:400}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+td.num{color:var(--ink)}
+th.num{text-align:right}
+.cell{font-family:var(--mono);font-variant-numeric:tabular-nums;border:1px solid transparent;border-radius:5px;padding:2px 8px;cursor:pointer;color:var(--ink);background:var(--sunk);min-width:60px;display:inline-block;text-align:right}
+.cell:hover{border-color:var(--tone)}
+.cell[aria-pressed="true"]{background:var(--tone);color:#fff;border-color:var(--tone)}
+.cell:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+tfoot td{border-top:1px solid var(--line-firm);color:var(--muted);font-size:12px;white-space:normal}
+.zero{color:var(--risk);font-weight:500}
+.tag{font-size:11px;padding:1px 7px;border-radius:4px;background:var(--sunk);border:1px solid var(--line);color:var(--muted)}
+.rule-auto{color:var(--muted)}
+.rule-sub{color:var(--ops)}
+.rule-game{color:var(--vip)}
+
+.ladder{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.step{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--sunk);font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+.step .thr{color:var(--muted)}
+.step .rt{color:var(--ink);font-weight:500}
+.step-add{font:inherit;font-size:12px;border:1px dashed var(--line-firm);background:transparent;color:var(--faint);border-radius:6px;padding:2px 9px;cursor:pointer}
+.step-add:hover{color:var(--tone);border-color:var(--tone)}
+
+.callout{border-left:3px solid var(--tone);background:var(--sunk);border-radius:0;padding:10px 14px;font-size:13px;color:var(--body)}
+.callout b{color:var(--ink);font-weight:500}
+.stack{display:flex;flex-direction:column;gap:6px}
+.kv{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+.kv div{display:flex;gap:8px;align-items:baseline}
+.kv span{color:var(--muted);font-size:13px}
+.kv b{font-family:var(--mono);color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.hidden{display:none}
+footer{color:var(--faint);font-size:12px;border-top:1px solid var(--line);padding-top:16px}
+
+/* 玩家端示意 */
+.player{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:760px){.player{grid-template-columns:200px 1fr}}
+.pcol{border:1px solid var(--line);border-radius:8px;background:var(--sunk);overflow:hidden}
+.pcol-h{padding:8px 12px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--line)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tabs button,.vlist button{font:inherit;font-size:13px;cursor:pointer}
+.tabs button{border:1px solid var(--line-firm);background:var(--surface);color:var(--body);border-radius:99px;padding:3px 12px}
+.tabs button[aria-pressed="true"]{background:var(--tone);color:#fff;border-color:var(--tone)}
+.vlist{display:flex;flex-direction:column}
+.vlist button{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:9px 12px;text-align:left}
+.vlist button:last-child{border-bottom:0}
+.vlist button[aria-pressed="true"]{background:var(--tone-soft);color:var(--tone-ink)}
+.vlist .sum{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.vlist .kind{font-size:11px;color:var(--faint);margin-left:6px}
+.panel{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.lvls{display:flex;flex-wrap:wrap;gap:6px}
+.lvl{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-family:var(--mono);font-size:12px;background:var(--surface);color:var(--muted);display:flex;flex-direction:column;align-items:center;min-width:64px;font-variant-numeric:tabular-nums}
+.lvl b{color:var(--ink);font-weight:500;font-size:13px}
+.lvl.me{border-color:var(--tone);background:var(--tone-soft)}
+.lvl.me b{color:var(--tone-ink)}
+.lad{display:flex;flex-direction:column;gap:4px;font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+.lad div{display:flex;justify-content:space-between;gap:12px;color:var(--muted)}
+.lad div.hit{color:var(--ink)}
+.lad div.hit b{color:var(--tone-ink)}
+.prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--tone);border-radius:99px}
+.mini{border:1px solid var(--line);border-radius:8px;background:var(--sunk);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.mini h3{color:var(--ink)}
+.mini .where{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.chip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line-firm);color:var(--body);background:var(--surface);font-family:var(--mono)}
+@media (prefers-reduced-motion:no-preference){.cell,.ghost,.seg button,.tabs button,.vlist button{transition:background .12s,border-color .12s,color .12s}}
+</style>
+
+<div class="wrap">
+
+<header class="stack">
+  <p class="eyebrow">配置面原型 · 2026-09-07 · 第三版</p>
+  <h1>返水三旋钮拆分原型</h1>
+  <p class="lede">现在「游戏返水规则」一页同时管返水费率、经验比例、打码贡献,三者共用一条五层继承链。这份原型把它们拆成三个各有归属的配置面,抽出上游共用的「有效投注」与「场馆」两张表,并在最后给出玩家端怎么看。数字都是示例。</p>
+  <p><span class="demo-note">示例数据 · 不可保存</span></p>
+</header>
+
+<section class="now">
+  <div class="stack">
+    <h2>现在长这样</h2>
+    <p class="duty">一页三旋钮,每个旋钮各自走同一条继承链;链上任何一层留空就落到下一层,默认层留空的含义还各不相同。</p>
+  </div>
+  <div class="now-row">
+    <div class="knob"><b>经验比例</b><span>决定涨多少 VIP 经验 · 留空 = 100%</span></div>
+    <div class="knob"><b>打码贡献</b><span>决定算多少奖金流水 · 留空 = 100%</span></div>
+    <div class="knob"><b>返水</b><span>决定返多少钱 · 留空 = 不返</span></div>
+  </div>
+  <div class="chain">继承链　逐游戏 → 自建二级 → 厂商 → 一级分类 → 默认层　(给数值逐层兜底,最具体的一层赢)</div>
+</section>
+
+<section class="page p-risk">
+  <div class="page-bar">
+    <h2>有效投注</h2>
+    <span class="path">游戏管理 · 游戏目录</span>
+    <span class="owner">风控 + 产品</span>
+  </div>
+  <div class="page-body">
+    <p class="duty">三个下游只从这一份数取值:返水按它算钱,奖金按它算流水,VIP 按它算成长。口径只定一次,所以「返水扣了、洗码没扣」这类对不上的账不会出现。</p>
+    <div class="callout"><b>口径</b>:只计已产生输赢的注。和局、撤单、退款、未结算一律不计;同一局对冲只计差额。系数回答「算不算流水」,要把一款游戏整个排除,系数填 0。</div>
+    <div class="bar"><span class="hint">默认全部 100%,列表只显示例外</span><span class="spacer"></span><span class="tag">共 2,043 款 · 例外 3 款</span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>游戏</th><th>厂商</th><th>类别</th><th class="num">有效投注系数</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td class="venue">捕鱼王</td><td class="vend">JILI</td><td>捕鱼</td><td class="num zero">0%</td><td class="hint">毛利薄且易刷,整款排除</td></tr>
+        <tr><td class="venue">金龙捕鱼</td><td class="vend">JILI</td><td>捕鱼</td><td class="num zero">0%</td><td class="hint">同上</td></tr>
+        <tr><td class="venue">百家乐 · 免佣</td><td class="vend">AG</td><td>真人</td><td class="num">50%</td><td class="hint">对冲面大,按半算</td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="5">按类别或厂商批量设值是编辑期工具,写进去的仍是逐款的值。粒度是原子的,编辑不是。</td></tr></tfoot>
+    </table></div>
+  </div>
+</section>
+
+<section class="page p-ops">
+  <div class="page-bar">
+    <h2>场馆</h2>
+    <span class="path">游戏管理 · 场馆</span>
+    <span class="owner">运营</span>
+  </div>
+  <div class="page-body">
+    <p class="duty">场馆是费率表的行,每一行带一条成员规则和一个一级类别。厂商 × 类别的行由系统在目录同步时自动建(返水各等级 0、打码 100%,可禁用不可删),运营只改行上的数、手加自建二级行与指定游戏行。返水费率与打码贡献两张表都用这同一组行;玩家端按一级类别把它们分组展示。</p>
+    <div class="callout"><b>这是给游戏分桶,不是给数值兜底。</b>一款游戏同时命中几条规则时,指定游戏优先于自建二级,自建二级优先于厂商 × 类别,所以它恰好落在一行;那一行的每一格都是真值。<b>一行只属于一个一级类别</b>:指定游戏的行不许跨一级,这样玩家端才能按一级分组。</div>
+    <div class="scroll"><table>
+      <thead><tr><th>场馆</th><th>一级类别</th><th>成员规则</th><th class="num">游戏数</th><th>说明</th></tr></thead>
+      <tbody id="venues"></tbody>
+      <tfoot><tr><td colspan="5">要把一款游戏单独成行:新建一行,成员规则选「指定游戏」,勾上它,它就从原来那行剔出来。要把一个自建二级成行:成员规则选「自建二级」,一级类别自动取它挂着的那个。禁用一行 = 那批游戏整体摘出经济规则:不返水、打码 0%。</td></tr></tfoot>
+    </table></div>
+  </div>
+</section>
+
+<section class="page p-ops">
+  <div class="page-bar">
+    <h2>返水费率</h2>
+    <span class="path">游戏管理 · 返水规则</span>
+    <span class="owner">运营</span>
+  </div>
+  <div class="page-body">
+    <p class="duty">行是场馆表,两种定价模式全站二选一。按等级矩阵:列是 VIP 等级。按打码阶梯:每个场馆各自一套档位,门槛按当日该场馆的有效投注算,达到的最高档全额适用。每一格都是显式的数。</p>
+    <div class="bar">
+      <span class="hint">定价模式 · 全站二选一</span>
+      <span class="seg" role="group" aria-label="定价模式">
+        <button type="button" data-mode="matrix" aria-pressed="true">按等级矩阵</button>
+        <button type="button" data-mode="tier" aria-pressed="false">按打码阶梯</button>
+      </span>
+      <span class="spacer"></span>
+      <button type="button" class="ghost" id="fill">选中格各加 0.1%</button>
+      <span class="hint" id="sel">未选中</span>
+    </div>
+
+    <div id="matrix-view" class="scroll"><table>
+      <thead><tr><th>场馆</th><th class="num">VIP0</th><th class="num">VIP1</th><th class="num">VIP2</th><th class="num">VIP3</th><th class="num">VIP4</th><th class="num">VIP5</th></tr></thead>
+      <tbody id="grid-matrix"></tbody>
+      <tfoot><tr><td colspan="7">示例列到 VIP5,实际十档。费率取玩家结算时的等级那一列。</td></tr></tfoot>
+    </table></div>
+
+    <div id="tier-view" class="scroll hidden"><table>
+      <thead><tr><th>场馆</th><th>当日该场馆有效投注 → 费率</th></tr></thead>
+      <tbody id="grid-tier"></tbody>
+      <tfoot><tr><td colspan="2">每行各自定档,门槛与档数都可以不同。达到的最高档全额适用,不分段;一个场馆一天只落一档。</td></tr></tfoot>
+    </table></div>
+
+    <div class="callout"><b>日封顶在这张表的页脚,值也搬到这里</b>(D-10):它按 VIP 等级配,这一页本来就有等级这根轴;存储从 VIP 等级表搬来,否则两页整包提交同一个数组会互相覆盖。全场馆合计截断,超出作废不顺延。<div class="kv" style="margin-top:8px"><div><span>VIP0</span><b>$50</b></div><div><span>VIP1</span><b>$80</b></div><div><span>VIP2</span><b>$150</b></div><div><span>VIP3</span><b>$400</b></div><div><span>VIP4</span><b>$1,000</b></div><div><span>VIP5</span><b>不限</b></div></div></div>
+    <div class="kv"><div><span>最低领取金额</span><b>$10.00</b></div><div><span>结算节奏</span><b>日结 · 次日 00:30</b></div><div><span>到账方式</span><b>手动领取 · 免打码</b></div></div>
+    <div class="scroll"><table>
+      <thead><tr><th>排除名单</th><th>场馆</th><th>原因</th></tr></thead>
+      <tbody>
+        <tr><td class="venue">黄金财神</td><td class="vend">PG · 电子</td><td class="hint">活动期间已单独加赠,不再叠返水</td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="3">算流水、但不参与返水。逐游戏只有排除,没有百分比;想让某款返得更多,那是活动,不进这张表。</td></tr></tfoot>
+    </table></div>
+  </div>
+</section>
+
+<section class="page p-risk">
+  <div class="page-bar">
+    <h2>打码贡献</h2>
+    <span class="path">游戏管理 · 打码贡献</span>
+    <span class="owner">风控</span>
+  </div>
+  <div class="page-body">
+    <p class="duty">它回答的是「这笔投注算不算、按几成算进奖金的流水要求」。目的不是给福利,是防止用低波动玩法刷流水:百家乐同押庄闲几乎无风险就能洗完 15 倍打码。行仍是场馆表。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>场馆</th><th class="num">打码贡献</th><th>为什么</th></tr></thead>
+      <tbody id="grid-wager"></tbody>
+    </table></div>
+    <div class="scroll"><table>
+      <thead><tr><th>排除名单</th><th>场馆</th><th>原因</th></tr></thead>
+      <tbody>
+        <tr><td class="venue">黄金财神</td><td class="vend">PG · 电子</td><td class="hint">返还率 98.5%,不许用来洗奖金</td></tr>
+        <tr><td class="venue">百家乐 · 免佣</td><td class="vend">AG · 真人</td><td class="hint">庄闲同押几乎零风险</td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="3">这份名单和返水的排除名单是两份:高返还率的老虎机可以照常返水,但不许拿它洗奖金流水。</td></tr></tfoot>
+    </table></div>
+  </div>
+</section>
+
+<section class="page p-vip">
+  <div class="page-bar">
+    <h2>VIP 成长值</h2>
+    <span class="path">用户管理 · VIP 会员 · 成长值</span>
+    <span class="owner">运营</span>
+  </div>
+  <div class="page-body">
+    <p class="duty">它回答的是「这笔投注涨多少成长值」。多数亚洲盘根本没有这个旋钮:成长值就等于有效投注,一元一点,升级快慢交给等级门槛去调。捕鱼不涨经验靠的是上游系数把它排除,不是单独再配一遍比例。</p>
+    <div class="bar">
+      <span class="seg" role="group" aria-label="成长值模式">
+        <button type="button" data-xp="simple" aria-pressed="true">简单模式</button>
+        <button type="button" data-xp="weight" aria-pressed="false">按场馆加权(D-3 已作废,仅对比)</button>
+      </span>
+      <span class="hint" id="xp-hint">推荐 · 一元有效投注 = 一点成长值</span>
+    </div>
+    <div id="xp-simple" class="stack">
+      <div class="kv"><div><span>换算</span><b>1 元有效投注 = 1 点</b></div><div><span>只升不降</span><b>是</b></div><div><span>关闭 VIP 期间</span><b>冻结,不累计</b></div></div>
+      <div class="callout"><b>取消这个旋钮的代价</b>:想让真人涨得比电子快就做不到了。判断依据是运营到底有没有用过按场馆的差异化成长,没用过就直接取消,少一个没人读的配置面。</div>
+    </div>
+    <div id="xp-weight" class="hidden scroll"><table>
+      <thead><tr><th>场馆</th><th class="num">成长权重</th><th>效果</th></tr></thead>
+      <tbody id="grid-xp"></tbody>
+      <tfoot><tr><td colspan="3">加权模式是加分项,不是必需。它住在 VIP 页,不和返水费率放在一起,两者服务的是两个完全不同的决定。</td></tr></tfoot>
+    </table></div>
+    <div class="kv"><div><span>存款是否计入成长</span><b>否</b></div><div><span>市场常见做法</span><b>存 1 元 = 1 点,与投注并行</b></div></div>
+  </div>
+</section>
+
+<section class="page p-ops">
+  <div class="page-bar">
+    <h2>玩家端怎么看</h2>
+    <span class="path">返水中心 · VIP 页 · 奖金中心 · 游戏页</span>
+    <span class="owner">玩家可见面</span>
+  </div>
+  <div class="page-body">
+    <p class="duty">返水:选一级类别,列出该一级下的场馆行(厂商、自建分类、指定游戏各带标记),点一行看它的费率。列出来的就是后台场馆表里带这个一级的那几行,不另算一套。下面这个示意跟着上面的定价模式切换;假设玩家是 VIP2。</p>
+    <div class="player">
+      <div class="pcol">
+        <div class="pcol-h">返水中心 · 比例表</div>
+        <div class="tabs" id="p-tabs"></div>
+        <div class="vlist" id="p-venues"></div>
+      </div>
+      <div class="pcol">
+        <div class="pcol-h" id="p-title">费率</div>
+        <div class="panel" id="p-panel"></div>
+      </div>
+    </div>
+    <div class="player" style="grid-template-columns:1fr 1fr">
+      <div class="mini">
+        <h3>VIP 成长值</h3>
+        <div class="where">VIP 页 · 规则说明</div>
+        <p style="font-size:13px">简单模式下只有一句话:<b style="color:var(--ink);font-weight:500">每 1 元有效投注 = 1 点成长值</b>,加上累计成长值与距下一档。游戏页那个「经验 100%」标签拿掉,只在系数为 0 的游戏上写 <span class="chip">本游戏不计成长</span>。加权模式下才在 VIP 页多一张「场馆 → 权重」表。</p>
+      </div>
+      <div class="mini">
+        <h3>打码贡献</h3>
+        <div class="where">奖金中心 · 某笔奖金的详情</div>
+        <p style="font-size:13px">不是福利,是玩家手里有锁定奖金时才关心的规则。放在那笔奖金的详情里,显示发放时冻结的那份范围 <span class="chip">电子 100%</span> <span class="chip">真人 50%</span> <span class="chip">捕鱼 不计</span>,配现有的打码进度条。游戏页只在玩家有进行中的奖金时挂一个 <span class="chip">打码 50%</span> 或 <span class="chip">不计打码</span>。不进 VIP 页,不进返水中心。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="page p-ops">
+  <div class="page-bar">
+    <h2>东西都去哪了</h2>
+    <span class="path">迁移对照</span>
+    <span class="owner">拆分影响</span>
+  </div>
+  <div class="page-body">
+    <div class="scroll"><table>
+      <thead><tr><th>现在</th><th>拆分后去哪</th><th>谁管</th><th>变化</th></tr></thead>
+      <tbody>
+        <tr><td class="venue">返水 · 五层继承</td><td>游戏管理 · 返水规则的场馆网格</td><td><span class="tag">运营</span></td><td class="hint">每格显式;矩阵或阶梯全站二选一,阶梯按场馆各自定档</td></tr>
+        <tr><td class="venue">打码贡献 · 五层继承</td><td>游戏管理 · 打码贡献:场馆表 + 排除名单</td><td><span class="tag">风控</span></td><td class="hint">不再和返水同页,也不再有继承</td></tr>
+        <tr><td class="venue">经验比例 · 五层继承</td><td>VIP 成长值,或直接取消</td><td><span class="tag">运营</span></td><td class="hint">默认取消,成长值等于有效投注</td></tr>
+        <tr><td class="venue">厂商层</td><td>场馆的默认成员规则</td><td><span class="tag">运营</span></td><td class="hint">从兜底层升为主粒度</td></tr>
+        <tr><td class="venue">自建二级层</td><td>场馆的一种成员规则</td><td><span class="tag">运营</span></td><td class="hint">长期经济区分成行,每格显式;仍只在挂着的一级下生效</td></tr>
+        <tr><td class="venue">逐游戏覆盖</td><td>三处:系数 / 指定游戏场馆 / 排除名单</td><td><span class="tag">风控·运营</span></td><td class="hint">算不算流水 / 独立定价 / 算流水但不参与某条</td></tr>
+        <tr><td class="venue">日返上限 · VIP 等级表</td><td>返水规则页的页脚行,存储一起搬</td><td><span class="tag">运营</span></td><td class="hint">与费率同一根等级轴;留在等级表数组里两页会互相覆盖</td></tr>
+        <tr><td class="venue">玩家返水比例表 · 按层列行</td><td>一级类别 → 场馆行 → 费率</td><td><span class="tag">玩家</span></td><td class="hint">和后台一一对应;场馆表要带一级类别属性</td></tr>
+        <tr><td class="venue">默认层「留空 = 100%」</td><td>不再存在</td><td><span class="tag">—</span></td><td class="hint">没有运行时兜底,也就没有留空的歧义</td></tr>
+        <tr><td class="venue">没配过返水的租户</td><td>场馆行自动建齐,返水 0 / 打码 100%</td><td><span class="tag">系统</span></td><td class="hint">与今天逐位相同,零回归;未归属只由禁用产生,打码 0%</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout"><b>存量怎么办</b>:现在那张「各游戏当前生效值」总览已经在把继承链物化成网格,它正好可以一次性导出成场馆网格的初始值,不需要人手重填。</div>
+  </div>
+</section>
+
+<footer>原型 · 不接任何真实数据,数字为示例。落在仓库 <span style="font-family:var(--mono)">docs/prototypes/2026-09-07-rebate-three-knobs-split.html</span></footer>
+</div>
+
+<script>
+(function(){
+  var V=[
+    {n:'AG',c:'真人',cat:'真人',rule:'auto',cnt:83,note:'',m:[0.5,0.6,0.7,0.8,1.0,1.2],t:[[1000,0.5],[10000,0.8],[100000,1.1]],w:50,wn:'可对冲,压低',x:120,xn:'真人玩家升级更快',today:6400},
+    {n:'AG',c:'棋牌',cat:'棋牌',rule:'auto',cnt:21,note:'',m:[0.5,0.6,0.7,0.8,0.9,1.0],t:[[2000,0.5],[20000,0.7],[200000,0.9]],w:50,wn:'部分玩法可对冲',x:100,xn:'基准',today:0},
+    {n:'PG',c:'电子',cat:'电子',rule:'auto',cnt:134,note:'不含下面被街机行接走的 12 款',m:[0.8,0.9,1.0,1.1,1.3,1.5],t:[[500,0.8],[5000,1.1],[50000,1.4]],w:100,wn:'高波动,不可对冲',x:100,xn:'基准',today:3200},
+    {n:'PG',c:'街机',cat:'电子',rule:'sub',cnt:12,note:'自建二级 · 挂在电子下 · 厂商成本不同',m:[0.6,0.7,0.8,0.9,1.0,1.1],t:[[500,0.6],[5000,0.8],[50000,1.0]],w:100,wn:'同电子',x:100,xn:'基准',today:0},
+    {n:'JILI',c:'捕鱼',cat:'捕鱼',rule:'auto',cnt:9,note:'系数已排除,这一行恒 0',m:[0,0,0,0,0,0],t:[],w:0,wn:'排除',x:0,xn:'上游已排除,恒 0',today:0},
+    {n:'沙巴',c:'体育',cat:'体育',rule:'auto',cnt:1,note:'',m:[0.3,0.4,0.5,0.6,0.7,0.8],t:[[1000,0.3],[10000,0.5],[100000,0.7]],w:30,wn:'可两头下注',x:80,xn:'薄毛利,慢一点',today:0},
+    {n:'双赢',c:'彩票',cat:'彩票',rule:'auto',cnt:6,note:'',m:[1.0,1.1,1.2,1.4,1.7,2.0],t:[[300,1.0],[3000,1.4],[30000,1.8]],w:100,wn:'高抽水',x:100,xn:'基准',today:0},
+    {n:'六合彩',c:'',cat:'彩票',rule:'game',cnt:1,note:'指定游戏 · 独立经济单元,从「自研 · 彩票」剔出',m:[1.2,1.3,1.4,1.6,1.9,2.2],t:[[200,1.2],[2000,1.6],[20000,2.0]],w:100,wn:'高抽水',x:100,xn:'基准',today:800},
+    {n:'自研',c:'原创',cat:'原创',rule:'auto',cnt:8,note:'',m:[0.6,0.7,0.8,0.9,1.1,1.3],t:[[500,0.6],[5000,0.9],[50000,1.2]],w:100,wn:'庄家优势可控',x:100,xn:'基准',today:0}
+  ];
+  var RULE={auto:['厂商 × 类别','rule-auto','厂商'],sub:['自建二级','rule-sub','自建分类'],game:['指定游戏','rule-game','指定游戏']};
+  var MY_LEVEL=2, mode='matrix';
+  var fmt$=function(n){return '$'+n.toLocaleString('en-US')};
+  function nameCell(v){var td=document.createElement('td');td.className='venue';td.innerHTML=v.n+(v.c?' <span class="vend">'+v.c+'</span>':'');return td;}
+  function numTd(val,suffix,zero){var td=document.createElement('td');td.className='num'+(zero&&val===0?' zero':'');td.textContent=val+suffix;return td;}
+  function hintTd(s){var td=document.createElement('td');td.className='hint';td.textContent=s;return td;}
+  function plainTd(s){var td=document.createElement('td');td.textContent=s;return td;}
+
+  var vb=document.getElementById('venues');
+  V.forEach(function(v){
+    var tr=document.createElement('tr');tr.appendChild(nameCell(v));tr.appendChild(plainTd(v.cat));
+    var r=document.createElement('td');r.innerHTML='<span class="'+RULE[v.rule][1]+'">'+RULE[v.rule][0]+'</span>';tr.appendChild(r);
+    tr.appendChild(numTd(v.cnt,'',false));tr.appendChild(hintTd(v.note));vb.appendChild(tr);
+  });
+
+  var picked=[],sel=document.getElementById('sel');
+  var mb=document.getElementById('grid-matrix');
+  V.forEach(function(v){
+    var tr=document.createElement('tr');tr.appendChild(nameCell(v));
+    v.m.forEach(function(r,i){
+      var td=document.createElement('td');td.className='num';
+      var b=document.createElement('button');b.type='button';b.className='cell';b.setAttribute('aria-pressed','false');
+      b.textContent=r.toFixed(1)+'%';if(r===0)b.classList.add('zero');
+      b.setAttribute('aria-label',v.n+(v.c?' '+v.c:'')+' VIP'+i+' 返水 '+r.toFixed(1)+'%');
+      b.addEventListener('click',function(){
+        var on=b.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',on?'false':'true');
+        if(on){picked=picked.filter(function(x){return x!==b});}else{picked.push(b);}
+        sel.textContent=picked.length?('已选 '+picked.length+' 格'):'未选中';
+      });
+      td.appendChild(b);tr.appendChild(td);
+    });
+    mb.appendChild(tr);
+  });
+  document.getElementById('fill').addEventListener('click',function(){
+    if(!picked.length){sel.textContent='先点几个格子';return;}
+    picked.forEach(function(b){var cur=parseFloat(b.textContent)||0,next=Math.round((cur+0.1)*10)/10;b.textContent=next.toFixed(1)+'%';b.classList.remove('zero');b.setAttribute('aria-pressed','false');});
+    sel.textContent='已给 '+picked.length+' 格各加 0.1%';picked=[];
+  });
+
+  var tb=document.getElementById('grid-tier');
+  V.forEach(function(v){
+    var tr=document.createElement('tr');tr.appendChild(nameCell(v));
+    var td=document.createElement('td');
+    if(!v.t.length){td.innerHTML='<span class="zero">不返</span> <span class="hint">系数已排除</span>';}
+    else{
+      var lad=document.createElement('div');lad.className='ladder';
+      v.t.forEach(function(s){var sp=document.createElement('span');sp.className='step';sp.innerHTML='<span class="thr">满 '+fmt$(s[0])+'</span><span class="rt">'+s[1].toFixed(1)+'%</span>';lad.appendChild(sp);});
+      var add=document.createElement('button');add.type='button';add.className='step-add';add.textContent='+ 加一档';add.setAttribute('aria-label','给 '+v.n+' 加一档');lad.appendChild(add);
+      td.appendChild(lad);
+    }
+    tr.appendChild(td);tb.appendChild(tr);
+  });
+
+  var wb=document.getElementById('grid-wager');
+  V.forEach(function(v){var tr=document.createElement('tr');tr.appendChild(nameCell(v));tr.appendChild(numTd(v.w,'%',true));tr.appendChild(hintTd(v.wn));wb.appendChild(tr);});
+  var xb=document.getElementById('grid-xp');
+  V.forEach(function(v){var tr=document.createElement('tr');tr.appendChild(nameCell(v));tr.appendChild(numTd(v.x,'%',true));tr.appendChild(hintTd(v.xn));xb.appendChild(tr);});
+
+  function seg(attr,fn){
+    document.querySelectorAll('button['+attr+']').forEach(function(b){
+      b.addEventListener('click',function(){
+        document.querySelectorAll('button['+attr+']').forEach(function(o){o.setAttribute('aria-pressed','false')});
+        b.setAttribute('aria-pressed','true');fn(b.getAttribute(attr));
+      });
+    });
+  }
+  seg('data-mode',function(m){
+    mode=m;
+    document.getElementById('matrix-view').classList.toggle('hidden',m!=='matrix');
+    document.getElementById('tier-view').classList.toggle('hidden',m==='matrix');
+    document.getElementById('fill').classList.toggle('hidden',m!=='matrix');
+    sel.classList.toggle('hidden',m!=='matrix');
+    picked.forEach(function(b){b.setAttribute('aria-pressed','false')});picked=[];sel.textContent='未选中';
+    renderPanel();
+  });
+  seg('data-xp',function(x){
+    document.getElementById('xp-simple').classList.toggle('hidden',x!=='simple');
+    document.getElementById('xp-weight').classList.toggle('hidden',x==='simple');
+    document.getElementById('xp-hint').textContent=x==='simple'?'推荐 · 一元有效投注 = 一点成长值':'加分项 · 让不同场馆升级快慢不同';
+  });
+
+  var cats=[];V.forEach(function(v){if(cats.indexOf(v.cat)<0)cats.push(v.cat)});
+  var pCat='电子', pVenue=V[2];
+  var tabs=document.getElementById('p-tabs'), vl=document.getElementById('p-venues'), panel=document.getElementById('p-panel'), ptitle=document.getElementById('p-title');
+  function summary(v){
+    if(mode==='matrix'){var lo=v.m[0],hi=v.m[v.m.length-1];return lo===0&&hi===0?'不返':lo.toFixed(1)+'% – '+hi.toFixed(1)+'%';}
+    if(!v.t.length)return '不返';return '最高 '+v.t[v.t.length-1][1].toFixed(1)+'%';
+  }
+  function renderTabs(){
+    tabs.innerHTML='';
+    cats.forEach(function(c){var b=document.createElement('button');b.type='button';b.textContent=c;b.setAttribute('aria-pressed',c===pCat?'true':'false');
+      b.addEventListener('click',function(){pCat=c;var first=V.filter(function(v){return v.cat===c})[0];pVenue=first;renderTabs();renderList();renderPanel();});tabs.appendChild(b);});
+  }
+  function renderList(){
+    vl.innerHTML='';
+    V.filter(function(v){return v.cat===pCat}).forEach(function(v){
+      var b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',v===pVenue?'true':'false');
+      var label=v.rule==='auto'?v.n:(v.rule==='sub'?v.c:v.n);
+      b.innerHTML='<span>'+label+'<span class="kind">'+RULE[v.rule][2]+'</span></span><span class="sum">'+summary(v)+'</span>';
+      b.addEventListener('click',function(){pVenue=v;renderList();renderPanel();});vl.appendChild(b);
+    });
+  }
+  function renderPanel(){
+    var v=pVenue;panel.innerHTML='';
+    ptitle.textContent=(v.rule==='auto'?v.n+' · '+v.c:(v.rule==='sub'?v.n+' · '+v.c:v.n))+' 的返水';
+    if(mode==='matrix'){
+      var wrap=document.createElement('div');wrap.className='lvls';
+      v.m.forEach(function(r,i){var d=document.createElement('div');d.className='lvl'+(i===MY_LEVEL?' me':'');d.innerHTML='<span>VIP'+i+'</span><b>'+r.toFixed(1)+'%</b>';wrap.appendChild(d);});
+      panel.appendChild(wrap);
+      var p=document.createElement('p');p.className='hint';p.textContent=v.m[MY_LEVEL]===0?'这个场馆不参与返水':'你是 VIP'+MY_LEVEL+',在这里下注按 '+v.m[MY_LEVEL].toFixed(1)+'% 返,次日到账后到返水中心领取';panel.appendChild(p);
+    }else{
+      if(!v.t.length){var q=document.createElement('p');q.className='hint';q.textContent='这个场馆不参与返水';panel.appendChild(q);return;}
+      var lad=document.createElement('div');lad.className='lad';var hitRate=0,next=null;
+      v.t.forEach(function(s){var hit=v.today>=s[0];if(hit)hitRate=s[1];else if(!next)next=s;var d=document.createElement('div');d.className=hit?'hit':'';d.innerHTML='<span>满 '+fmt$(s[0])+'</span><b>'+s[1].toFixed(1)+'%'+(hit?' ✓':'')+'</b>';lad.appendChild(d);});
+      panel.appendChild(lad);
+      var top=v.t[v.t.length-1][0], pct=Math.min(100,Math.round(v.today/top*100));
+      var pr=document.createElement('div');pr.className='prog';pr.innerHTML='<i style="width:'+pct+'%"></i>';panel.appendChild(pr);
+      var p2=document.createElement('p');p2.className='hint';
+      p2.textContent='今日已打 '+fmt$(v.today)+(hitRate?',当前档 '+hitRate.toFixed(1)+'%,全额按该档计':',还没到第一档')+(next?';再打 '+fmt$(next[0]-v.today)+' 到 '+next[1].toFixed(1)+'%':'');
+      panel.appendChild(p2);
+    }
+  }
+  renderTabs();renderList();renderPanel();
+})();
+</script>

@@ -1,0 +1,25 @@
+证伪 F6a · 去掉执行时入账事务锁内的哈希复检(加密确认)
+文件:src/lib/manualDepositRun.ts(已用字节级备份恢复并回读比对)
+判据:单测 test/manualDepositEntry.test.ts test/manualDepositSpec.test.ts test/fundsHardening.test.ts test/tenantScopeGuard.test.ts test/auditSameTx.test.ts test/riskTypeLabels.test.ts test/approvalWiring.test.ts + 新 HTTP E2E
+
+── 单测(退出码 1,只留红的用例与汇总)──
+not ok 115 - 加密确认到账:必带链上哈希 · 全平台判重(提交时 + 入账事务锁内再查)· 上限 · 状态闸 · 标记
+  error: '加密入账没挂「状态复检 + 哈希锁内再查」'
+# tests 167
+# pass 166
+# fail 1
+
+── E2E(scripts/e2e-manual-deposit-http.ts)退出码 1,红处 ──
+最后一个通过的断言:
+  ✓ 闸开·手工补记:同地址不同转账各自在途、同哈希不能两张;批准后入账;等批期间哈希被别的租户用掉 → 批准执行被拒
+红:
+❌ T11 人工入账统一入口 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 预检看不见时,入账事务锁内的哈希复检(加密确认)必须独自挡住 —— 拿掉 confirmCryptoDeposit 的 guard 就会入账
++ actual - expected
+
++ 'APPROVED'
+- 'FAILED'
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:501:10) {
+  generatedMessage: false,
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:501:10) {
+EXIT=1

@@ -1,0 +1,6 @@
+
+> betting-saas@0.1.0 docs:check
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(99 模型 / 196 路由 / 397 lib)。
+docs:check EXIT=0

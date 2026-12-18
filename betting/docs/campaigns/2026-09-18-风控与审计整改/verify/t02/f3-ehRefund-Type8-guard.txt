@@ -1,0 +1,21 @@
+# 证伪 f3-ehRefund-Type8:改 src/integrations/elitehubz/wallet.ts
+# sed: /payoutAmount: out.creditCents, source/d
+# 改动(diff 备份 → 证伪态):
+1081d1080
+<         if (ctx.tenant) await evaluateBigWin({ tenant: ctx.tenant, userId: ctx.user.id, currency: ACCOUNT_CURRENCY, payoutAmount: out.creditCents, source: `eh:${ctx.game.ext}` });
+# ── 守卫 test/walletFundGates.test.ts ──
+not ok 1 - ① 入账登记表与两家钱包源码逐项一致(作废检查 / 无锚阈值检查按表态,方向约束表态)
+not ok 15 - ①ᵇ 大额中奖 · elitehubz.ehRefund(/refund Type 8 Adjust 正数入账)· 表态报
+# tests 22
+# pass 20
+# fail 2
+  error: |-
+    入账步骤与登记表不一致:
+      elitehubz.ehRefund(/refund Type 8 Adjust 正数入账):登记为报大额中奖,函数体里却没有 evaluateBigWin( —— 这一步派多少都不会有庄家敞口告警
+    + actual - expected
+  error: |-
+    elitehubz.ehRefund(/refund Type 8 Adjust 正数入账):
+      elitehubz.ehRefund(/refund Type 8 Adjust 正数入账):登记为报大额中奖,函数体里却没有 evaluateBigWin( —— 这一步派多少都不会有庄家敞口告警
+    + actual - expected
+GUARD_EXIT=1
+EXIT=1

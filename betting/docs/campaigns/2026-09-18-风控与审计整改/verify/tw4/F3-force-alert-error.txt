@@ -1,0 +1,16 @@
+F3 证伪:把强制态提示框改回 type="error"
+改动(证伪前 cp 字节级备份;恢复只用备份,cmp 确认与备份逐字节一致,回读关键行为 type="warning"):
+  - type="warning" showIcon style={{ marginBottom: 16 }}
+  + type="error" showIcon style={{ marginBottom: 16 }}
+命令:node scripts/heavy-gate.mjs 单测 -- tsx --test test/operatorTwoFactorPage.test.ts
+
+# tests 11
+# pass 10
+# fail 1
+not ok 7 - #20 强制态提示是 warning / info 样式,不是 error(F3 靶子)
+
+被点名的报错:
+  error: '强制态提示没有 warning / info 样式'
+  -> 只有强制态那一条 Alert 被改成 error,同一文件里另一条(非强制态的「只靠密码保护」提示)仍是 warning,所以这条断言按强制态那一段取片段(regionFrom),不是全文件 some。
+
+EXIT=1

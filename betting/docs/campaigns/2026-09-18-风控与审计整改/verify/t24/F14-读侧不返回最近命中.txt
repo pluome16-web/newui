@@ -1,0 +1,14 @@
+注入:listRiskFlags 的返回体里删掉 lastHitAt(字段名在文件里还在,只是不进响应)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 26 - ⑤ 读侧把三个新字段放进**返回体**(不是「文件里出现过这个字段名」)
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:24874'
+    '读侧返回体里没有 lastHitAt —— 页面拿不到,「持续」列就是空的'
+    name: 'AssertionError'
+
+# tests 28
+# pass 27
+# fail 1
+
+EXIT=1

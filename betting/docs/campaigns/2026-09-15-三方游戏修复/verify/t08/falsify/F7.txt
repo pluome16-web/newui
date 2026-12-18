@@ -1,0 +1,26 @@
+# F7 · AI 客服结算时刻改回 else 分支(BetNSettle 下注行的收尾那一半被吞)
+# 文件:src/lib/supportDataShape.ts
+# 原文:'    }\n    // 「算不算下文」只问 `closesRound`'
+# 改成:'    } else\n    // 「算不算下文」只问 `closesRound`'
+
+$ npm test   (RUNNER_DB=betting_test_t08;49s)
+not ok 5355 - B1 settledAt(T08 · D-286):BetNSettle 输局只有一行下注,结算时刻 = 那一行的落库时刻(它自己就是收尾)
+  ---
+  duration_ms: 2.291959
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/wtf/test/supportProviderRounds.test.ts:5:4051'
+  failureType: 'testCodeFailure'
+  error: |-
+    BetNSettle 输局没有结算时刻 —— 下注行是锚也是收尾,收尾那一半被 else 分支吞掉了
+    + actual - expected
+    
+    + undefined
+    - 1778738400000
+    
+# tests 6211
+# pass 6210
+# fail 1
+[该命令] EXIT=1
+
+各命令退出码 [1]
+EXIT=1

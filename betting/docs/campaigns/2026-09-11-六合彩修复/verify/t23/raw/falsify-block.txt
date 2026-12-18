@@ -1,0 +1,36 @@
+TAP version 13
+# Subtest: 建期弹窗:点「取消」必须 `form.resetFields()`,并且与「手改过开奖日期」的记录一起重置
+not ok 1 - 建期弹窗:点「取消」必须 `form.resetFields()`,并且与「手改过开奖日期」的记录一起重置
+  ---
+  duration_ms: 5.805625
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/99abf64b-dd75-42c5-b25d-14acf4da9a0e/scratchpad/wt-t23/test/lotteryDrawDate.test.ts:2:24758'
+  failureType: 'testCodeFailure'
+  error: '取消后不清空:建期弹窗的 onCancel 里没有调用 form.resetFields() —— 重开弹窗会带着上一次填的期号 / 截止时间 / 开奖日期,而「手改过开奖日期」的记录已被重置,两份状态对不上(T23 · D-215)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'onCancel={() => { setOpen(false);  setDrawDateTouched(false); }}'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/99abf64b-dd75-42c5-b25d-14acf4da9a0e/scratchpad/wt-t23/test/lotteryDrawDate.test.ts:304:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: 建期弹窗取消守卫的自检:注释里的调用不算、别的表单的调用不算
+ok 2 - 建期弹窗取消守卫的自检:注释里的调用不算、别的表单的调用不算
+  ---
+  duration_ms: 0.302292
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1484.253209

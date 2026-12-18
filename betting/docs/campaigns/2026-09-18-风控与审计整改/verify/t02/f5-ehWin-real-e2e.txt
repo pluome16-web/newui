@@ -1,0 +1,8 @@
+# 证伪 f5-ehWin-real:改 src/integrations/elitehubz/wallet.ts · E2E scripts/e2e-wallet-fund-gates.ts(betting_test)
+  ✓ ㉑a 完结一次性派彩 $1500:落 1 条大额中奖(来源 eh:<游戏>,金额 $1500)· 同一回调重放不多落、不动余额
+  ✓ ㉑b 重新结算派新彩 $2000(同时收回旧彩 $5):落 1 条大额中奖,金额按新彩全额 $2000 · 重放不多落
+  ✓ ㉑c /refund Type 8 Adjust 正数 $1200:落 1 条大额中奖 · 重放不多落
+  ✓ ㉒a/b 完结不入账(CreditToWallet=false)· 完结金额 0:都不报大额中奖
+  ✓ ㉒c 退款族退回本金 $1500(取消整局 / 取消指定交易):不报大额中奖
+❌ 两家钱包资金检查 E2E 失败: AssertionError [ERR_ASSERTION]: ㉓ 派彩:应落 1 条大额中奖标记,实际 0 条
+EXIT=1

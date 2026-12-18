@@ -1,0 +1,3 @@
+# 证伪 f1-ehComplete:改 src/integrations/elitehubz/wallet.ts · E2E scripts/e2e-wallet-fund-gates.ts(betting_test)
+❌ 两家钱包资金检查 E2E 失败: AssertionError [ERR_ASSERTION]: ㉑a 完结:应落 1 条大额中奖标记,实际 0 条
+EXIT=1

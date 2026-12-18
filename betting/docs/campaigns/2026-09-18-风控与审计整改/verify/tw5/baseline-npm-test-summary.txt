@@ -1,0 +1,6 @@
+基线 npm test(起点 65782301261065f29d3abf85155122ff92f23726,改动之前)
+说明:跑的过程中我新建了 src/lib/approvalPageSpec.ts(还没有任何引用它的代码),结果仍与主干上一单(TW3)的记录一致。
+# tests 7908
+# pass 7908
+# fail 0
+EXIT=0

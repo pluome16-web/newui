@@ -1,0 +1,1 @@
+          AND NOT EXISTS (SELECT 1 FROM "EventDispatch" d WHERE d."eventId" = e.id AND d.subscriber = ${sub.name})

@@ -1,0 +1,391 @@
+{
+  "files": 66,
+  "statements": 207,
+  "byId": 18,
+  "noTable": 27,
+  "registered": 25,
+  "unregistered": [],
+  "flagged": [
+    {
+      "file": "src/lib/acquisition.ts",
+      "line": 29,
+      "fn": "bumpAcqDrop",
+      "method": "$executeRaw",
+      "kind": "write",
+      "form": "template",
+      "tables": [
+        "SystemState"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "INSERT INTO \"SystemState\" (\"key\", \"value\", \"updatedAt\") VALUES (, '1', now()) ON CONFLICT (\"key\") DO UPDATE SET \"value\" = (((\"SystemState\".\"value\")::bigint) + 1",
+      "sqlFull": "INSERT INTO \"SystemState\" (\"key\", \"value\", \"updatedAt\") VALUES (, '1', now()) ON CONFLICT (\"key\") DO UPDATE SET \"value\" = (((\"SystemState\".\"value\")::bigint) + 1)::text, \"updatedAt\" = now()"
+    },
+    {
+      "file": "src/lib/centralIngest.ts",
+      "line": 68,
+      "fn": "detail",
+      "method": "$executeRaw",
+      "kind": "write",
+      "form": "template",
+      "tables": [
+        "CentralEvent"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "INSERT INTO \"CentralEvent\" (\"instanceId\", \"seq\", \"table\", \"pk\", \"op\", \"payload\", \"schemaVersion\", \"prevHash\", \"hash\") VALUES (, , , , , ::jsonb, , , ) ON CONFLI",
+      "sqlFull": "INSERT INTO \"CentralEvent\" (\"instanceId\", \"seq\", \"table\", \"pk\", \"op\", \"payload\", \"schemaVersion\", \"prevHash\", \"hash\") VALUES (, , , , , ::jsonb, , , ) ON CONFLICT (\"instanceId\", \"seq\") DO NOTHING"
+    },
+    {
+      "file": "src/lib/centralIngest.ts",
+      "line": 90,
+      "fn": "ingestSnapshot",
+      "method": "$executeRaw",
+      "kind": "write",
+      "form": "template",
+      "tables": [
+        "CentralSnapshotRow"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "INSERT INTO \"CentralSnapshotRow\" (\"instanceId\", \"table\", \"pk\", \"payload\", \"takenAt\") VALUES (, , , ::jsonb, now()) ON CONFLICT (\"instanceId\", \"table\", \"pk\") DO ",
+      "sqlFull": "INSERT INTO \"CentralSnapshotRow\" (\"instanceId\", \"table\", \"pk\", \"payload\", \"takenAt\") VALUES (, , , ::jsonb, now()) ON CONFLICT (\"instanceId\", \"table\", \"pk\") DO UPDATE SET \"payload\" = EXCLUDED.\"payload\", \"takenAt\" = now()"
+    },
+    {
+      "file": "src/lib/centralIngest.ts",
+      "line": 109,
+      "fn": "rows",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "CentralEvent"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "WITH last AS ( SELECT DISTINCT ON (pk) pk, op, payload FROM \"CentralEvent\" WHERE \"instanceId\" = AND \"table\" = AND pk <> '*' ORDER BY pk, seq DESC ) SELECT jsonb",
+      "sqlFull": "WITH last AS ( SELECT DISTINCT ON (pk) pk, op, payload FROM \"CentralEvent\" WHERE \"instanceId\" = AND \"table\" = AND pk <> '*' ORDER BY pk, seq DESC ) SELECT jsonb_object_agg(pk, payload)::text AS agg FROM last WHERE op <> 'delete'"
+    },
+    {
+      "file": "src/lib/centralRecon.ts",
+      "line": 123,
+      "fn": "deposits",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "CentralEvent",
+        "CentralRecon"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "WITH last AS ( SELECT DISTINCT ON (pk) pk, payload FROM \"CentralEvent\" WHERE \"instanceId\" = AND \"table\" = 'DepositOrder' AND pk <> '*' ORDER BY pk, seq DESC ) S",
+      "sqlFull": "WITH last AS ( SELECT DISTINCT ON (pk) pk, payload FROM \"CentralEvent\" WHERE \"instanceId\" = AND \"table\" = 'DepositOrder' AND pk <> '*' ORDER BY pk, seq DESC ) SELECT pk, payload->>'network' AS network, payload->>'txHash' AS \"txHash\", (payload->>'logIndex')::int AS \"logIndex\", payload->>'address' AS address, payload->>'receivedBaseUnits' AS \"baseUnits\", payload->>'tokenContract' AS \"tokenContract\" FROM last WHERE payload->>'txHash' IS NOT NULL AND payload->>'network' IS NOT NULL AND payload->>'receivedBaseUnits' IS NOT NULL AND payload->>'status' IN ('CREDITED', 'CONFIRMING') AND NOT EXISTS (SELECT 1 FROM \"CentralRecon\" r WHERE r.\"instanceId\" = AND r.kind = 'deposit' AND r.pk = last.pk AND r.verdict <> 'unverified') LIMIT"
+    },
+    {
+      "file": "src/lib/centralRecon.ts",
+      "line": 152,
+      "fn": "payouts",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "CentralEvent",
+        "CentralRecon"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "WITH last AS ( SELECT DISTINCT ON (pk) pk, payload FROM \"CentralEvent\" WHERE \"instanceId\" = AND \"table\" = 'Transaction' AND pk <> '*' ORDER BY pk, seq DESC ) SE",
+      "sqlFull": "WITH last AS ( SELECT DISTINCT ON (pk) pk, payload FROM \"CentralEvent\" WHERE \"instanceId\" = AND \"table\" = 'Transaction' AND pk <> '*' ORDER BY pk, seq DESC ) SELECT pk, payload->>'network' AS network, payload->>'txHash' AS \"txHash\", payload->>'toAddress' AS \"toAddress\", payload->'metadata'->>'netCents' AS \"netCents\", payload->>'amount' AS amount, payload->>'payoutTokenContract' AS \"payoutTokenContract\", payload->>'payoutTokenDecimals' AS \"payoutTokenDecimals\" FROM last WHERE payload->>'type' = 'WITHDRAWAL' AND payload->>'txHash' IS NOT NULL AND payload->>'network' IS NOT NULL AND payload->>'toAddress' IS NOT NULL AND payload->>'payoutStatus' IN ('SENT', 'CONFIRMED') AND NOT EXISTS (SELECT 1 FROM \"CentralRecon\" r WHERE r.\"instanceId\" = AND r.kind = 'payout' AND r.pk = last.pk AND r.verdict <> 'unverified') LIMIT"
+    },
+    {
+      "file": "src/lib/centralRecon.ts",
+      "line": 246,
+      "fn": "rows",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "CentralEvent"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "WITH last AS ( SELECT DISTINCT ON (pk) pk, payload FROM \"CentralEvent\" WHERE \"instanceId\" = AND \"table\" = 'DepositOrder' AND pk <> '*' ORDER BY pk, seq DESC ) S",
+      "sqlFull": "WITH last AS ( SELECT DISTINCT ON (pk) pk, payload FROM \"CentralEvent\" WHERE \"instanceId\" = AND \"table\" = 'DepositOrder' AND pk <> '*' ORDER BY pk, seq DESC ) SELECT lower(payload->>'tokenContract') AS contract, COALESCE(SUM((payload->>'receivedBaseUnits')::numeric), 0)::text AS sum FROM last WHERE lower(payload->>'address') = AND payload->>'network' = AND payload->>'status' IN ('CREDITED', 'CONFIRMING') GROUP BY 1"
+    },
+    {
+      "file": "src/lib/elitehubzReconcile.ts",
+      "line": 230,
+      "fn": "locked",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "ProviderDailyStatement"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT raw FROM \"ProviderDailyStatement\" WHERE provider = AND \"settleDate\" = FOR UPDATE",
+      "sqlFull": "SELECT raw FROM \"ProviderDailyStatement\" WHERE provider = AND \"settleDate\" = FOR UPDATE"
+    },
+    {
+      "file": "src/lib/geoip.ts",
+      "line": 23,
+      "fn": "rows",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "GeoIpRange"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT \"country\", \"endHex\" FROM \"GeoIpRange\" WHERE \"family\" = AND \"startHex\" <= ORDER BY \"startHex\" DESC LIMIT 1",
+      "sqlFull": "SELECT \"country\", \"endHex\" FROM \"GeoIpRange\" WHERE \"family\" = AND \"startHex\" <= ORDER BY \"startHex\" DESC LIMIT 1"
+    },
+    {
+      "file": "src/lib/ledger.ts",
+      "line": 307,
+      "fn": "rows",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "DepositOrder",
+        "JournalEntry",
+        "Posting",
+        "Transaction"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "WITH ap AS ( SELECT p.\"id\", p.\"amount\", p.\"createdAt\", p.\"journalEntryId\", (SUM(p.\"amount\") OVER (ORDER BY p.\"createdAt\" ASC, p.\"id\" ASC))::bigint AS \"balanceAf",
+      "sqlFull": "WITH ap AS ( SELECT p.\"id\", p.\"amount\", p.\"createdAt\", p.\"journalEntryId\", (SUM(p.\"amount\") OVER (ORDER BY p.\"createdAt\" ASC, p.\"id\" ASC))::bigint AS \"balanceAfter\" FROM \"Posting\" p WHERE p.\"accountId\" = ) SELECT ap.\"id\", ap.\"journalEntryId\", ap.\"amount\", ap.\"createdAt\" AS \"createdAt\", ap.\"balanceAfter\", j.\"type\" AS \"type\", j.\"reference\" AS \"reference\", j.\"metadata\" AS \"metadata\", t.\"status\" AS \"withdrawalStatus\", t.\"id\" AS \"withdrawalId\", t.\"network\" AS \"network\", t.\"toAddress\" AS \"toAddress\", t.\"payoutStatus\" AS \"payoutStatus\", t.\"txHash\" AS \"txHash\", dep.\"id\" AS \"depositOrderId\" FROM ap JOIN \"JournalEntry\" j ON j.\"id\" = ap.\"journalEntryId\" LEFT JOIN \"Transaction\" t ON t.\"journalEntryId\" = j.\"id\" AND t.\"type\" = 'WITHDRAWAL' LEFT JOIN \"DepositOrder\" dep ON dep.\"creditJournalId\" = j.\"id\" WHERE TRUE ORDER BY ap.\"createdAt\" DESC, ap.\"id\" DESC LIMIT OFFSET"
+    },
+    {
+      "file": "src/lib/ledgerAudit.ts",
+      "line": 69,
+      "fn": "drift",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "Account",
+        "Posting"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT count(*)::bigint AS checked, count(*) FILTER (WHERE a.balance <> COALESCE(s.sum_amt, 0))::bigint AS drifted, COALESCE(SUM(ABS(a.balance - COALESCE(s.sum_",
+      "sqlFull": "SELECT count(*)::bigint AS checked, count(*) FILTER (WHERE a.balance <> COALESCE(s.sum_amt, 0))::bigint AS drifted, COALESCE(SUM(ABS(a.balance - COALESCE(s.sum_amt, 0))), 0)::numeric::text AS drift_abs FROM \"Account\" a LEFT JOIN ( SELECT \"accountId\", SUM(amount) AS sum_amt FROM \"Posting\" GROUP BY \"accountId\" ) s ON s.\"accountId\" = a.id WHERE a.\"userId\" IS NOT NULL"
+    },
+    {
+      "file": "src/lib/ledgerAudit.ts",
+      "line": 81,
+      "fn": "snapshot",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "Account"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT (EXTRACT(EPOCH FROM (now() - MIN(\"updatedAt\"))) * 1000)::bigint::text AS age_ms FROM \"Account\" WHERE \"userId\" IS NULL",
+      "sqlFull": "SELECT (EXTRACT(EPOCH FROM (now() - MIN(\"updatedAt\"))) * 1000)::bigint::text AS age_ms FROM \"Account\" WHERE \"userId\" IS NULL"
+    },
+    {
+      "file": "src/lib/ledgerAudit.ts",
+      "line": 87,
+      "fn": "unbalanced",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "Posting"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT count(*)::bigint AS n FROM ( SELECT \"journalEntryId\" FROM \"Posting\" GROUP BY \"journalEntryId\" HAVING SUM(amount) <> 0 ) x",
+      "sqlFull": "SELECT count(*)::bigint AS n FROM ( SELECT \"journalEntryId\" FROM \"Posting\" GROUP BY \"journalEntryId\" HAVING SUM(amount) <> 0 ) x"
+    },
+    {
+      "file": "src/lib/ledgerAudit.ts",
+      "line": 115,
+      "fn": "negative",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "Account"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT count(*)::bigint AS n FROM \"Account\" WHERE type = 'USER' AND balance < 0",
+      "sqlFull": "SELECT count(*)::bigint AS n FROM \"Account\" WHERE type = 'USER' AND balance < 0"
+    },
+    {
+      "file": "src/lib/promoDispatch.ts",
+      "line": 178,
+      "fn": "rows",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "AnalyticsEvent",
+        "EventDispatch"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT e.type, e.version, COUNT(*)::bigint AS n FROM \"EventDispatch\" d JOIN \"AnalyticsEvent\" e ON e.id = d.\"eventId\" WHERE d.status = 'pending' GROUP BY e.type,",
+      "sqlFull": "SELECT e.type, e.version, COUNT(*)::bigint AS n FROM \"EventDispatch\" d JOIN \"AnalyticsEvent\" e ON e.id = d.\"eventId\" WHERE d.status = 'pending' GROUP BY e.type, e.version"
+    },
+    {
+      "file": "src/lib/providerIntegration.ts",
+      "line": 370,
+      "fn": "outcome",
+      "method": "$executeRaw",
+      "kind": "write",
+      "form": "template",
+      "tables": [
+        "ProviderIntegration"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT 1 FROM \"ProviderIntegration\" WHERE \"provider\" = FOR UPDATE",
+      "sqlFull": "SELECT 1 FROM \"ProviderIntegration\" WHERE \"provider\" = FOR UPDATE"
+    },
+    {
+      "file": "src/lib/reportTz.ts",
+      "line": 50,
+      "fn": "rows",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "Tenant"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT MAX(COALESCE(NULLIF(config->>'timezone', '')::int, 480))::int AS mx FROM \"Tenant\"",
+      "sqlFull": "SELECT MAX(COALESCE(NULLIF(config->>'timezone', '')::int, 480))::int AS mx FROM \"Tenant\""
+    },
+    {
+      "file": "src/lib/reporting.ts",
+      "line": 333,
+      "fn": "excludedArray",
+      "method": "$executeRawUnsafe",
+      "kind": "write",
+      "form": "unsafe-call",
+      "tables": [
+        "OutboxEvent"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "` CREATE OR REPLACE FUNCTION outbox_capture() RETURNS trigger AS $fn$ DECLARE pk_val text; op_val text; body jsonb; r jsonb; BEGIN IF TG_OP = 'DELETE' THEN op_v",
+      "sqlFull": "` CREATE OR REPLACE FUNCTION outbox_capture() RETURNS trigger AS $fn$ DECLARE pk_val text; op_val text; body jsonb; r jsonb; BEGIN IF TG_OP = 'DELETE' THEN op_val := 'delete'; r := to_jsonb(OLD); body := coalesce((SELECT jsonb_object_agg(c, r->c) FROM unnest(TG_ARGV) c), '{}'::jsonb); ELSE IF TG_OP = 'INSERT' THEN op_val := 'create'; ELSE op_val := 'update'; END IF; r := to_jsonb(NEW); body := r ${strip}; END IF; pk_val := coalesce(outbox_pk(r, TG_ARGV), ''); INSERT INTO \"OutboxEvent\"(\"table\",\"pk\",\"op\",\"payload\",\"schemaVersion\",\"status\",\"attempts\",\"createdAt\") VALUES (TG_TABLE_NAME, pk_val, op_val, body, 1, 'pending', 0, now()); RETURN NULL; END; $fn$ LANGUAGE plpgsql; `"
+    },
+    {
+      "file": "src/lib/reporting.ts",
+      "line": 428,
+      "fn": "snapshotTable",
+      "method": "$queryRawUnsafe",
+      "kind": "read",
+      "form": "unsafe-call",
+      "tables": [],
+      "dynamicTable": true,
+      "verdict": "FLAG",
+      "sql": "`WITH k AS (SELECT outbox_pk_cols('\"${table}\"'::regclass) AS cols) SELECT outbox_pk(to_jsonb(t), k.cols) AS pk, (to_jsonb(t)${stripSql(table)})::text AS \"rowTex",
+      "sqlFull": "`WITH k AS (SELECT outbox_pk_cols('\"${table}\"'::regclass) AS cols) SELECT outbox_pk(to_jsonb(t), k.cols) AS pk, (to_jsonb(t)${stripSql(table)})::text AS \"rowText\" FROM \"${table}\" t, k`,"
+    },
+    {
+      "file": "src/lib/reporting.ts",
+      "line": 463,
+      "fn": "purgeSentOutbox",
+      "method": "$executeRaw",
+      "kind": "write",
+      "form": "template",
+      "tables": [
+        "OutboxEvent"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "DELETE FROM \"OutboxEvent\" WHERE status = 'sent' AND \"createdAt\" < now() - make_interval(days => ) AND seq < (SELECT COALESCE(MAX(seq), 0) FROM \"OutboxEvent\" WHE",
+      "sqlFull": "DELETE FROM \"OutboxEvent\" WHERE status = 'sent' AND \"createdAt\" < now() - make_interval(days => ) AND seq < (SELECT COALESCE(MAX(seq), 0) FROM \"OutboxEvent\" WHERE hash IS NOT NULL)"
+    },
+    {
+      "file": "src/lib/reporting.ts",
+      "line": 506,
+      "fn": "rows",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "OutboxEvent"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT seq::text AS seq, \"table\", pk, op, payload::text AS \"payloadText\", \"schemaVersion\", \"prevHash\", hash FROM \"OutboxEvent\" WHERE status = 'pending' ORDER BY",
+      "sqlFull": "SELECT seq::text AS seq, \"table\", pk, op, payload::text AS \"payloadText\", \"schemaVersion\", \"prevHash\", hash FROM \"OutboxEvent\" WHERE status = 'pending' ORDER BY seq ASC LIMIT"
+    },
+    {
+      "file": "src/lib/reporting.ts",
+      "line": 514,
+      "fn": "headRow",
+      "method": "$queryRaw",
+      "kind": "read",
+      "form": "template",
+      "tables": [
+        "OutboxEvent"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "SELECT hash AS h FROM \"OutboxEvent\" WHERE hash IS NOT NULL ORDER BY seq DESC LIMIT 1",
+      "sqlFull": "SELECT hash AS h FROM \"OutboxEvent\" WHERE hash IS NOT NULL ORDER BY seq DESC LIMIT 1"
+    },
+    {
+      "file": "src/lib/reporting.ts",
+      "line": 522,
+      "fn": "headRow",
+      "method": "$executeRaw",
+      "kind": "write",
+      "form": "template",
+      "tables": [
+        "OutboxEvent"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "UPDATE \"OutboxEvent\" SET \"prevHash\" = , hash = WHERE seq =",
+      "sqlFull": "UPDATE \"OutboxEvent\" SET \"prevHash\" = , hash = WHERE seq ="
+    },
+    {
+      "file": "src/lib/reporting.ts",
+      "line": 535,
+      "fn": "markSent",
+      "method": "$executeRaw",
+      "kind": "write",
+      "form": "template",
+      "tables": [
+        "OutboxEvent"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "UPDATE \"OutboxEvent\" SET status = 'sent' WHERE seq IN ()",
+      "sqlFull": "UPDATE \"OutboxEvent\" SET status = 'sent' WHERE seq IN ()"
+    },
+    {
+      "file": "src/lib/systemBalanceRollup.ts",
+      "line": 23,
+      "fn": "refreshed",
+      "method": "$executeRaw",
+      "kind": "write",
+      "form": "template",
+      "tables": [
+        "Account",
+        "Posting"
+      ],
+      "dynamicTable": false,
+      "verdict": "FLAG",
+      "sql": "UPDATE \"Account\" a SET balance = COALESCE((SELECT SUM(p.amount) FROM \"Posting\" p WHERE p.\"accountId\" = a.id), 0), \"updatedAt\" = now() WHERE a.\"userId\" IS NULL",
+      "sqlFull": "UPDATE \"Account\" a SET balance = COALESCE((SELECT SUM(p.amount) FROM \"Posting\" p WHERE p.\"accountId\" = a.id), 0), \"updatedAt\" = now() WHERE a.\"userId\" IS NULL"
+    }
+  ]
+}

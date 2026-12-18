@@ -1,0 +1,42 @@
+证伪 F12 · 搬运不等价:风控 passThrough 窗口下限从 1 改成 0
+文件:src/lib/riskRulesSpec.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  windowHours: Math.max(1, Math.round(asNum(r.passThrough?.windowHours, D.passThrough.windowHours))),
+  新:  windowHours: Math.max(0, Math.round(asNum(r.passThrough?.windowHours, D.passThrough.windowHours))),
+判据:test/fundsGateValues.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 6 - ⑥ 风控规则:搬运前后逐叶子相同(含旧平铺键 / 夹取)
+  ---
+  duration_ms: 11.840375
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/fundsGateValues.test.ts:2:11038'
+  failureType: 'testCodeFailure'
+  error: |-
+    risk.passThrough.windowHours=0 取值变了
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        betVelocity: {
+          enabled: true,
+          perMin: 30
+        },
+    ...
+          minWagerRatioPct: 30,
+    +     windowHours: 0
+    -     windowHours: 1
+        },
+        rapidWithdrawal: {
+          enabled: true
+        },
+        scoring: {
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+# tests 7
+# pass 6
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

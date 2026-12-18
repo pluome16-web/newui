@@ -1,0 +1,6 @@
+{
+  "name": "server-only",
+  "version": "0.0.1-local-noop",
+  "main": "index.js",
+  "private": true
+}

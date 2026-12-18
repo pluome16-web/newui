@@ -1,0 +1,14 @@
+# F2 · 写入口故意写错一个没登记的类型 → 编译不过,点名那一行
+# 改动文件:src/lib/withdrawals.ts
+# 改前:"riskFlagType('payout_transfer_contested')"
+# 改后:"riskFlagType('payout_transfer_contestd')"
+# 命令:npm run typecheck
+
+
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+src/lib/withdrawals.ts(1008,72): error TS2345: Argument of type '"payout_transfer_contestd"' is not assignable to parameter of type '"voided_round_credit" | "negative_balance" | "unanchored_credit" | "large_bet" | "bet_velocity" | "large_withdrawal" | "rapid_withdrawal" | "multi_account" | "large_deposit" | ... 10 more ... | "payout_transfer_contested"'.
+
+恢复后 cmp:一致
+EXIT=2

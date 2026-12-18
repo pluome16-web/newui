@@ -1,0 +1,24 @@
+证伪 F17 · 死代码被重新引用后unreachable标记陈旧
+文件:src/lib/referrals.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:export async function reverseReferralForRound(
+  新:export const t12UsesDead = grantBonusInTx; export async function reverseReferralForRound(
+判据:单测 test/fundsEntrances.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 79 - C2 死代码标记:标了 unreachable 的行,src / scripts 里(剥注释后)确实没有任何引用;陈旧标记会红
+  error: |-
+    src/lib/bonus.ts#grantBonusInTx 标了 unreachable,但这些文件在引用它:src/lib/referrals.ts —— 它不再是死代码,八道闸要重新表态
+    + actual - expected
+    
+    + [
+    +   'src/lib/referrals.ts'
+    + ]
+    - []
+    
+# tests 80
+# pass 79
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

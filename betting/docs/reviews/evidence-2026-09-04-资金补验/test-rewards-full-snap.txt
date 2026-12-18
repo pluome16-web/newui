@@ -1,0 +1,43 @@
+▶ typecheck … ✓ 21.8s
+▶ 单测 … ✓ 19.0s
+▶ E2E 共享夹具 … ✓ 1.5s
+▶ L1 原语 E2E … ✓ 2.6s
+▶ 并发正确性 E2E … ✓ 2.2s
+▶ dispatch 服务 E2E … ✓ 1.8s
+▶ 补漏 ×2 E2E … ✓ 4.0s
+▶ 物化风控档 E2E … ✓ 1.0s
+▶ 风控检测行为 E2E … ✓ 1.1s
+▶ SWEEP 真发执行器 E2E … ✓ 1.7s
+▶ INVOCATION 手动发放 E2E … ✓ 1.3s
+▶ L3 发放执行器 E2E … ✓ 2.0s
+▶ 游戏挑战活动 E2E … ✓ 2.2s
+▶ AI 直接生成活动配置 E2E … ✓ 1.0s
+▶ 回读 = 实际发钱 E2E … ✓ 5.7s
+▶ 投注触发营销活动 E2E … ✓ 3.5s
+▶ 玩家侧读侧解析器 E2E … ✓ 2.3s
+▶ 活动数据下钻 E2E … ✓ 5.0s
+▶ L2 订阅者接线 E2E … ✓ 5.6s
+▶ 切换后可达性 E2E … ✓ 3.7s
+▶ DSL 声明↔执行对齐 E2E … ✓ 1.1s
+▶ 兄弟路径一致性 E2E … ✓ 1.2s
+▶ 六合彩结算 E2E … ✓ 2.7s
+▶ 分类本站覆盖 E2E … ✓ 1.1s
+▶ 行为埋点归档 E2E … ✓ 0.7s
+▶ 提现结局埋点 E2E … ❌
+
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/lib/withdrawals.ts:192
+    throw new WithdrawalError('这条链此刻没有出款代币,提现暂不可用');
+          ^
+
+WithdrawalError: 这条链此刻没有出款代币,提现暂不可用
+    at requestWithdrawal (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/lib/withdrawals.ts:192:11)
+    at mk (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-withdraw-tracking.ts:90:25)
+    at main (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-withdraw-tracking.ts:108:21) {
+  status: 400
+}
+
+Node.js v22.22.3
+
+
+失败于「提现结局埋点 E2E」。
+EXIT=1

@@ -1,0 +1,1 @@
+      if (to - from - (selfInSpan ? 1 : 0) > 1) out.push(u); // review-falsify:只有一个量级相当对手的人被预筛掉

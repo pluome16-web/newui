@@ -1,0 +1,35 @@
+=== 证伪:拿掉 src/lib/playerStats.ts 的谓词(注入后仍含谓词次数:0)
+EXIT=1
+not ok 10 - **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+# fail 1
+    src/lib/playerStats.ts 的 playerStats 统计六合彩时没带 validLotteryBetWhere():撤单与作废(含冲正)的注会被算进玩家「我的数据」的注单数与盈亏
+恢复 src/lib/playerStats.ts:cmp 一致
+=== 证伪:拿掉 src/lib/tenantDashboard.ts 的谓词(注入后仍含谓词次数:0)
+EXIT=1
+not ok 11 - **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+# fail 1
+    src/lib/tenantDashboard.ts 的 buildTop 统计六合彩时没带 validLotteryBetWhere():撤单与作废(含冲正)的注会被算进后台首页今日输赢榜的「主玩品类」
+恢复 src/lib/tenantDashboard.ts:cmp 一致
+=== 证伪:拿掉 src/lib/profile360.ts 的谓词(注入后仍含谓词次数:0)
+EXIT=1
+not ok 12 - **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+# fail 1
+    src/lib/profile360.ts 的 preferenceTop3 统计六合彩时没带 validLotteryBetWhere():撤单与作废(含冲正)的注会被算进玩家画像「主玩 Top3」
+恢复 src/lib/profile360.ts:cmp 一致
+=== 证伪:全集表漏登记 DRAWN
+EXIT=1
+not ok 4 - 有效注 · DRAWN 计入
+not ok 7 - **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+# fail 2
+    谓词全集表与 schema 的 LotteryBetStatus 不一致:新值要先判它算不算有效注,再登记进 LOTTERY_BET_COUNTED
+tsc EXIT=2
+src/lib/lotteryValidBet.ts(24,12): error TS1360: Type '{ readonly PENDING: true; readonly WON: true; readonly LOST: true; readonly CANCELED: false; readonly VOIDED: false; }' does not satisfy the expected type 'Record<LotteryBetStatus, boolean>'.
+src/lib/lotteryValidBet.ts(28,19): error TS7053: Element implicitly has an 'any' type because expression of type 'LotteryBetStatus' can't be used to index type '{ readonly PENDING: true; readonly WON: true; readonly LOST: true; readonly CANCELED: false; readonly VOIDED: false; }'.
+恢复 src/lib/lotteryValidBet.ts:cmp 一致
+=== 证伪:把作废改成计入
+EXIT=1
+not ok 6 - 有效注 · VOIDED 不计入
+not ok 8 - 排除清单由全集表推出,且恰好是撤单与作废
+not ok 9 - where 片段每次给新对象 —— 调用方改了不会污染下一次
+# fail 3
+恢复 src/lib/lotteryValidBet.ts:cmp 一致

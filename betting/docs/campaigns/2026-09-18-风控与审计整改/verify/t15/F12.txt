@@ -1,0 +1,11 @@
+# F12 · 拆掉的是:挂着申请时审核通过不再被拒
+# 文件:src/lib/lottery.ts
+# 跑:test/lotteryVoidRequest.test.ts
+
+not ok 12 - ③ 服务层 reviewDraw 那道闸读的是这张表,不是自己写的 if(接线,纪律 ②⁗)
+
+--- 报错文案(节选)---
+error: 'reviewDraw 要在**锁着期次行的那个事务里**问「这一期挂着作废申请吗」—— 另开一条连接读的是另一份快照,那正是锁行要消灭的缝'
+
+恢复回读:OK
+EXIT=1

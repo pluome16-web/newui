@@ -1,0 +1,26 @@
+# F8 · 补计任务改回自己 import isBetNSettleTxRef(两套口径)
+# 文件:src/lib/lossAccrual.ts
+# 原文:'    const isBetNSettle = row.txRefs.some((txRef) => settlesOwnRound({ txRef }));'
+# 改成:'    const isBetNSettle = row.txRefs.some((txRef) => /:19(#win)?$/.test(txRef)); // isBetNSettleTxRef'
+
+$ npm test   (RUNNER_DB=betting_test_t08;96s)
+not ok 3271 - T08 ⑩ 接线:缺口面板、补计任务、AI 客服各自问的是 closesRound / roundHasClosing(逐处一条)
+  ---
+  duration_ms: 2.685416
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/wtf/test/pendingRoundsSpec.test.ts:2:28698'
+  failureType: 'testCodeFailure'
+  error: '补计任务认 BetNSettle 没用 settlesOwnRound —— 两套口径'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import 'server-only';
+    import { prisma } from './prisma';
+# tests 6211
+# pass 6210
+# fail 1
+[该命令] EXIT=1
+
+各命令退出码 [1]
+EXIT=1

@@ -1,0 +1,49 @@
+前置:注入点自检
+✓ 前置:注入点让 writeAudit 抛可读错误 — 审计写入失败(测试注入):t17.probe
+✓ 前置:注入点关掉后 writeAudit 正常写入
+① 调额 · 加钱
+✓ ①a 审计写失败 → 调额抛可读错误 — 审计写入失败(测试注入):user.adjust
+✓ ①b 余额没动
+✓ ①c 没有发放留痕(RewardGrant)
+✓ ①d 没有账本分录
+✓ ①e 没有审计
+✓ ①f 不是「被拒」—— 审计故障不写 .rejected
+✓ ①g 不注入时与今天一致:入账 $10.00
+✓ ①h 审计恰好一条,形状不变
+✓ ①i 幂等重放:不再动钱、不多写审计
+② 调额 · 扣钱
+✓ ②a 审计写失败 → 扣钱抛可读错误 — 审计写入失败(测试注入):user.adjust
+✓ ②b 余额没动
+✓ ②c 没有扣款留痕(RewardGrant)
+✓ ②d 没有新分录
+✓ ②e 审计仍只有加钱那一条
+✓ ②f 不注入时与今天一致:扣 $5.00
+✓ ②g 幂等重放:不再动钱、不多写审计
+③ 调额被拒
+✓ ③a 超单笔上限 拒绝本身照旧(AdminAdjustError):单笔调额不得超过 1000.00 USD(可在 系统配置→基础设置 调整)
+✓ ③a 超单笔上限 写了一条 .rejected,原因原文在 rejectReason
+✓ ③b 金额为 0 拒绝本身照旧(AdminAdjustError):金额不能为 0
+✓ ③b 金额为 0 写了一条 .rejected,原因原文在 rejectReason
+✓ ③c 金额格式不对 拒绝本身照旧(AdminAdjustError):金额格式不正确
+✓ ③c 金额格式不对 写了一条 .rejected,原因原文在 rejectReason
+✓ ③d 扣到负数(余额不足) 拒绝本身照旧(业务错):INSUFFICIENT_FUNDS
+✓ ③d 扣到负数(余额不足) 写了一条 .rejected,原因原文在 rejectReason
+✓ ③e 余额不足那条 rejectReason 是给运营看的中文
+✓ ③f 被拒的调额没有动钱
+[audit] 尽力而为的审计写入失败(user.adjust.rejected): 审计写入失败(测试注入):user.adjust.rejected
+✓ ③g 被拒审计写失败 → 拒绝本身不变(仍是同一句 AdminAdjustError) — 单笔调额不得超过 1000.00 USD(可在 系统配置→基础设置 调整)
+✓ ③h 且没有留下 .rejected 行(吞掉的是它自己的失败)
+④ 手工补记
+✓ 前置:测试链的代币已配置 — USDC
+✗ ④a 审计写失败 → 补记抛可读错误 — 没抛
+✗ ④b 余额没动
+✗ ④c 没有建订单
+✗ ④d 没有风控标记
+✓ ④e 没有审计、也不是 .rejected
+❌ T17 审计同事务 E2E 失败: ManualCreditError: 该交易已补记,请勿重复
+    at manualCreditCore (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8c1b9a26fb24feb4/src/lib/manualCredit.ts:146:18)
+    at async manualCreditDeposit (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8c1b9a26fb24feb4/src/lib/manualCredit.ts:95:33)
+    at async main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8c1b9a26fb24feb4/scripts/e2e-audit-same-tx.ts:176:17) {
+  status: 400
+}
+EXIT=1

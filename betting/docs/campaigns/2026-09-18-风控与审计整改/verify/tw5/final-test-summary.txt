@@ -1,0 +1,7 @@
+npm test 于提交 b19946ae859eeb4cdf32676b4866c9575f577572(角标返工后的代码终点;提交之后、工作树干净。其后只再提交本目录的取证文件,不含代码改动)
+基线(65782301…)# tests 7908 / # fail 0;本单 test/approvalPageSpec.test.ts 共 32 条(首轮 24 + 角标返工 8)= 7940;
+其余既有测试文件只改了锚点 / 错误文案,条数不变(approvalOutcome ⑨ 依 PO 定的「不点名」口径改了断言意图,见回报)
+# tests 7940
+# pass 7940
+# fail 0
+EXIT=0

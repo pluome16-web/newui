@@ -1,0 +1,100 @@
+前置:注入点自检
+✓ 前置:注入点让 writeAudit 抛可读错误 — 审计写入失败(测试注入):t17.probe
+✓ 前置:注入点关掉后 writeAudit 正常写入
+① 调额 · 加钱
+✓ ①a 审计写失败 → 调额抛可读错误 — 审计写入失败(测试注入):user.adjust
+✓ ①b 余额没动
+✓ ①c 没有发放留痕(RewardGrant)
+✓ ①d 没有账本分录
+✓ ①e 没有审计
+✓ ①f 不是「被拒」—— 审计故障不写 .rejected
+✓ ①g 不注入时与今天一致:入账 $10.00
+✓ ①h 审计恰好一条,形状不变
+✓ ①i 幂等重放:不再动钱、不多写审计
+② 调额 · 扣钱
+✓ ②a 审计写失败 → 扣钱抛可读错误 — 审计写入失败(测试注入):user.adjust
+✓ ②b 余额没动
+✓ ②c 没有扣款留痕(RewardGrant)
+✓ ②d 没有新分录
+✓ ②e 审计仍只有加钱那一条
+✓ ②f 不注入时与今天一致:扣 $5.00
+✓ ②g 幂等重放:不再动钱、不多写审计
+③ 调额被拒
+✓ ③a 超单笔上限 拒绝本身照旧(AdminAdjustError):单笔调额不得超过 1000.00 USD(可在 系统配置→基础设置 调整)
+✗ ③a 超单笔上限 写了一条 .rejected,原因原文在 rejectReason
+✓ ③b 金额为 0 拒绝本身照旧(AdminAdjustError):金额不能为 0
+✗ ③b 金额为 0 写了一条 .rejected,原因原文在 rejectReason
+✓ ③c 金额格式不对 拒绝本身照旧(AdminAdjustError):金额格式不正确
+✗ ③c 金额格式不对 写了一条 .rejected,原因原文在 rejectReason
+✓ ③d 扣到负数(余额不足) 拒绝本身照旧(业务错):INSUFFICIENT_FUNDS
+✗ ③d 扣到负数(余额不足) 写了一条 .rejected,原因原文在 rejectReason
+✗ ③e 余额不足那条 rejectReason 是给运营看的中文
+✓ ③f 被拒的调额没有动钱
+✓ ③g 被拒审计写失败 → 拒绝本身不变(仍是同一句 AdminAdjustError) — 单笔调额不得超过 1000.00 USD(可在 系统配置→基础设置 调整)
+✓ ③h 且没有留下 .rejected 行(吞掉的是它自己的失败)
+④ 手工补记
+✓ 前置:测试链的代币已配置 — USDC
+✓ ④a 审计写失败 → 补记抛可读错误 — 审计写入失败(测试注入):deposit.manualCredit
+✓ ④b 余额没动
+✓ ④c 没有建订单
+✓ ④d 没有风控标记
+✓ ④e 没有审计、也不是 .rejected
+✓ ④f 不注入时与今天一致:入账 $25.00 — credited
+✓ ④g 审计恰好一条,形状不变(result 恒为 credited)
+✓ ④h 风控标记照挂(软控告警没被改坏)
+✓ ④i 同一哈希再补 拒绝本身照旧(ManualCreditError):该交易已补记,请勿重复
+✓ ④i 同一哈希再补 写了一条 .rejected,rejectReason = 原因原文
+✓ ④i 同一哈希再补 目标带上地址 id(地址属于本租户)
+✓ ④j 原因为空 拒绝本身照旧(ManualCreditError):请填写补记原因
+✓ ④j 原因为空 写了一条 .rejected,rejectReason = 原因原文
+✓ ④j 原因为空 目标不硬造(地址不属于本租户或没验到)
+✓ ④k 地址不属于本租户 拒绝本身照旧(ManualCreditError):地址不属于本租户
+✓ ④k 地址不属于本租户 写了一条 .rejected,rejectReason = 原因原文
+✓ ④k 地址不属于本租户 目标不硬造(地址不属于本租户或没验到)
+✓ ④l 超单笔上限 拒绝本身照旧(ManualCreditError):单笔补记不得超过 10.00 USD(本次 25.00)
+✓ ④l 超单笔上限 写了一条 .rejected,rejectReason = 原因原文
+✓ ④l 超单笔上限 目标带上地址 id(地址属于本租户)
+✓ ④m 低于最低额:返回 skipped、不入账 — skipped
+✓ ④n 并写一条 .rejected(未入账 + 原因)
+[audit] 尽力而为的审计写入失败(deposit.manualCredit.rejected): 审计写入失败(测试注入):deposit.manualCredit.rejected
+✓ ④o 被拒审计写失败 → 拒绝本身不变 — 该交易已补记,请勿重复
+✓ ④p 且没有留下 .rejected 行
+⑤ 确认到账与冲正
+✓ ⑤a 审计写失败 → 确认到账抛可读错误 — 审计写入失败(测试注入):deposit.credit
+✓ ⑤b 订单状态没变(仍待处理)、余额没动、没有新分录 — CREATED
+✓ ⑤c 没有审计
+✓ ⑤d 不注入时与今天一致:CREDITED,+$30.00,审计一条
+✓ ⑤e 幂等短路(已入账)不多写审计、不多入账
+✓ ⑤f 自动路径(不传 audit):照常入账、不写审计
+✓ ⑤g 加密确认:审计写失败 → 抛错、订单状态不变、余额不动 — CREATED
+✓ ⑤h 加密确认:不注入时入账 + 审计
+✓ ⑤i 冲正:审计写失败 → 抛错、订单仍是 CREDITED、余额不动、没有新分录 — CREDITED
+✓ ⑤j 冲正:不注入时 REVERSED、−$30.00、审计一条
+✓ ⑤k 已冲正再冲正(幂等短路)不多写审计
+⑥ 结算导入
+✓ ⑥a 某一行审计写失败 → 整个导入抛可读错误(行循环语义不变) — 审计写入失败(测试注入):settlement.credit
+✓ ⑥b 第一行已入账、第二行回滚、第三行没碰 — CREDITED/CREATED/CREATED
+✓ ⑥c 只入了第一行的钱($10.00)
+✓ ⑥d 已入账的那一行有自己的审计(形状齐全)
+✓ ⑥e 事务外补了一条 settlement.import.failed:已入几行 + 出错的 reference + 原因
+✓ ⑥f 批次汇总 settlement.import 没有写(它在循环走完之后)
+✓ ⑥g 不注入时与今天一致:入两行、一行悬账
+✓ ⑥h 每个入账行各一条审计(共三条),各自带 orderId
+✓ ⑥i 批次汇总照旧写一条
+⑦ 解绑邮箱
+✓ ⑦a user.email_unbind 审计写失败 → 解绑抛可读错误 — 审计写入失败(测试注入):user.email_unbind
+✓ ⑦b user.email_unbind → 邮箱仍在、已验证、码行没被作废
+✓ ⑦a user.email_unbind.note 审计写失败 → 解绑抛可读错误 — 审计写入失败(测试注入):user.email_unbind.note
+✓ ⑦b user.email_unbind.note → 邮箱仍在、已验证、码行没被作废
+✓ ⑦c 回滚后一条审计都没有
+✓ ⑦d 不注入时与今天一致:邮箱清空、码行作废、返回改前值
+✓ ⑦e 两条审计动作名与 metadata 形状不变(before 是脱敏值、note 原文)
+✓ ⑦f 不给 note 时只写 user.email_unbind 一条
+⑧ 转审批与被拒 helper
+✓ ⑧a 转审批留痕:金额 / 原因 / 审批单 id / 所需人数都在
+[audit] 尽力而为的审计写入失败(user.adjust.rejected): 审计写入失败(测试注入):user.adjust.rejected
+[audit] 尽力而为的审计写入失败(user.adjust.pending_approval): 审计写入失败(测试注入):user.adjust.pending_approval
+✓ ⑧b 被拒 / 转审批留痕自己写失败:helper 吞掉、不抛
+
+❌ 有失败
+EXIT=1

@@ -1,0 +1,234 @@
+{
+  "width": 1920,
+  "results": [
+    {
+      "segment": "待审核",
+      "measure": [
+        {
+          "tableStyleWidth": "940px",
+          "ths": [
+            [
+              "账号",
+              256
+            ],
+            [
+              "风控",
+              147
+            ],
+            [
+              "金额",
+              198
+            ],
+            [
+              "链 / 到账地址",
+              315
+            ],
+            [
+              "状态",
+              178
+            ],
+            [
+              "时间",
+              253
+            ],
+            [
+              "操作",
+              260
+            ]
+          ],
+          "rows": [],
+          "rowCount": 0,
+          "placeholderRowH": 215,
+          "scrollW": 1607,
+          "clientW": 1607,
+          "hScroll": false
+        }
+      ]
+    },
+    {
+      "segment": "打款中",
+      "measure": [
+        {
+          "tableStyleWidth": "940px",
+          "ths": [
+            [
+              "账号",
+              256
+            ],
+            [
+              "风控",
+              147
+            ],
+            [
+              "金额",
+              198
+            ],
+            [
+              "链 / 到账地址",
+              315
+            ],
+            [
+              "状态",
+              178
+            ],
+            [
+              "时间",
+              253
+            ],
+            [
+              "操作",
+              260
+            ]
+          ],
+          "rows": [
+            74,
+            74,
+            74
+          ],
+          "rowCount": 3,
+          "placeholderRowH": null,
+          "scrollW": 1607,
+          "clientW": 1607,
+          "hScroll": false
+        }
+      ]
+    },
+    {
+      "segment": "已完成",
+      "measure": [
+        {
+          "tableStyleWidth": "940px",
+          "ths": [
+            [
+              "账号",
+              256
+            ],
+            [
+              "风控",
+              147
+            ],
+            [
+              "金额",
+              198
+            ],
+            [
+              "链 / 到账地址",
+              315
+            ],
+            [
+              "状态",
+              178
+            ],
+            [
+              "时间",
+              253
+            ],
+            [
+              "操作",
+              260
+            ]
+          ],
+          "rows": [],
+          "rowCount": 0,
+          "placeholderRowH": 215,
+          "scrollW": 1607,
+          "clientW": 1607,
+          "hScroll": false
+        }
+      ]
+    },
+    {
+      "segment": "已取消/退回",
+      "measure": [
+        {
+          "tableStyleWidth": "940px",
+          "ths": [
+            [
+              "账号",
+              256
+            ],
+            [
+              "风控",
+              147
+            ],
+            [
+              "金额",
+              198
+            ],
+            [
+              "链 / 到账地址",
+              315
+            ],
+            [
+              "状态",
+              178
+            ],
+            [
+              "时间",
+              253
+            ],
+            [
+              "操作",
+              260
+            ]
+          ],
+          "rows": [],
+          "rowCount": 0,
+          "placeholderRowH": 215,
+          "scrollW": 1607,
+          "clientW": 1607,
+          "hScroll": false
+        }
+      ]
+    },
+    {
+      "segment": "全部",
+      "measure": [
+        {
+          "tableStyleWidth": "940px",
+          "ths": [
+            [
+              "账号",
+              256
+            ],
+            [
+              "风控",
+              147
+            ],
+            [
+              "金额",
+              198
+            ],
+            [
+              "链 / 到账地址",
+              315
+            ],
+            [
+              "状态",
+              178
+            ],
+            [
+              "时间",
+              253
+            ],
+            [
+              "操作",
+              260
+            ]
+          ],
+          "rows": [
+            74,
+            74,
+            74
+          ],
+          "rowCount": 3,
+          "placeholderRowH": null,
+          "scrollW": 1607,
+          "clientW": 1607,
+          "hScroll": false
+        }
+      ]
+    }
+  ],
+  "console": []
+}

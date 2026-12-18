@@ -1,0 +1,24 @@
+name: DB Push (betting · 手动补跑)
+
+# ⚠️ **这不是正常发布路径**(2026-08-15 起):对齐数据库已经并进 `deploy.yml`,
+# 推 master 时自动跑在部署之前,运维**不需要**来点这里。
+# 本 workflow 留作两种例外的手动出口:
+#   ① 只想把库结构对齐、**不想发代码**(例如生产库被人手动改过、出现漂移);
+#   ② deploy 里那一步因外部原因失败,想单独重试而不重新走一遍构建。
+#
+# **手动触发**:Gitea 网页 → Actions → 本 workflow → "Run workflow"。
+# 对 neondb 跑 `prisma db push`,把库结构对齐到当前分支的 schema。
+# ⚠️ **不带 --accept-data-loss** —— 若需删列/删表,prisma 在非交互环境会 fail-closed
+# 直接报错中止(job 变红),**绝不删数据**。要真删得人工在本地带 --accept-data-loss 跑。
+on:
+  workflow_dispatch:
+
+jobs:
+  db-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: prisma db push (拒绝数据丢失)
+        run: npx --yes prisma@5.18.0 db push --skip-generate
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}

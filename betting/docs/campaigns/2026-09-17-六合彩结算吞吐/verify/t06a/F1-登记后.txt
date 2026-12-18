@@ -1,0 +1,71 @@
+TAP version 13
+# Subtest: 捕获归属:每个 model 必须显式登记(加表不登记 = 这里直接红)
+ok 1 - 捕获归属:每个 model 必须显式登记(加表不登记 = 这里直接红)
+  ---
+  duration_ms: 0.785666
+  type: 'test'
+  ...
+# Subtest: 捕获归属:不得同时出现在两个清单里(归属必须唯一)
+ok 2 - 捕获归属:不得同时出现在两个清单里(归属必须唯一)
+  ---
+  duration_ms: 0.078292
+  type: 'test'
+  ...
+# Subtest: 登记册不得含幽灵表名(schema 里已删的表要同步清理)
+ok 3 - 登记册不得含幽灵表名(schema 里已删的表要同步清理)
+  ---
+  duration_ms: 0.149916
+  type: 'test'
+  ...
+# Subtest: 被捕获的表都必须有主键(@id / @@id)—— 取不到主键的表,中心会把它压成一行
+ok 4 - 被捕获的表都必须有主键(@id / @@id)—— 取不到主键的表,中心会把它压成一行
+  ---
+  duration_ms: 3.862958
+  type: 'test'
+  ...
+# Subtest: 触发器与快照的主键取自真实主键,不许写死某一列(e2e-capture-pk 的绊线)
+ok 5 - 触发器与快照的主键取自真实主键,不许写死某一列(e2e-capture-pk 的绊线)
+  ---
+  duration_ms: 0.512458
+  type: 'test'
+  ...
+# Subtest: 风控画像列必须被 REDACT(表级断言查不到列,故逐列钉)
+ok 6 - 风控画像列必须被 REDACT(表级断言查不到列,故逐列钉)
+  ---
+  duration_ms: 0.061458
+  type: 'test'
+  ...
+# Subtest: 归属地与玩家编号必须上报中心 —— 不许被顺手剥掉
+ok 7 - 归属地与玩家编号必须上报中心 —— 不许被顺手剥掉
+  ---
+  duration_ms: 0.055417
+  type: 'test'
+  ...
+# Subtest: 凭据列必须被 REDACT(同上,逐列钉)
+ok 8 - 凭据列必须被 REDACT(同上,逐列钉)
+  ---
+  duration_ms: 0.048125
+  type: 'test'
+  ...
+# Subtest: REDACT 只能按顶层列名剥离,故被剥的列必须真的是顶层列
+ok 9 - REDACT 只能按顶层列名剥离,故被剥的列必须真的是顶层列
+  ---
+  duration_ms: 0.45175
+  type: 'test'
+  ...
+# Subtest: 源文件不得含裸 NUL 字节(否则 grep/file 把它当二进制,审计出现盲区)
+ok 10 - 源文件不得含裸 NUL 字节(否则 grep/file 把它当二进制,审计出现盲区)
+  ---
+  duration_ms: 297.457209
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 713.870542
+EXIT=0

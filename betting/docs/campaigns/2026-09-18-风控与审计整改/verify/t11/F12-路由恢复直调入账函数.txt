@@ -1,0 +1,23 @@
+证伪 F12 · 路由恢复直调入账函数
+文件:src/app/api/admin/settlements/route.ts(已用字节级备份恢复并回读比对)
+判据:单测 test/manualDepositEntry.test.ts test/manualDepositSpec.test.ts test/fundsHardening.test.ts test/tenantScopeGuard.test.ts test/auditSameTx.test.ts test/riskTypeLabels.test.ts test/approvalWiring.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+not ok 33 - 结算导入:未预期的异常中途抛出时事务外补 settlement.import.failed 再原样抛(业务拒绝只跳行,不走这条)
+  error: '路由里又直接调入账函数了 —— 逐行审计会丢'
+not ok 100 - 路由只许调入口:src/app/api/admin/** 里没有任何一处直调 creditFiatDeposit / confirmCryptoDeposit / creditCryptoTransfer
+  error: |-
+    这些 admin 路由直调了入账函数,绕过了人工入账入口的上限 / 原因 / 哈希 / 状态 / 审批闸:
+    src/app/api/admin/settlements/route.ts:creditFiatDeposit(
+    改法:调 `@/lib/manualDeposit` 的 submitManualDeposit / requerySgpayDeposit。
+    + actual - expected
+    
+    + [
+    +   'src/app/api/admin/settlements/route.ts:creditFiatDeposit('
+    + ]
+    - []
+    
+# tests 167
+# pass 165
+# fail 2
+EXIT=1

@@ -1,0 +1,2 @@
+export const __reviewFalsifyProdCall = () => _setSettleBatchForTest(3); // review-falsify:生产代码调了注入口
+export function _setPostSettleImmediateForTest(on: boolean): void {

@@ -1,0 +1,17 @@
+注入:riskCaseDurationText 在 lastHitAt 为空时不再回落 createdAt,改说「刚出现」
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 6 - ② 行为型且从未累加过(`lastHitAt` 为空):最近一次**回落首次**,两段相同
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:5624'
+    |-
+    实 2 小时前 → 刚出现 —— 空时必须回落 createdAt,不许显示成「刚刚」之类的反话
+    + actual - expected
+    + '2 小时前 → 刚出现'
+    - '2 小时前 → 2 小时前'
+
+# tests 28
+# pass 27
+# fail 1
+
+EXIT=1

@@ -1,0 +1,5 @@
+SQL: ublic"."Transaction"."type" = CAST($2::text AS "public"."TransactionType") AND "public"."Transaction"."payoutStatus" IN (CAST($3::text AS "public"."PayoutStatus"),CAST($4::text AS "public"."PayoutStatus")) AND "public"."Transaction"."updatedAt" < $5 AND ("public"."Transaction"."payoutRetryAt" IS NULL OR "public"."Transaction"."payoutRetryAt" <= $6)) OFFSET $7
+已提交口径 stuckQueuedWhere 返回: [{"id":"cmtmko1v","s":"STALLED","r":null},{"id":"cmtmko1v","s":"QUEUED","r":"2026-09-04T06:26:48.236Z"},{"id":"cmtmko1v","s":"QUEUED","r":null}]
+SQL: ext AS "public"."TransactionType") AND "public"."Transaction"."payoutStatus" IN (CAST($3::text AS "public"."PayoutStatus"),CAST($4::text AS "public"."PayoutStatus")) AND "public"."Transaction"."updatedAt" < $5 AND (NOT "public"."Transaction"."payoutRetryAt" > $6)) OFFSET $7
+对照组(上一版 NOT{gt})返回: [{"id":"cmtmko1v","s":"QUEUED"}]
+EXIT=0

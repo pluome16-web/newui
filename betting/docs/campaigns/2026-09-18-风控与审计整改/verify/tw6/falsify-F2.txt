@@ -1,0 +1,35 @@
+证伪 F2:叶子 src/lib/lockNotice.ts 里分钟数改成写死常量 15
+命令:PATH="$PWD/node_modules/.bin:$PATH" node scripts/heavy-gate.mjs 单测 -- tsx --test test/tw6Naming.test.ts
+恢复:cp 改前的字节级备份(恢复命令里没有任何版本控制命令),回读关键行 + cmp 确认字节一致
+
+not ok 1 - ① 叶子:「约 N 分钟」的 N 只从「解锁时刻 − 此刻」算 —— 换解锁时刻就换数,换此刻也换数(不是写死)
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '登录失败次数过多,账户已临时锁定,约 15 分钟后可再试'
+    - '登录失败次数过多,账户已临时锁定,约 7 分钟后可再试'
+                          ^
+    
+
+not ok 2 - ① 叶子:向上取整、至少 1 分钟(剩 1 秒也不说「约 0 分钟」)
+  error: |-
+    The input did not match the regular expression /约 1 分钟/. Input:
+    
+    '密码错误次数过多,账户已临时锁定,约 15 分钟后可再试'
+    
+
+not ok 5 - ① `operatorSecuritySpec` 的原导出是转出自叶子的同一个函数 / 同一句话(TW4 的导入路径与行为不变)
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '登录失败次数过多,账户已临时锁定,约 15 分钟后可再试'
+    - '登录失败次数过多,账户已临时锁定,约 7 分钟后可再试'
+                          ^
+    
+
+# tests 35
+# pass 32
+# fail 3
+EXIT=1

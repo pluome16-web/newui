@@ -1,0 +1,13 @@
+{
+  "tz": "America/New_York",
+  "user": "t26-before-newyork",
+  "open": "clicked",
+  "detail": [
+    "风控标记\t未命中",
+    "打款状态\t人工标记已付",
+    "凭证号:T26-before-newyork",
+    "付款时间:2026-09-11 08:30",
+    "t26-verify-2026-09-13@e2e.local 于 2026-09-13 22:25 标记"
+  ],
+  "console": []
+}

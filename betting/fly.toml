@@ -1,0 +1,125 @@
+# Fly.io 部署配置 —— app: wcc
+app = "wcc"
+primary_region = "sin"
+
+# 停机宽限拉到 Fly 允许的上限 300 秒(默认 5 秒),给 worker 机器上的出款签名器把
+# **已领到的那批**做完再退(见 scripts/payout-signer.mjs 末尾;一批最多 20 笔)。
+# 这是应用级设置,网站机器同样适用,但 Next 服务收到 SIGINT 会立刻关服务退出,不拖慢发布。
+# 宽限不够被强杀时,平台「超时回收前先查链」兜底,不会重复打款,只是没做完的晚 10 分钟。
+kill_timeout = 300
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  DEFAULT_TENANT_SLUG = "demo"
+  # 演示环境 2026-08-17 起对外走明文 http(为对接 cryptogame 当前的 http 形态)。
+  # **这一行必须跟着实际访问协议改,不是可选的**:会话 Cookie 的 `Secure` 标记按它判定
+  # (src/lib/cookieSecurity.ts),写着 https 而实际用 http 访问时,浏览器会把带 Secure 的
+  # Cookie **直接丢弃** —— 登录接口返回 200、会话也已入库,但之后每个请求都是未登录,
+  # 页面表现为「登录没反应」。改回 https 站点时,这一行要一起改回去。
+  APP_URL = "http://137.66.5.186"
+  TZ = "UTC"
+  # 调度器 worker 每 15s POST /api/internal/watch。走公网地址而非 6PN 内网 DNS:
+  # Next standalone 绑的是 IPv4(HOSTNAME=0.0.0.0),而 .internal 私网是 IPv6,跨机器连不上;
+  # /api/internal/watch 由 WATCH_TICK_SECRET 头鉴权,公网可达也安全。
+  # **与 APP_URL 协议不同是有意的,别去"对齐"**:这条是 worker 进程自己回调站点用的,
+  # 走 https://wcc.fly.dev(2026-08-17 实测仍正常)不受对外降级影响;改成 http 裸 IP
+  # 反而多一层不必要的依赖。APP_URL 决定的是发给浏览器的 Cookie 属性,两者管的不是一件事。
+  WATCH_BASE_URL = "https://wcc.fly.dev"
+  # worker 机器上的出款签名器回调站点用,取同一个地址、理由同上(ADR-55)。
+  # 不是密钥;签名器私钥与签名器密钥在 `fly secrets` 里。网站机器也会拿到这一行,但不读它。
+  PAYOUT_BASE_URL = "https://wcc.fly.dev"
+
+  # ── 信任反向代理:决定我方看不看得见访客的真实 IP ─────────────────────────
+  # Fly 本身就是反代拓扑,访客 IP 只在它追加的 `X-Forwarded-For` 里;不开这个开关时
+  # 取 IP 只读 `x-real-ip` 这一个头,而 **Fly 不发那个头**(它发 `Fly-Client-IP` 与 XFF)。
+  # 拿不到 IP 时三样能力一起静默失真、且都不报错:
+  #   ① 按 IP 的限流**整条跳过**(登录/注册/找回密码失去这一层;按账号的失败锁定仍在)
+  #   ② 风控的多账号 IP 聚簇失效,一人开多号识别不出来
+  #   ③ 玩家归属地全空,价值分与市场分布报表跟着错
+  #
+  # **为什么写在这里而不是 `fly secrets`**(2026-08-31 用户拍板搬过来):它不是密钥,
+  # 而本文件对 `ALLOW_TESTNET_DEPOSITS` 已经立过判据 —— 藏在 secrets 里的开关**没有任何人
+  # 看得见**(运维不登录服务器、也不跑 flyctl),而这种"漏了不报错、只是能力静默消失"的
+  # 开关必须留在会被 code review 看到的地方。
+  #
+  # ⚠️ **应用直接对外、前面没有反代时不许设** —— 那时转发头完全由客户端提供,
+  # 设了等于让玩家自报 IP(本仓库为此栽过:早期取转发头最左项,登录可无限爆破)。
+  # 判断依据是部署形态,不是"设上更安全"。这个 app 跑在 Fly 后面,所以设 1。
+  TRUSTED_PROXY = "1"
+
+  # ── 加密指数游戏方(cryptogame)· 演示环境对接 ─────────────────────────────
+  # 密钥 `CRYPTOGAME_SECRET_KEY` **不在这里**,用 `fly secrets set` 单独设(不进代码库)。
+  # 缺密钥时:游戏点不开(页面显式提示"未接入")、对方回调过不了验签 —— 不会静默半通。
+  # `CRYPTOGAME_ALLOWED_IPS` 刻意**留空 = 该闸不启用**:对方给的 192.168.0.114 是内网地址,
+  # 不可能是我方看到的来源;配错的表现是对方全部回调被拒(玩家侧所有下注失败),
+  # 所以在拿到真实公网清单前不配它,入站暂由 HMAC 签名单独守(已在 r17 函第 2 条追)。
+  CRYPTOGAME_API_BASE = "http://54.255.220.48"
+  CRYPTOGAME_OPERATOR_ID = "op_demo"
+  CRYPTOGAME_CURRENCY = "USD"
+  # 孤儿扣款自愈(我方扣了款但对方没成局时自动退回)。唯一放行位是对方
+  # order/final-state 回 refundable=true,网络/异常一律不退。与 7 月联调保持一致开着。
+  CRYPTOGAME_ORPHAN_REFUND = "1"
+  # ⚠️ 放行测试网充值(Arb Sepolia)。**wcc 是演示环境,这一行只对它成立。**
+  # 开着它 = 测试币会按真钱入账(networks.ts 的 isNetworkAllowed 与 chainWatcher
+  # 的扫链闸共用这一个判定),所以真收钱的实例上**绝不能有这一行**。
+  # 这个 app 一旦要转成真实生产,删掉它并重新发布是上线闸的必过项
+  # (docs/handover/golive-gate.md「生产 .env 里没有 ALLOW_TESTNET_DEPOSITS」)。
+  # 之所以写在 fly.toml 而不是 fly secrets:本仓库的发布路径是「推 master → CI
+  # flyctl deploy」,运维不登录服务器、也不跑 flyctl —— 藏在 secrets 里的开关
+  # 没有任何人看得见,而资损级开关必须留在会被 code review 看到的地方。
+  ALLOW_TESTNET_DEPOSITS = "1"
+
+# 两个进程组:web 提供站点,worker 跑定时心跳(平台唯一调度载体)。
+# worker 机器由启动器 fly-worker.mjs 同时拉起定时心跳与**出款签名器**(演示环境 wcc 专用,
+# ADR-55):谁崩了只重启谁;签名器缺密钥时不起、心跳照跑。
+# ⚠️ worker 必须保持 **1 台** —— 两台 = 两个签名器抢同一个金库的交易序号,不会重复打款,
+# 但单子会反复广播失败,攒满 5 次转「打款失败·待处理」。PO 本机也别再开签名器。
+[processes]
+  web = "node server.js"
+  worker = "node scripts/fly-worker.mjs"
+
+[http_service]
+  internal_port = 3000
+  # 关掉代理层强制跳 HTTPS,为的是**裸 IP(专属 IPv4 137.66.5.186)能用 http 直接访问** ——
+  # Fly 没有签给裸 IP 的证书,无 SNI 时 TLS 握手会被直接断开,所以走 IP 只能是 http;
+  # 开着 force_https 时 http://IP 会 301 到打不开的 https://IP。
+  # ⚠️ 代价:http://<域名> 也不再自动跳 https。要恢复域名侧的强制 https,
+  # 得在应用层按 Host 判断(IP 放行、域名重定向),不能靠这个开关。
+  # **勘误(2026-08-17)**:本段原写「明文访问下登录不可用,IP 访问只能看公开页」——
+  # 那是 `APP_URL` 还写着 https 时的状态。会话 cookie 的 Secure 是 `cookieSecure()` 按
+  # `APP_URL` 判定的,不是固定的;`APP_URL` 同批已改成 http,明文下登录可用。
+  # 两行必须一起看:改回 https 站点时,force_https 与 APP_URL 要一起改回去。
+  force_https = false
+  auto_stop_machines = false
+  auto_start_machines = false
+  min_machines_running = 1
+  processes = ["web"]
+
+  # 健康检查打轻量的 /api/health(只查一次 SELECT 1),不打首页(2026-09-15 PO 定)。
+  # 原来打 `/`:首页要整页渲染,机器 CPU 吃紧时这个检查自己先超时,Fly 于是判整站不健康、
+  # 停转流量,把「慢」放大成「挂」(2026-09-14 线上实撞)。库连不上时 /api/health 照样失败,判得出来。
+  [[http_service.checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "30s"
+    method = "GET"
+    path = "/api/health"
+
+# web:站点渲染 + Prisma。
+# 2026-09-14 线上实撞:1 核共享 CPU 的额度被正常使用耗光,Fly 限速后整站卡死(内存与库都正常)。
+# PO 当晚在控制台升到 2 核共享 CPU / 4GB 解决;**这里必须与控制台一致** ——
+# CI 的 flyctl deploy 按本段设机型,写回 1 核 1GB 的话每次发布都会把机器降回去。
+[[vm]]
+  memory = "4gb"
+  cpu_kind = "shared"
+  cpus = 2
+  processes = ["web"]
+
+# worker:轻量心跳进程
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1
+  processes = ["worker"]

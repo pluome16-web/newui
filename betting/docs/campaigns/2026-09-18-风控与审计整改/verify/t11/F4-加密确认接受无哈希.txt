@@ -1,0 +1,25 @@
+证伪 F4 · 加密确认接受无哈希
+文件:src/lib/manualDepositRun.ts(已用字节级备份恢复并回读比对)
+判据:单测 test/manualDepositEntry.test.ts test/manualDepositSpec.test.ts test/fundsHardening.test.ts test/tenantScopeGuard.test.ts test/auditSameTx.test.ts test/riskTypeLabels.test.ts test/approvalWiring.test.ts + 新 HTTP E2E
+
+── 单测(退出码 1,只留红的用例与汇总)──
+not ok 115 - 加密确认到账:必带链上哈希 · 全平台判重(提交时 + 入账事务锁内再查)· 上限 · 状态闸 · 标记
+  error: '加密确认到账没要求哈希 —— 又能用占位了'
+# tests 167
+# pass 166
+# fail 1
+
+── E2E(scripts/e2e-manual-deposit-http.ts)退出码 1,红处 ──
+最后一个通过的断言:
+  ✓ 确认到账成功 → 各落一条 manual_credit 风控标记(detail.source = fiat_confirm)
+红:
+❌ T11 人工入账统一入口 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 加密确认不带哈希应被拒(哈希必填)
+
+200 !== 400
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:250:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:250:10)
+EXIT=1

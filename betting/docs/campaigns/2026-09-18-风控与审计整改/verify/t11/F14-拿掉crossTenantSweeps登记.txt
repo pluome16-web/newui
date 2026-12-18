@@ -1,0 +1,21 @@
+证伪 F14 · 拿掉 crossTenantSweeps 登记
+文件:src/lib/crossTenantSweeps.ts(已用字节级备份恢复并回读比对)
+判据:单测 test/manualDepositEntry.test.ts test/manualDepositSpec.test.ts test/fundsHardening.test.ts test/tenantScopeGuard.test.ts test/auditSameTx.test.ts test/riskTypeLabels.test.ts test/approvalWiring.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+not ok 118 - 哈希跨租户查询登记在 crossTenantSweeps(带 anchor),tenantScopeGuard 的放行键没动
+  error: '哈希跨租户查询没在 crossTenantSweeps 登记 —— tenantScopeGuard 会红,或有人改了守卫放行键去过'
+not ok 164 - 隔离红线:租户作用域模型的集合查询必须带租户条件(未登记的一律红)
+  error: |-
+    这些集合查询没有租户条件,也没登记为跨租户全局任务 —— 要么补租户条件,要么进 src/lib/crossTenantSweeps.ts,写清为什么它可以跨租户,并用 anchor 钉到这一句
+    + actual - expected
+    
+    + [
+    +   "src/lib/manualDepositRun.ts:104 findTxHashUse() depositOrder.findFirst — where({ txHash: { in: txHashVariants(hash) }, status: { in: ['CRED)里没有租户条件"
+    + ]
+    - []
+    
+# tests 167
+# pass 165
+# fail 2
+EXIT=1

@@ -1,0 +1,7 @@
+注入:src/lib/risk.ts sendRiskDigest 的 sendToTenantOperators(...) 后面恢复 `.catch(() => {})`(发送失败被吞、照样 return true 计为已发)
+命令:scripts/e2e-risk-eval-signal.ts(betting_test)
+
+✗ ⑥ 摘要:只有对照租户那一份算已发,故障租户那份不计 — {"tenants":2,"flagged":0,"digests":2,"tenantErrors":0,"firstError":null,"itemErrors":0,"firstItemError":null}
+✗ ⑥ 摘要失败进了返回值(逐项失败 1,首例说得出原因),租户级失败仍为 0 — {"tenants":2,"flagged":0,"digests":2,"tenantErrors":0,"firstError":null,"itemErrors":0,"firstItemError":null}
+✗ ⑥ 定时任务那一行按判据变黄,说清是摘要没发出去 — null
+EXIT=1

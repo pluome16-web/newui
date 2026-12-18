@@ -1,0 +1,35 @@
+证伪 F13 · manual_credit 标记只剩手工补记一处
+文件:src/lib/manualDepositRun.ts(已用字节级备份恢复并回读比对)
+判据:单测 test/manualDepositEntry.test.ts test/manualDepositSpec.test.ts test/fundsHardening.test.ts test/tenantScopeGuard.test.ts test/auditSameTx.test.ts test/riskTypeLabels.test.ts test/approvalWiring.test.ts + 新 HTTP E2E
+
+── 单测(退出码 1,只留红的用例与汇总)──
+not ok 114 - 法币确认到账:状态闸 · 原因必填 · 上限 · 入账时状态复检(锁内)· 落 manual_credit 标记
+  error: '确认到账没落 manual_credit 标记'
+not ok 115 - 加密确认到账:必带链上哈希 · 全平台判重(提交时 + 入账事务锁内再查)· 上限 · 状态闸 · 标记
+  error: '加密入账调用:找不到终点锚点「await raiseManualCreditFlag」—— 守卫会切出错误范围'
+not ok 119 - 结算导入:整批原因必填 · 逐行上限 · 业务拒绝只跳过该行 · 未预期异常中断整批 · 每行落标记 · 逐行状态复检
+  error: '结算导入入账的行没落 manual_credit 标记'
+not ok 123 - manual_credit 标记:执行层四种人工来源各写一处(确认到账 · 补记 · 结算导入),写库一律经 riskFlagType
+  error: |-
+    raiseManualCreditFlag 调用点应为 3(确认到账 / 补记 / 结算导入),实得 1
+    
+    1 !== 3
+    
+# tests 167
+# pass 163
+# fail 4
+
+── E2E(scripts/e2e-manual-deposit-http.ts)退出码 1,红处 ──
+最后一个通过的断言:
+  ✓ 确认到账:SGPay 单必须填实到金额(沿用);不填 → 拒
+红:
+❌ T11 人工入账统一入口 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 两笔成功的法币确认各落一条 manual_credit 标记
++ actual - expected
+
++ []
+- [
+-   'fiat_confirm',
+-   'fiat_confirm'
+- ]
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:229:10) {
+EXIT=1

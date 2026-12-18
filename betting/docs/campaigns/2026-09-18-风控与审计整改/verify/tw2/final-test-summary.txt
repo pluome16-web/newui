@@ -1,0 +1,8 @@
+TW2 收尾全量单测摘要(原文 final-test.log 被 .gitignore 忽略,只提交摘要)
+
+基线(改前,master 480a22a8):  # tests 7801  # pass 7801  # fail 0  EXIT=0
+改后(代码提交 0ce03e11,全量在其后的取证提交 82c31e96 上跑):# tests 7864  # pass 7864  # fail 0  # cancelled 0  EXIT=0
+新增 63 条 = test/adminDeniedNotice.test.ts 17 条 + test/adminAdmissionBehavior.test.ts 46 条(含 pageGuardHarness 夹具跑的行为断言)
+
+第一次全量曾红 1 条(docsEvidenceSize:docs/ 下单文件不超过 300 KiB)——是我把 490 KiB 的测试原文存成了 .txt,
+改存 .log 后重跑全绿;没有改守卫。

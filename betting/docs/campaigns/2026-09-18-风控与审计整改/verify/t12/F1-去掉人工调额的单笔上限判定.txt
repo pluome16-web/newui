@@ -1,0 +1,19 @@
+证伪 F1 · 去掉人工调额的单笔上限判定
+文件:src/lib/adminAdjust.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:if (overAdjustLimit(minor, maxPerTxCents)) {
+  新:if (minor > 9999999999999n) {
+判据:单测 test/fundsEntrances.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 54 - B4 正向 · src/lib/adminAdjust.ts\#adjustUserBalance · 单笔上限 · 本函数(含辅助函数)
+  error: |-
+    src/lib/adminAdjust.ts#adjustUserBalance · 单笔上限:登记说闸「单笔上限」长在「本函数(含辅助函数)」,但那一层剥注释后的函数体里找不到它的标记 ——
+      标记 = `overAdjustLimit(` / `overManualCreditLimit(` / `overBetLimit(`(三把尺子,各在自己的模块)· `assertWithdrawalLimits(`(提现每笔 / 日额度)· `playLimits(`(六合彩每玩法单注上下限)
+      这道闸被拆了,或者改了名 / 挪了地方?拆了 → 修回来(别改登记让它绿);挪了 → 改登记的层并写明理由。
+# tests 80
+# pass 79
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

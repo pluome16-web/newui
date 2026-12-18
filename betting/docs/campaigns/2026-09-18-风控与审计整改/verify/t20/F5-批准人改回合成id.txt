@@ -1,0 +1,45 @@
+[runner] next dev pid=78451 port=3170
+[runner] 实例就绪
+⓪ 权限不变
+  ✓ 权限不变:确认到账 / 补记 / 结算导入对没有对应权限的账号一律挡下(没有新增权限 key)
+① 法币确认到账
+  ✓ 确认到账:原因为空(含纯空白)→ 400,并留一条 deposit.credit.rejected(带订单状态),订单与余额没动
+  ✓ 确认到账:没配上限的租户 = $1,000,超限被拒并说出「上限多少、在哪一页改」,订单余额没动
+  ✓ 确认到账:填实到金额 100 而下单 10,000,000 → 入账 $100(上限判定与入账用同一个美元分口径);审计带原因与实到金额
+  ✓ 确认到账:不填实到金额 → 按下单金额入账 $30
+  ✓ 确认到账状态闸:已失败 / 已过期 / 已冲正 / 已入账各被拒(各留 .rejected,不再入账、不再 500),余额没动
+  ✓ 确认到账:SGPay 单必须填实到金额(沿用);不填 → 拒
+  ✓ 确认到账成功 → 各落一条 manual_credit 风控标记(detail.source = fiat_confirm)
+② 加密确认到账
+  ✓ 加密确认到账:不带链上哈希 → 拒
+  ✓ 加密确认到账:带哈希(大小写 / 空白不同)→ 入账 $7,哈希规整后落库,落 manual_credit 标记
+  ✓ 加密确认到账:同一哈希第二次(含换大小写写法)被拒,说明是哪一笔
+  ✓ 加密确认到账:**跨租户**同一哈希被拒,文案只说「平台上入过账」,不透出对方的订单 / 租户 / 玩家
+  ✓ 加密确认到账:超默认上限 → 拒并说出上限
+③ 手工补记
+  ✓ 手工补记:原因为空拒;默认上限 $1,000 拒(说出上限与去哪改)
+  ✓ 手工补记:成功 → 入账 $25、落 manual_credit 标记、审计形状不变
+  ✓ 手工补记:同哈希再补被拒;跨租户同一哈希被拒(不透出对方);确认到账用过的哈希补记也被拒
+④ 结算导入
+  ✓ 结算导入:整批原因必填(服务端校验),没填 → 400 并留痕,一分没入
+  ✓ 结算导入:一批里超限 / 状态不对 / 金额非法的行只跳过那一行,其余照入;逐行结果列明;被拒行各留 .rejected;入账行各落标记
+⑤ 上限配置
+  ✓ 上限:没配 = $1,000;配 0 = 不限;配 50 = 该值(等于放行、超一分拒);清掉配置回到 $1,000
+⑥ 审批闸开(批准在本进程直调 approveRequest,与审批页按钮同一个函数)
+❌ T11 人工入账统一入口 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 批准后应执行:投票人 e2e-approver-1789890183157 的账号已被删除,其批准作废 —— 请重新提交
++ actual - expected
+
++ 'FAILED'
+- 'APPROVED'
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a082ddb6a743c3fb0/scripts/e2e-manual-deposit-http.ts:439:10) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'FAILED',
+  expected: 'APPROVED',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+[runner] scripts/e2e-manual-deposit-http.ts EXIT=1
+[runner] 总退出码 1
+EXIT=1

@@ -1,0 +1,76 @@
+✓ ①下注期间庄家快照纹丝不动(写侧确实不抢那一行了) — 0 → 0
+✓ ①但分录在正常产生(不是没下注) — 200 局
+✓ ②汇总真的刷了行(不是空转) — 6 行
+✓ ②快照 == 分录求和(HOUSE) — -394 vs -394
+✓ ②快照 == 分录求和(EXTERNAL) — -80000 vs -80000
+✓ ③全体账户余额之和为 0(双分录全局不变量) — 0
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/snap-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/snap-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/snap-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/snap-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/snap-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/snap-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/snap-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+✓ ④超出本金的并发注被拒(防穿透仍在) — 拒了 5/8
+✓ ④玩家余额没有穿成负数 — 0
+✓ ④玩家实时余额与分录一致(裸 SQL 版更新没有丢账) — 0
+
+系统账户快照 E2E:全部通过
+
+EXIT=0

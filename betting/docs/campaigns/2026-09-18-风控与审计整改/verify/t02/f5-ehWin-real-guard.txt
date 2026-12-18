@@ -1,0 +1,22 @@
+# 证伪 f5-ehWin-real:改 src/integrations/elitehubz/wallet.ts
+# sed: /payoutAmount: amount, source/d
+# 改动(diff 备份 → 证伪态):
+815d814
+<       if (tenant) await evaluateBigWin({ tenant, userId: user.id, currency: ACCOUNT_CURRENCY, payoutAmount: amount, source: `eh:${game.ext}` });
+# ── 守卫 test/walletFundGates.test.ts ──
+not ok 1 - ① 入账登记表与两家钱包源码逐项一致(作废检查 / 无锚阈值检查按表态,方向约束表态)
+not ok 8 - ①ᵇ 大额中奖 · elitehubz.ehWin(派彩(Win Type 2))· 表态报
+not ok 19 - ①ᵇ 检查器本身会红:真实 ehWin 拿掉那一句 evaluateBigWin → 点名 ehWin(fixture 取自真源码)
+# tests 22
+# pass 19
+# fail 3
+  error: |-
+    入账步骤与登记表不一致:
+      elitehubz.ehWin(派彩(Win Type 2)):登记为报大额中奖,函数体里却没有 evaluateBigWin( —— 这一步派多少都不会有庄家敞口告警
+    + actual - expected
+  error: |-
+    elitehubz.ehWin(派彩(Win Type 2)):
+      elitehubz.ehWin(派彩(Win Type 2)):登记为报大额中奖,函数体里却没有 evaluateBigWin( —— 这一步派多少都不会有庄家敞口告警
+    + actual - expected
+GUARD_EXIT=1
+EXIT=1

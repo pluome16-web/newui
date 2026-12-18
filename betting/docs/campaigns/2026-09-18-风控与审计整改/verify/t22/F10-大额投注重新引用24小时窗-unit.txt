@@ -1,0 +1,11 @@
+注入:src/lib/risk.ts 大额投注调用点重新引用 T01 的 24 小时去重窗 SUSTAINED_PLAY_DEDUPE_MS
+命令:npx tsx --test test/riskCaseModel.test.ts
+
+红的那几条(核过:报错点名了被拆掉的那一项):
+not ok 22 - 落点 · 大额投注 large_bet:不传去重窗 / 去重口径(行为型的节流只在 decideCaseWrite 一处)
+    error: '大额投注 large_bet 又传了去重窗 —— 案件累加根本不读它(假配置面),而写的人会以为这一类的节流是这个数'
+not ok 35 - 落点 · T01 去重窗:大额投注 / 高频投注不再引用 24 小时窗,**大额中奖仍引用**
+    error: '大额投注 large_bet 又用回了 T01 的 24 小时止血窗'
+
+恢复:cp 备份回写并回读确认 = OK
+EXIT=1

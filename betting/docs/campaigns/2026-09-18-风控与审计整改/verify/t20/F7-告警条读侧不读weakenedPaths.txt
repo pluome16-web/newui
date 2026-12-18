@@ -1,0 +1,31 @@
+[runner] next dev pid=92536 port=3170
+[runner] 实例就绪
+① 收紧一个资金闸
+  ✓ $1,000(默认)→ $500:资金闸动作名、无 weakened、条目 weakened=false
+② 放松一个资金闸
+  ✓ $500 → $50,000:审计 weakened=true + 路径;保存照旧直接生效
+③ 混合保存
+  ✓ 放松 1 项 + 收紧 2 项 + 写成默认值 1 项:weakenedPaths 只有那 1 项,且排最前
+④ 风控规则关掉
+  ✓ 关掉「快进快出提现转人工」:动作名走资金闸档、标 weakened、条目有中文名
+⑤ 无关改动
+  ✓ 改品牌名:普通 tenant.update、无 weakened
+⑥ 审批配置的保存(单人防锁死出口)
+  ✓ 关总开关(所有类都凑不齐,单人出口):weakened=true,路径 approvals.enabled
+  ✓ 关着再存一次:weakened=false
+  ✓ 审批人数 2 → 0(该类凑不齐,单人出口):approval.config 审计 weakened=true + 路径
+⑧ 总开关关着:固定开启的那一类调低人数
+  ✓ 总开关关着 + 六合彩封盘后作废 2 → 1:审计 weakened=true 且点名该路径,保存直接生效、不转审批
+❌ T13a 放松管控判定 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 审批页的「近 7 天放松」告警条里读不到这一项(读到的是:["调整用户余额所需审批人数","审批闸总开关"])
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a082ddb6a743c3fb0/scripts/e2e-control-weakening-http.ts:204:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+[runner] scripts/e2e-control-weakening-http.ts EXIT=1
+[runner] 总退出码 1
+EXIT=1

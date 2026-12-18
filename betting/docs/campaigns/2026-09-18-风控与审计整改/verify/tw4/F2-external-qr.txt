@@ -1,0 +1,18 @@
+F2 证伪:把二维码改成指向第三方二维码服务的 <img src>
+改动(证伪前 cp 字节级备份;恢复只用备份,cmp 确认与备份逐字节一致,回读关键行为 QRCodeSVG value={otpauth}):
+  - <QRCodeSVG value={otpauth} size={176} marginSize={2} />
+  + <img src={`https://api.qrserver.com/v1/create-qr-code/?data=${otpauth}`} alt="" />
+命令:node scripts/heavy-gate.mjs 单测 -- tsx --test test/operatorTwoFactorPage.test.ts
+
+# tests 11
+# pass 9
+# fail 2
+not ok 1 - #21 本页没有对外请求二维码的写法(对真实组件源码)
+not ok 3 - #21 二维码是本地渲染的 QRCodeSVG,内容就是 otpauth 那条地址;手输密钥仍在页面上
+
+被点名的报错(第 1 条,守卫返回的违规说明):
+  '出现了绝对地址 https://api.qrserver.com/v1/create-qr-code/?data=${otpauth} —— 本页所有请求都该是同源的 /api/admin/...'
+  '出现了 <img> / <Image> / new Image( —— 二维码只许用本地渲染的 QRCodeSVG,图片地址会把 otpauth 里的密钥带出去'
+另一个方向(守卫自证):第 2 条「守卫本身会红」在改前改后都是绿的 —— 它喂 7 段构造的坏源码(qrserver / chart.googleapis / 其他域名 / <img src={otpauth}> / new Image / 别的 fetch 目标),每段都被点名。
+
+EXIT=1

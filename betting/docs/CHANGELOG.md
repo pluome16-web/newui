@@ -1,0 +1,103 @@
+# CHANGELOG · 迭代历史(倒序)
+
+> **写新条目**:照旧写在本文件 —— 插在文末那一行 HTML 注释的**正下方**,最新在上。
+> **历史条目**在 `docs/changelog/`,按体积切片(约 250 KiB 一片),文件名是片内条目的最早 / 最晚日期;
+> 条目顺序与原来那份整文件一致,所以同一片的日期范围可能交叠(原文件里就有倒挂与写在模板下方的条目)。
+> **收进分片**:跑 `node scripts/changelog-slice.mjs` —— 把收件区的条目收进分片、重排索引;
+> 结果只由内容决定,可以反复跑。收件区超过 250 KiB 时 `test/changelogSlices.test.ts` 会红着提醒。
+
+<!-- AUTO:changelog-index 由 scripts/changelog-slice.mjs 生成,勿手改 -->
+共 12 片 · 1095 条(最新在上)
+
+| 分片 | 条目数 | 体积(KiB) |
+|---|---|---|
+| [2026-09-28--09-30](changelog/2026-09-28--09-30.md) | 36 | 96.4 |
+| [2026-09-21--09-28](changelog/2026-09-21--09-28.md) | 120 | 247.3 |
+| [2026-09-14--09-21](changelog/2026-09-14--09-21.md) | 86 | 247.5 |
+| [2026-09-10--09-18](changelog/2026-09-10--09-18.md) | 95 | 249.3 |
+| [2026-09-08--09-12](changelog/2026-09-08--09-12.md) | 85 | 248.6 |
+| [2026-09-04--09-08](changelog/2026-09-04--09-08.md) | 72 | 248.7 |
+| [2026-08-31--09-08](changelog/2026-08-31--09-08.md) | 88 | 247.1 |
+| [2026-08-15--08-31](changelog/2026-08-15--08-31.md) | 84 | 249.1 |
+| [2026-08-03--08-15](changelog/2026-08-03--08-15.md) | 75 | 247.7 |
+| [2026-07-25--08-03](changelog/2026-07-25--08-03.md) | 91 | 249.4 |
+| [2026-07-18--07-25](changelog/2026-07-18--07-25.md) | 96 | 244.1 |
+| [2026-06--09-10](changelog/2026-06--09-10.md) | 167 | 248.3 |
+<!-- /AUTO:changelog-index -->
+
+<!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
+
+## 2026-10-11 · 三方真人局和局退本不计流水:一局派彩正好等于下注,不计打码 / 返水 / VIP 经验 / 推广佣金(C 档 / 库结构 + 服务 · 客户问题 2)
+
+- **影响**:游戏商类型为真人的三方游戏(真人百家乐、真人 21 点等)里,一局**派彩总额正好等于下注总额**(押庄 / 押闲遇和局本金原样退回)的,这一局不计打码进度、返水(实时与日结)、VIP 经验(含周期礼金门槛)、推广佣金与活动出款流水;玩家与后台的「有效投注」、账户总览「我的数据」同步不含。**默认生效、没有开关**(PO 审稿定)。押「和」本身中了的局、电子游戏赢 1 倍(那是真赢)照算。注单状态显示不变(三方局仍只说「已结算」)。上线前已结算的局不回溯。
+- **推翻**:PO 2026-09-10「三方和局只认对方标记、不许拿派彩等于本金去猜」(只对真人类推翻,电子游戏仍不猜;冻结的 `feature-baseline-asia.md` 已加勘误行)与 2026-10-07「不开发、打九折」(路线图那一节已加勘误,九折建议撤掉)。
+- **做法**:整局结算事件(实时完结 / 补漏 / 输局补计都经同一个出口发)由新订阅者 `push-void` 在**派彩提交之后**单独处理 —— 锁这一局、按当下的行重算两个总额 → 判定 → 写认定记录 `ProviderRoundPushVoid`(唯一键含玩家;写进去才往下)→ 同事务经共用冲正件冲掉实时几样。第一版把认定放在派彩事务里,端到端实测慢库上派彩超时、玩家那局没付钱,当场改成现在这样;结算出口的聚合抽成 `providerRoundTotals` 让事件与认定同一口径。日结那几样每天从原始下注重算、冲正管不到,所以按认定记录在原注那一天扣(与扣撤单同形)。实时返水订阅者计提前查记录(计提异步,可能晚于认定)。认定后又被取消:不重复冲,日结只扣一次。**账本零副作用**。
+- **验证**:新守卫 `test/pushVoid.test.ts` 14 条(判定边界含电子游戏 1 倍 / 类别读不到 / 庄 + 和组合 · 生效类别与 EliteHubz 真人场映射同源 · 取消后只扣一次 · 八个落点逐处各一条 · 全仓只有订阅者调认定 · 先锁后算 · 按当下的行判);判定与落点 ③–⑧ 的证伪沿用第一版,改写后的落点 ① ①′ ② 与共用合计另证伪 8 处,均红且点名那一处;`test/vipXpCoef.test.ts` 那条「冲正经验额只由 vipXpDelta 算」放宽成允许前面挂一层「已认定 → 跳过」(证伪:换成别的公式照样红),并把新落点加进逐处清单;`test/providerLandings.ts` 冲正路径登记 `pushVoid.ts`。服务层 E2E `scripts/e2e-elitehubz.ts` 新增 ㉑ 七组,测试库全绿(含「派彩后、认定前被取消」;把认定改回用事件快照判,㉑⑦ 当场红)。
+- **接受的风险**:见 PRD §10 —— 押庄同时押和的局、龙虎退一半的局认不出(照算);对冲局(庄闲对押闲赢、轮盘红黑对押)会被当成退本不计;打码进度先涨后退;认定后又被重新结算不撤销认定。
+- **文件**:`prisma/schema.prisma` · `src/lib/` 新 `pushVoidSpec.ts` · `pushVoid.ts` · `pushVoidRead.ts`,`providerRoundTotals.ts`,改 `providerRoundSettled.ts` · `rebateAccrual.ts` · `vipRewards.ts` · `playerStats.ts` · `promoWithdrawalHolds.ts` · `promoSubscribers.ts` · `reporting.ts` · `src/integrations/elitehubz/wallet.ts` · 测试 `test/pushVoid.test.ts` · `test/providerTxnNet.test.ts` · `test/vipXpCoef.test.ts` · `test/providerLandings.ts` · `scripts/e2e-elitehubz.ts` · 文档 PRD · `flows.md` · `data-model.md` · `product-architecture.md` · `knowledge-base-player.md` · `roadmap.md` · `inventory/feature-baseline-asia.md`。
+
+## 2026-10-07 · 重置密码后「多久不能提现」按后台设置说,不再写死 24 小时(B 档 / 玩家端 + 接口 + 邮件)
+
+- **影响**:玩家重置密码时,重置页提交前的提醒(手机、电脑各一处)、重置成功提示、重置邮件这四处,原来都写死「24 小时内暂时不能提现」。现在按租户后台「资金管理 → 提现规则 → 重置密码后冷静期」的设置说(设成 48 就写 48 小时);设成 0(关闭)时这四处都不再提「不能提现」。真正拦提现的规则、提现被拒时的那句话(一直按真实时长、带开放时刻)都没变。与客户问题 3 的答复「时长可以在后台调整」对上了。
+- **为什么**:2026-10-03 回答客户问题 3 时查出(路线图「重置密码后 24 小时写死」那一行,已移出);客户照答复去调时长,玩家看到的会与实际不符。PO 2026-10-07 定按 B 档做(本来按层数算 C 档,只换文案、不碰资金规则)。
+- **口径**:那一句只有一个生成函数 `passwordResetSpec.resetCooldownNotice(hours)`,四处都调它;时长一律经 `parseWithdrawalConfig` 取(与提现闸同一份解析,没配时就是默认 24)。重置页是服务端从租户配置取时长传给客户端组件,首渲染两边一致。
+- **验证**:新守卫 `test/resetCooldownCopy.test.ts` 5 条(那一句的生成 · 四个落点逐处各一条:读设置、不许写死小时数、关闭时不渲染),6 处证伪均红且点名那一处。
+- **实机(betting_test,demo 站点,`next dev`,临时重置链接)**:没配冷静期时重置页写「密码重置后 24 小时内暂时不能提现」(默认值);改成 48 后电脑(1440 宽)与手机(500 宽)两版都写「48 小时」;改成 0 后两版都不再提「不能提现」,前后句子照常衔接。控制台只有开发环境缺站点图标(404)与未登录访客的埋点接口(401),每一页都有,与本次无关。设置已还原成「没配」,临时重置链接已删。成功提示与邮件走同一个生成函数,未单独实机(要真重置一次密码 / 要真发邮件),由守卫逐处钉住。
+- **文件**:`src/lib/passwordResetSpec.ts` · `src/lib/passwordReset.ts` · `src/app/api/auth/reset-password/route.ts` · `src/app/reset-password/page.tsx` · `ResetClient.tsx` · `test/resetCooldownCopy.test.ts` · `docs/roadmap.md`。
+
+## 2026-10-07 · 「游戏方未实现动词」记下是哪家游戏商发来的:用预留金方式的游戏商能被认出来再下架(B 档 / 服务状况 + 告警)
+
+- **影响**:EliteHubz 发来我方不支持的回调(典型是预留金方式:Reserve / ReserveBet / Release reserve)时,后台「服务状况」页「游戏方未实现动词」那一行现在写出是哪家游戏商,形如「deduct#10(Reserve 预留金)· 游戏商 EVOG ×2」;告警正文多写这一次的游戏码。预留金那三种的告警直接给处置:我方不做预留金方式,用它的游戏商先下架(「游戏管理 → 游戏上架」按厂商筛选后批量下架)。其余被拒类型的处置不变(与对方确认)。回对方的码、资金处理一个都没改。
+- **为什么**:PO 2026-10-07 定「不做预留金方式,用它的游戏商先下架」。用哪种方式由游戏商定,而对方接口文档 v1.20.2 没写哪些游戏商用、游戏列表也没有这一项,原来的计数只记类型(`deduct#10`),所以认不出该下架哪家。PO 选方案 A:让系统记下来,撞上一次就知道(真人游戏目前几乎没流量,第一个撞上的玩家那一注会失败)。
+- **口径**:计数键 `action#Type@厂商码`,厂商码**只取对方必填字段 `ProviderCode`**、不从游戏码前缀猜(猜错会让运营去下架一家没出事的游戏商);认不出(非字符串 / 有空格符号 / 超过 24 位)就不带,退回原来的 `action#Type`,计数键集合有界。游戏码只进告警正文,不进计数键。告警按「供应商 + 计数键」节流,所以两家游戏商各自第一次都会告警。
+- **验证**:`test/providerUnsupported.test.ts` 新增 6 条(带厂商与怪值不收 · 按厂商分开节流 · 页面人话名 · 告警正文与预留金下架指引、Gift 不被一刀切 · 两处记录点的接线 + 不许从游戏码猜),7 处证伪均红且点名那一处;一条旧断言按新显示格式更新(原始代号仍在最前);`test/elitehubz.test.ts` 那条「default 仍落计数」原来连参数写法一起钉死,改成只认调用本身(守的事没变,删掉那次记录照样红 —— 已证伪),新参数的接线由新守卫逐处钉。服务层 E2E `scripts/e2e-elitehubz.ts` 加 ⑫′:带 `ProviderCode` 的预留金扣款 906 拒、余额不动、计数键 `deduct#10@E2ERSV` +1。
+- **实机(betting_test,租户侧「服务状况」页,1440 宽,`next dev`)**:写入一条模拟记录(EVOG 预留金 ×2、PRGM 预留金下注 ×1)后,「游戏方未实现动词」卡片标黄,写出「deduct#10(Reserve 预留金)· 游戏商 EVOG ×2、deduct#12(ReserveBet 预留金下注)· 游戏商 PRGM ×1」,控制台零报错。**实机当场修了一处**:卡片末尾的处置原来固定写「请与对方确认口径」,与告警已改成的「先下架」打架 —— 改成近 24 小时内出现预留金一族时写下架指引(只有 Gift 之类时仍写「与对方确认」),新增守卫并证伪。模拟记录、临时后台会话已删。服务层 E2E:`e2e-elitehubz` 57 组、`e2e-wallet-fund-gates` 35 组全过;把 906 分支的 `ehWho` 去掉后 ⑫′ 当场红。
+- **新旧两种计数键并存(合入清单第 6 条)**:改之前记下的键不带厂商(`deduct#10`),之后的带(`deduct#10@EVOG`),同一行里会同时出现。共用的只有 `verbLabel` 一处;旧键说不出是哪家,只能当「有过、不知道是谁」看;不迁移存量(研发阶段、量极小),它们随 24 小时窗口自然不再标黄,历史累计仍保留。
+- **文件**:`src/lib/providerUnsupportedSpec.ts` · `src/lib/providerUnsupported.ts` · `src/app/api/integrations/elitehubz/wallet/[action]/route.ts` · `test/providerUnsupported.test.ts` · `scripts/e2e-elitehubz.ts` · `docs/integrations.md` · `docs/roadmap.md`。
+
+## 2026-10-05 · 玩家头像菜单加「修改密码」:点一下直接打开修改登录密码(B 档 / 玩家端 · 客户问题 3)
+
+- **影响**:电脑端点头像弹出的菜单里,「安全中心」下面新加一项「修改密码」,点进去落在安全中心并直接弹出「修改登录密码」,不用再在页面里找。关掉弹窗后地址里的参数已去掉,刷新不会再弹。其余五项顺序不动。手机端「我的 → 安全 → 登录密码」仍是进安全中心再点那一行(没改,要不要也直达是另一个决定)。
+- **做法**:菜单项落点 `/account/security?open=password`;安全中心页在服务端读参数(只认 `password`,其余一律忽略)交给客户端,客户端挂载后才打开并用 `history.replaceState` 去掉参数 —— 首渲染弹层仍是关着的,服务端与浏览器一致,不触发水合重画。
+- **守卫**:新 `test/changePasswordEntry.test.ts` 三条,逐段钉接线(菜单项紧跟安全中心且带参数 · 页面按白名单取参数并交给客户端 · 客户端挂载后打开、打开的是登录密码那一个、并去掉参数),4 处证伪均红且点名那一处。`test/overlayStacking.test.ts`「头像下拉的项与顺序」那条按 PO 本次决定把新项加进清单(它红得对:清单是产品定过的,这次是新的产品决定覆盖它)。
+- **实机(betting_test,1440 宽,`next dev`)**:头像菜单六项顺序对、「修改密码」在「安全中心」下面;点进去落到安全中心并直接弹出「修改登录密码」,地址里的参数已去掉;关掉再刷新不再弹;无水合报错。**实机当场修了一处**:电脑端下拉的图标是按落点查一张 emoji 表(`PcNavClient` 的 `MENU_EMOJI`),新项不在表里就退回线性图标,显示成一个像放大镜的线稿、和其余五项对不齐 —— 已补 🔑(与安全中心页「登录密码」那一行同一个),并在 `test/pcShell.test.ts` ⑦ 加守卫:共用菜单的**每一项**都必须在这张表里有图标(删掉 🔑 证伪,红且点名那一项)。控制台另有一条「菜单收起时焦点还在被点的那一项上」的无障碍提示,点原有的「交易记录」也一样出现,是这个下拉原本就有的,本次没碰。
+- **文档**:`docs/knowledge-base-player.md` §2.1 补了「在哪改密码」的指路(电脑 / 手机两种说法,不指方位)。
+- **文件**:`src/components/aurora/UserMenu.tsx` · `src/components/aurora/pc/PcNavClient.tsx` · `src/app/(member)/account/security/page.tsx` · `SecurityClient.tsx` · `test/changePasswordEntry.test.ts` · `test/overlayStacking.test.ts` · `test/pcShell.test.ts` · `docs/knowledge-base-player.md`。
+
+## 2026-10-05 · 新增后台「游戏报表」:按场馆 → 子游戏看 RTP 与抽佣率;场馆加「场馆费率」(C 档 / 后台 + 库结构 · 客户问题 6)
+
+- **影响**:左侧菜单「统计报表 → 游戏报表」(`/admin/game-report`,「查看报表」权限)。选一段日期(默认最近 7 天、最长 92 天),按场馆分组、点开看子游戏,列投注人数、笔数、投注额、派彩、平台输赢、RTP、场馆费、返水、推广佣金、净收益、抽佣率,最上面一行全站合计,可导出 CSV(写审计「导出游戏报表」;RTP 与抽佣率在 CSV 里是纯数字、百分号写在表头 —— 实机当场撞到带 `%` 的负数被注入防护加了引号前缀)。抽佣率 =(平台输赢 − 场馆费 − 返水 − 推广佣金)÷ 投注额,活动奖金不扣(PO 10-03 定的口径;客户确认仍在途)。「游戏管理 → 场馆」每行新加「场馆费率(游戏商收取)」,编辑里填、列表里显示,只给这张报表估算场馆费,不影响返水和任何发放;改动写审计(含改前的值)。
+- **口径**:一注的投注与派彩都算在**下注那天**(站点时区)—— 三方按局折叠(与注单页同一个折叠键),一局按最早一笔下注定日,跨午夜派彩跟着下注那天走;六合彩只算有效注(状态取自 `lotteryValidBet` 全集表,不手写)、子游戏按玩法;营销小游戏单独一组(不进场馆,无场馆费 / 返水 / 佣金),与经营报表、资金毛利桥口径一致;没归属场馆的游戏进「未归属场馆」。场馆费逐款 = 费率 × 平台输赢(向零取整,输了钱为负),场馆一行 = 子游戏之和;未填费率标「未填」按 0、合计行标出。返水用**计提额**、佣金用**日结额**,按记账时的场馆归组、再按当天投注额摊到子游戏(余数给投注最大的一款,逐分不丢);当天没投注的、停用 / 删除场馆名下的、场馆拆分前的旧返水与佣金各自单列,全站合计一分不丢。
+- **库结构**:`RebateVenue.feeRateBps Int?`(新增可空列)· `LotteryBet @@index([tenantId, createdAt])`(新增索引)。都是新增,`db push` 非破坏,发布流水线的数据库那一步会自动对齐。
+- **验证**:三绿。新增 `test/gameReport.test.ts`(11 条):摊分恰好不丢 · 场馆费向零取整与正负 · 各行之和 / 各组之和 · 人数去重 · 每一笔成本有落点 · 日期上限 · CSV 同列同序带 BOM · 每条裸 SQL 带租户条件 · 三方净额只用 `sqlSignedAmount` 且按局折叠、按下注那一笔定日 · 六合彩不手写状态 · 接口 / 导出 / 首屏都调同一个 `gameReport`、导出先审计 · 「场馆费率」只被场馆页与本报表读;12 处证伪均红且点名那一处。服务层 E2E `scripts/e2e-game-report.ts` 已进聚合器并在测试库跑通(跨午夜那局、撤单、未开奖、小游戏、停用 / 删除 / 旧口径成本、跨租户;把「按最早一笔下注定日」改成按最后一笔时当场红)。浏览器实机:1920 一屏放下 12 列、1350 横滑且名称列钉左;场馆页填 12.5% 后报表场馆费即刻变化、审计留改前值;换日期、空态、导出、只有「查看用户」的操作员看不到菜单且被弹回;`next dev` 控制台零报错。
+- **接受的风险**:见 PRD §10 —— 客户未确认抽佣率口径 · 费率与游戏归属按当前配置重算历史 · 返水 / 佣金按「场馆 × 天」投注额摊(不按玩家实际玩的游戏)· 与用户列表 / 资金毛利桥在跨午夜局上口径不同(别顺手统一)· 92 天大区间待压测。
+- **文件**:`prisma/schema.prisma`;`src/lib/` 新 `gameReportSpec.ts` · `gameReport.ts` · `gameReportCsv.ts`,改 `venues.ts` · `permissions.ts` · `auditActionLabels.ts`;接口新 `api/admin/game-report/route.ts` · `export/route.ts`,改 `api/admin/venues/route.ts`;页面新 `admin/game-report/`,改 `admin/venues/VenuesClient.tsx` · `AdminShell.tsx`(图标);测试 `test/gameReport.test.ts` · `test/adminFirstPaint.test.ts`(已直出登记)· `scripts/e2e-game-report.ts`(+ 聚合器 · `dbScriptScopes`);文档 `product-architecture.md` · `data-model.md` · `change-map.md`(「场馆费率」两个意思区分)· `modules.md` · `prd/2026-09-19-minigames-wheel-chohan.md`(含小游戏的读方指针)· 路由计数
+
+## 2026-10-04 · 用户列表直接显示资金:打开列表就看到充值 / 提款 / 返水 / 投注 / 礼金 / 输赢(C 档 / 后台 · 客户问题 1 返工)
+
+- **影响**:10-03 那版把资金汇总放进了点开才有的用户详情,PO 复看指出客户的重点是「不习惯、复杂」,要**打开列表就看到**。现在「用户管理 → 用户列表」的列序是:用户名(钉左,VIP 并进这一格)· 余额 · 充值 / 提款 / 返水 / 总投注 / 有效投注 / VIP 礼金 / 平台输赢(每格上行「历」历史累计、下行「今」今日,站点时区 0 点起)· 状态 · 联系方式(打码邮箱 / Telegram)· 注册时间 · 操作(钉右)。1920 屏不横滑看全资金,1350 屏首屏看到余额、充值、提款。上级、资金保护、风险、客户等级、画像、最后登录 IP / 时间、最后登录位置七列**收进用户详情「概览」**(风险那一格点了打开风险画像,接替原列表那一列的入口;最后登录 IP·时间·国家合成一格),一样不丢;筛选条件全部保留。用户详情里资金汇总挪到「概览」最上面(10-03 那版放在基本信息下面,1440×900 要往下滑)。
+- **口径单源**:资金七列另走新接口 `GET /api/admin/users/funds?ids=`(一次一页、上限 100,先按会话租户收窄 id),列表先出、资金随后填;取数中显示「…」、取不到显示「—」并在表上方提示「资金数据加载失败」+ 重试,**不画成 $0.00**。单个会员的取数(`memberMoneyTotals` / `effectiveBetCents` / 详情资金汇总)全部改成调批量版(`memberMoneyTotalsMany` / `effectiveBetCentsMany` / `memberFundsColumns`),**实现只剩一份**,列表与详情结构上恒等;`aggregateDailyTurnover` 与 `refundsByOriginalBetDay` 加按一批人取。列表行数据删掉已无人读的价值档 / 流失分字段(详情实时算,按价值档筛与按流失分排序照旧)。
+- **推翻与留痕**:PRD `2026-10-03-member-funds-and-ledger` §3.1 的归属 · admin-design「不刻意隐藏列」在用户列表这一页 · 瘦身纪律「Telegram 不许回列表」· 四份旧 PRD「列表能看到某一列」的目标(tenant-user-list / advanced-scoring / elitehubz-production-readiness / churn-score-batch),各加了勘误指针;admin-design 两处规则文本按 PO 过目的原文改,PO 当轮授权提交。
+- **验证**:三绿。新增 `test/userListFunds.test.ts`(9 条);守卫跟着撤列走的按退休条款 ① 改钉新落点:`tenantUserList`(上级 / 最后登录与两句措辞搬到详情)· `fundsHold` ④a(资金保护搬到详情那一格)· `churnScoreExport`(「列表说每 6 小时刷新」退休,「未经训练」搬到详情)· `customerTierReaders`(详情登记为读者)· `adminDesign` 样板间(认得 `FUNDS_ROWS` 生成的七列、禁回流名单加七列去掉 Telegram、七样落点逐条断言);跟着代码挪的:`lotteryValidBet` SITES · `memberLedger` · `memberCenter` · `providerTxnNet`。18 处证伪均红且点名那一处;另有一处初版没红 ——「丢掉过期回包」只钉了一处而代码里成功 / 失败两条路各有一处,删掉一处照样绿,已拆成两条路各钉一条并各证伪一次。服务层 E2E `e2e-member-funds` 加 ④:一批人一次取 = 各自的详情资金汇总、人与人不串、无流水全 0、别的租户算不到。
+- **文件**:`src/lib/` `memberMoneyTotals.ts` · `playerStats.ts` · `rebateAccrual.ts` · `adminMemberFunds.ts` · `memberFundsSpec.ts` · `adminUserList.ts`;接口新 `api/admin/users/funds/route.ts`;页面 `admin/users/UsersManager.tsx` · `Profile360Drawer.tsx`;测试见上 + `scripts/e2e-member-funds.ts`;文档 `product-architecture.md` · `flows.md` · `handover-deployment.md` · `compliance.md` · `inventory/overview-2026-09-10.html`(路由计数)· 五份旧 PRD 勘误指针 · `.claude/rules/admin-design.md`
+
+## 2026-10-03 · 用户详情加「资金汇总」、拆成两个页签;新增后台「会员账变」页(C 档 / 后台 · 客户问题 1、4)
+
+- **影响**:客户说「用户详情显示不够完善也有点复杂」「会员账变记录在哪」。
+  ① **用户详情**(用户列表点用户名)拆成「概览」「画像与明细」两个页签,默认概览:基本信息 + **资金汇总**(充值 / 提款 / 返水 / 总投注 / 有效投注 / VIP 礼金 / 平台输赢,各分历史累计与今日,今日按站点时区 0 点起)+ 当前余额 + 「查看账变」直达 + 出款条件;原来那一长串画像原样搬进第二个页签,一项不删。基本信息新增「邮箱」:默认打码,点「查看」显示完整并写一条审计「查看会员完整邮箱」(先落审计再返回,写不进去不给)。
+  ② **会员账变**(新页):资金管理 → 会员账变,紧挨交易记录。按会员看余额的每一笔变动,列 时间 / 类型 / 变动金额 / 变动前余额 / 变动后余额 / 关联单号 / 状态 / 备注;类型筛选与玩家端「交易记录」同一组;时间默认最近 30 天;导出 CSV(上限 2 万行,超限拒绝不截断,写审计「导出会员账变」)。权限沿用「查看交易」—— 「财务」模板有它、没有「查看用户」,所以选人框是这一页自己的接口(只按用户名 / 玩家编号找,不按邮箱)。
+  ③ **风险画像**的「累计提现」改成只算已完成(原来把审核中的也算进去、还漏了打款中),「累计流水」改名「总投注」并算上三方(原来读 `wageredPoints`,三方一笔不算)。算分不用这两个数,分数不变。
+  ④ 流水类型补「打款失败退回」(原来显示「调整」),玩家端同步;知识库 §6.7 同批。PRD 写的是「出款失败退回」,实现时改成与玩家收到的通知同一个词「打款」。
+- **口径单源**:钱的那几项抽成 `memberMoneyTotals`,玩家端「我的数据 · 累计」、资金汇总、风险画像三处读同一份(平台输赢恒为玩家端净输赢的相反数);有效投注抽成 `playerStats.effectiveBetCents`。返水「已到账」只认会员余额账户上的 `rebate_claim`(现行唯一入账)与三种存量入账,计提未领的算「待领取」—— 07-13 起计提不入账,算进去会和待领取重复。类型分组(`ledgerCategorySpec`)、单号格(`walletRefCell`)从玩家端搬进纯层两端共用,玩家端行为不变。
+- **刻意的设计**:风险画像不能直接引 `playerStats`(引用链 rebateAccrual → … → promoExecutor 会绕回 riskProfile),所以共用核心不含有效投注,有效投注由要它的两处各自加。账变页**要先选会员**(每行余额要从该会员第一笔累加),这是对 admin-design「进页即加载」的有意偏离(PRD §10)。
+- **验证**:三绿;新增 `test/memberLedger.test.ts`(21 条,含「先选会员」是有意偏离的那一条),八处各证伪过一次(时间条件挪进窗口函数 / 风险画像改回 wageredPoints / 查看邮箱先返回后审计 / 返水混进礼金 / 概览拿掉资金汇总 / 玩家端累计不走核心 / 核心净额手抄 / 提现含审核中),均红且点名那一处。`test/memberCenter.test.ts`、`test/providerTxnNet.test.ts` 两条守卫跟着代码搬到 `memberMoneyTotals.ts`,另补接线断言。新增服务层 E2E `scripts/e2e-member-funds.ts` 已进聚合器,在测试库上跑通。
+- **实机**(测试库 + 独立租户夹具,1350 / 1920 两档,开发构建控制台零报错):资金汇总各项与夹具逐项对得上;查看邮箱写审计;画像页签原样;账变每行变动前余额 = 上一行变动后余额、末行 = 当前余额;五个类型档、日期筛选、空态、选人框、导出 CSV(带 BOM,写审计)都走过;只有「查看用户」的操作员看不到「查看账变」和菜单项,直接输地址被弹回无权限页、接口 403。实机当场修了一处:提现单号(36 位)在单号格里折成两行、行高不齐 —— 改成与交易记录页一样截断显示、复制全串。
+- **文件**:`src/lib/` 新 `memberMoneyTotals.ts` · `memberFundsSpec.ts` · `adminMemberFunds.ts` · `adminMemberLedger.ts` · `ledgerCategorySpec.ts` · `ledgerNoteSpec.ts` · `memberLedgerSpec.ts` · `memberLedgerCsv.ts` · `walletRefCell.ts`;改 `playerStats.ts` · `riskProfile.ts` · `ledger.ts` · `adminUserList.ts` · `auditActionLabels.ts` · `permissions.ts`;接口新 `admin/users/[id]/funds-summary` · `admin/users/[id]/email` · `admin/member-ledger`(+ `export` · `members`),改 `wallet/history`;页面新 `admin/member-ledger/`、`admin/users/MemberFundsSummary.tsx`,改 `Profile360Drawer.tsx` · `UsersManager.tsx` · `users/page.tsx` · `AdminShell.tsx` · `(member)/wallet/WalletClient.tsx`(单号格改为再导出);测试 / E2E 见上;文档 `product-architecture.md` · `roadmap.md`(关掉三行、补记客服入口重复)· `knowledge-base-player.md` · PRD 本份定稿日期 · `prd/2026-07-13-hk-lottery.md` 指针
+
+## 2026-10-03 · 找回密码不再让玩家去找客服要「一次性重置码」—— 客服早已给不出(B 档 / 玩家文案)
+
+- **影响**:「客服协助重置密码」2026-09-22 已按 PO 决定下线(D-409),而找回页、重置页和统一失败话术还在说「客服核实身份后会给你一个一次性重置码」,重置页还留着一个「客服给你的一次性码」输入框 —— 玩家照着去问,客服给不出。现在:找回页兜底改为「以上方式都不可用?目前没有其他找回渠道。不确定自己设置过哪一种,可以联系在线客服帮你确认」(没接在线客服的租户说「本站客服」);电脑端那颗链接改为「不确定设置过哪种?问在线客服」;邮件未开通时的提示不再说「联系客服协助处理」;两步验证 / 支付密码验证失败的统一话术改为「……可以联系客服帮你确认」;重置页删掉手输码的框,不带链接打开时直接提示「请从重置邮件里的链接打开本页,或先在「找回密码」验证身份」。口径与 AI 客服知识库 §3 已有的「客服无法代为找回密码」一致,知识库不用改。
+- **防回退**:`test/passwordReset.test.ts` 新增一条,找回页 / 重置页 / 统一失败话术**逐处**不许再出现「一次性码 / 重置码 / 协助找回 / 协助处理」,重置页不许再有可改 token 的输入,不带 token 必须指路;五个方向各证伪过一次(放回旧说法即红,且点名的正是那一处)。
+- **两端刻意不同**:手机底部那段兜底写全了「目前没有其他找回渠道」,电脑端只有一颗「不确定设置过哪种?问在线客服」的链接(原型那一行只放链接,改前两端也是这样分的)。共用的口径只有一条 —— 客服只帮确认设置过哪种、不代为找回;要统一就往手机那句统一,别把手机改短。
+- **没做的**:「客服协助重置」没有登记进退役机制登记表 —— 那几个说法还出现在 `.claude/rules/frontend-aurora.md` 与在途战役文档里,登记会红在别人的文件上;已记进 roadmap 任务池。
+- **文件**:`src/app/forgot-password/ForgotClient.tsx` · `src/app/reset-password/ResetClient.tsx` · `src/app/reset-password/page.tsx`(注释)· `src/lib/passwordResetSpec.ts` · `test/passwordReset.test.ts` · `docs/roadmap.md`

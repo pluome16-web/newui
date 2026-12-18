@@ -1,0 +1,22 @@
+F1 · 拆掉:countUnreadForOperator 的受众条件换成 { audience: 'OPERATORS' }(丢掉「发给本人的定向通知」这一半 = 计数不带操作员维度)
+被拆位置:src/lib/notifications.ts countUnreadForOperator 的 where(改前 cp 字节备份,恢复只用 cp;恢复后回读第 307 / 328 行仍是 ...operatorInboxAudience(operatorId))
+运行:PATH=$PWD/node_modules/.bin:$PATH node scripts/heavy-gate.mjs 单测 -- tsx --test test/adminInboxUnread.test.ts
+----- 失败的用例与报错文案(节选自原始输出,逐行未改)-----
+not ok 1 - ①a 未读数 = 可见范围内、他还没读过的条数(X:n2 + n3 = 2;n1 已读、n4 是 Y 的、n5 是别的租户、n6 / n7 是玩家的)
+    Expected values to be strictly equal:
+    1 !== 2
+not ok 2 - ①b 换操作员数字不同(别人的定向通知不计入):Y 看到 n1 n2 n4 = 3;同租户另一个人的已读不影响我
+    Y 的未读数不对 —— 操作员维度没参与计数(别人已读的被算成了我已读,或别人的定向信混进来了)
+    2 !== 3
+not ok 4 - ①d **角标数 = 列表里 read === false 的条数**(同一批数据,两个函数给同一个数;一批可见通知 + 一部分已读 + 别人的 + 别租户的)
+    op-X:列表接口的 unread 与列表里未读的条数对不上 —— 页面说 1、列表里数出 2
+    1 !== 2
+not ok 7 - ①g 标一条已读后数字少 1;重复标同一条不会再少(幂等)
+    Expected values to be strictly equal:
+    1 !== 2
+not ok 9 - ②a 共用受众条件:列表与计数都走 operatorInboxAudience,且租户条件写在各自的查询点上
+  error: '未读计数没走共用受众条件 —— 换个人的定向信会串进来'
+# tests 18
+# pass 13
+# fail 5
+EXIT=1

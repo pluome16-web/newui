@@ -1,0 +1,33 @@
+证伪 F3:src/lib/configAudit.ts 里冷静期那条 label 改回「新地址冷静期(小时)」
+命令:PATH="$PWD/node_modules/.bin:$PATH" node scripts/heavy-gate.mjs 单测 -- tsx --test test/tw6Naming.test.ts
+恢复:cp 改前的字节级备份(恢复命令里没有任何版本控制命令),回读关键行 + cmp 确认字节一致
+
+not ok 22 - ② B · 冷静期:后台字面量里没有「新地址冷静期」(标准名「新收款地址冷静期」)
+  error: |-
+    后台还在用旧叫法:
+    src/lib/configAudit.ts:238 「新地址冷静期」
+    + actual - expected
+    
+    + [
+    +   {
+    +     file: 'src/lib/configAudit.ts',
+    +     line: 238,
+    +     name: '新地址冷静期'
+    +   }
+    + ]
+    - []
+    
+
+not ok 27 - B · 冷静期:审计 / 风控策略页读的登记表 label 是「新收款地址冷静期(小时)」,提现规则页同名
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '新地址冷静期(小时)'
+    - '新收款地址冷静期(小时)'
+    
+
+# tests 35
+# pass 33
+# fail 2
+EXIT=1

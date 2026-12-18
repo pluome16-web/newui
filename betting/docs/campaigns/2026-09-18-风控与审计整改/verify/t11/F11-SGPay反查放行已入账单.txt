@@ -1,0 +1,35 @@
+证伪 F11 · SGPay 反查放行已入账单
+文件:src/lib/manualDepositSpec.ts(已用字节级备份恢复并回读比对)
+判据:单测 test/manualDepositEntry.test.ts test/manualDepositSpec.test.ts test/fundsHardening.test.ts test/tenantScopeGuard.test.ts test/auditSameTx.test.ts test/riskTypeLabels.test.ts test/approvalWiring.test.ts + 新 HTTP E2E
+
+── 单测(退出码 1,只留红的用例与汇总)──
+not ok 137 - 状态闸:SGPay 反查比确认到账多放一档「已过期」;已入账 / 已失败 / 已冲正仍拒
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'CREATED',
+        'CONFIRMING',
+        'EXPIRED',
+    +   'CREDITED'
+      ]
+    
+# tests 167
+# pass 166
+# fail 1
+
+── E2E(scripts/e2e-manual-deposit-http.ts)退出码 1,红处 ──
+最后一个通过的断言:
+  ✓ SGPay 反查:已过期单可反查入账、有审计;金额取通道实到(超 $1,000 也入,不受上限)、不进审批、不落标记
+红:
+❌ T11 人工入账统一入口 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 已入账的单子反查应被拒(DepositError 一族)
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:565:14) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:565:14) {
+EXIT=1

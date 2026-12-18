@@ -1,0 +1,20 @@
+① 后台确认到账 / 冲正 / 反查
+  ✓ 确认到账:成功一条审计;已加值再点 → 400 + 一条 .rejected(原因原文)
+  ✓ 冲正:原因为空 → 400 + .rejected;成功一条审计(带原因);重复冲正不多写
+  ✓ SGPay 反查:非 SGPay 单 → 400 + 一条 .rejected,订单没动
+② 解绑邮箱
+  ✓ 解绑邮箱:没绑 / 无权限 / 说明为空各记一条被拒;成功两条审计(before 脱敏 + note 原文)
+③ 结算导入
+❌ T17 审计同事务 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 入账的那一行有自己的审计
+
+0 !== 1
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a8c1b9a26fb24feb4/scripts/e2e-audit-same-tx-http.ts:165:10) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+EXIT=1

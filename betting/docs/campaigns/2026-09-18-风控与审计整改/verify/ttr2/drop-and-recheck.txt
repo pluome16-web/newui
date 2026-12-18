@@ -1,0 +1,3 @@
+DROP DATABASE
+删后回查 betting_test_ttr2 exists: 0
+共享 betting_test 仍在: 1

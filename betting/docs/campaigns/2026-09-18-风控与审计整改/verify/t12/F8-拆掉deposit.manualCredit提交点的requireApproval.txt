@@ -1,0 +1,18 @@
+证伪 F8 · 拆掉deposit.manualCredit提交点的requireApproval
+文件:src/lib/manualDeposit.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:pending = await requireApproval({
+  新:pending = await (async (_inert: unknown) => null)({
+判据:HTTP E2E scripts/e2e-approval-wiring-http.ts(真实实例 next dev :3103 → betting_test)
+
+── E2E(退出码 1,最后几条通过的断言 + 红处)──
+闸开
+  ✓ [withdrawal.approve|闸开] 提交后业务效果没发生(提现单状态 PENDING)
+  ✓ [withdrawal.approve|闸开] 提交返回 pending:true(转审批)
+  ✓ [withdrawal.approve|闸开] 审批单存在且待批
+  ✓ [user.adjust|闸开] 提交后业务效果没发生(余额 0 → 0(分))
+  ✓ [user.adjust|闸开] 提交返回 pending:true(转审批)
+  ✓ [user.adjust|闸开] 审批单存在且待批
+❌ T12 审批接线行为用例 失败: Error: [deposit.manualCredit|闸开] 闸开时效果已发生(余额 0 → 500(分));提交返回 200 
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

@@ -1,0 +1,3 @@
+npm run docs:check on commit 69bdbeae1fd64c89b21110784be13be3234e60cc (TW3 第二个提交)
+docs:check 通过 — 清单与代码一致(110 模型 / 214 路由 / 520 lib)。
+EXIT=0

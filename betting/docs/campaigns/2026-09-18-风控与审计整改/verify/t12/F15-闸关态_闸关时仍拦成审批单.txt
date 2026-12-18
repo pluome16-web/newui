@@ -1,0 +1,24 @@
+证伪 F15 · 闸关态_闸关时仍拦成审批单
+文件:src/lib/approvals.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:if (!needsApproval(cfg, input.actionKey)) return null;
+  新:if (false as boolean) return null;
+判据:HTTP E2E scripts/e2e-approval-wiring-http.ts(真实实例 next dev :3103 → betting_test)
+
+── E2E(退出码 1,最后几条通过的断言 + 红处)──
+  ✓ [deposit.manualCredit|批准] 另一名操作员走审批接口批准成功
+  ✓ [deposit.manualCredit|批准] 审批单状态 APPROVED
+  ✓ [deposit.manualCredit|批准] 业务效果按预期发生(余额 0 → 500(分))
+  ✓ [promo.activate|批准] 另一名操作员走审批接口批准成功
+  ✓ [promo.activate|批准] 审批单状态 APPROVED
+  ✓ [promo.activate|批准] 业务效果按预期发生(活动状态 ACTIVE)
+  ✓ [notification.broadcast|批准] 另一名操作员走审批接口批准成功
+  ✓ [notification.broadcast|批准] 审批单状态 APPROVED
+  ✓ [notification.broadcast|批准] 业务效果按预期发生(该标题的站内信 1 条)
+  ✓ [user.passwordReset|批准] 另一名操作员走审批接口批准成功
+  ✓ [user.passwordReset|批准] 审批单状态 APPROVED
+  ✓ [user.passwordReset|批准] 业务效果按预期发生(协助重置码 1 个)
+闸关
+❌ T12 审批接线行为用例 失败: Error: [withdrawal.approve|闸关] 闸关时提交应直接执行,不转审批(实得 200 {"ok":true,"data":{"pending":true,"requiredCount":0}})
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

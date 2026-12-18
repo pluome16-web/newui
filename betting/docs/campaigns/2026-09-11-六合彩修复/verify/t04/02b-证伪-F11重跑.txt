@@ -1,0 +1,3 @@
+F11 settleStipend 不把计数器交给 periodXpByUser → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:③ 周期经验落点:settleStipend 把计数器交给 periodXpByUser(假件真跑)
+    报错:|-

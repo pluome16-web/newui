@@ -1,0 +1,16 @@
+  ✓ ① 新站:玩家接口近期开奖为空(复现问题)
+  ✓ ② 含一个错行:预览标原因、确认导入整批不导、零落库
+  ✓ ②′ 没配年份映射的那一年(2024 早于最早年界 / 2028 漏配):该行报错说清补哪条、整批不导
+❌ 六合彩历史开奖导入 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 保存相隔 708 天的年界应拒,实为 200
+
+200 !== 400
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/awesome-mestorf-8a7933/scripts/e2e-lottery-history.ts:227:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 200,
+  expected: 400,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

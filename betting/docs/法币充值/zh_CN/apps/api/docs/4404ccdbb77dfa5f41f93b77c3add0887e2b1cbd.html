@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>通用规则</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>通用规则</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>通用规则</h1>
+<h2>协议规则</h2>
+<ul>
+<li>
+<p>传输方式：采用HTTPS传输</p>
+</li>
+<li>
+<p>提交方式：采用application/json POST方式提交</p>
+</li>
+<li>
+<p>字符编码：UTF-8</p>
+</li>
+<li>
+<p>签名算法：hmac sha1 </p>
+</li>
+<li><a href="https://1024tools.com/hmac" target="_blank">验证签名链接</a></li>
+</ul>
+<h2>参数规范</h2>
+<ul>
+<li>
+<p>交易金额：单位为元，最多保留2位小数</p>
+</li>
+<li>
+<p>请求时间：当前10位时间戳</p>
+</li>
+<li>
+<p>通道编码：登录商户后台获取</p>
+</li>
+<li>
+<p>请求IP：用户IP</p>
+</li>
+<li>
+<p>商户ID：放在请求数据中，登录商户后台获取或咨询客服</p>
+</li>
+<li>
+<p>商户API密钥：放在请求header中，登录商户后台获取或咨询客服</p>
+</li>
+<li>
+<p>商户签名密钥：用于签名，登录商户后台获取或咨询客服</p>
+</li>
+</ul>
+<h2>签名算法</h2>
+<ol>
+<li>
+<p>对所有发送或接收的数据集合M中的非空参数，按照参数名ASCII码从小到大排序（字典序）。</p>
+</li>
+<li>
+<p>使用URL键值对格式（key1=value1&key2=value2…）拼接成字符串stringA。</p>
+</li>
+<li>
+<p>使用 hmac sha1 算法，用 商户签名密钥 对拼接成的字符串stringA进行加密stringB。</p>
+</li>
+<li>
+<p>将加密后的字符串stringB使用 Base64 进行编码。</p>
+</li>
+</ol>
+<h4>注意事项</h4>
+<ul>
+<li>
+<p>按参数名ASCII码从小到大排序（字典序）。</p>
+</li>
+<li>
+<p>值为空的参数不参与签名，参数名区分大小写。</p>
+</li>
+<li>
+<p>sign参数不参与签名校验。</p>
+</li>
+<li>
+<p>最好直接遍历整个参数集合，不要使用参数名来单独获取各个参数进行计算签名，不然在参数变动的情况下需要修改对接。</p>
+</li>
+</ul>
+</article>
+    </section>
+  </div>
+</body>
+</html>

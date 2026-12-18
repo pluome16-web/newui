@@ -1,0 +1,113 @@
+TAP version 13
+# Subtest: FP-03 口径:同号同额的重发不算二次到账(SGPay 正常重试,不许叫人)
+ok 1 - FP-03 口径:同号同额的重发不算二次到账(SGPay 正常重试,不许叫人)
+  ---
+  duration_ms: 3.040542
+  type: 'test'
+  ...
+# Subtest: FP-03 口径:单号或金额不同 → 给出人话的差异描述
+ok 2 - FP-03 口径:单号或金额不同 → 给出人话的差异描述
+  ---
+  duration_ms: 0.767459
+  type: 'test'
+  ...
+# Subtest: FP-03 口径:缺证据判不了,**不许**报成二次到账(误报比不报更糟)
+ok 3 - FP-03 口径:缺证据判不了,**不许**报成二次到账(误报比不报更糟)
+  ---
+  duration_ms: 1.470209
+  type: 'test'
+  ...
+# Subtest: FP-03 口径:旧单没有 receivedAmount 时回落到回调快照的 actual_amount
+ok 4 - FP-03 口径:旧单没有 receivedAmount 时回落到回调快照的 actual_amount
+  ---
+  duration_ms: 0.452792
+  type: 'test'
+  ...
+# Subtest: FP-03 接线:两个「已入账」出口都要过判定(纪律 ②⁷,合成一条会漏掉一个)
+ok 5 - FP-03 接线:两个「已入账」出口都要过判定(纪律 ②⁷,合成一条会漏掉一个)
+  ---
+  duration_ms: 2.028667
+  type: 'test'
+  ...
+# Subtest: FP-02 回调路径:fail-closed 拒绝入账时审计 + 告警 + 订单留痕,三件一起
+ok 6 - FP-02 回调路径:fail-closed 拒绝入账时审计 + 告警 + 订单留痕,三件一起
+  ---
+  duration_ms: 0.414
+  type: 'test'
+  ...
+# Subtest: FP-02 轮询路径:同一处理(数同类;只计数会被正常流量稀释掉)
+ok 7 - FP-02 轮询路径:同一处理(数同类;只计数会被正常流量稀释掉)
+  ---
+  duration_ms: 0.476542
+  type: 'test'
+  ...
+# Subtest: FP-02/FP-03 告警真的到得了人:走 sendToTenantOperators(后台消息中心)
+ok 8 - FP-02/FP-03 告警真的到得了人:走 sendToTenantOperators(后台消息中心)
+  ---
+  duration_ms: 0.578291
+  type: 'test'
+  ...
+# Subtest: FP-02 玩家侧:入账被拒的单不许再说「到账后会自动入账」
+ok 9 - FP-02 玩家侧:入账被拒的单不许再说「到账后会自动入账」
+  ---
+  duration_ms: 1.402
+  type: 'test'
+  ...
+# Subtest: FP-01 接口:sgpay 单要给实付额与实际到账额(而且只给这两个标量)
+ok 10 - FP-01 接口:sgpay 单要给实付额与实际到账额(而且只给这两个标量)
+  ---
+  duration_ms: 0.963125
+  type: 'test'
+  ...
+# Subtest: FP-01 组件:到账态显示实付/实际到账,**不再**按下单额算「预计到账」
+ok 11 - FP-01 组件:到账态显示实付/实际到账,**不再**按下单额算「预计到账」
+  ---
+  duration_ms: 1.3745
+  type: 'test'
+  ...
+# Subtest: FP-06 sgpay 的 metadata 回写不许用「调用前读、返回后整包盖」
+ok 12 - FP-06 sgpay 的 metadata 回写不许用「调用前读、返回后整包盖」
+  ---
+  duration_ms: 1.240709
+  type: 'test'
+  ...
+# Subtest: FP-06 锁内读改写:先锁后读,顺序不能换(换了这个函数自己就是丢更新)
+ok 13 - FP-06 锁内读改写:先锁后读,顺序不能换(换了这个函数自己就是丢更新)
+  ---
+  duration_ms: 0.352458
+  type: 'test'
+  ...
+# Subtest: FP-01/FP-06 入账证据要显式落 receivedAmount(二次到账靠它比金额)
+ok 14 - FP-01/FP-06 入账证据要显式落 receivedAmount(二次到账靠它比金额)
+  ---
+  duration_ms: 0.3105
+  type: 'test'
+  ...
+# Subtest: FP-08 四条拒绝分支都过限流,而且**在写审计之前**过
+ok 15 - FP-08 四条拒绝分支都过限流,而且**在写审计之前**过
+  ---
+  duration_ms: 0.208667
+  type: 'test'
+  ...
+# Subtest: FP-11 交接文档不再把法币收单整体说成「还没接的桩」
+ok 16 - FP-11 交接文档不再把法币收单整体说成「还没接的桩」
+  ---
+  duration_ms: 1.261333
+  type: 'test'
+  ...
+# Subtest: FP-11 部署清单不再说「法币充值今天的真实路径是后台手工确认到账」
+ok 17 - FP-11 部署清单不再说「法币充值今天的真实路径是后台手工确认到账」
+  ---
+  duration_ms: 0.948166
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 309.685333
+EXIT=0

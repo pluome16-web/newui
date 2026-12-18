@@ -1,0 +1,11 @@
+# F14 · 拆掉的是:期次列表改回逐行查审批单
+# 文件:src/app/api/admin/lottery/route.ts
+# 跑:test/lotteryVoidApproval.test.ts
+
+not ok 10 - ⑤ 期次列表一次批量查在途作废单(逐行查 = 一页 100 次往返,而这一页 5 秒轮询一次)
+
+--- 报错文案(节选)---
+error: '期次列表没有一次把这一页的在途作废单批量查出来'
+
+恢复回读:OK
+EXIT=1

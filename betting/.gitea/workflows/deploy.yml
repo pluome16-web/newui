@@ -1,0 +1,86 @@
+name: Deploy to Fly
+
+# push 到默认分支(master)= 对齐数据库 → 构建 → 发布到 Fly app: wcc
+on:
+  push:
+    branches: [master]
+
+# **不许 cancel-in-progress**(2026-08-15 把数据库并进来时改的):
+# 取消一次 `flyctl deploy` 是安全的(Fly 构建成功才切流量,取消 = 什么都没发生),
+# 但取消一次**正在执行 DDL 的 `prisma db push`** 可能留下半截结构。
+# 代价是连推两次会排队而不是抢占;拿几分钟换「数据库不会被中途掐断」。
+concurrency:
+  group: deploy-wcc
+  cancel-in-progress: false
+
+jobs:
+  # ── 类型闸:类型检查没过,连生产数据库都不许碰 ────────────────────────────
+  # 2026-09-24 PO 决定永久删除单测与服务层 E2E。资金、隔离和服务行为不再有自动回归覆盖;
+  # 保留 typecheck,类型错误会阻止生产数据库同步与部署。
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 跳过提示(仅当提交信息里有 skip 标记)
+        if: contains(github.event.head_commit.message, '[skip-ci-checks]')
+        run: echo "::warning::本次发布跳过了类型检查([skip-ci-checks])—— 类型错误可能进入生产"
+      - uses: actions/setup-node@v4
+        continue-on-error: true
+        if: ${{ !contains(github.event.head_commit.message, '[skip-ci-checks]') }}
+        with:
+          node-version: 20
+      - name: 安装依赖
+        if: ${{ !contains(github.event.head_commit.message, '[skip-ci-checks]') }}
+        run: bash scripts/ci-npm-ci.sh
+      - name: 生成 Prisma 客户端
+        if: ${{ !contains(github.event.head_commit.message, '[skip-ci-checks]') }}
+        run: npx prisma generate
+      - name: 类型检查
+        if: ${{ !contains(github.event.head_commit.message, '[skip-ci-checks]') }}
+        run: npm run typecheck
+        env:
+          # tsc 全量检查的堆内存 2026-09-30 实测约 2.27 GB(`tsc --extendedDiagnostics` 的 Memory used;
+          # 09-24 那一版约 1.91 GB),已越过 runner 上 Node 默认约 2 GB 的堆上限 → 退出码 134「heap out of memory」,
+          # 整条发布链(改库 + 发代码)被挡。给到 4 GB —— **前提是 runner 机器有 8 GB 内存**(同日 PO 由 4 GB 升级;
+          # 4 GB 的机器上给 4 GB 堆会被系统强杀)。再撞上限先量内存,别直接往上加。
+          NODE_OPTIONS: --max-old-space-size=4096
+
+  db:
+    runs-on: ubuntu-latest
+    needs: checks # ← 闸红了就不许动生产库结构(见上方 checks 的头注释)
+    steps:
+      - uses: actions/checkout@v4
+      - name: prisma db push(拒绝数据丢失)
+        # ⚠️ **绝不许加 `--accept-data-loss`** —— 这是整条自动化链唯一的安全边界。
+        # ⚠️ **勘误(2026-08-26 实测)**:原注释写「要删列/删表/改类型就直接报错中止」——
+        # **说法过强**。真实规则是 prisma 挡的是**数据丢失**,不是结构变更:
+        #   · 删一个**有数据**的列 → 报错中止(实测:67 行非空 → 退出码 1,列保留)✅
+        #   · 删一个**空列** → **静默放行**(实测:退出码 0,列被真删掉)
+        # 也就是说这道闸保护的是「已经存在的数据」,不是「结构不许变」。
+        # 对生产的实际含义:资金/业务数据删不掉(有数据必挡);而删掉一个全空的列
+        # 确实不造成数据损失 —— 可接受,但**别再以为它能拦住一切结构改动**。
+        # 挡下时本 job 变红 → 下面的 deploy 因 `needs` 不执行 → 线上仍是旧代码 + 旧结构,一致。
+        # 真要做破坏性变更,是人工动作:先备份、再本地带该参数跑,别改这里。
+        run: npx --yes prisma@5.18.0 db push --skip-generate
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: db # ← 数据库那步红了就不发代码(fail-closed 的另一半)
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install flyctl
+        run: |
+          curl -L https://fly.io/install.sh | sh
+          echo "$HOME/.fly/bin" >> "$GITHUB_PATH"
+      - name: Deploy
+        # `--build-arg APP_VERSION` 把提交号带进镜像:容器里没有 .git,不传的话
+        # `/api/health` 会一直回报 `unknown`,运维就没法确认线上跑的是哪个版本。
+        # `CI_TYPECHECKED=1`:上面 `checks` 那个 job 已经跑过类型检查,而本 job 是
+        # `needs: db`、`db` 是 `needs: checks` —— 类型不过根本走不到这里。
+        # 传了它,`next build` 就跳过自己那一遍(实测省 66 秒 / 共 220 秒)。
+        # ⚠️ **只在这条链上传** —— 本地与别的实例没有前置闸,必须照常查。
+        run: flyctl deploy --remote-only --build-arg APP_VERSION="$(git rev-parse --short HEAD)" --build-arg CI_TYPECHECKED=1
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

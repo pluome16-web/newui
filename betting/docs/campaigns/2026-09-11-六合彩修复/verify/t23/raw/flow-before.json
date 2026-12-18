@@ -1,0 +1,339 @@
+{
+  "steps": [
+    {
+      "step": "页面加载完 · 准备(dayjs / 字段定位)",
+      "out": true,
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": false,
+        "issue": null,
+        "closeAt": null,
+        "drawDate": null,
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "取消键·打开建期弹窗",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "",
+        "closeAt": "",
+        "drawDate": "",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "取消键·填期号 T23-取消键",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-取消键",
+        "closeAt": "",
+        "drawDate": "",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "取消键·改截止时间 2026-09-20 20:30 → 开奖日期自动带出",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-取消键",
+        "closeAt": "2026-09-20 20:30:00",
+        "drawDate": "2026-09-20",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "取消键·点「取消」",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": false,
+        "issue": null,
+        "closeAt": null,
+        "drawDate": null,
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "取消键·重开 → 期号 / 截止 / 开奖 三框应为空(修前:还带着上一次的值)",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-取消键",
+        "closeAt": "2026-09-20 20:30:00",
+        "drawDate": "2026-09-20",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "②·重开后改截止时间 2026-10-06 20:00 → 开奖日期照常自动带出",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-取消键",
+        "closeAt": "2026-10-06 20:00:00",
+        "drawDate": "2026-10-06",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "③a·手改开奖日期 2026-10-08",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-取消键",
+        "closeAt": "2026-10-06 20:00:00",
+        "drawDate": "2026-10-08",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "③b·再改截止时间 2026-10-10 19:00 → 开奖日期不被覆盖(仍 2026-10-08)",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-取消键",
+        "closeAt": "2026-10-10 19:00:00",
+        "drawDate": "2026-10-08",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "取消键·再点「取消」收尾",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": false,
+        "issue": null,
+        "closeAt": null,
+        "drawDate": null,
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "Esc·打开建期弹窗",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-取消键",
+        "closeAt": "2026-10-10 19:00:00",
+        "drawDate": "2026-10-08",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "Esc·填期号 T23-Esc",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-Esc",
+        "closeAt": "2026-10-10 19:00:00",
+        "drawDate": "2026-10-08",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "Esc·改截止时间 2026-09-20 20:30 → 开奖日期自动带出",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-Esc",
+        "closeAt": "2026-09-20 20:30:00",
+        "drawDate": "2026-09-20",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "Esc·按 Esc 关闭",
+      "out": false,
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": false,
+        "issue": null,
+        "closeAt": null,
+        "drawDate": null,
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "Esc·重开 → 三框应为空",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-Esc",
+        "closeAt": "2026-09-20 20:30:00",
+        "drawDate": "2026-09-20",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "Esc·点「取消」收尾",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": false,
+        "issue": null,
+        "closeAt": null,
+        "drawDate": null,
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "遮罩·打开建期弹窗",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-Esc",
+        "closeAt": "2026-09-20 20:30:00",
+        "drawDate": "2026-09-20",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "遮罩·填期号 T23-遮罩",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-遮罩",
+        "closeAt": "2026-09-20 20:30:00",
+        "drawDate": "2026-09-20",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "遮罩·改截止时间 2026-09-20 20:30 → 开奖日期自动带出",
+      "out": "changed",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-遮罩",
+        "closeAt": "2026-09-20 20:30:00",
+        "drawDate": "2026-09-20",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "遮罩·点弹窗外空白处关闭",
+      "out": {
+        "hit": "ant-modal-wrap",
+        "modalOpenAfter": false
+      },
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": false,
+        "issue": null,
+        "closeAt": null,
+        "drawDate": null,
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "遮罩·重开 → 三框应为空",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": true,
+        "issue": "T23-遮罩",
+        "closeAt": "2026-09-20 20:30:00",
+        "drawDate": "2026-09-20",
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    },
+    {
+      "step": "遮罩·点「取消」收尾",
+      "out": "clicked",
+      "fpDelta": 0,
+      "snap": {
+        "modalOpen": false,
+        "issue": null,
+        "closeAt": null,
+        "drawDate": null,
+        "errors": [],
+        "fp": 0
+      },
+      "consoleNew": [],
+      "postsNew": []
+    }
+  ],
+  "allConsole": [],
+  "allNonGet": []
+}

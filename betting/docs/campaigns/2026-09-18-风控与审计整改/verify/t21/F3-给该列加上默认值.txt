@@ -1,0 +1,28 @@
+T21 证伪 F3 · 给 `lastHitAt` 加上 `@default(now())`
+基线提交:e6293126 · 2026-09-20 · worktree agent-ab1910a194d3a7720
+
+为什么这个方向要单独证:列还在、类型也还是可空,`git diff` 只多了一个属性 ——
+而读侧靠「空 = 从未累加过」回落 `createdAt`,有了默认值之后每一行都有值,
+「这个案件累加过没有」在库里就再也分不出来,代码照样跑、不报错。
+
+注入(本轮自己 cp 一份新鲜备份):
+  $ cp prisma/schema.prisma .t21-tmp/f3.fresh.bak && python3 .t21-tmp/mutate.py f3
+  MUTATED f3
+  1204:  lastHitAt    DateTime? @default(now())
+
+跑判据:
+  $ npm test > .t21-tmp/f3.log 2>&1; echo "EXIT=$?"
+  # tests 6983 / # pass 6982 / # fail 1
+
+红的那一条(文案点名的正是「不许有默认值」这一项,且只有这一条 ——
+判定按项分开写,加了默认值不会顺带触发「类型不对」那条,证伪时数得清是哪一项红的):
+  not ok 5334 - T21 ① RiskFlag 有可空无默认值的 lastHitAt,且 type 注释列全了会写入的类型
+    + [
+    +   'lastHitAt 不许有默认值:读侧靠「空 = 从未累加过」回落 createdAt,给了默认值这个信号就没了'
+    + ]
+    - []
+
+恢复:
+  $ cp .t21-tmp/f3.fresh.bak prisma/schema.prisma   （回读确认属性已去掉）
+
+EXIT=1

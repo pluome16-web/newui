@@ -1,0 +1,16 @@
+证伪 F19 · 先例表里ehWin一行改名_引用落空
+文件:test/providerCreditSteps.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:provider: 'elitehubz', fn: 'ehWin', label: '派彩(Win Type 2)'
+  新:provider: 'elitehubz', fn: 'ehWinX', label: '派彩(Win Type 2)'
+判据:单测 test/fundsEntrances.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 68 - B5 引用先例表 · src/integrations/elitehubz/wallet.ts\#ehWin · 大额中奖 → providerCreditSteps.bigWinGate
+  error: 'ehWin 不在 providerCreditSteps 里 —— 引用落空(该函数会让玩家余额增加,先例表要给它表态)'
+# tests 80
+# pass 79
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

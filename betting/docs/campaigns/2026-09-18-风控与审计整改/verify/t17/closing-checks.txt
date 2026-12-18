@@ -1,0 +1,58 @@
+T17 收尾判绿(2026-09-19,提交 c3b2dd90 之后的 worktree;库 betting_test;每段末行 EXIT=)
+
+===== npm run typecheck =====
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0
+
+===== npm test(全量单测 + 源码守卫) =====
+# tests 6603
+# pass 6603
+# fail 0
+EXIT=0
+
+===== npm run docs:check =====
+
+docs:check 通过 — 清单与代码一致(105 模型 / 203 路由 / 464 lib)。
+EXIT=0
+
+===== scripts/e2e-audit-same-tx.ts(服务层 · 注入点) =====
+✓ ⑧b 被拒 / 转审批留痕自己写失败:helper 吞掉、不抛
+
+全部通过
+EXIT=0
+
+===== scripts/e2e-audit-same-tx-http.ts(HTTP · 本 worktree 的 next dev) =====
+  ✓ 转审批:调额 / 补记各留 .pending_approval(金额 · 原因 · 审批单 id);重复提交被拒也记;补记原因为空被拒也记
+
+✅ 审计同事务 HTTP 端到端通过(6 组断言)
+EXIT=0
+
+===== scripts/e2e-admin-adjust.ts(HTTP · 含新增被拒留痕断言) =====
+
+✅ 后台调整余额 HTTP 端到端通过(11 组断言)
+
+EXIT=0
+
+===== scripts/e2e-deposit-credit.ts(自动路径 / 相关既有 E2E) =====
+
+充值入账 E2E:全部通过
+EXIT=0
+
+===== scripts/e2e-fiat-sgpay.ts(自动路径 / 相关既有 E2E) =====
+
+全部通过:45 组
+EXIT=0
+
+===== scripts/e2e-account-security.ts(自动路径 / 相关既有 E2E) =====
+
+通过 26 · 失败 0
+EXIT=0
+
+===== scripts/e2e-approvals.ts(自动路径 / 相关既有 E2E) =====
+✓ 两条路径的分录形状相同(报表口径不漂)
+✓ **六合彩没有被并入**(reviewedBy / reviewersRequired 原样还在)
+EXIT=0
+
+===== 残留核对(betting_test,所有运行之后) =====
+残留:租户 0 · 玩家 0 · 运营账号 0 · 审计行 0

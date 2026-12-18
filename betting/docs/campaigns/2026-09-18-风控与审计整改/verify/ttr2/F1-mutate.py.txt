@@ -1,0 +1,9 @@
+# F1 证伪(临时物):把新写法改回「改绑 localhost」。产出副本 scripts/ttr2-f1-acquisition.ts,不动 scripts/e2e-acquisition.ts 本体。
+src = open('scripts/e2e-acquisition.ts', encoding='utf8').read()
+a = "const ACQ_HOST = uniqueHost(ACQ_HOST_PREFIX);"
+b = "  await prisma.tenantDomain.create({ data: { host: ACQ_HOST, tenantId: tenant.id } });"
+assert src.count(a) == 1 and src.count(b) == 1, '锚点没找到唯一一处'
+out = src.replace(a, "const ACQ_HOST = 'localhost'; void uniqueHost; // F1:改回改绑 localhost")
+out = out.replace(b, "  await prisma.tenantDomain.upsert({ where: { host: ACQ_HOST }, create: { host: ACQ_HOST, tenantId: tenant.id }, update: { tenantId: tenant.id } });")
+open('scripts/ttr2-f1-acquisition.ts', 'w', encoding='utf8').write(out)
+print('F1 副本已生成')

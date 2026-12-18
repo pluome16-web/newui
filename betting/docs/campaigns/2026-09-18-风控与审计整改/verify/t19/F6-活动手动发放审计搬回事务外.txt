@@ -1,0 +1,76 @@
+F6 · 把 promo_rule.invoke_grant 审计搬到发放事务提交之后
+============================================================
+
+── 汇总 ──────────────────────────────────────────────────
+# tests 6778
+# pass 6775
+# fail 3
+
+── 红了哪几条(含错误文案)──────────────────────────────────
+
+not ok 549 - T19 活动手动发放:成功审计带事务句柄,写在业务事务里
+  ---
+  duration_ms: 4.616417
+  error: '活动手动发放 的成功审计没有带事务句柄 —— 业务与留痕又回到两个事务里了'
+  code: 'ERR_ASSERTION'
+  expected:
+  actual: |-
+    writeAudit({
+
+not ok 555 - T19 活动手动发放:幂等短路不写审计;不传 audit 的调用方(脚本 / 夹具)一条都不写
+  ---
+  duration_ms: 0.319291
+  error: '手动发放的审计没有同时挂在「传了 audit」与「这次真发出去了」两个条件上 —— 重投会多记一条,脚本也会开始写审计'
+  code: 'ERR_ASSERTION'
+  expected:
+  actual: |-
+    export async function grantByRuleInvocation(
+
+not ok 2156 - B4 正向 · src/lib/rewards.ts\#creditCash · 入口「活动手动发放」 · 审计同事务 · 调用方 src/lib/promoInvocationExecutor.ts\#grantByRuleInvocation
+  ---
+  duration_ms: 3.698458
+  error: |-
+    src/lib/rewards.ts#creditCash · 入口「活动手动发放」 · 审计同事务:登记说闸「审计同事务」长在「调用方 src/lib/promoInvocationExecutor.ts#grantByRuleInvocation」,但那一层剥注释后的函数体里找不到它的标记 ——
+  code: 'ERR_ASSERTION'
+  expected: true
+  actual: false
+  operator: '=='
+
+共 3 条 not ok
+
+EXIT=1
+
+── E2E(scripts/e2e-audit-same-tx-t19.ts,真在 betting_test 上跑)────────
+前置:注入点自检
+① 六合彩整期冲正 lottery.reverse
+✓ ①a 审计写失败 → 冲正抛可读错误 — 审计写入失败(测试注入):lottery.reverse
+✓ ①b 期次仍是已结算(状态翻转跟着回滚了) — SETTLED
+✓ ①c 注单仍是未中、玩家余额没动、没多出分录
+✓ ①d 回滚后一条 lottery.reverse 审计都没有
+✓ ①e 不注入时冲正照常成立:期次已冲正、本金退回玩家
+✓ ①f 审计恰一条,原因原文与期号都在 — 1 条
+✓ ①g 站内信人数走事务外那条 .note(资金那条不带它)
+✓ ①h 纯空白原因 → 业务错(不是 500 那一类),期次仍是已结算 — 整期冲正必须填写原因
+② 撤销奖金 bonus.cancel
+✓ ②a 审计写失败 → 撤销抛可读错误 — 审计写入失败(测试注入):bonus.cancel
+✓ ②b 奖金仍生效、锁定余额没动、没多出分录
+✓ ②c 回滚后一条 bonus.cancel 审计都没有
+✓ ②d 不注入时撤销照常成立:奖金已取消、锁定余额收回平台
+✓ ②e 审计恰一条,原因原文与金额都在 — 1 条
+✓ ②f 纯空白原因 → 业务错,奖金仍生效 — 请填写撤销奖金的原因
+✓ ②g 已结算的奖金再撤 → 业务错(400 那一类,不是裸 Error → 500) — 该奖金已结算,无法取消
+③ 活动手动发放 promo_rule.invoke_grant
+✓ ③a 审计写失败 → 发放抛可读错误 — 审计写入失败(测试注入):promo_rule.invoke_grant
+✗ ③b 一分钱没发:没有 RewardGrant / BonusGrant,也没多出分录
+✓ ③c 回滚后一条 promo_rule.invoke_grant 审计都没有
+✗ ③d 不注入时发放照常成立:锁定奖金到账 — {"granted":false,"grantId":"cmu83cfgt002l5fc66mkv1mhf","amountCents":"5000"}
+✗ ③e 审计恰一条,收款人与金额都在 — 0 条
+✗ ③f 同 opRef 重投:没多发,审计仍是一条
+✗ ③g 不传 audit 的调用方不写审计(行为与改造前一字不变)
+④ 三方挂起局作废 provider.pending.void
+✓ ④a 审计写失败 → 作废抛可读错误 — 审计写入失败(测试注入):provider.pending.void
+✓ ④b 玩家没收到退款、没多出分录、没多出退款流水
+✓ ④c 回滚后这一局一条 provider.pending.void 审计都没有
+✓ ④d 不注入时作废照常成立:本金原路退回玩家 — 2000
+✓ ④e 审计恰一条,记在平台域(tenantId=null)、被作废的租户在 metadata 里 — 1 条
+E2E EXIT=1

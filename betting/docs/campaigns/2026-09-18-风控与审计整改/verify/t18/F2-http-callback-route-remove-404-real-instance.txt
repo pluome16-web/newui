@@ -1,0 +1,21 @@
+# T18 证伪 F2(HTTP 层):目标 src/app/api/integrations/payments/[channel]/route.ts,实例 :3155(next dev,热更新)
+# 注入后的差异(对备份):
+34d33
+<     if (!mockFiatEnabled()) return new Response(null, { status: 404 });
+# ---- 跑 scripts/e2e-mock-fiat-http.ts ----
+  ✓ 默认关:POST /api/wallet/deposit(不带 gateway 的法币)→ 400 + 「联系在线客服」文案,库里没多订单
+❌ 模拟法币通道生产闸 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 默认关:模拟回调(对密钥)应 404,实为 200 —— 错密钥回 401 = 泄露「这里有一个验签的口子」
+
+200 !== 404
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-af959589e9df7da0f/scripts/e2e-mock-fiat-http.ts:81:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 200,
+  expected: 404,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+# 已恢复(字节比对一致)
+EXIT=1

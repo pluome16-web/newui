@@ -1,0 +1,13 @@
+# 证伪 f7-refund-family-reports:改 src/integrations/elitehubz/wallet.ts
+# sed: s/if (isAdjustPositive \&\& out.creditCents > 0n) {/if (out.creditCents > 0n) {/
+# 改动(diff 备份 → 证伪态):
+1079c1079
+<     if (isAdjustPositive && out.creditCents > 0n) {
+---
+>     if (out.creditCents > 0n) {
+# ── 守卫 test/walletFundGates.test.ts ──
+# tests 22
+# pass 22
+# fail 0
+GUARD_EXIT=0
+EXIT=0

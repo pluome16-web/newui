@@ -1,0 +1,419 @@
+<title>高级权重打分项</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --brand:#6d5df6; --brand-ink:#5540dc; --brand-wash:#f0eeff;
+    --ink:#12141c; --ink-2:#4a4f5e; --ink-3:#848b9d; --ink-4:#a8aebd;
+    --line:#e5e6ee; --line-strong:#d2d4e0;
+    --surface:#ffffff; --ground:#f5f5f9;
+    --t0:#9ba3b5; --t1:#c6c0f8; --t2:#a297f3; --t3:#7d6dec; --t4:#5741dd;
+    --up:#1a7f5a; --down:#b8453c; --warn:#b4720d; --warn-wash:#fdf6e7;
+    --shell:#1a2233;
+    --r:10px; --pad:20px;
+  }
+  :root:not([data-theme="light"]){ }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --brand:#8877ff; --brand-ink:#a394ff; --brand-wash:#221f3d;
+      --ink:#eceef5; --ink-2:#b3b9c9; --ink-3:#858da1; --ink-4:#666e82;
+      --line:#282d3c; --line-strong:#39405280;
+      --surface:#171b26; --ground:#0f121a;
+      --t0:#5d6577; --t1:#4a4285; --t2:#6355b8; --t3:#8877ff; --t4:#a89aff;
+      --up:#3fb883; --down:#e0695f; --warn:#e0a53c; --warn-wash:#2a2314;
+    }
+  }
+  :root[data-theme="dark"]{
+    --brand:#8877ff; --brand-ink:#a394ff; --brand-wash:#221f3d;
+    --ink:#eceef5; --ink-2:#b3b9c9; --ink-3:#858da1; --ink-4:#666e82;
+    --line:#282d3c; --line-strong:#39405280;
+    --surface:#171b26; --ground:#0f121a;
+    --t0:#5d6577; --t1:#4a4285; --t2:#6355b8; --t3:#8877ff; --t4:#a89aff;
+    --up:#3fb883; --down:#e0695f; --warn:#e0a53c; --warn-wash:#2a2314;
+  }
+
+  *{box-sizing:border-box}
+  body{
+    background:var(--ground); color:var(--ink);
+    font-family:"Schibsted Grotesk","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    font-size:13px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  .num{font-family:"JetBrains Mono",ui-monospace,monospace; font-variant-numeric:tabular-nums}
+  .wrap{max-width:1180px; margin:0 auto; padding:26px 22px 60px}
+
+  /* 复刻后台外壳的一截,让原型看起来就在页面里 */
+  .chrome{
+    background:var(--shell); color:rgba(255,255,255,.78);
+    border-radius:var(--r) var(--r) 0 0; padding:11px 18px;
+    display:flex; align-items:center; gap:14px; font-size:12.5px;
+    max-width:1180px; margin:0 auto;
+  }
+  .chrome b{color:#fff; font-weight:600; letter-spacing:.02em}
+  .chrome .crumb{color:rgba(255,255,255,.45)}
+  .chrome .spacer{flex:1}
+  .chrome .pill{background:rgba(255,255,255,.1); padding:3px 9px; border-radius:20px; font-size:11.5px}
+
+  header.page{display:flex; align-items:flex-start; gap:20px; flex-wrap:wrap; margin-bottom:22px}
+  header.page h1{font-size:21px; font-weight:700; letter-spacing:-.015em; margin:0 0 5px; text-wrap:balance}
+  header.page p{margin:0; color:var(--ink-3); max-width:62ch}
+  header.page .acts{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap}
+
+  .btn{
+    font:inherit; font-weight:500; border:1px solid var(--line-strong); background:var(--surface);
+    color:var(--ink); padding:6px 14px; border-radius:7px; cursor:pointer;
+  }
+  .btn:hover{border-color:var(--ink-4)}
+  .btn.primary{background:var(--brand); border-color:var(--brand); color:#fff}
+  .btn.primary:hover{background:var(--brand-ink); border-color:var(--brand-ink)}
+  .btn:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
+
+  section{margin-bottom:26px}
+  .eyebrow{
+    font-size:11px; font-weight:600; letter-spacing:.09em; text-transform:uppercase;
+    color:var(--ink-4); margin:0 0 11px; display:flex; align-items:baseline; gap:9px;
+  }
+  .eyebrow .note{text-transform:none; letter-spacing:0; font-weight:400; color:var(--ink-3); font-size:12px}
+
+  /* ── 人群分布带:开页第一眼 ───────────────────────── */
+  .band{display:flex; gap:2px; height:52px; margin-bottom:3px}
+  .seg{
+    border-radius:3px; display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:600; font-size:12px; position:relative; min-width:3px;
+  }
+  .seg span{opacity:.95; text-shadow:0 1px 2px rgba(0,0,0,.18)}
+  .seg.s0{background:var(--t0)} .seg.s1{background:var(--t1); color:#2b2560; text-shadow:none}
+  .seg.s2{background:var(--t2)} .seg.s3{background:var(--t3)} .seg.s4{background:var(--t4)}
+  .bandfoot{display:flex; justify-content:space-between; color:var(--ink-4); font-size:11.5px; padding-top:4px}
+
+  /* ── 五档卡 ──────────────────────────────────────── */
+  .tiers{display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-top:16px}
+  .tier{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); overflow:hidden}
+  .tier .bar{height:3px}
+  .tier .body{padding:14px 15px 15px}
+  .tier .name{font-weight:600; font-size:13.5px; letter-spacing:-.01em}
+  .tier .cnt{font-size:27px; font-weight:600; letter-spacing:-.025em; line-height:1.15; margin:7px 0 2px}
+  .tier .meta{display:flex; align-items:baseline; gap:7px; color:var(--ink-3); font-size:11.5px; margin-bottom:10px}
+  .tier .delta{font-weight:600}
+  .tier .delta.up{color:var(--up)} .tier .delta.down{color:var(--down)} .tier .delta.flat{color:var(--ink-4)}
+  .tier .svc{
+    color:var(--ink-2); font-size:12px; line-height:1.5;
+    border-top:1px dashed var(--line); padding-top:10px; min-height:54px;
+  }
+  .tier.t4{border-color:var(--brand); box-shadow:0 0 0 1px var(--brand) inset}
+  .tier .queue{
+    margin-top:9px; font-size:11.5px; font-weight:600; color:var(--brand-ink);
+    display:flex; align-items:center; gap:5px;
+  }
+  .dot{width:6px; height:6px; border-radius:50%; background:var(--brand); flex:none}
+
+  /* ── 两栏 ────────────────────────────────────────── */
+  .cols{display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:20px; align-items:start}
+  .panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--r)}
+  .panel > h2{
+    margin:0; padding:14px var(--pad) 12px; font-size:13.5px; font-weight:600;
+    border-bottom:1px solid var(--line); display:flex; align-items:center; gap:9px;
+  }
+  .panel > h2 .sub{font-weight:400; color:var(--ink-3); font-size:12px}
+  .panel > h2 .right{margin-left:auto; font-weight:400; color:var(--ink-3); font-size:11.5px}
+
+  /* 权重行 */
+  .w{display:grid; grid-template-columns:1fr 78px 132px; gap:14px; align-items:center;
+     padding:12px var(--pad); border-bottom:1px solid var(--line)}
+  .w:last-child{border-bottom:0}
+  .w .lbl{font-weight:500}
+  .w .lbl em{font-style:normal; color:var(--ink-4); font-weight:400; font-size:11.5px; margin-left:7px}
+  .w .desc{color:var(--ink-3); font-size:11.5px; margin-top:2px}
+  .wgt{display:flex; align-items:center; gap:5px}
+  .wgt input{
+    font:inherit; font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums;
+    width:52px; text-align:right; padding:5px 8px; border:1px solid var(--line-strong);
+    border-radius:6px; background:var(--surface); color:var(--ink);
+  }
+  .wgt input:focus-visible{outline:2px solid var(--brand); outline-offset:1px; border-color:var(--brand)}
+  .wgt .pct{color:var(--ink-4); font-size:11.5px}
+  .infl{display:flex; align-items:center; gap:9px}
+  .track{flex:1; height:5px; border-radius:3px; background:var(--line); overflow:hidden}
+  .fill{height:100%; border-radius:3px; background:var(--brand)}
+  .fill.zero{background:var(--warn)}
+  .infl .v{font-size:11.5px; color:var(--ink-3); width:30px; text-align:right}
+  .w.dead .lbl{color:var(--ink-3)}
+  .flag{
+    margin:0 var(--pad) 14px; background:var(--warn-wash); border:1px solid color-mix(in srgb,var(--warn) 28%,transparent);
+    border-radius:8px; padding:10px 13px; color:var(--ink-2); font-size:12px; line-height:1.5;
+  }
+  .flag b{color:var(--warn)}
+
+  /* 档位线 */
+  .cuts{padding:14px var(--pad) 18px}
+  .cutbar{display:flex; height:30px; gap:2px; margin-bottom:8px}
+  .cutbar div{border-radius:3px; display:flex; align-items:center; justify-content:center;
+              font-size:11px; font-weight:600; color:#fff}
+  .cutrow{display:flex; gap:10px; flex-wrap:wrap}
+  .cut{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-2)}
+  .cut input{
+    font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums; font-size:12px;
+    width:46px; text-align:right; padding:4px 7px; border:1px solid var(--line-strong);
+    border-radius:6px; background:var(--surface); color:var(--ink);
+  }
+  .cut input:focus-visible{outline:2px solid var(--brand); outline-offset:1px}
+
+  /* L4 队列 */
+  table{width:100%; border-collapse:collapse; font-size:12.5px}
+  th{text-align:left; font-weight:500; color:var(--ink-4); font-size:11px; letter-spacing:.05em;
+     text-transform:uppercase; padding:9px var(--pad); border-bottom:1px solid var(--line)}
+  th.r,td.r{text-align:right}
+  td{padding:10px var(--pad); border-bottom:1px solid var(--line)}
+  tr:last-child td{border-bottom:0}
+  .who{font-weight:500}
+  .who small{display:block; color:var(--ink-4); font-weight:400; font-size:11px; margin-top:1px}
+  .score{font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums; font-weight:600}
+  .mini{font-size:11.5px; padding:3px 9px; border-radius:6px; border:1px solid var(--line-strong);
+        background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit}
+  .mini:hover{border-color:var(--brand); color:var(--brand-ink)}
+  .mini:focus-visible{outline:2px solid var(--brand); outline-offset:1px}
+
+  /* 参考分布 */
+  .ref{display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding:13px var(--pad)}
+  .ref .kv{display:flex; flex-direction:column; gap:1px}
+  .ref .k{font-size:11px; color:var(--ink-4)}
+  .ref .v{font-size:12.5px; font-weight:500}
+  .ref .v.mono{font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums}
+  .ref .btn{margin-left:auto}
+
+  .foot{margin-top:26px; padding-top:16px; border-top:1px solid var(--line);
+        color:var(--ink-4); font-size:11.5px; line-height:1.7}
+  .foot b{color:var(--ink-3); font-weight:600}
+
+  @media (max-width:900px){
+    .tiers{grid-template-columns:repeat(2,1fr)}
+    .cols{grid-template-columns:1fr}
+    .w{grid-template-columns:1fr 70px; }
+    .infl{grid-column:1 / -1}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+</style>
+
+<div class="chrome">
+  <b>FGG</b>
+  <span class="crumb">用户管理 / 高级权重打分项</span>
+  <span class="spacer"></span>
+  <span class="pill">时间按 UTC+8</span>
+  <span class="pill">超级管理员</span>
+</div>
+
+<div class="wrap">
+
+  <header class="page">
+    <div>
+      <h1>高级权重打分项</h1>
+      <p>七项加权算出客户分，分成五档服务等级。<strong>候选等级</strong>每日刷新，<strong>生效等级</strong>月度评审才变——客服看的是后者，不会今天 L3 明天 L2。</p>
+    </div>
+    <div class="acts">
+      <button class="btn">预演</button>
+      <button class="btn primary">保存并重算</button>
+    </div>
+  </header>
+
+  <section>
+    <p class="eyebrow">人群结构 <span class="note">共 12,014 人 · 截至 2026-09-14 00:00</span></p>
+    <div class="band" role="img" aria-label="人群分布：待观察 3,204 人占 26.7%，L1 标准客户 6,118 人占 50.9%，L2 稳定客户 1,842 人占 15.3%，L3 重点客户 679 人占 5.7%，L4 核心客户 171 人占 1.4%">
+      <div class="seg s0" style="flex:26.7"><span>待观察 26.7%</span></div>
+      <div class="seg s1" style="flex:50.9"><span>L1 50.9%</span></div>
+      <div class="seg s2" style="flex:15.3"><span>L2 15.3%</span></div>
+      <div class="seg s3" style="flex:5.7"><span>L3</span></div>
+      <div class="seg s4" style="flex:1.4"></div>
+    </div>
+    <div class="bandfoot"><span>低分</span><span>L4 占 1.4%（171 人）</span></div>
+
+    <div class="tiers">
+      <article class="tier">
+        <div class="bar" style="background:var(--t0)"></div>
+        <div class="body">
+          <div class="name">待观察</div>
+          <div class="cnt num">3,204</div>
+          <div class="meta"><span class="num">26.7%</span><span class="delta up num">+312</span><span>较上月</span></div>
+          <div class="svc">首次真钱游戏不足 30 天，或关键数据不足。基础服务。</div>
+        </div>
+      </article>
+      <article class="tier">
+        <div class="bar" style="background:var(--t1)"></div>
+        <div class="body">
+          <div class="name">L1 标准客户</div>
+          <div class="cnt num">6,118</div>
+          <div class="meta"><span class="num">50.9%</span><span class="delta down num">−148</span><span>较上月</span></div>
+          <div class="svc">标准客服。普通客户。</div>
+        </div>
+      </article>
+      <article class="tier">
+        <div class="bar" style="background:var(--t2)"></div>
+        <div class="body">
+          <div class="name">L2 稳定客户</div>
+          <div class="cnt num">1,842</div>
+          <div class="meta"><span class="num">15.3%</span><span class="delta up num">+96</span><span>较上月</span></div>
+          <div class="svc">优先客服队列。初级稳定客户，待培养。</div>
+        </div>
+      </article>
+      <article class="tier">
+        <div class="bar" style="background:var(--t3)"></div>
+        <div class="body">
+          <div class="name">L3 重点客户</div>
+          <div class="cnt num">679</div>
+          <div class="meta"><span class="num">5.7%</span><span class="delta up num">+41</span><span>较上月</span></div>
+          <div class="svc">高级客服专线。定期服务与优惠互动，建立防流失机制。</div>
+        </div>
+      </article>
+      <article class="tier t4">
+        <div class="bar" style="background:var(--t4)"></div>
+        <div class="body">
+          <div class="name">L4 核心客户</div>
+          <div class="cnt num">171</div>
+          <div class="meta"><span class="num">1.4%</span><span class="delta flat num">±0</span><span>较上月</span></div>
+          <div class="svc">专属服务、特殊定制、各类优惠资格。</div>
+          <div class="queue"><span class="dot"></span>9 人待审核</div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="cols">
+
+    <section class="panel" style="margin:0">
+      <h2>评分权重 <span class="sub">七项合计须为 100</span> <span class="right">影响力 = 这一项在当前人群里实际拉开的差距</span></h2>
+
+      <div class="w">
+        <div>
+          <div class="lbl">贡献 <em>E · 近 30 天</em></div>
+          <div class="desc">平台从该玩家净赚（投注 − 派彩）减去已确认奖励成本</div>
+        </div>
+        <div class="wgt"><input class="num" value="30" aria-label="贡献权重"><span class="pct">%</span></div>
+        <div class="infl"><div class="track"><div class="fill" style="width:88%"></div></div><span class="v num">88</span></div>
+      </div>
+
+      <div class="w">
+        <div>
+          <div class="lbl">跨周留存 <em>R · 最近三个七天</em></div>
+          <div class="desc">按活跃模式查表：111 得 100、110 得 67、101/011 得 50</div>
+        </div>
+        <div class="wgt"><input class="num" value="25" aria-label="跨周留存权重"><span class="pct">%</span></div>
+        <div class="infl"><div class="track"><div class="fill" style="width:71%"></div></div><span class="v num">71</span></div>
+      </div>
+
+      <div class="w">
+        <div>
+          <div class="lbl">关系时长 <em>T · 90 天封顶</em></div>
+          <div class="desc">首次真钱下注至今，满 90 天拿满分</div>
+        </div>
+        <div class="wgt"><input class="num" value="15" aria-label="关系时长权重"><span class="pct">%</span></div>
+        <div class="infl"><div class="track"><div class="fill" style="width:44%"></div></div><span class="v num">44</span></div>
+      </div>
+
+      <div class="w">
+        <div>
+          <div class="lbl">月充值 <em>D30</em></div>
+          <div class="desc">滚动 30 天成功入账真钱，减关联退款；不减提现</div>
+        </div>
+        <div class="wgt"><input class="num" value="10" aria-label="月充值权重"><span class="pct">%</span></div>
+        <div class="infl"><div class="track"><div class="fill" style="width:37%"></div></div><span class="v num">37</span></div>
+      </div>
+
+      <div class="w">
+        <div>
+          <div class="lbl">周充值 <em>D7</em></div>
+          <div class="desc">最近完整七天，口径同上</div>
+        </div>
+        <div class="wgt"><input class="num" value="10" aria-label="周充值权重"><span class="pct">%</span></div>
+        <div class="infl"><div class="track"><div class="fill" style="width:29%"></div></div><span class="v num">29</span></div>
+      </div>
+
+      <div class="w">
+        <div>
+          <div class="lbl">余额留存 <em>B</em></div>
+          <div class="desc">期末真钱余额 ÷（期初 + 月充值 + 期间正向入账），封顶 1</div>
+        </div>
+        <div class="wgt"><input class="num" value="5" aria-label="余额留存权重"><span class="pct">%</span></div>
+        <div class="infl"><div class="track"><div class="fill" style="width:12%"></div></div><span class="v num">12</span></div>
+      </div>
+
+      <div class="w dead">
+        <div>
+          <div class="lbl">活动参与 <em>A</em></div>
+          <div class="desc">主动领取的活动数 ÷ 推给他且他有资格的活动数</div>
+        </div>
+        <div class="wgt"><input class="num" value="5" aria-label="活动参与权重"><span class="pct">%</span></div>
+        <div class="infl"><div class="track"><div class="fill zero" style="width:2px"></div></div><span class="v num">0</span></div>
+      </div>
+
+      <div class="flag">
+        <b>活动参与这一项当前不起作用。</b>算它需要"推给玩家几个活动"的曝光数据，平台还没有埋这个点，所以全体按中性 50 分计——<strong>每个人都一样，对排名毫无影响</strong>。调它的权重不会有任何效果。补上曝光埋点后它会自动生效，公式不用改。
+      </div>
+
+      <div style="border-top:1px solid var(--line)"></div>
+      <div class="cuts">
+        <p class="eyebrow" style="margin-bottom:9px">档位分数线</p>
+        <div class="cutbar">
+          <div style="flex:40; background:var(--t1); color:#2b2560">L1</div>
+          <div style="flex:20; background:var(--t2)">L2</div>
+          <div style="flex:20; background:var(--t3)">L3</div>
+          <div style="flex:20; background:var(--t4)">L4</div>
+        </div>
+        <div class="cutrow">
+          <span class="cut">L1 起 <input class="num" value="0" aria-label="L1 起点"></span>
+          <span class="cut">L2 起 <input class="num" value="40" aria-label="L2 起点"></span>
+          <span class="cut">L3 起 <input class="num" value="60" aria-label="L3 起点"></span>
+          <span class="cut">L4 起 <input class="num" value="80" aria-label="L4 起点"></span>
+          <span class="cut" style="color:var(--ink-4)">左闭右开 · 39.99 分算 L1</span>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:flex; flex-direction:column; gap:20px">
+
+      <section class="panel" style="margin:0">
+        <h2>L4 待审核 <span class="right">审过才落生效等级</span></h2>
+        <table>
+          <thead><tr><th>玩家</th><th class="r">客户分</th><th class="r">操作</th></tr></thead>
+          <tbody>
+            <tr><td class="who">P-100482<small>连续 3 周活跃 · 关系 142 天</small></td><td class="r score">92.40</td><td class="r"><button class="mini">审核</button></td></tr>
+            <tr><td class="who">P-100917<small>连续 3 周活跃 · 关系 97 天</small></td><td class="r score">88.15</td><td class="r"><button class="mini">审核</button></td></tr>
+            <tr><td class="who">P-101338<small>连续 2 周活跃 · 关系 210 天</small></td><td class="r score">84.72</td><td class="r"><button class="mini">审核</button></td></tr>
+            <tr><td class="who">P-100265<small>连续 3 周活跃 · 关系 88 天</small></td><td class="r score">81.06</td><td class="r"><button class="mini">审核</button></td></tr>
+          </tbody>
+        </table>
+        <div style="padding:11px var(--pad); border-top:1px solid var(--line); color:var(--ink-3); font-size:11.5px">
+          还有 5 人 · <a href="#" style="color:var(--brand-ink)">看全部 9 人</a>
+        </div>
+      </section>
+
+      <section class="panel" style="margin:0">
+        <h2>参考分布 <span class="sub">分数按人群排名算</span></h2>
+        <div class="ref">
+          <div class="kv"><span class="k">版本</span><span class="v mono">v7</span></div>
+          <div class="kv"><span class="k">样本</span><span class="v mono">8,391 人</span></div>
+          <div class="kv"><span class="k">上次重建</span><span class="v mono">09-11</span></div>
+          <button class="btn mini" style="margin-left:auto; padding:5px 11px">重建</button>
+        </div>
+        <div style="padding:0 var(--pad) 15px; color:var(--ink-3); font-size:11.5px; line-height:1.6">
+          重建之后<b style="color:var(--ink-2)">所有人的分数都会变</b>——排名是相对的，别人变了你的名次就变。候选等级当天跟着动，<b style="color:var(--ink-2)">生效等级要到月度评审才变</b>，所以客服看到的等级不会跳。
+        </div>
+      </section>
+
+      <section class="panel" style="margin:0">
+        <h2>月度评审 <span class="right">下次 10-01</span></h2>
+        <div class="ref" style="padding-bottom:6px">
+          <div class="kv"><span class="k">本次将升级</span><span class="v mono" style="color:var(--up)">+64 人</span></div>
+          <div class="kv"><span class="k">本次将降级</span><span class="v mono" style="color:var(--down)">−12 人</span></div>
+          <div class="kv"><span class="k">降级候补</span><span class="v mono">38 人</span></div>
+        </div>
+        <div style="padding:4px var(--pad) 15px; color:var(--ink-3); font-size:11.5px; line-height:1.6">
+          降级要<b style="color:var(--ink-2)">连续两次评审</b>都够不着才生效。那 38 人是第一次够不着，这轮先不动。
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <p class="foot">
+    <b>这是界面原型，数据是假的。</b>PRD：<span class="num">docs/prd/2026-09-14-advanced-scoring.md</span><br>
+    本页配色沿用后台既有令牌（主色 <span class="num">#6d5df6</span>、深海军蓝外壳、浅灰内容区），没有另起一套。等级颜色是<b>同一个紫的深浅阶</b>而不是五个不同的颜色——等级有高低，颜色就该有轻重；「待观察」用灰，因为它不是一档，是还没定档。
+  </p>
+
+</div>

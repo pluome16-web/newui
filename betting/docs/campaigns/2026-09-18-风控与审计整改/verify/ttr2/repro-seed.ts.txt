@@ -1,0 +1,12 @@
+// TTR2 临时复现步骤(不提交):复刻种子库状态 —— 另造种子租户 ttr-seed,并把 localhost 绑在它上面。
+import { prisma } from './src/lib/prisma';
+import { assertTestDb } from './scripts/assertTestDb';
+assertTestDb();
+async function main() {
+  const t = await prisma.tenant.upsert({
+    where: { slug: 'ttr-seed' }, create: { slug: 'ttr-seed', name: 'TTR2 种子租户', status: 'ACTIVE' }, update: {},
+  });
+  await prisma.tenantDomain.upsert({ where: { host: 'localhost' }, create: { host: 'localhost', tenantId: t.id }, update: { tenantId: t.id } });
+  console.log('ttr-seed 就绪,localhost 绑在它上面');
+}
+main().catch((e) => { console.error('✗', e); process.exitCode = 1; }).finally(() => prisma.$disconnect());

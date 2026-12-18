@@ -1,0 +1,4 @@
+# 证伪 f2-ehResettle:改 src/integrations/elitehubz/wallet.ts · E2E scripts/e2e-wallet-fund-gates.ts(betting_test)
+  ✓ ㉑a 完结一次性派彩 $1500:落 1 条大额中奖(来源 eh:<游戏>,金额 $1500)· 同一回调重放不多落、不动余额
+❌ 两家钱包资金检查 E2E 失败: AssertionError [ERR_ASSERTION]: ㉑b 重新结算:应落 1 条大额中奖标记,实际 0 条
+EXIT=1

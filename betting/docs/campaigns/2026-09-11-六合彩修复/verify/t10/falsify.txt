@@ -1,0 +1,66 @@
+F1 玩家接口改回自己的状态表
+  退出码 1 · 红 1 条:① 玩家接口 api/lottery/bets:说法与撤单按钮都从 lotteryBetStatus 取
+  报错原文:'src/app/api/lottery/bets/route.ts 里又写了一份自己的状态词「待开奖」—— 四处说法会再次各说各的'
+  恢复后字节一致:true
+
+F2 玩家页状态筛选改回自己的表
+  退出码 1 · 红 1 条:① 玩家页「我的投注」状态筛选:清单与说法从 lotteryBetStatus 取,按 statusKey 筛
+  报错原文:'src/app/lottery/[code]/LotteryPlay.tsx 里又写了一份自己的状态词「已中奖」—— 四处说法会再次各说各的'
+  恢复后字节一致:true
+
+F3 后台注单页改回借通用键(作废→已过期)
+  退出码 1 · 红 1 条:① 后台注单页:文案从 lotteryBetStatus 取,颜色走 STATUS_TAGS 的 LOTTERY_* 档,不再借通用键
+  报错原文:'src/app/admin/lottery-bets/LotteryBetsClient.tsx 又把六合彩状态映射到通用键(作废会显示成「已过期」)'
+  恢复后字节一致:true
+
+F4 AI 客服词表改回自己的一份
+  退出码 1 · 红 1 条:① AI 客服 supportDataShape:词表就是 lotteryBetStatus 那一份,枚举声明七档都在
+  报错原文:'src/lib/supportDataShape.ts 里又写了一份自己的状态词「期次作废退款」—— 四处说法会再次各说各的'
+  恢复后字节一致:true
+
+F5 拆掉冲正区分(期次 REVERSED 不再单列)
+  退出码 1 · 红 1 条:② 冲正:注单 VOIDED + 期次 REVERSED → 整期冲正,说法里没有「退款」
+  报错原文:|-
+  恢复后字节一致:true
+
+F6 能不能撤:去掉截止时间判断
+  退出码 1 · 红 1 条:③ canCancelLotteryBet:注单状态 × 期次状态 × 截止时间全组合,只有「待开奖 · 投注中 · 未截止」能撤
+  报错原文:|-
+  恢复后字节一致:true
+
+F7 cancelBet 改回手写判断(不调纯函数)
+  退出码 1 · 红 1 条:③ 接线:撤单接口 cancelBet 用 canCancelLotteryBet 当拒绝条件
+  报错原文:'cancelBet 没用 canCancelLotteryBet 判能不能撤 —— 按钮与服务端又会一宽一窄'
+  恢复后字节一致:true
+
+F8 玩家接口 canCancel 改回只看两条(漏截止)
+  退出码 1 · 红 1 条:③ 接线:玩家接口的 canCancel 调 canCancelLotteryBet(含截止时间)
+  报错原文:'玩家接口的 canCancel 没调 canCancelLotteryBet —— 截止已过、封盘任务未到时按钮还在'
+  恢复后字节一致:true
+
+F9 AI 客服取数不带期次状态
+  退出码 1 · 红 1 条:① AI 客服取数 supportDataApi:行状态带着期次状态算
+  报错原文:'src/lib/supportDataApi.ts 算六合彩行状态时没带期次状态(冲正会被说成作废退款)'
+  恢复后字节一致:true
+
+F10 后台注册表 LOTTERY_VOIDED 自写文案
+  退出码 1 · 红 1 条:① 后台 STATUS_TAGS:LOTTERY_* 每一档的文案与 lotteryBetStatus 逐字相同
+  报错原文:|-
+  恢复后字节一致:true
+
+── 补读(F5 / F6 / F10 首轮报错是多行块、只提取到首行,单独重跑取完整原文)──
+
+F5 拆掉冲正区分(期次 REVERSED 不再单列)
+  退出码 1 · 红 1 条:② 冲正:注单 VOIDED + 期次 REVERSED → 整期冲正,说法里没有「退款」
+  报错原文:Expected values to be strictly equal: + actual - expected + 'VOIDED' - 'REVERSED'
+  恢复后字节一致:true
+
+F6 能不能撤:去掉截止时间判断
+  退出码 1 · 红 1 条:③ canCancelLotteryBet:注单状态 × 期次状态 × 截止时间全组合,只有「待开奖 · 投注中 · 未截止」能撤
+  报错原文:注单 PENDING · 期次 OPEN · 截止已过 true !== false
+  恢复后字节一致:true
+
+F10 后台注册表 LOTTERY_VOIDED 自写文案
+  退出码 1 · 红 1 条:① 后台 STATUS_TAGS:LOTTERY_* 每一档的文案与 lotteryBetStatus 逐字相同
+  报错原文:后台 VOIDED 写「已过期」,玩家与 AI 说「期次作废退款」 '已过期' !== '期次作废退款'
+  恢复后字节一致:true

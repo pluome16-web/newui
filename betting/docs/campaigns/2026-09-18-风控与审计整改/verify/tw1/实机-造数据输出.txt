@@ -1,0 +1,25 @@
+导出(无筛选): {"status":200,"head":"时间(UTC+8),操作者,动作,动作键,对象类型,对象ID,详情,来源IP "}
+导出(带筛选): {"status":200}
+登录失败 #1: 400
+登录失败 #2: 400
+登录失败 #3: 400
+登录失败 #4: 400
+登录失败 #5: 400
+租户设置保存: {"status":400,"err":"请先填写有效下线门槛:累计充值 / 累计有效投注(可填 0 表示不设门槛)"}
+放松管控保存: {"status":200,"err":null,"pending":{"id":"cmuanlht9000k145o8ooo0mde","requiredCount":1,"approverHint":"等 tw1-b@e2e.local 批准","items":[{"path":"withdrawal.addressCooldownHours","label":"新地址冷静期(小时)","from":"24","to":"0"}]}}
+B 批准: {"status":200,"body":{"ok":true,"data":{"status":"APPROVED","approvals":1,"required":1}}}
+审批历史: [{"actionLabel":"放松管控","status":"APPROVED","outcomeText":"已生效:新地址冷静期(小时)","executedMeta":{"paths":["withdrawal.addressCooldownHours"],"cancelledApprovals":0}}]
+--- 补跑 ---
+登录失败 #1: {"status":401,"err":"账号或密码错误"}
+登录失败 #2: {"status":401,"err":"账号或密码错误"}
+登录失败 #3: {"status":401,"err":"账号或密码错误"}
+登录失败 #4: {"status":429,"err":"尝试过于频繁,请稍后再试"}
+登录失败 #5: {"status":429,"err":"尝试过于频繁,请稍后再试"}
+第 6 次(应已锁): {"status":429,"err":"尝试过于频繁,请稍后再试"}
+租户设置保存: {"status":200,"err":null,"applied":["bigWinMultiplier","brandName","loginAlert.maxPerDay","loginAlert.retentionDays","loyalty.referralMilestoneExpiryDays","loyalty.referralMilestoneWagering","rebate.enabled","rebate.mode","vip.birthdayMinSetDays","vip.rewards.levelUp.expiryDays","vip.rewards.levelUp.wagerX","vip.weeklyStipendDay"]}
+导出(动作=tenant.update): {"status":200}
+--- 第三轮 ---
+登录失败(补) #1: {"status":401,"err":"账号或密码错误"}
+登录失败(补) #2: {"status":401,"err":"账号或密码错误"}
+登录失败(补) #3: {"status":429,"err":"登录失败次数过多,账户已临时锁定,请稍后再试"}
+租户设置保存(第二次): {"status":200,"err":null,"applied":["bigWinMultiplier","loginAlert.enabled","vip.enabled","vip.rebateClaimMinCents"]}

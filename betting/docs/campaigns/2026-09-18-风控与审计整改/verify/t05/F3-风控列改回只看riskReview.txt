@@ -1,0 +1,15 @@
+# 证伪 F3-风控列改回只看riskReview
+# 被拆文件:src/app/admin/withdrawals/WithdrawalsManager.tsx
+# 拆法:把「render: (_, w) => (w.riskMark === 'review'」换成「render: (_, w) => (w.riskReview」
+# 备份:改前一刻 cp 的字节级备份(本份专用,用完即删);恢复只用这份,恢复命令里没有 git
+
+## 守卫:test/riskWithdrawalUi.test.ts(经本机重活闸)
+not ok 6 - ③ 接线:列表读侧把档位、放行人、处置说明带出去,页面「风控」列按档位画
+error: '「风控」列又按 riskReview 判了 —— 放行时它被清成 false,放行过的单子会显示成「—」'
+# tests 7
+# pass 6
+# fail 1
+GUARD_EXIT=1
+
+# 恢复核对:与改前备份逐字节一致 = True
+EXIT=1

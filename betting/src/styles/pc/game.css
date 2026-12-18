@@ -1,0 +1,173 @@
+/* 电脑端(≥1024px)· game —— 见 base.css 头部的隔离铁律。本文件全部规则写在下面这一个 @media 块里。
+   原型:`NFGG-PC-游戏启动页.html`(三方 iframe)+ `NFGG-PC-自研游戏.html`(自研画布 + 右侧板),
+   构建脚本 `_build/build_game.py` 的 CSS 段,数值照搬,类名加 `pc-` 前缀。
+   对应组件:`GameHeader`(pc 形态)· `GameWallet`(电脑端胶囊)· `GameFrame`(加载遮罩)· `LaunchFailureView`(失败遮罩)·
+   `GamePlay`(侧板)。原型里只为评审存在的 `.demo` 演示条、三方页侧板(★f 本批不做)、Crash 专属元素(倍数曲线 / 玩家列表 / 自动兑现)不搬。
+
+   ⚠️ 这几页的根节点、舞台、投注面板是**手机与电脑共用的同一份 DOM**,上面挂着 Tailwind 工具类
+   (`glass` / `rounded-3xl` / `p-4` / `h-[calc(…)]` …)。这里要压过它们,所以选择器一律写成「双类」或带 id,
+   而**只写在本文件的 min-width:1024px 块里** —— 手机那一半一条都读不到。 */
+@media (min-width: 1024px) {
+  /* ── 整页沉浸(原型 `body.immersive .gpage`):铺满视口,不受外壳内容列与 72px 导航影响 ─────────── */
+  .pc-gpage.pc-gpage, .nfgg-provider-failure-page.nfgg-provider-failure-page {
+    position: fixed; inset: 0; z-index: 30; height: auto; min-height: 0; margin: 0; gap: 0;
+    display: flex; flex-direction: column; background: var(--bg0); color: var(--txt); }
+  .pc-gpage > *, .nfgg-provider-failure-page > * { margin-top: 0 !important; }
+
+  /* ── GameHeader 56(原型 `.ghead`):左 返回大厅 · 游戏名 + 厂商 | 中 站点时钟 · 余额 · 刷新 · 充值 | 右 全屏 ── */
+  .pc-ghead.pc-ghead { height: 56px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; position: relative; z-index: 20;
+    background: var(--navbg); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .pc-ghead .pc-back { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 8px; border-radius: 10px; font-size: 13.5px; font-weight: 700; color: var(--mut); transition: .2s; flex: none; white-space: nowrap; }
+  .pc-ghead .pc-back:hover { background: var(--sur); color: var(--txt); }
+  .pc-ghead .pc-back svg { width: 16px; height: 16px; }
+  .pc-ghead .pc-gm { display: grid; width: 32px; height: 32px; border-radius: 9px; place-items: center; font-size: 17px; font-weight: 900; color: #fff; background: linear-gradient(135deg, var(--p1), var(--p2)); flex: none; }
+  .pc-ghead .pc-gt { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .pc-ghead .pc-gt > div:first-child { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; min-width: 0; flex: none; max-width: 60%; }
+  .pc-ghead .pc-gt h1, .pc-ghead .pc-gt > b { font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .pc-ghead .pc-vendor { font-style: normal; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 6px; color: var(--p2); background: color-mix(in srgb, var(--p1) 14%, transparent); white-space: nowrap; flex: none; }
+  /* 分类 · 返水 · 打码(真数据)在原型那一行里没有位置 —— 电脑端并进同一行,作一句弱化小字,不单开第二行 */
+  .pc-ghead .pc-gt > p, .pc-ghead .pc-gt > i { margin: 0; min-width: 0; flex: 1; font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-ghead .pc-clock { font-size: 11.5px; color: var(--mut); font-variant-numeric: tabular-nums; white-space: nowrap; padding: 0 6px; flex: none; }
+  /* 钱包胶囊(原型 `.ghead .mid .wallet`)+ 右侧钮组(原型 `.ghead .r`:▤ 侧板 · ⛶ 全屏)。原型里时钟与胶囊间距 8(`.mid` gap)、胶囊与钮组 12(`.ghead` gap) */
+  .pc-ghead .pc-clock { margin-right: -4px; }
+  .pc-gwallet { gap: 12px; }
+  .pc-gwpill { display: flex; align-items: center; height: 36px; padding: 0 4px 0 10px; border-radius: 12px; background: var(--sur); border: 1px solid var(--line); gap: 5px; }
+  .pc-gwpill b { font-size: 14.5px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .2px; white-space: nowrap; }
+  .pc-gwpill .pc-rf { width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; color: var(--mut); font-size: 14px; transition: .3s; }
+  .pc-gwpill .pc-rf:hover { color: var(--txt); background: var(--sur2); }
+  .pc-gwpill .pc-rf.spin { transform: rotate(360deg); }
+  .pc-gwpill .pc-dep { height: 30px; display: inline-flex; align-items: center; justify-content: center; padding: 0 11px; white-space: nowrap; flex: none; border-radius: 9px; font-size: 13px; font-weight: 800; color: #fff;
+    background: linear-gradient(120deg, var(--p1), var(--p2)); box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--p1) 80%, transparent); transition: .25s; }
+  .pc-gwpill .pc-dep:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .pc-gwallet .pc-gr { display: flex; gap: 4px; }
+  .pc-gwallet .pc-gr button { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--mut); font-size: 15px; transition: .2s; position: relative; }
+  .pc-gwallet .pc-gr button:hover { background: var(--sur); color: var(--txt); }
+  .pc-gwallet .pc-gr button.on { color: var(--p2); background: color-mix(in srgb, var(--p1) 14%, transparent); }
+
+  /* ── 舞台(原型 `.stage`):恒为深色画布,昼夜都一样 —— 所以舞台里的内容在明亮模式下改读夜间令牌,否则深字压深底 ── */
+  :root[data-mode="light"] .pc-gstage, :root[data-mode="light"] .pc-own-stage, :root[data-mode="light"] .nfgg-provider-failure-page .nfgg-provider-failure {
+    --txt: #EAF0FF; --mut: #93A0BC; --sur: rgba(255,255,255,.045); --sur2: rgba(255,255,255,.08);
+    --line: rgba(255,255,255,.09); --line2: rgba(255,255,255,.16);
+    --au-ink: #EAF0FF; --au-sub: #93A0BC; --au-chip: rgba(255,255,255,.08); --au-hair: rgba(255,255,255,.09); }
+
+  /* 三方:16:9 画面居中,宽高由 flex 吃满(不写 100dvh − N 以外的经验值:56 = 上面那条头的高度) */
+  /* 原型 `.gbody` 实际渲染带 18px 内边距(NOVA 游戏卡的 `.gbody{padding:18px}` 同名叠上去的,原型截图就是这样),舞台四周露 18px 底色 —— 照渲染结果搬 */
+  #game-stage.pc-gstage { flex: 1; min-height: 0; width: auto; margin: 18px; position: relative; display: grid; place-items: center; overflow: hidden; background: #04060b; }
+  #game-stage.pc-gstage > iframe { flex: none; width: min(100%, calc((100vh - 92px) * 16 / 9)); height: auto; aspect-ratio: 16 / 9; max-height: 100%; }
+  #game-stage.pc-gstage:fullscreen, #game-stage.pc-gstage.nfgg-pseudo-fs { margin: 0; }
+  #game-stage.pc-gstage:fullscreen > iframe, #game-stage.pc-gstage.nfgg-pseudo-fs > iframe { width: min(100%, calc(100vh * 16 / 9)); }
+  .pc-mask { position: absolute; inset: 0; z-index: 5; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: rgba(4,6,11,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; text-align: center; }
+  .pc-spin { width: 52px; height: 52px; border-radius: 50%; border: 4px solid rgba(255,255,255,.15); border-top-color: var(--p2); animation: pc-rot 1s linear infinite; }
+  @keyframes pc-rot { to { transform: rotate(360deg); } }
+  .pc-mask h3 { font-size: 18px; font-weight: 900; letter-spacing: 1px; }
+  .pc-mask p { font-size: 14px; color: rgba(255,255,255,.75); max-width: 420px; line-height: 1.7; }
+  .pc-mask .pc-steps { display: flex; gap: 18px; font-size: 12px; color: rgba(255,255,255,.55); }
+  .pc-mask .pc-steps b { color: #fff; }
+  .pc-mask .pc-steps .ok { color: #2ecc8f; }
+
+  /* 三方启动失败(原型 `.mask.error`):那张卡在电脑端变成舞台上的遮罩 —— 只写类别文案,绝不印对方原文(组件结构上印不出) */
+  .nfgg-provider-failure-page .nfgg-provider-failure.nfgg-provider-failure { flex: 1; min-height: 0; margin: 18px; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: #04060b; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: #fff; text-align: center; }
+  .nfgg-provider-failure-page .nfgg-provider-failure-icon { display: none; }
+  .nfgg-provider-failure-page .nfgg-provider-failure h1 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: 1px; }
+  .nfgg-provider-failure-page .nfgg-provider-failure p { margin: 0; font-size: 14px; color: rgba(255,255,255,.75); max-width: 420px; line-height: 1.7; }
+  .nfgg-provider-failure-page .nfgg-provider-failure-actions { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .nfgg-provider-failure-page .nfgg-provider-failure-actions > a.nfgg-provider-failure-primary,
+  .nfgg-provider-failure-page .nfgg-provider-failure-actions > button {
+    margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: auto; padding: 9px 20px; font-size: 14px; font-weight: 700; border-radius: 11px;
+    border: 1.5px solid var(--line2); color: var(--txt); background: var(--sur); box-shadow: none; transition: transform .25s, border-color .3s; }
+  .nfgg-provider-failure-page .nfgg-provider-failure-actions > a.nfgg-provider-failure-primary:hover,
+  .nfgg-provider-failure-page .nfgg-provider-failure-actions > button:hover { border-color: color-mix(in srgb, var(--p1) 60%, var(--line2)); transform: translateY(-3px); }
+  .nfgg-provider-failure-page .nfgg-provider-failure-actions > .pc-btn-pri { order: 1; }
+  .nfgg-provider-failure-page .nfgg-provider-failure-actions > button { order: 2; }
+  .nfgg-provider-failure-page .pc-ghead .pc-gt > div, .nfgg-provider-failure-page .pc-ghead .pc-gt { max-width: none; }
+
+  /* ── 自研(原型 `NFGG-PC-自研游戏.html`):左舞台 + 右 300 侧板;<1280 侧板折成 52 竖条,点开浮出 ─────────── */
+  .pc-own.pc-own { display: block; }
+  .pc-own .pc-own-head { position: absolute; top: 0; left: 0; right: 0; height: 56px; z-index: 20; }
+  .pc-own .nfgg-inhouse-game-layout { display: block; }
+  .pc-own .pc-own-stage.pc-own-stage { position: absolute; top: 74px; left: 18px; right: 318px; bottom: 18px; min-height: 0; margin: 0; padding: 56px 32px 24px;
+    border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: #04060b; overflow: auto; color: var(--au-ink); }
+  .pc-own .pc-own-stage > .flex-1 { width: 100%; max-width: 820px; margin: 0 auto; }
+  .pc-own-stage .pc-fair { position: absolute; right: 14px; top: 12px; z-index: 3; align-items: center; gap: 6px; font-size: 11px; color: rgba(255,255,255,.55); }
+  /* 原型 `.stage .hist`:最近结果在左上、让开 72px(左侧是客服钮与控制台);底部那条是手机形态,电脑端不再重复一份 */
+  .pc-own-stage .pc-ghist.pc-ghist { left: 72px; right: auto; top: 12px; }
+  .pc-own-stage .pc-ghist-m { display: none; }
+  .pc-own-stage .pc-fair b { color: #2ecc8f; }
+  .pc-own-stage .pc-fair span { font-variant-numeric: tabular-nums; }
+  .pc-own-stage .pc-fair:hover { color: rgba(255,255,255,.85); }
+
+  .pc-side { position: absolute; top: 74px; right: 18px; bottom: 18px; width: 300px; flex-direction: column; min-height: 0; z-index: 8;
+    border-left: 1px solid var(--line); background: var(--bg1); transition: width .25s; }
+  .pc-side .pc-sh { height: 44px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+  .pc-side .pc-sh button { flex: 1; height: 32px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--mut); }
+  .pc-side .pc-sh button.on { color: var(--txt); background: var(--sur); }
+  .pc-side .pc-fold { display: none; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; }
+  .pc-side .pc-fold button { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; color: var(--mut); }
+  .pc-side .pc-fold button:hover { background: var(--sur); color: var(--txt); }
+
+  /* 三个页签的内容:投注表单 / 「我的投注」是原有两块 DOM,电脑端被摆进侧板的位置(`--pc-pane-top` = 56 头 + 18 原型内边距 + 44 页签条) */
+  .pc-own { --pc-pane-top: 118px; }
+  .pc-own .pc-side-pane.pc-side-pane { position: absolute; top: var(--pc-pane-top); right: 18px; bottom: 18px; width: 300px; z-index: 9; margin: 0; padding: 12px;
+    overflow: auto; border: 0; border-radius: 0; box-shadow: none; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .pc-own .pc-side-pane::-webkit-scrollbar { width: 6px; }
+  .pc-own .pc-side-pane::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 3px; border: 0; }
+  .pc-own .nfgg-inhouse-bet.pc-side-pane { gap: 12px; }
+  .pc-own .nfgg-inhouse-bet .au-btn.w-full { height: 54px !important; border-radius: 14px; font-size: 17px; letter-spacing: 2px; }
+  /* 投注表单照原型 `.bet`(原有 DOM,只改长相):标签行 `.lab` · 金额框 `.amt`(输入 + ½ / 2× / 最大 收进同一个 46 高的框)· 快捷额 `.quick` */
+  .pc-own .nfgg-inhouse-bet > div:first-child > div:first-child { margin-bottom: 12px; }
+  .pc-own .nfgg-inhouse-bet > div:first-child > div:first-child > span { font-family: inherit; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--mut) !important; }
+  .pc-own .nfgg-inhouse-bet > div:first-child > div.flex.gap-2 { align-items: center; gap: 6px; height: 46px; padding: 0 6px 0 12px; border-radius: 12px; background: var(--sur); border: 1px solid var(--line); }
+  .pc-own .nfgg-inhouse-bet > div:first-child > div.flex.gap-2:focus-within { border-color: var(--p1); }
+  .pc-own .nfgg-inhouse-bet > div:first-child > div.flex.gap-2::before { content: "$"; color: var(--mut); font-weight: 700; }
+  .pc-own .nfgg-inhouse-bet > div:first-child > div.flex.gap-2 > input { padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; font-family: inherit; font-size: 17px; font-weight: 900; color: var(--txt) !important; }
+  .pc-own .nfgg-inhouse-bet > div:first-child > div.flex.gap-2 > .au-seg { flex: none; width: auto; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; font-size: 12px; font-weight: 800; color: var(--mut); background: var(--sur2); border: 1px solid var(--line); }
+  .pc-own .nfgg-inhouse-bet > div:first-child > div.flex.gap-2 > .au-seg:hover { color: var(--txt); }
+  .pc-own .nfgg-inhouse-bet > div:first-child > div.grid { margin-top: 12px; gap: 6px; }
+  .pc-own .nfgg-inhouse-bet .au-seg { height: 32px; border-radius: 9px; font-family: inherit; font-size: 12.5px; font-weight: 800; color: var(--mut); background: var(--sur); border: 1px solid var(--line); box-shadow: none; }
+  .pc-own .nfgg-inhouse-bet .au-seg[data-active="true"], .pc-own .nfgg-inhouse-bet .au-seg:hover { color: var(--txt); border-color: var(--p1); background: var(--sur); }
+  /* 玩法二选一(买大 / 买小、正 / 反)原型里没有这一格:选中与未选中用同一个高度,别让两颗按钮一高一矮 */
+  .pc-own .nfgg-inhouse-bet .grid-cols-2 > .au-btn-sm { height: 36px; border-radius: 12px; font-size: 13px; }
+
+  /* 「自动」页签(原型 `[data-pane="auto"] .bet`):正在接入,输入框禁用、不预填数字 */
+  .pc-auto { flex-direction: column; gap: 12px; }
+  .pc-auto .pc-lab { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--mut); display: flex; justify-content: space-between; align-items: center; }
+  .pc-auto .pc-lab .pc-soon { letter-spacing: .5px; font-size: 11px; padding: 3px 8px; }
+  .pc-auto .pc-auto-row { display: flex; align-items: center; gap: 8px; height: 42px; border-radius: 12px; background: var(--sur); border: 1px solid var(--line); padding: 0 12px; font-size: 13px; color: var(--txt); }
+  .pc-auto .pc-auto-row input { width: 64px; background: none; border: 0; outline: 0; font: inherit; font-weight: 900; color: var(--txt); text-align: right; }
+  .pc-auto .pc-auto-row input::placeholder { color: var(--mut); }
+  .pc-auto .pc-auto-row small { color: var(--mut); font-size: 12px; margin-left: auto; }
+  .pc-auto .pc-go { height: 54px; border-radius: 14px; font-size: 17px; font-weight: 900; letter-spacing: 2px; color: #fff; background: linear-gradient(120deg, var(--p1), var(--p2));
+    box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--p1) 80%, transparent); transition: .2s; }
+  .pc-auto .pc-go:hover { transform: translateY(-2px); }
+  .pc-auto .pc-rules { font-size: 11.5px; color: var(--mut); line-height: 1.7; }
+
+  /* 「记录」页签 = 原有「我的投注」:300 宽里只留 Nonce · 结果 · 派彩 三列(投注额与展开提示在点开的详情里都有) */
+  .pc-own .pc-log .nfgg-inhouse-history-head { padding: 0 0 8px; }
+  .pc-own .pc-log [class*="grid-cols-[.6fr"] { grid-template-columns: 52px 1fr auto !important; padding-left: 4px; padding-right: 4px; }
+  .pc-own .pc-log [class*="grid-cols-[.6fr"] > :nth-child(2), .pc-own .pc-log [class*="grid-cols-[.6fr"] > :nth-child(5) { display: none; }
+  .pc-own .pc-log .nfgg-inhouse-history-row { padding-left: 4px; padding-right: 4px; }
+  .pc-own .pc-log .nfgg-inhouse-history-row [class*="grid-cols-[.6fr"] { padding: 0; }
+  .pc-own .pc-log [class*="sm:grid-cols-2"] { grid-template-columns: 1fr; padding-left: 4px; padding-right: 4px; }
+
+  /* 游戏头「▤」收起整块侧板(原型 `html:not([data-side="on"]) .side{display:none}`),各屏宽同一语义;选择器比 <1280 那组多一级,顺序无关 */
+  .pc-own[data-pc-side="off"] .pc-own-stage.pc-own-stage { right: 18px; }
+  .pc-own[data-pc-side="off"] .pc-side, .pc-own[data-pc-side="off"] .pc-side-pane.pc-side-pane { display: none !important; }
+
+  @media (max-width: 1279px) {
+    .pc-own .pc-own-stage.pc-own-stage { right: 70px; }
+    .pc-own .pc-side { width: 52px; }
+    .pc-own .pc-side .pc-fold { display: flex; }
+    .pc-own .pc-side .pc-sh { display: none; }
+    .pc-own:not([data-pc-side="open"]) .pc-side-pane { display: none !important; }
+    .pc-own[data-pc-side="open"] { --pc-pane-top: 162px; }
+    .pc-own[data-pc-side="open"] .pc-side { width: 300px; z-index: 30; box-shadow: var(--shadow); }
+    .pc-own[data-pc-side="open"] .pc-side-pane.pc-side-pane { z-index: 31; }
+    .pc-own[data-pc-side="open"] .pc-side .pc-sh { display: flex; }
+    .pc-own[data-pc-side="open"] .pc-side .pc-fold { flex-direction: row; justify-content: flex-end; padding: 4px 8px; height: 44px; flex: none; border-bottom: 1px solid var(--line); }
+    .pc-own[data-pc-side="open"] .pc-side .pc-fold [data-fold] { width: auto; padding: 0 10px; display: flex; align-items: center; gap: 4px; }
+    .pc-own[data-pc-side="open"] .pc-side .pc-fold [data-fold]::after { content: "收起"; font-size: 12px; font-weight: 700; }
+  }
+}

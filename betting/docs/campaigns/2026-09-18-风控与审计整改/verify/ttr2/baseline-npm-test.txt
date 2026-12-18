@@ -1,0 +1,4 @@
+# tests 7774
+# pass 7774
+# fail 0
+EXIT=0

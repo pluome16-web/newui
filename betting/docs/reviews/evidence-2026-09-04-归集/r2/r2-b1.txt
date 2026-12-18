@@ -1,0 +1,13 @@
+LOWER= 0xababcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdef12 
+UPPER= 0xABABCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDEF12 (len 68 )
+POST lower: {"ok":true,"data":{"recorded":true,"duplicate":false}}  POST UPPER: {"ok":true,"data":{"recorded":false,"duplicate":true}}
+rows after two POSTs of the same tx (case-variant): 1 [{"txHash":"0xababcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdef12","status":"PENDING","usdCents":"100"}]
+存量注入后(自愈前)累计 = 300
+verify result: {"verified":1,"mismatched":0,"skipped":0}
+rows after verify round:
+    VERIFIED 0x9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a 100 
+    MISMATCH 0xABABCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDEF12 100 同一 txHash 的大小写变体重复行(归一化后与另一行撞锚),不计入累计 ——
+    VERIFIED 0xababcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdef12 100 
+累计已归集 (status != MISMATCH): count= 2  usdCents= 200  (真实链上 2 笔 = 200 分)
+fixture cleaned
+EXIT=0

@@ -1,0 +1,2 @@
+          tenantId, type: 'PAYOUT', reference: `lottery-void:${drawId}:${userId}:${anchorBetId}`,
+          idempotencyKey: `lottery-void:${drawId}:${userId}:${anchorBetId}`,

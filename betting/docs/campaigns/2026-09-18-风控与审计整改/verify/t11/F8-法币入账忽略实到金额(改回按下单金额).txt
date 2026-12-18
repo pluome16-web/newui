@@ -1,0 +1,27 @@
+证伪 F8 · 法币入账忽略实到金额(改回按下单金额)
+文件:src/lib/manualDepositSpec.ts(已用字节级备份恢复并回读比对)
+判据:单测 test/manualDepositEntry.test.ts test/manualDepositSpec.test.ts test/fundsHardening.test.ts test/tenantScopeGuard.test.ts test/auditSameTx.test.ts test/riskTypeLabels.test.ts test/approvalWiring.test.ts + 新 HTTP E2E
+
+── 单测(退出码 1,只留红的用例与汇总)──
+not ok 130 - 法币实到金额:填 100 而下单 10,000,000 → 入账 $100(不是下单额);不填 → 下单金额
+  error: '填了实到 100 却算成 1000000000'
+not ok 132 - 法币:金额为 0 / 负数一律拒;非法金额与没有汇率的币种照旧抛(自动路径行为不变,调用方自己 catch)
+  error: 'Missing expected exception.'
+# tests 167
+# pass 165
+# fail 2
+
+── E2E(scripts/e2e-manual-deposit-http.ts)退出码 1,红处 ──
+最后一个通过的断言:
+  ✓ 确认到账:没配上限的租户 = $1,000,超限被拒并说出「上限多少、在哪一页改」,订单余额没动
+红:
+❌ T11 人工入账统一入口 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 实到 100 的入账应通过:单笔人工入账不得超过 1000.00 USD(本次 10000000.00)。上限在「资金限额」页(/admin/limits)的「人工入账单笔上限」调整;填 0 = 不限
+
+400 !== 200
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:182:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:182:10)
+EXIT=1

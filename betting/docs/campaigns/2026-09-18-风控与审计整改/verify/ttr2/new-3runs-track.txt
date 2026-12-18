@@ -1,0 +1,41 @@
+ttr-seed 就绪,localhost 绑在它上面
+──── 第 1 次:跑前 localhost -> ttr-seed;e2e-track 域名残留 0;玩家残留 0
+  ✓ 匿名请求被拒(401)
+  ✓ 白名单外 type 被拒且零落库
+  ✓ 路径模板化落库,query 与其中的值都没进表
+  ✓ 租户只认会话;请求体带 tenantId 直接被拒
+  ✓ 白名单外路径不落库,也不降级成杂项桶
+  ✓ 心跳落库
+  ✓ 心跳时间闸生效:同窗口重复上报不落库
+  ✓ 注册落一条 user.registered,且只带布尔不带邀请码原文
+  ✓ 登出落一条 user.logout(取人在销毁会话之前)
+
+✅ /api/track E2E 通过(9 项)
+──── 第 1 次:EXIT=0;跑后 localhost -> ttr-seed;e2e-track 域名残留 0;玩家残留 0
+──── 第 2 次:跑前 localhost -> ttr-seed;e2e-track 域名残留 0;玩家残留 0
+  ✓ 匿名请求被拒(401)
+  ✓ 白名单外 type 被拒且零落库
+  ✓ 路径模板化落库,query 与其中的值都没进表
+  ✓ 租户只认会话;请求体带 tenantId 直接被拒
+  ✓ 白名单外路径不落库,也不降级成杂项桶
+  ✓ 心跳落库
+  ✓ 心跳时间闸生效:同窗口重复上报不落库
+  ✓ 注册落一条 user.registered,且只带布尔不带邀请码原文
+  ✓ 登出落一条 user.logout(取人在销毁会话之前)
+
+✅ /api/track E2E 通过(9 项)
+──── 第 2 次:EXIT=0;跑后 localhost -> ttr-seed;e2e-track 域名残留 0;玩家残留 0
+──── 第 3 次:跑前 localhost -> ttr-seed;e2e-track 域名残留 0;玩家残留 0
+  ✓ 匿名请求被拒(401)
+  ✓ 白名单外 type 被拒且零落库
+  ✓ 路径模板化落库,query 与其中的值都没进表
+  ✓ 租户只认会话;请求体带 tenantId 直接被拒
+  ✓ 白名单外路径不落库,也不降级成杂项桶
+  ✓ 心跳落库
+  ✓ 心跳时间闸生效:同窗口重复上报不落库
+  ✓ 注册落一条 user.registered,且只带布尔不带邀请码原文
+  ✓ 登出落一条 user.logout(取人在销毁会话之前)
+
+✅ /api/track E2E 通过(9 项)
+──── 第 3 次:EXIT=0;跑后 localhost -> ttr-seed;e2e-track 域名残留 0;玩家残留 0
+EXIT=0

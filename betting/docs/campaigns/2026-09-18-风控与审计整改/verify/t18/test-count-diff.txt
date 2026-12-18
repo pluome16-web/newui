@@ -1,0 +1,11 @@
+# npm test 测试总数对比:改前基线(派单提交 2be75a58 的独立 worktree)vs 改后(本提交)
+baseline:
+# tests 6573
+# pass 6573
+# fail 0
+after:
+# tests 6583
+# pass 6583
+# fail 0
+差值 +10 = 新单测文件 8 条 + 夹具收尾守卫对新脚本 e2e-mock-fiat-http.ts 逐个生成的 2 条(④ 收尾接在共享出口 · ⑪ runE2E 用户不许自己 process.exit)
+EXIT=0

@@ -1,0 +1,23 @@
+注入:src/lib/riskTypeLabels.ts 把事件型 big_win(大额中奖)误登记成行为型 —— 它的按期锚会被案件的覆盖写冲突
+命令:npx tsx --test test/riskCaseModel.test.ts
+
+红的那几条(核过:报错点名了被拆掉的那一项):
+not ok 2 - 种类登记:行为型恰为 PRD 定的那 9 种(集合相等,多一个少一个都红)
+    error: |-
+    行为型的集合变了 —— 多一个 = 某种「一事一条」的告警被合并掉(运营再也看不到第二笔);少一个 = 那一类又开始按次刷屏、刷分
+    + actual - expected
+    [
+    'bet_velocity',
+    +   'big_win',
+    'deposit_velocity',
+    'hedge_betting',
+    'large_bet',
+    'large_deposit',
+    'large_withdrawal',
+not ok 3 - 种类登记:其余全是事件型,且大额中奖在里面(它的按期锚不许被案件覆盖写冲突)
+    error: |-
+    Expected values to be strictly equal:
+    10 !== 11
+
+恢复:cp 备份回写并回读确认 = OK
+EXIT=1

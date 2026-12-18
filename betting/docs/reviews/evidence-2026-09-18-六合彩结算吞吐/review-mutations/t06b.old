@@ -1,0 +1,1 @@
+      const toSend = group.filter((w) => freshIds.has(w.userId) && !legacyWin.has(w.userId));

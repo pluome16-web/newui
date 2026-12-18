@@ -1,0 +1,3 @@
+npm run docs:check 于提交 b19946ae859eeb4cdf32676b4866c9575f577572(角标返工后的代码终点)
+docs:check 通过 — 清单与代码一致(110 模型 / 214 路由 / 521 lib)。
+EXIT=0

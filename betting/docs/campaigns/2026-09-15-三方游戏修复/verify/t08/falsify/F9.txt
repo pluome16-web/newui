@@ -1,0 +1,26 @@
+# F9 · 读侧兼容对方原始大写形状(给夹具直写留门)
+# 文件:src/lib/roundInfoSpec.ts
+# 原文:'  if (!Array.isArray(stored)) return null;\n  const out: RoundInfoLeg[] = [];'
+# 改成:'  if (!Array.isArray(stored)) return null;\n  const up = parseRoundInfo(stored); if (up) return up;\n  const out: RoundInfoLeg[] = [];'
+
+$ npm test   (RUNNER_DB=betting_test_t08;97s)
+not ok 4705 - T08 读库 ③:不兼容对方原始大写形状(有意 —— 兼容就是给「夹具直写原始格式」留一条永远绿的路)
+  ---
+  duration_ms: 2.214333
+  type: 'test'
+  location: '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/98c45a78-0d78-495b-8f02-96546acaac3a/scratchpad/wtf/test/roundInfoSpec.test.ts:2:14350'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + [
+    +   {
+    +     betPerLine: '0.5',
+# tests 6211
+# pass 6210
+# fail 1
+[该命令] EXIT=1
+
+各命令退出码 [1]
+EXIT=1

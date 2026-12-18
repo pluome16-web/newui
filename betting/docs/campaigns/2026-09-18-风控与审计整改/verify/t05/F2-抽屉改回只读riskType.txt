@@ -1,0 +1,18 @@
+# 证伪 F2-抽屉改回只读riskType
+# 被拆文件:src/app/admin/withdrawals/WithdrawalsManager.tsx
+# 拆法:把「<Text>{riskReasonText(detailRow)}</Text>」换成「<Text>{detailRow.riskType ? riskTypeLabel(detailRow.riskType) : '未注明类型'}</Text>」
+# 备份:改前一刻 cp 的字节级备份(本份专用,用完即删);恢复只用这份,恢复命令里没有 git
+
+## 守卫:test/riskWithdrawalUi.test.ts(经本机重活闸)
+not ok 3 - ② 提现详情抽屉的「风控标记」读全部原因,与列表悬停同一个函数
+not ok 4 - ② 原因口径只有一份:riskReasonText 只定义一次,登记表只在它里面被调
+error: '详情抽屉的风控标记没调 riskReasonText —— 一笔同时命中两类的提现,抽屉里只看得到一个原因'
+error: |-
+提现页在 riskReasonText 之外还有 1 处自己拼原因名 —— 口径只许一份,别处一律调 riskReasonText
+# tests 7
+# pass 5
+# fail 2
+GUARD_EXIT=1
+
+# 恢复核对:与改前备份逐字节一致 = True
+EXIT=1

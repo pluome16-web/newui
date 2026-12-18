@@ -1,0 +1,7 @@
+注入:src/lib/riskDetailSpec.ts 里整条 chargeback 的详情登记删掉(漏登记一种类型)
+命令:npm run typecheck
+
+红的那几条(报错点名了被拆掉的那一项):
+src/lib/riskDetailSpec.ts(99,14): error TS2741: Property 'chargeback' is missing in type … but required in type 'Readonly<Record<"large_bet" | … | "high_risk_user", readonly RiskDetailField[]>>'.
+
+EXIT=2

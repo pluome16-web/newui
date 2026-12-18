@@ -1,0 +1,12 @@
+F1b · 拆掉:listForOperator 的 unread 不再由 countUnreadForOperator 给,改回「列表里 read === false 的条数」(第二种形态:页面与角标各数一遍)
+被拆位置:src/lib/notifications.ts listForOperator 的返回值(改前 cp 字节备份,恢复只用 cp;恢复后回读:unread: await countUnreadForOperator 那一行在)
+----- 失败的用例与报错文案(节选自原始输出,逐行未改)-----
+not ok 6 - ①f 未读数是**全量**口径,不是「这 50 条里的未读」:60 条未读、只露出 50 条,数仍是 60;「全部已读」把 60 条全标掉
+    未读数被列表长度截断了 —— 收件箱里有 60 条未读,角标却说 50
+    50 !== 60
+not ok 9 - ②a 共用受众条件:列表与计数都走 operatorInboxAudience,且租户条件写在各自的查询点上
+  error: 'listForOperator 的 unread 不再由 countUnreadForOperator 给 —— 页面里的未读数与角标会各算一遍'
+# tests 18
+# pass 16
+# fail 2
+EXIT=1

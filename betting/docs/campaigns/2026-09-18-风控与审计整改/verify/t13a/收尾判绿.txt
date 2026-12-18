@@ -1,0 +1,23 @@
+T13a 收尾判绿(在提交之后的 worktree 上跑;判绿只认退出码,原始日志在 worktree 里以 .log 存着、已被忽略)
+
+代码提交:35ef0ce2(一:取值层搬进纯层)· dfbb449b(二:放松判定 + 登记方向 + 审计标 weakened)
+基线:5253b739 派单提交,全量 # tests 6744。
+
+npm run typecheck                      EXIT=0
+npm test                               # tests 6824 / # pass 6824 / # fail 0   EXIT=0
+npm run docs:check                     EXIT=0(清单与代码一致:105 模型 / 203 路由 / 469 lib)
+scripts/e2e-control-weakening-http.ts  EXIT=0(8 组断言;betting_test 自建租户 e2e-t13a-<ts>,跑完由 runE2E 清,回查 0 行)
+scripts/e2e-approvals.ts               EXIT=0(既有,断言一字未改)
+scripts/e2e-approval-wiring-http.ts    EXIT=0(既有,断言一字未改)
+
+# tests 差值 6744 → 6824 = +80:test/controlWeakening.test.ts 71 条 + test/fundsGateValues.test.ts 7 条
+  + 新 E2E 脚本进清理登记表后 test/e2eCleanupGuard.test.ts 为它多出两条(「收尾接在共享出口上」「runE2E 用户不许自己 process.exit」)。
+  既有测试一条没少。隔离守卫 test/tenantScopeGuard.test.ts · test/rawSqlTenantGuard.test.ts 在全量里绿。
+
+既有守卫改锚(意图不变;红得对——被扫的代码搬走了 / 登记项多了必填字段):
+  · test/riskRulesZod.test.ts「这两项真的有人读」:risk.ts 的 riskRules 解析本体搬进 riskRulesSpec.resolveRiskRules,改钉搬去的地方,并加「risk.ts 仍是调它」与两条直接比值
+  · test/lotteryPostSettle.test.ts ⑨:大奖规则读点的扫描面 = risk.ts + riskRulesSpec.ts 合起来,并钉 riskRules 仍是调纯层
+  · test/passwordReset.test.ts「四条路径统一 24 小时」/ test/payoutMode.test.ts:提现规则解析搬进 parseWithdrawalConfig,原来钉的源码行(num(w.resetCooldownHours / parsePayoutMode(w.payoutMode))随之搬走,改成直接喂值并钉 withdrawalConfig 仍是调它
+  · test/configAudit.test.ts ⑧ / test/checkinSwitch.test.ts / test/manualDepositEntry.test.ts:登记项与审计 metadata 多了字段,不再钉对象字面量的收尾 },钉「中文名 + 展示格式仍在 / summary 与 changes 仍进 metadata」这件事本身
+
+证伪:本目录 F1–F16 共 16 份,每份末行 EXIT=1,红的用例文案点名被拆的那一项,恢复只用改前 cp 的字节级备份并 cmp 一致。

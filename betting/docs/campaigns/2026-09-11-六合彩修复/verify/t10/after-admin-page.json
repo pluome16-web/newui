@@ -1,0 +1,181 @@
+{
+  "w1350": {
+    "vw": 1350,
+    "ths": [
+      "注单号:160",
+      "期号:120",
+      "用户:180",
+      "投注:240",
+      "注额:130",
+      "派彩:130",
+      "状态:190"
+    ],
+    "colSum": 1150,
+    "tableW": 1150,
+    "containerW": 1037,
+    "scrollW": 1150,
+    "hScroll": true,
+    "rows": [
+      {
+        "cells": "T10-V-OPEN | t10-verify-player | 特码 07 | $10.00 | $0.00 | 待开奖",
+        "tag": "ant-tag-gold",
+        "tagW": 52,
+        "cellW": 190,
+        "cellPad": "8px/8px",
+        "overflowPx": -122,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-SET | t10-verify-player | 特码 07 | $10.00 | $40.00 | 已中奖",
+        "tag": "ant-tag-green",
+        "tagW": 52,
+        "cellW": 190,
+        "cellPad": "8px/8px",
+        "overflowPx": -122,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-SET | t10-verify-player | 特码 07 | $10.00 | $10.00 | 和局退款",
+        "tag": "ant-tag-blue",
+        "tagW": 64,
+        "cellW": 190,
+        "cellPad": "8px/8px",
+        "overflowPx": -110,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-SET | t10-verify-player | 特码 07 | $10.00 | $0.00 | 已撤单",
+        "tag": "ant-tag-default",
+        "tagW": 52,
+        "cellW": 190,
+        "cellPad": "8px/8px",
+        "overflowPx": -122,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-REV | t10-verify-player | 特码 07 | $10.00 | $0.00 | 整期冲正 · 已撤销",
+        "tag": "ant-tag-red",
+        "tagW": 110,
+        "cellW": 190,
+        "cellPad": "8px/8px",
+        "overflowPx": -64,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-REV | t10-verify-player | 特码 07 | $10.00 | $40.00 | 整期冲正 · 已撤销",
+        "tag": "ant-tag-red",
+        "tagW": 110,
+        "cellW": 190,
+        "cellPad": "8px/8px",
+        "overflowPx": -64,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-VOID | t10-verify-player | 特码 07 | $10.00 | $0.00 | 期次作废退款",
+        "tag": "ant-tag-orange",
+        "tagW": 88,
+        "cellW": 190,
+        "cellPad": "8px/8px",
+        "overflowPx": -86,
+        "h": 49
+      }
+    ],
+    "selects": 3
+  },
+  "w1920": {
+    "vw": 1920,
+    "ths": [
+      "注单号:224",
+      "期号:168",
+      "用户:252",
+      "投注:335",
+      "注额:182",
+      "派彩:182",
+      "状态:266"
+    ],
+    "colSum": 1609,
+    "tableW": 1607,
+    "containerW": 1607,
+    "scrollW": 1607,
+    "hScroll": false,
+    "rows": [
+      {
+        "cells": "T10-V-OPEN | t10-verify-player | 特码 07 | $10.00 | $0.00 | 待开奖",
+        "tag": "ant-tag-gold",
+        "tagW": 52,
+        "cellW": 266,
+        "cellPad": "8px/8px",
+        "overflowPx": -198,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-SET | t10-verify-player | 特码 07 | $10.00 | $40.00 | 已中奖",
+        "tag": "ant-tag-green",
+        "tagW": 52,
+        "cellW": 266,
+        "cellPad": "8px/8px",
+        "overflowPx": -198,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-SET | t10-verify-player | 特码 07 | $10.00 | $10.00 | 和局退款",
+        "tag": "ant-tag-blue",
+        "tagW": 64,
+        "cellW": 266,
+        "cellPad": "8px/8px",
+        "overflowPx": -186,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-SET | t10-verify-player | 特码 07 | $10.00 | $0.00 | 已撤单",
+        "tag": "ant-tag-default",
+        "tagW": 52,
+        "cellW": 266,
+        "cellPad": "8px/8px",
+        "overflowPx": -198,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-REV | t10-verify-player | 特码 07 | $10.00 | $0.00 | 整期冲正 · 已撤销",
+        "tag": "ant-tag-red",
+        "tagW": 110,
+        "cellW": 266,
+        "cellPad": "8px/8px",
+        "overflowPx": -139,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-REV | t10-verify-player | 特码 07 | $10.00 | $40.00 | 整期冲正 · 已撤销",
+        "tag": "ant-tag-red",
+        "tagW": 110,
+        "cellW": 266,
+        "cellPad": "8px/8px",
+        "overflowPx": -139,
+        "h": 49
+      },
+      {
+        "cells": "T10-V-VOID | t10-verify-player | 特码 07 | $10.00 | $0.00 | 期次作废退款",
+        "tag": "ant-tag-orange",
+        "tagW": 88,
+        "cellW": 266,
+        "cellPad": "8px/8px",
+        "overflowPx": -162,
+        "h": 49
+      }
+    ],
+    "selects": 3
+  },
+  "statusOptions": [
+    "待开奖",
+    "已中奖",
+    "未中奖",
+    "和局退款",
+    "已撤单",
+    "期次作废退款",
+    "整期冲正 · 已撤销"
+  ],
+  "consoleErrors": [
+    "http 404 @ http://localhost:3011/favicon.ico",
+    "log: Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3011/favicon.ico"
+  ]
+}

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KRW - South Korean Won</title>
+  <link rel="stylesheet" href="../../../style.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back-link" href="../../../index.html">返回文档首页</a>
+    <section class="card">
+      <div class="card-head">
+        <h1>KRW - South Korean Won</h1>
+        <div class="muted">API-V3</div>
+      </div>
+      <article class="markdown-body"><h1>KRW - South Korean Won</h1>
+<blockquote>
+<p>This page supplements the request parameters that differ for the current currency under the payin submit API.
+For common content such as request URL, method, headers, signature rules, response parameters, and response examples, please refer to the parent Overview document.</p>
+</blockquote>
+<h2>Complete Request Parameters</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mid</td>
+<td>Number</td>
+<td>Yes</td>
+<td>Merchant ID，Log in to the merchant's back-end to obtain or consult with the customer service.</td>
+</tr>
+<tr>
+<td>amount</td>
+<td>String</td>
+<td>Yes</td>
+<td>Order amount, unit=&gt; Yuan, maximum 2 decimal places retained</td>
+</tr>
+<tr>
+<td>order_no</td>
+<td>String</td>
+<td>Yes</td>
+<td>Merchant Order No.</td>
+</tr>
+<tr>
+<td>gateway</td>
+<td>String</td>
+<td>Yes</td>
+<td>Channel Code，Obtain via merchant backend or contact customer service</td>
+</tr>
+<tr>
+<td>ip</td>
+<td>String</td>
+<td>Yes</td>
+<td>Customer IP Address (Supports IPv6). Must provide real user IP to avoid fraud risks</td>
+</tr>
+<tr>
+<td>notify_url</td>
+<td>String</td>
+<td>Yes</td>
+<td>Asynchronous Notification URL</td>
+</tr>
+<tr>
+<td>sign</td>
+<td>String</td>
+<td>Yes</td>
+<td>Signature</td>
+</tr>
+<tr>
+<td>bank_name</td>
+<td>String</td>
+<td>Yes</td>
+<td>Bank name</td>
+</tr>
+<tr>
+<td>card_no</td>
+<td>String</td>
+<td>Yes</td>
+<td>Bank card number</td>
+</tr>
+<tr>
+<td>card_name</td>
+<td>String</td>
+<td>Yes</td>
+<td>Remitter's Real Name</td>
+</tr>
+</tbody>
+</table>
+<h2>Request Parameters Example</h2>
+<pre><code class="language-json">{
+    &quot;mid&quot;: &quot;1&quot;,
+    &quot;amount&quot;: &quot;300.00&quot;,
+    &quot;order_no&quot;: &quot;TEST202605070001&quot;,
+    &quot;gateway&quot;: &quot;test&quot;,
+    &quot;ip&quot;: &quot;127.0.0.1&quot;,
+    &quot;notify_url&quot;: &quot;http://localhost:8088/notify&quot;,
+    &quot;sign&quot;: &quot;ZwPH8aGntuBapKIYkRmf42r43v8=&quot;,
+    &quot;bank_name&quot;: &quot;test bank&quot;,
+    &quot;card_no&quot;: &quot;6228480858849356671&quot;,
+    &quot;card_name&quot;: &quot;test&quot;
+}
+</code></pre>
+<h2>Response Parameters</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>code</td>
+<td>Number</td>
+<td>Yes</td>
+<td>200=&gt;Success，-9999=&gt;Failed</td>
+</tr>
+<tr>
+<td>message</td>
+<td>String</td>
+<td>Yes</td>
+<td>Response Message</td>
+</tr>
+<tr>
+<td>data</td>
+<td>Object</td>
+<td>Optional</td>
+<td>Returned only when request succeeds</td>
+</tr>
+<tr>
+<td>        url</td>
+<td>String</td>
+<td>Optional</td>
+<td>Payment Link</td>
+</tr>
+<tr>
+<td>        no</td>
+<td>String</td>
+<td>Optional</td>
+<td>System Order No.</td>
+</tr>
+<tr>
+<td>        order_no</td>
+<td>String</td>
+<td>Optional</td>
+<td>Merchant Order No.</td>
+</tr>
+<tr>
+<td>        pay_amount</td>
+<td>String</td>
+<td>Optional</td>
+<td>Payment Amount</td>
+</tr>
+<tr>
+<td>        bankCode</td>
+<td>String</td>
+<td>Optional</td>
+<td>Bank Code</td>
+</tr>
+<tr>
+<td>        bankName</td>
+<td>String</td>
+<td>Optional</td>
+<td>Bank Name</td>
+</tr>
+<tr>
+<td>        bankBranch</td>
+<td>String</td>
+<td>Optional</td>
+<td>Bank Branch</td>
+</tr>
+<tr>
+<td>        cardNo</td>
+<td>String</td>
+<td>Optional</td>
+<td>Bank Card Number / Alipay/WeChat/Digital RMB Account</td>
+</tr>
+<tr>
+<td>        cardName</td>
+<td>String</td>
+<td>Optional</td>
+<td>Cardholder Name</td>
+</tr>
+<tr>
+<td>        qrCodeUrl</td>
+<td>String</td>
+<td>Optional</td>
+<td>QR Code URL</td>
+</tr>
+</tbody>
+</table>
+</article>
+    </section>
+  </div>
+</body>
+</html>

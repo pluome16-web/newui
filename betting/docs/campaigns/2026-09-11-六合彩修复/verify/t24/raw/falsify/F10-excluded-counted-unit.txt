@@ -1,0 +1,180 @@
+TAP version 13
+# Subtest: 有效注 · PENDING 计入
+ok 1 - 有效注 · PENDING 计入
+  ---
+  duration_ms: 0.545875
+  type: 'test'
+  ...
+# Subtest: 有效注 · WON 计入
+ok 2 - 有效注 · WON 计入
+  ---
+  duration_ms: 0.100083
+  type: 'test'
+  ...
+# Subtest: 有效注 · LOST 计入
+ok 3 - 有效注 · LOST 计入
+  ---
+  duration_ms: 0.079875
+  type: 'test'
+  ...
+# Subtest: 有效注 · DRAWN 计入
+ok 4 - 有效注 · DRAWN 计入
+  ---
+  duration_ms: 0.043834
+  type: 'test'
+  ...
+# Subtest: 有效注 · CANCELED 不计入
+ok 5 - 有效注 · CANCELED 不计入
+  ---
+  duration_ms: 0.041334
+  type: 'test'
+  ...
+# Subtest: 有效注 · VOIDED 不计入
+ok 6 - 有效注 · VOIDED 不计入
+  ---
+  duration_ms: 0.034083
+  type: 'test'
+  ...
+# Subtest: **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+ok 7 - **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+  ---
+  duration_ms: 0.4055
+  type: 'test'
+  ...
+# Subtest: 排除清单由全集表推出,且恰好是撤单与作废
+ok 8 - 排除清单由全集表推出,且恰好是撤单与作废
+  ---
+  duration_ms: 0.050542
+  type: 'test'
+  ...
+# Subtest: where 片段每次给新对象 —— 调用方改了不会污染下一次
+ok 9 - where 片段每次给新对象 —— 调用方改了不会污染下一次
+  ---
+  duration_ms: 0.206042
+  type: 'test'
+  ...
+# Subtest: **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+ok 10 - **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+  ---
+  duration_ms: 0.847166
+  type: 'test'
+  ...
+# Subtest: **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+ok 11 - **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+  ---
+  duration_ms: 0.577708
+  type: 'test'
+  ...
+# Subtest: **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+ok 12 - **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+  ---
+  duration_ms: 0.206167
+  type: 'test'
+  ...
+# Subtest: **src/lib/risk.ts · evaluateWithdrawalRisk 的六合彩统计必须带有效注谓词** —— 提现风控「充值后投注不足」的已投注额
+ok 13 - **src/lib/risk.ts · evaluateWithdrawalRisk 的六合彩统计必须带有效注谓词** —— 提现风控「充值后投注不足」的已投注额
+  ---
+  duration_ms: 0.65725
+  type: 'test'
+  ...
+# Subtest: 合成:自研已结算 + 三方净额 + 六合彩有效注;被排除的部分只进明细
+not ok 14 - 合成:自研已结算 + 三方净额 + 六合彩有效注;被排除的部分只进明细
+  ---
+  duration_ms: 2.041625
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/clever-morse-616453/test/withdrawalPassThrough.test.ts:2:1237'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    176n !== 160n
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 160n
+  actual: 176n
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/clever-morse-616453/test/withdrawalPassThrough.test.ts:24:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: 作废局与撤单作废的注**不许**加进已投注(只进明细)
+not ok 15 - 作废局与撤单作废的注**不许**加进已投注(只进明细)
+  ---
+  duration_ms: 0.276667
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/clever-morse-616453/test/withdrawalPassThrough.test.ts:2:1801'
+  failureType: 'testCodeFailure'
+  error: |-
+    作废 / 撤单的金额被算进了已投注
+    
+    20000n !== 0n
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0n
+  actual: 20000n
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/clever-morse-616453/test/withdrawalPassThrough.test.ts:30:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 三方:退款多于窗口内下注时扣到 0 为止,不许扣成负数吃掉别的来源
+ok 16 - 三方:退款多于窗口内下注时扣到 0 为止,不许扣成负数吃掉别的来源
+  ---
+  duration_ms: 11.431292
+  type: 'test'
+  ...
+# Subtest: 扣除明细恰好三个字段、字符串形式(与 depositedCents 同形)
+ok 17 - 扣除明细恰好三个字段、字符串形式(与 depositedCents 同形)
+  ---
+  duration_ms: 0.513917
+  type: 'test'
+  ...
+# Subtest: **自研**:进已投注的那条局查询必须只算 SETTLED(作废局不算)
+ok 18 - **自研**:进已投注的那条局查询必须只算 SETTLED(作废局不算)
+  ---
+  duration_ms: 0.195875
+  type: 'test'
+  ...
+# Subtest: **三方**:下注减去这些下注的退款(按原注时间、只查这个玩家),回查失败必须抛出
+ok 19 - **三方**:下注减去这些下注的退款(按原注时间、只查这个玩家),回查失败必须抛出
+  ---
+  duration_ms: 0.608958
+  type: 'test'
+  ...
+# Subtest: **六合彩**:进已投注的那条注单查询必须带有效注谓词(撤单 / 作废不算)
+ok 20 - **六合彩**:进已投注的那条注单查询必须带有效注谓词(撤单 / 作废不算)
+  ---
+  duration_ms: 0.097166
+  type: 'test'
+  ...
+# Subtest: 判定与详情都读合成结果:比较用 wageredCents,打标详情展开 deductions
+ok 21 - 判定与详情都读合成结果:比较用 wageredCents,打标详情展开 deductions
+  ---
+  duration_ms: 0.077
+  type: 'test'
+  ...
+# Subtest: **提现接口**:风控评估抛错 → 强制转人工,且发生在自动放行之前
+ok 22 - **提现接口**:风控评估抛错 → 强制转人工,且发生在自动放行之前
+  ---
+  duration_ms: 0.44725
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 20
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1132.785791

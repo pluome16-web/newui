@@ -1,0 +1,9 @@
+注入:src/lib/risk.ts raiseBehaviorCase 加锁后不重读:锁内改用锁外那次快照 peek 来判(fresh 读了不用)
+命令:npx tsx scripts/e2e-risk-case.ts(betting_test)
+
+红的那几条(核过:报错点名了被拆掉的那一项):
+✗ ②并发 20 次命中 → 只有 1 个案件(advisory 锁 + 加锁后重读) — 8 行
+✗ ②并发 20 次只通知 1 次 — 通知 8
+
+恢复:cp 备份回写并回读确认 = OK
+EXIT=1

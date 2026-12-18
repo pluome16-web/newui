@@ -1,0 +1,136 @@
+TAP version 13
+# Subtest: ① 白名单与加密层实际读的键**双向一致** —— 少了哪一把,那把在本机子进程里就没有
+ok 1 - ① 白名单与加密层实际读的键**双向一致** —— 少了哪一把,那把在本机子进程里就没有
+  ---
+  duration_ms: 1.689083
+  type: 'test'
+  ...
+# Subtest: ① shell 里没有、.env 里有:CUSTODY_ENC_KEY 与 CUSTODY_ENC_KEY_OLD 被补进来,值与 .env 逐字相同
+ok 2 - ① shell 里没有、.env 里有:CUSTODY_ENC_KEY 与 CUSTODY_ENC_KEY_OLD 被补进来,值与 .env 逐字相同
+  ---
+  duration_ms: 0.525708
+  type: 'test'
+  ...
+# Subtest: ① 接线:聚合器在**任何 spawn 之前**调了 fillEnvFromFile(.env),且子进程 env 仍从 process.env 展开
+ok 3 - ① 接线:聚合器在**任何 spawn 之前**调了 fillEnvFromFile(.env),且子进程 env 仍从 process.env 展开
+  ---
+  duration_ms: 1.503208
+  type: 'test'
+  ...
+# Subtest: ② 反例:喂一份含 DATABASE_URL(指向 betting)的 .env,补进来的键只能在白名单内 —— 聚合器自己的库址不许被改
+ok 4 - ② 反例:喂一份含 DATABASE_URL(指向 betting)的 .env,补进来的键只能在白名单内 —— 聚合器自己的库址不许被改
+  ---
+  duration_ms: 1.457375
+  type: 'test'
+  ...
+# Subtest: ② 聚合器自己不整份加载 .env、不读 process.env.DATABASE_URL —— 库址只有 TEST_URL 一个来源
+ok 5 - ② 聚合器自己不整份加载 .env、不读 process.env.DATABASE_URL —— 库址只有 TEST_URL 一个来源
+  ---
+  duration_ms: 0.754625
+  type: 'test'
+  ...
+# Subtest: ③ 没有 .env(CI 形态):不报错、不拒绝、不改环境里任何值
+ok 6 - ③ 没有 .env(CI 形态):不报错、不拒绝、不改环境里任何值
+  ---
+  duration_ms: 0.460291
+  type: 'test'
+  ...
+# Subtest: ③ 环境里已有且与 .env 一致:不拒绝、不改
+ok 7 - ③ 环境里已有且与 .env 一致:不拒绝、不改
+  ---
+  duration_ms: 0.761208
+  type: 'test'
+  ...
+# Subtest: ③ .env 里没有这把:不发明钥匙、不拒绝
+ok 8 - ③ .env 里没有这把:不发明钥匙、不拒绝
+  ---
+  duration_ms: 0.276958
+  type: 'test'
+  ...
+# Subtest: ④ shell 里有另一把:判成拒绝并点名这把钥匙,且不补、不改环境
+ok 9 - ④ shell 里有另一把:判成拒绝并点名这把钥匙,且不补、不改环境
+  ---
+  duration_ms: 0.852208
+  type: 'test'
+  ...
+# Subtest: ④ shell 里设成空串(.env 里有值):同样判成拒绝 —— 两边都不会用 .env 那把
+ok 10 - ④ shell 里设成空串(.env 里有值):同样判成拒绝 —— 两边都不会用 .env 那把
+  ---
+  duration_ms: 0.353375
+  type: 'test'
+  ...
+# Subtest: ④ 接线:聚合器按 reject 退出,且**退出排在第一处 spawn 之前**
+ok 11 - ④ 接线:聚合器按 reject 退出,且**退出排在第一处 spawn 之前**
+  ---
+  duration_ms: 0.373125
+  type: 'test'
+  ...
+# Subtest: 给人看的输出里**不出现任何值**(含库址)—— 放行与拒绝两种说明都查
+ok 12 - 给人看的输出里**不出现任何值**(含库址)—— 放行与拒绝两种说明都查
+  ---
+  duration_ms: 2.996834
+  type: 'test'
+  ...
+# Subtest: 夹具**不许**给 CUSTODY_ENC_KEY 兜底(`??=` / `=` / `||`)—— 兜底会让脚本与测试实例各用一把钥匙
+ok 13 - 夹具**不许**给 CUSTODY_ENC_KEY 兜底(`??=` / `=` / `||`)—— 兜底会让脚本与测试实例各用一把钥匙
+  ---
+  duration_ms: 1.725333
+  type: 'test'
+  ...
+# Subtest: **扫描面前置断言** —— 塌了的话下面几条会空转而全绿(纪律 ②ᶻ″)
+ok 14 - **扫描面前置断言** —— 塌了的话下面几条会空转而全绿(纪律 ②ᶻ″)
+  ---
+  duration_ms: 89.424209
+  type: 'test'
+  ...
+# Subtest: **动供应商接入行的 E2E 必须经夹具** —— 绕过去的脚本不取占用,会静默踩别人
+ok 15 - **动供应商接入行的 E2E 必须经夹具** —— 绕过去的脚本不取占用,会静默踩别人
+  ---
+  duration_ms: 68.757834
+  type: 'test'
+  ...
+# Subtest: **拍快照必须先取占用** —— 顺序反过来,快照拍到的可能已经是别人的中间态
+ok 16 - **拍快照必须先取占用** —— 顺序反过来,快照拍到的可能已经是别人的中间态
+  ---
+  duration_ms: 0.350625
+  type: 'test'
+  ...
+# Subtest: **释放挂在「跑完」上,不是「跑绿」上** —— 挂在绿上时一次失败就把锁永久留下
+ok 17 - **释放挂在「跑完」上,不是「跑绿」上** —— 挂在绿上时一次失败就把锁永久留下
+  ---
+  duration_ms: 0.342042
+  type: 'test'
+  ...
+# Subtest: **冲突就失败,不许排队等** —— 等待会掩盖「两个会话在抢」这件事本身
+ok 18 - **冲突就失败,不许排队等** —— 等待会掩盖「两个会话在抢」这件事本身
+  ---
+  duration_ms: 0.312125
+  type: 'test'
+  ...
+# Subtest: **占用标记的行为有一条真跑的 E2E** —— 结构守卫看不出「它此刻还灵不灵」(纪律 ②ˣ)
+ok 19 - **占用标记的行为有一条真跑的 E2E** —— 结构守卫看不出「它此刻还灵不灵」(纪律 ②ˣ)
+  ---
+  duration_ms: 45.409
+  type: 'test'
+  ...
+# Subtest: **前置断言** —— 算不出「过闸的入口」的话,下面那条会空转而全绿
+ok 20 - **前置断言** —— 算不出「过闸的入口」的话,下面那条会空转而全绿
+  ---
+  duration_ms: 105.716667
+  type: 'test'
+  ...
+# Subtest: **依赖开局闸的 E2E 必须自己把接入行配好** —— 靠本机 .env 恰好有,等于只在 CI 上红
+ok 21 - **依赖开局闸的 E2E 必须自己把接入行配好** —— 靠本机 .env 恰好有,等于只在 CI 上红
+  ---
+  duration_ms: 167.8555
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1015.532709

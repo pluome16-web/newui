@@ -1,0 +1,16 @@
+# T05 收尾三绿(在提交 d0ff5e52 之后的本 worktree 上跑;原始输出在同目录 收尾-*.log,已被忽略)
+
+## npm run typecheck
+EXIT=0
+
+## npm test
+# tests 6482
+# pass 6482
+# fail 0
+EXIT=0
+# 基点 9e329237(临时 worktree,跑完已删 + prune):# tests 6475 / # fail 0
+# 差值 +7 = 新守卫 test/riskWithdrawalUi.test.ts 的 7 条;test/riskTypeLabels.test.ts 条数不变(读③ 只改断言内容)
+
+## npm run docs:check
+docs:check 通过 — 清单与代码一致(105 模型 / 202 路由 / 459 lib)。
+EXIT=0

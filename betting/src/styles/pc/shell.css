@@ -1,0 +1,273 @@
+/* 电脑端(≥1024px)· shell —— 见 base.css 头部的隔离铁律。本文件全部规则写在下面这一个 @media 块里。
+   外壳 = 顶栏 `nav#nav` + 滚动进度 `#progress` + 右侧控制台 `#dock` + 24H 客服 `.sup-fab` + 页脚 `<footer>`
+        + 登录注册弹窗 `.auth-card` + 底部提示 `#toast`。数值逐条照原型 `NFGG-PC-首页.html`,类名一律加 `pc-` 前缀;
+   原型的 `.on` / `.scrolled` / `.open` / `.spin` 这类状态类改成 data 属性或 `pc-` 类(不留无前缀的类名)。
+   唯一刻意偏离:控制台与客服钮的 z-index 由 120 改成 90 —— 原型的登录弹窗是 300,而我们的通用弹窗(`ui/Modal`)是 100,
+   照抄 120 会让这两样浮在所有弹窗的遮罩上面。 */
+@media (min-width: 1024px) {
+
+  /* ── 外壳让位:顶栏是 fixed 的,正文整体下移一个栏高;吃 `--au-head-h` 的几处(正文最小高度、优惠中心竖栏吸顶)跟着换成 72 ── */
+  .au-shell { --au-head-h: var(--navh); padding-top: var(--navh); }
+  /* 内容列(`layout.tsx` 那根带 `py-3` 的列,即 `<main>` 的父级)电脑端不留上下内边距:原型各页主体紧贴顶栏下沿开始、
+     页脚紧接内容(游戏组实测游戏厅主体比原型低 12px,就是这一截)。手机那一档的 `py-3` 不动。 */
+  .au-shell div:has(> main) { padding-top: 0; padding-bottom: 0; }
+  /* 下注沉浸页 `PcNav` 不渲染,容器为空 → 不让位(原型 immersive 页隐藏 nav#nav) */
+  .au-shell:has(> .pc-navhost:empty) { --au-head-h: 0px; padding-top: 0; }
+
+  /* ── 滚动进度条(原型 #progress) ── */
+  .pc-progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 200;
+    background: linear-gradient(90deg, var(--p1), var(--p2), var(--p3));
+    transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+
+  /* ── 导航(原型 nav) ── */
+  /* 原型 body 没设行高(= normal);Tailwind 预置是 1.5 —— 外壳各块压回 normal,否则字高全比原型高一截 */
+  .pc-nav, .pc-dock, .pc-sup-fab, .pc-footer, .pc-toast, .pc-auth-card { line-height: normal; }
+  .pc-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    backdrop-filter: blur(20px) saturate(1.6); -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    background: var(--navbg); border-bottom: 1px solid transparent;
+    transition: border-color .3s, background .5s; }
+  .pc-nav.pc-scrolled { border-bottom-color: var(--line); }
+  /* 原型的全局 `a` / `button` 复位,用 :where 压到最低优先级,免得盖住 .pc-btn-pri 这类基元 */
+  :where(.pc-nav, .pc-dock, .pc-footer) a { color: inherit; text-decoration: none; }
+  :where(.pc-nav, .pc-dock, .pc-footer) button { font-family: inherit; border: none; background: none; cursor: pointer; color: inherit; }
+  .pc-nav-in { display: flex; align-items: center; gap: 12px; height: var(--navh); }
+  .pc-logo { display: flex; align-items: center; gap: 12px; margin-right: 6px; flex: none; }
+  .pc-logo-mark { width: 38px; height: 38px; border-radius: 12px; position: relative; flex: none; overflow: hidden;
+    background: conic-gradient(from 210deg, var(--p1), var(--p2), var(--p1));
+    display: grid; place-items: center; font-weight: 900; font-size: 18px; color: #fff;
+    box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--p1) 70%, transparent); }
+  .pc-logo-mark::after { content: ""; position: absolute; inset: 0; border-radius: 12px;
+    background: linear-gradient(160deg, rgba(255,255,255,.5), transparent 45%); }
+  .pc-logo-mark img { width: 100%; height: 100%; object-fit: cover; }
+  .pc-logo-txt { line-height: 1.1; }
+  .pc-logo-txt b { display: block; font-size: 19px; letter-spacing: .5px; white-space: nowrap;
+    background: linear-gradient(90deg, var(--txt), color-mix(in srgb, var(--txt) 60%, var(--p2)));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .pc-logo-txt small { display: block; font-size: 10px; color: var(--mut); letter-spacing: 3px; }
+
+  /* 品类段:原型 .nav-links(flex:1)。品类那一截横滑、绝不裁切(frontend-aurora「弹性中段只有品类那一段」),
+     「优惠活动」钉在可滚区之外 */
+  .pc-nav-links { display: flex; align-items: center; gap: 0; flex: 1; min-width: 0; }
+  .pc-nav-scroll { display: flex; gap: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .pc-nav-scroll::-webkit-scrollbar { display: none; }
+  .pc-nav-links a { position: relative; flex: none; padding: 9px 10px; font-size: 14.5px; font-weight: 600; color: var(--mut); white-space: nowrap;
+    border-radius: 10px; transition: color .25s, background .25s; }
+  .pc-nav-links a::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2.5px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--p1), var(--p2)); transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s; }
+  .pc-nav-links a:hover { color: var(--txt); }
+  .pc-nav-links a:hover::after, .pc-nav-links a[data-active="true"]::after { transform: scaleX(1); }
+  .pc-nav-links a[data-active="true"] { color: var(--txt); background: var(--sur); }
+  .pc-nav-links a .pc-fgg-prefix { margin-right: 3px; font-weight: 900; letter-spacing: .5px;
+    background: linear-gradient(90deg, var(--p1), var(--p2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  /* 「优惠活动」:金色流光字 + 闪星(固定金色,不随主题变,意为"有奖励")。
+     当前就在优惠中心时照原型那一页的实际样子:退回普通高亮链接(原型那页 `class="on"` 覆盖了 promo)。 */
+  .pc-nav-links a.pc-promo:not([data-active="true"]) { --g1: #F7D774; --g2: #FFB52E; --g3: #FFF3C4; font-weight: 800; letter-spacing: .5px; padding-right: 20px;
+    background: linear-gradient(100deg, var(--g1) 0%, var(--g3) 22%, var(--g2) 45%, var(--g3) 68%, var(--g1) 100%); background-size: 240% 100%;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--g2);
+    animation: pc-promo-shine 2.6s linear infinite; }
+  :root[data-mode="light"] .pc-nav-links a.pc-promo:not([data-active="true"]) { --g1: #D98A0B; --g2: #F2B130; --g3: #FFE59A; }
+  .pc-nav-links a.pc-promo:not([data-active="true"]):hover { color: var(--g2); }
+  .pc-nav-links a.pc-promo:not([data-active="true"])::after { background: linear-gradient(90deg, var(--g2), var(--g1)); right: 20px; }
+  .pc-nav-links a.pc-promo .pc-sp, .pc-nav-links a.pc-promo .pc-sp::before, .pc-nav-links a.pc-promo .pc-sp::after { position: absolute; pointer-events: none;
+    background: var(--g3); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+  .pc-nav-links a.pc-promo .pc-sp { width: 12px; height: 12px; right: 6px; top: 4px; animation: pc-twinkle 1.9s ease-in-out infinite;
+    filter: drop-shadow(0 0 4px var(--g2)); }
+  .pc-nav-links a.pc-promo .pc-sp::before { content: ""; width: 7px; height: 7px; left: -11px; top: 14px; animation: pc-twinkle 1.9s ease-in-out .7s infinite; }
+  .pc-nav-links a.pc-promo .pc-sp::after { content: ""; width: 5px; height: 5px; left: 4px; top: 15px; animation: pc-twinkle 1.9s ease-in-out 1.3s infinite; }
+  .pc-nav-links a.pc-promo[data-active="true"] .pc-sp { display: none; }
+  :root:not([data-mode="light"]) .pc-nav-links a.pc-promo:not([data-active="true"]) { filter: drop-shadow(0 0 6px rgba(255,181,46,.35)); }
+
+  /* 右侧图标钮(原型 .nav-ico button);铃铛是共用的 `NotificationBell`(`.au-icon-btn`),在这里按原型改尺寸 */
+  .pc-nav-ico { display: flex; align-items: center; gap: 2px; margin-left: auto; flex: none; }
+  .pc-nav-ico .pc-ib, .pc-nav-ico .au-icon-btn { position: relative; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+    color: var(--mut); background: none; transition: .25s; font-size: 17px; }
+  .pc-nav-ico .pc-ib:hover, .pc-nav-ico .au-icon-btn:hover { background: var(--sur); color: var(--txt); transform: translateY(-2px); }
+  /* 铃铛照原型画成 🔔 + 未读红点(原型 `.nav-ico .dot::before`):线稿图标让位给 emoji,未读数那颗角标缩成 7px 的点
+     (数字留在 DOM 里给读屏,只是字号为 0);取数与跳转仍是 `NotificationBell` 自己的,一行没改 */
+  .pc-nav-ico .au-icon-btn > .anticon, .pc-nav-ico .au-icon-btn > svg { display: none; }
+  .pc-nav-ico .au-icon-btn::before { content: "🔔"; }
+  .pc-nav-ico .au-icon-btn > span:not(.anticon) { position: absolute; top: 8px; right: 8px; left: auto; bottom: auto; width: 7px; height: 7px; min-width: 0; padding: 0;
+    border-radius: 50%; font-size: 0; background: #ff5d5d !important; box-shadow: 0 0 0 0 rgba(255,93,93,.6); animation: pc-ping 2s infinite; }
+
+  /* TG 联系我们(原型 .tg);登录态顶栏没余量 → 只留图标钮 */
+  .pc-tg { display: inline-flex; align-items: center; gap: 7px; height: 36px; margin-right: 4px; padding: 0 13px 0 10px; border-radius: 11px; font-size: 13.5px; font-weight: 700;
+    color: var(--txt); background: var(--sur); border: 1px solid var(--line); white-space: nowrap; transition: .25s; }
+  .pc-tg svg { width: 17px; height: 17px; color: #2AABEE; flex: none; }
+  .pc-tg:hover { border-color: color-mix(in srgb, #2AABEE 55%, var(--line2)); transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(42,171,238,.5); }
+  .pc-tg .pc-tgd { font-size: 10px; font-weight: 800; letter-spacing: 1px; padding: 2px 5px; border-radius: 5px; color: #fff; background: #2AABEE; margin-left: 2px; }
+  .pc-nav-in:has(.pc-userbox) .pc-tg { padding: 0; width: 36px; justify-content: center; }
+  .pc-nav-in:has(.pc-userbox) .pc-tg span { display: none; }
+
+  /* 游客:登录 / 注册合一按钮(原型 .auth-btn) */
+  .pc-auth-btn { padding: 9px 16px; gap: 6px; flex: none; }
+  .pc-auth-btn .pc-sep { opacity: .55; font-weight: 400; }
+
+  /* 登录态右上角:余额 + 充值 | 头像 ▾ 个人菜单(原型 #userBox) */
+  .pc-userbox { display: flex; align-items: center; gap: 8px; position: relative; flex: none; }
+  .pc-wallet { display: flex; align-items: center; height: 38px; padding: 0 4px 0 10px; border-radius: 12px; background: var(--sur); border: 1px solid var(--line); gap: 5px; }
+  .pc-wallet-amt { display: inline-flex; align-items: baseline; gap: 5px; }
+  .pc-wallet .pc-cur { font-size: 13px; margin-right: -3px; color: var(--mut); font-weight: 700; }
+  .pc-wallet b { font-size: 14.5px; font-variant-numeric: tabular-nums; letter-spacing: .2px; color: var(--txt); }
+  .pc-wallet .pc-rf { width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; color: var(--mut); font-size: 14px; transition: .3s; }
+  .pc-wallet .pc-rf:hover { color: var(--txt); background: var(--sur2); }
+  .pc-wallet .pc-rf[data-spin="true"] { transform: rotate(360deg); }
+  .pc-wallet .pc-dep { height: 30px; display: inline-flex; align-items: center; padding: 0 11px; white-space: nowrap; flex: none; border-radius: 9px; font-size: 13px; font-weight: 800; color: #fff;
+    background: linear-gradient(120deg, var(--p1), var(--p2)); box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--p1) 80%, transparent); transition: .25s; }
+  .pc-wallet .pc-dep:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .pc-ava-btn { display: flex; align-items: center; gap: 5px; height: 38px; padding: 0 5px 0 3px; border-radius: 12px; border: 1px solid transparent; transition: .25s; }
+  .pc-ava-btn:hover, .pc-ava-btn[aria-expanded="true"] { background: var(--sur); border-color: var(--line); }
+  .pc-ava { position: relative; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 900; color: #fff; flex: none;
+    background: linear-gradient(135deg, var(--p1), var(--p2)); box-shadow: 0 0 0 2px var(--bg0), 0 0 0 3.5px var(--p3); }
+  .pc-ava > span, .pc-ava > img { width: 100% !important; height: 100% !important; background: linear-gradient(135deg, var(--p1), var(--p2)) !important; }
+  .pc-ava .pc-vip { position: absolute; right: -7px; bottom: -5px; font-style: normal; font-size: 8.5px; font-weight: 900; line-height: 1; padding: 2px 4px; border-radius: 6px;
+    color: #1a1200; background: linear-gradient(120deg, #FFE28A, #F2B130); box-shadow: 0 0 0 1.5px var(--bg0); }
+  .pc-chev { font-size: 10px; color: var(--mut); transition: transform .25s; }
+  .pc-ava-btn[aria-expanded="true"] .pc-chev { transform: rotate(180deg); }
+  .pc-umenu { position: absolute; right: 0; top: calc(100% + 10px); width: 236px; padding: 8px; border-radius: 16px; background: var(--bg1); border: 1px solid var(--line);
+    box-shadow: var(--shadow); opacity: 0; visibility: hidden; transform: translateY(-6px); transition: .22s; z-index: 130; }
+  .pc-umenu[data-open="true"] { opacity: 1; visibility: visible; transform: none; }
+  .pc-umenu .pc-uh { display: flex; align-items: center; gap: 10px; padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .pc-umenu .pc-uh .pc-ava { width: 36px; height: 36px; }
+  .pc-umenu .pc-uh b { display: block; font-size: 14px; color: var(--txt); }
+  .pc-umenu .pc-uh small { display: block; font-size: 11.5px; color: var(--mut); margin-top: 2px; }
+  .pc-umenu a, .pc-umenu .pc-out { display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 13.5px; color: var(--txt); transition: .2s; text-align: left; }
+  .pc-umenu a:hover, .pc-umenu .pc-out:hover { background: var(--sur); color: var(--p2); }
+  .pc-umenu .pc-ic { width: 18px; text-align: center; display: inline-grid; place-items: center; }
+  .pc-umenu .pc-out { color: var(--mut); margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+
+  /* ── 右侧悬浮控制台(原型 #dock) ── */
+  .pc-dock { position: fixed; right: 22px; top: 50%; transform: translateY(-50%); z-index: 90;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 10px;
+    background: var(--navbg); border: 1px solid var(--line); border-radius: 99px;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: var(--card-shadow); }
+  .pc-dock-lab { font-size: 9px; color: var(--mut); letter-spacing: 1px; writing-mode: vertical-lr; margin-bottom: -2px; }
+  .pc-dock-div { width: 22px; height: 1px; background: var(--line2); }
+  /* 原型 `.sw`:三颗主题色块(色值是原型写死的内容色,不随主题变);选中圈 = 原型 `.sw.on::after` */
+  .pc-sw { width: 26px; height: 26px; border-radius: 50%; position: relative; transition: transform .25s; cursor: pointer; }
+  .pc-sw:hover { transform: scale(1.18); }
+  .pc-sw[data-on="true"]::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--txt); opacity: .75; }
+  .pc-sw-aurora { background: linear-gradient(135deg, #2E6BFF, #00D4FF); }
+  .pc-sw-violet { background: linear-gradient(135deg, #8A5CFF, #FF4DD8); }
+  .pc-sw-jade { background: linear-gradient(135deg, #0FA97C, #E8B84B); }
+  .pc-dock-btn { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; color: var(--txt);
+    background: var(--sur); border: 1px solid var(--line); transition: .3s; cursor: pointer; }
+  .pc-dock-btn:hover { transform: rotate(24deg) scale(1.1); border-color: var(--p1); }
+  .pc-dock-btn:disabled { opacity: .55; cursor: wait; }
+  .pc-dock-btn:disabled:hover { transform: none; border-color: var(--line); }
+  .pc-dock-btn[data-on="true"] { border-color: var(--p1); color: var(--p1); }
+  .pc-dock-error { color: var(--au-down); letter-spacing: 0; }
+  /* 旧的换肤把手(`SkinPanel` 那根竖条)让位给控制台里的「换肤」;面板本身照常,位置挪到控制台左边 */
+  button[aria-controls="au-skin-panel"] { display: none !important; }
+  #au-skin-panel { right: 92px !important; }
+  /* ── 24H 客服悬浮钮(原型 .sup-fab);widget 自带的球在电脑端让位给它 ── */
+  .ai-support-bubble { display: none !important; }
+  .pc-sup-fab { position: fixed; right: 22px; bottom: 110px; z-index: 90; display: flex; align-items: center; gap: 0; height: 52px; padding: 0; border-radius: 99px;
+    color: #fff; background: linear-gradient(135deg, var(--p1), var(--p2)); box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--p1) 80%, transparent);
+    transition: .3s cubic-bezier(.2,.8,.2,1); cursor: pointer; }
+  .pc-sup-fab .pc-sf-ico { width: 52px; height: 52px; display: grid; place-items: center; flex: none; position: relative; font-size: 24px; }
+  .pc-sup-fab .pc-sf-ico svg { width: 24px; height: 24px; }
+  .pc-sup-fab .pc-pip { position: absolute; right: 11px; top: 11px; width: 9px; height: 9px; border-radius: 50%; background: #2ecc8f; box-shadow: 0 0 0 2px #fff, 0 0 0 0 rgba(46,204,143,.6); animation: pc-ping 2s infinite; }
+  .pc-sup-fab .pc-sf-lab { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; font-size: 13.5px; font-weight: 800; letter-spacing: .5px; transition: .3s; padding-right: 0; text-align: left; }
+  .pc-sup-fab .pc-sf-lab small { display: block; font-size: 10.5px; font-weight: 600; opacity: .85; letter-spacing: 1px; }
+  .pc-sup-fab:hover { transform: translateY(-3px); box-shadow: 0 20px 40px -12px color-mix(in srgb, var(--p1) 90%, transparent); }
+  .pc-sup-fab:hover .pc-sf-lab, .pc-sup-fab:focus-visible .pc-sf-lab { max-width: 140px; opacity: 1; padding-right: 20px; }
+  /* 下注沉浸页(原型 body.immersive):控制台与客服钮都靠左,右侧留给游戏侧板 */
+  .pc-dock.pc-immersive { top: auto; bottom: 22px; transform: none; right: auto; left: 22px; }
+  .pc-sup-fab.pc-immersive { right: auto; left: 22px; bottom: auto; top: 70px; }
+  .pc-sup-fab.pc-immersive .pc-sf-lab { order: 2; }
+  .pc-sup-fab .pc-h24 { position: absolute; left: -5px; bottom: -4px; font-size: 9px; font-style: normal; font-weight: 900; letter-spacing: .5px; padding: 2px 5px; border-radius: 6px; color: #1a1200;
+    background: linear-gradient(120deg, #FFE28A, #F2B130); box-shadow: 0 0 0 2px var(--bg0); line-height: 1.2; }
+
+  /* ── 页脚(原型 footer) ── */
+  .pc-footer { border-top: 1px solid var(--line); background: var(--bg1); padding: 52px 0 0; position: relative; color: var(--txt); }
+  .pc-footer::before { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 1.5px;
+    background: linear-gradient(90deg, transparent, var(--p1) 30%, var(--p2) 70%, transparent); opacity: .7; }
+  .pc-f-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 32px; padding-bottom: 36px; }
+  .pc-f-brand .pc-logo { width: fit-content; }
+  .pc-f-brand p { color: var(--mut); font-size: 13.5px; line-height: 1.9; margin-top: 16px; max-width: 300px; }
+  .pc-f-social { display: flex; gap: 10px; margin-top: 20px; }
+  .pc-f-social button { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 16px;
+    background: var(--sur); border: 1px solid var(--line); transition: .3s; }
+  .pc-f-social button:hover { transform: translateY(-4px); background: linear-gradient(135deg, var(--p1), var(--p2)); border-color: transparent; color: #fff; }
+  .pc-f-col h5 { font-size: 14px; letter-spacing: 2px; margin-bottom: 18px; font-weight: 700; }
+  .pc-f-col a, .pc-f-col button { display: block; color: var(--mut); font-size: 13.5px; padding: 7px 0; transition: .25s; width: fit-content; }
+  .pc-f-col a:hover, .pc-f-col button:hover { color: var(--p2); transform: translateX(5px); }
+  .pc-f-bot { border-top: 1px solid var(--line); padding: 22px 0; display: flex; justify-content: space-between; gap: 16px;
+    font-size: 12.5px; color: var(--mut); flex-wrap: wrap; }
+
+  /* ── 登录 / 注册弹窗(原型 #authModal + .auth-card)——挂点是 `ui/Modal` 面板上的 `pc-auth-card` 与 `AuthForm` 的 `pc-auth*` ── */
+  [role="dialog"]:has(> .pc-auth-card) { z-index: 300 !important; align-items: center !important; padding: 16px !important;
+    background: rgba(3,6,14,.55) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }
+  .pc-auth-card { width: 420px !important; max-width: 92vw !important; border-radius: 24px !important; background: var(--bg1) !important; border: 1px solid var(--line);
+    box-shadow: var(--shadow); color: var(--txt) !important; position: relative; max-height: 94vh; overflow: auto; padding: 20px 26px 18px !important; margin: 0 !important;
+    backdrop-filter: none; -webkit-backdrop-filter: none; animation: pc-auth-in .3s cubic-bezier(.2,.8,.2,1); }
+  @keyframes pc-auth-in { from { transform: translateY(12px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* 通用弹窗的标题行:原型没有标题,只留右上角的 ✕ */
+  .pc-auth-card > div:has(> h2) { position: absolute; right: 14px; top: 14px; margin: 0; z-index: 2; }
+  .pc-auth-card > div:has(> h2) > h2 { display: none; }
+  .pc-auth-card > div:has(> h2) > button { width: 32px !important; height: 32px !important; border-radius: 10px; background: none; color: var(--mut); }
+  .pc-auth-card > div:has(> h2) > button:hover { background: var(--sur); color: var(--txt); }
+  .pc-auth-card .pc-auth-brand { align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pc-auth-card .pc-auth-brand .pc-logo-mark { width: 34px; height: 34px; font-size: 16px; }
+  .pc-auth-card .pc-auth-brand b { display: block; font-size: 17px; }
+  .pc-auth-card .pc-auth-brand small { display: block; font-size: 11.5px; color: var(--mut); }
+  /* 分段:原型 .seg —— 两格 + 渐变滑块(按第二格是否选中平移) */
+  .pc-auth-card .pc-auth-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 4px; border-radius: 12px;
+    background: var(--sur) !important; border: 1px solid var(--line) !important; margin-bottom: 12px; }
+  .pc-auth-card .pc-auth-seg::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 9px;
+    background: linear-gradient(120deg, var(--p1), var(--p2)); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+  .pc-auth-card .pc-auth-seg:has(> button:nth-child(2)[data-active="true"])::before { transform: translateX(100%); }
+  .pc-auth-card .pc-auth-seg .au-seg { position: relative; height: 36px; padding: 0; border: 0; border-radius: 9px; background: none; font-size: 14px; font-weight: 700; color: var(--mut); transition: color .25s; }
+  .pc-auth-card .pc-auth-seg .au-seg[data-active="true"] { color: #fff; background: none; }
+  /* 字段:原型 .af / .al / .fld / .ah */
+  .pc-auth-card .pc-auth-form { display: flex; flex-direction: column; gap: 9px; }
+  .pc-auth-card .pc-auth-form > * { margin: 0 !important; }
+  .pc-auth-card .pc-al { display: block; font-size: 12px; font-weight: 700; color: var(--mut) !important; margin-bottom: 4px; }
+  .pc-auth-card .pc-ah { display: block; font-size: 11.5px; margin-top: 4px; line-height: 1.45; }
+  .pc-auth-card .au-input { height: 40px; padding: 0 12px; border-radius: 12px; background: var(--sur); border: 1px solid var(--line); color: var(--txt); font-size: 14px; transition: .2s; }
+  .pc-auth-card .au-input::placeholder { color: var(--mut); opacity: 1; }
+  .pc-auth-card .au-input:focus { border-color: var(--p1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p1) 18%, transparent); }
+  .pc-auth-card .au-input.pr-10 { padding-right: 40px; }
+  .pc-auth-card .pc-af .relative > button { width: 28px; height: 28px; padding: 0; border-radius: 8px; display: grid; place-items: center; color: var(--mut); font-size: 13px; }
+  .pc-auth-card .pc-af .relative > button:hover { background: var(--sur2); color: var(--txt); }
+  /* 图形验证码行:原型 .cap(输入 + 验证码图 + 刷新) */
+  .pc-auth-card .pc-af img { height: 40px; border-radius: 12px; border-color: var(--line) !important; }
+  .pc-auth-card .pc-af .au-icon-btn { width: 36px !important; height: 36px !important; border-radius: 10px; background: none; color: var(--mut); }
+  .pc-auth-card .pc-af .au-icon-btn:hover { background: var(--sur); color: var(--txt); }
+  /* 小图标照原型用 emoji(PO 2026-09-23):显示密码 👁 · 刷新验证码 ↻ · 客服那行 🎧。按钮与点击行为是共用 `AuthForm` 的,一行没动 */
+  .pc-auth-card .pc-af .relative > button > *, .pc-auth-card .pc-af .au-icon-btn > *, .pc-auth-card .pc-auth > form + button > * { display: none; }
+  .pc-auth-card .pc-af .relative > button::before { content: "👁"; }
+  .pc-auth-card .pc-af .au-icon-btn::before { content: "↻"; font-size: 15px; }
+  .pc-auth-card .pc-auth > form + button::before { content: "🎧"; }
+  /* 忘记密码(原型 .auth-row.r) */
+  .pc-auth-card .pc-auth-form a[href="/forgot-password"] { font-size: 12.5px; font-weight: 400; color: var(--p2) !important; }
+  .pc-auth-card .pc-auth-form > div.text-right { margin-top: -4px !important; }
+  /* 错误条(原型 .aerr / .aerr.lock) */
+  .pc-auth-card .pc-aerr { margin: 0; padding: 8px 12px; border-radius: 12px; font-size: 13px; color: #ff5d7a !important; background: rgba(255,93,122,.12) !important; font-weight: 400 !important; }
+  .pc-auth-card .pc-aerr[data-lock="true"] { font-weight: 700 !important; background: rgba(255,93,122,.16) !important; }
+  /* 提交钮:原型 .btn.btn-pri(宽 100%) */
+  .pc-auth-card .pc-auth-submit { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 100%; height: auto; margin-top: 4px !important;
+    font-size: 15px; font-weight: 700; border-radius: 14px; padding: 12px 26px; overflow: hidden; color: #fff; border: 0;
+    background: linear-gradient(120deg, var(--p1), var(--p2)); box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--p1) 75%, transparent);
+    transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .3s; }
+  .pc-auth-card .pc-auth-submit:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 16px 34px -8px color-mix(in srgb, var(--p1) 85%, transparent); }
+  .pc-auth-card .pc-auth-submit:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+  /* 客服那行(原型 .auth-foot):居中 12px 主色 */
+  .pc-auth-card .pc-auth > form + button { margin-top: 14px; font-size: 12px; color: var(--p2) !important; }
+
+  /* ── 底部提示(原型 #toast)——电脑端「正在接入」 ── */
+  .pc-toast { position: fixed; left: 50%; bottom: 34px; transform: translate(-50%, 16px); z-index: 400; padding: 10px 18px; border-radius: 12px; font-size: 13.5px;
+    background: var(--bg1); border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--txt); opacity: 0; visibility: hidden; transition: .25s; pointer-events: none;
+    align-items: center; gap: 9px; }
+  .pc-toast[data-show="true"] { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+  .pc-toast b { color: var(--p2); }
+  .pc-toast .pc-ti { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #fff; background: var(--mut); flex: none; }
+
+  /* ── 响应式(原型 @media (max-width:1180px)) ── */
+  @media (max-width: 1180px) {
+    .pc-logo-txt small { display: none; }
+    .pc-nav-links a { padding: 9px 8px; font-size: 14px; }
+  }
+}

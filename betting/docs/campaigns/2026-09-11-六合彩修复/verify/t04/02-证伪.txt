@@ -1,0 +1,60 @@
+F01 tick 不再数 ENTERED(staleEntered 恒 0) → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:① tick 接线:按 ENTERED + enteredAt 数、结果进 summary
+    报错:'tick 不再按「ENTERED 且录号时间超过阈值」数 —— 要么漏数(零信号),要么按 closeAt 数(封盘很久后才录号的期次一录完就误报)'
+F02 降级判据不说待审核那一句 → 退出码 1 · fail 2 · 恢复后逐字节一致:true
+    红:① 待审核超期 → 要黄:点名「待审核」、说清钱冻着、补救动作来自动作表
+    红:① 两态同时发生 → 分成两句说,不合并
+    报错:'2 期录完号超过 2 小时没人审核,判据却返回 null —— 这正是修前的零信号'
+    报错:'两态被压成了一句,或者少了一句:1 期封盘超过 2 小时还没录开奖号 —— 玩家注单停在「待开奖」、投注款一直冻着,到「开奖管理」录入开奖号码,或到「期次管理」申请作废(需另一名审核人确认)'
+F03 补救动作写死(不调动作表) → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:① 补救动作:从表里算,指向审核与退款两条路,且与封盘那一句不同
+    报错:'cronDegraded 那句话里没调 staleEnteredRemedy() —— 补救动作被写死了'
+F04 待审核阈值改按 closeAt → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:① tick 接线:按 ENTERED + enteredAt 数、结果进 summary
+    报错:'tick 不再按「ENTERED 且录号时间超过阈值」数 —— 要么漏数(零信号),要么按 closeAt 数(封盘很久后才录号的期次一录完就误报)'
+F05 resolveVenueKey 抛错时不计数 → 退出码 1 · fail 2 · 恢复后逐字节一致:true
+    红:① 解析抛错 → 落 undefined(按 100% 计)、计数 +1、留首例;不会把异常抛出去
+    红:③ 周期经验落点:settleStipend 把计数器交给 periodXpByUser(假件真跑)
+    报错:|-
+    报错:|-
+F06 resolveVenueKey 抛错时落 null → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:① 解析抛错 → 落 undefined(按 100% 计)、计数 +1、留首例;不会把异常抛出去
+    报错:|-
+F07 tick 不把整轮计数器传给 settleDraw → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:③ 结算落点:settleDraw 用 resolveVenueKey 并传入调用方的计数器;tick 把整轮计数器传进去并摊进 summary
+    报错:'tick 调 settleDraw 时没传整轮计数器 —— settleDraw 用的是自己的默认计数器,summary 里恒为 0'
+F08 结算落点不走 resolveVenueKey(退回字面 catch) → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:③ 结算落点:settleDraw 用 resolveVenueKey 并传入调用方的计数器;tick 把整轮计数器传进去并摊进 summary
+    报错:'结算没走 resolveVenueKey,或没把计数器传进去 —— 失败照样按 100% 算,但永远数不到'
+F09 冲正提示不再推那一句 → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:③ 冲正落点:reverseSettledDraw 用 resolveVenueKey 计数,返回值带次数,给运营的提示里有那一句
+    报错:'那一句没进给运营的冲正提示'
+F10 冲正返回值丢了失败次数 → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:③ 冲正落点:reverseSettledDraw 用 resolveVenueKey 计数,返回值带次数,给运营的提示里有那一句
+    报错:'冲正的返回值里没有失败次数 —— 接口与审计拿不到'
+F11 settleStipend 不把计数器交给 periodXpByUser → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:③ 周期经验落点:settleStipend 把计数器交给 periodXpByUser(假件真跑)
+    报错:"Cannot read properties of undefined (reading 'note')"
+F12 月礼金 All 不摊计数 → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:③ 周期经验落点:settleMonthlyStipendAll 整轮共用一个计数器、传进 settleStipend、摊进 summary
+    报错:'settleMonthlyStipendAll 的计数没摊进 summary'
+F13 周礼金判据不读场馆失败 → 退出码 1 · fail 2 · 恢复后逐字节一致:true
+    红:② vip-weekly:周期经验重放时场馆解析失败 → 要黄,说清门槛可能判错
+    红:③ 周期经验落点:settleStipend 把计数器交给 periodXpByUser(假件真跑)
+    报错:'vip-weekly:经验重放时 2 次场馆解析失败,判据却返回 null —— 礼金门槛可能判错而页面全绿'
+    报错:'计数器的真产出喂进判据,判据没开口 —— 两边字段名对不上'
+F14 人数判定差一(不扣录号人) → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:② 有审核权 2 人、配 2 人 → 给提示(录号人不能审自己录的那一期)
+    报错:'2 人配 2 人没有提示 —— 录号的人自己也有审核权时,每一期都会卡在「待审核」'
+F15 接口凑不齐时拦住保存 → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:② 接口接线:先保存、再算人数、只在带人数时算、提示随成功响应返回(不拦)
+    报错:'算完人数之后出现了报错返回 —— 这一条只许提示,不许拦'
+F16 人数查询丢了租户作用域 → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:② 人数查询:带租户作用域、只数启用账号、谁有权限复用 hasPermission
+    报错:'人数查询没带租户作用域,或把停用账号也数进去了'
+F17 页面不显示提示 → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:② 页面接线:设置页保存成功后把提示显示出来
+    报错:'接口返回了提示,页面没显示 —— 运营照样不知道人数凑不齐'
+F18 tick 摘要丢了场馆计数(形状契约) → 退出码 1 · fail 1 · 恢复后逐字节一致:true
+    红:③ 结算落点:settleDraw 用 resolveVenueKey 并传入调用方的计数器;tick 把整轮计数器传进去并摊进 summary
+    报错:'tick 的计数没摊进 summary —— 判据按名字读,读到的恒为 0'

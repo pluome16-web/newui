@@ -1,0 +1,41 @@
+// TW1 实机(补跑):锁号 + 租户设置保存。第一轮 side 写错、返佣比例键被校验拦下。
+import { readFileSync, appendFileSync } from 'node:fs';
+
+const SP = '/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/13e7ce04-5b81-4cb6-a34a-65491c7ead9d/scratchpad';
+const fx = JSON.parse(readFileSync(`${SP}/tw1-fixture.json`, 'utf8'));
+const BASE = 'http://localhost:3131';
+const out = [];
+const log = (k, v) => out.push(`${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
+
+async function call(method, path, cookie, body) {
+  const r = await fetch(BASE + path, {
+    method, headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await r.text();
+  let json = null; try { json = JSON.parse(text); } catch { /* */ }
+  return { status: r.status, json, text };
+}
+
+for (let i = 0; i < 5; i++) {
+  const r = await call('POST', '/api/admin/auth/login', null, { email: fx.victim, password: `wrong-${i}`, side: 'tenant' });
+  log(`登录失败 #${i + 1}`, { status: r.status, err: r.json?.error });
+}
+const again = await call('POST', '/api/admin/auth/login', null, { email: fx.victim, password: 'wrong-x', side: 'tenant' });
+log('第 6 次(应已锁)', { status: again.status, err: again.json?.error });
+
+const s1 = await call('PUT', '/api/admin/tenant', fx.cookieA, {
+  brandName: '甲站(走查改名)', bigWinMultiplier: 61,
+  loginAlert: { maxPerDay: 4, retentionDays: 90 },
+  vip: { weeklyStipendDay: 3, birthdayMinSetDays: 20, rewards: { levelUp: { wagerX: 2, expiryDays: 30 } } },
+  referralMilestoneWagering: 5, referralMilestoneExpiryDays: 20,
+  rebate: { enabled: true, mode: 'matrix' },
+});
+log('租户设置保存', { status: s1.status, err: s1.json?.error ?? null, applied: s1.json?.data?.applied });
+
+// 再导出一次,让「导出条数」里带上这几条新审计
+const e3 = await call('GET', '/api/admin/audit/export?action=tenant.update', fx.cookieA);
+log('导出(动作=tenant.update)', { status: e3.status });
+
+appendFileSync(`${SP}/tw1-drive.txt`, '--- 补跑 ---\n' + out.join('\n') + '\n');
+console.log(out.join('\n'));

@@ -1,0 +1,50 @@
+F4 · 把 lottery.reverse 审计搬回冲正事务之外(老形态:业务先提交、审计后写)
+============================================================
+
+── 汇总 ──────────────────────────────────────────────────
+# tests 6778
+# pass 6775
+# fail 3
+
+── 红了哪几条(含错误文案)──────────────────────────────────
+
+not ok 545 - T19 六合彩整期冲正:成功审计带事务句柄,写在业务事务里
+  ---
+  duration_ms: 6.181083
+  error: '六合彩整期冲正 的成功审计没有带事务句柄 —— 业务与留痕又回到两个事务里了'
+  code: 'ERR_ASSERTION'
+  expected:
+  actual: |-
+    writeAudit({
+
+not ok 2113 - B4 正向 · src/lib/lottery.ts\#reverseSettledDraw · 审计同事务 · 本函数(含辅助函数)
+  ---
+  duration_ms: 29.498
+  error: |-
+    src/lib/lottery.ts#reverseSettledDraw · 审计同事务:登记说闸「审计同事务」长在「本函数(含辅助函数)」,但那一层剥注释后的函数体里找不到它的标记 ——
+  code: 'ERR_ASSERTION'
+  expected: true
+  actual: false
+  operator: '=='
+
+not ok 6447 - ③ 冲正落点:冲正审计里记着失败次数(写在冲正事务里)
+  ---
+  duration_ms: 1.57725
+  error: 'T04 · 冲正审计:找不到终点锚点「tx,」—— 守卫会切出错误范围'
+  code: 'ERR_ASSERTION'
+  expected: true
+  actual: false
+  operator: '=='
+
+共 3 条 not ok
+
+EXIT=1
+
+── E2E(scripts/e2e-audit-same-tx-t19.ts,真在 betting_test 上跑)────────
+前置:注入点自检
+① 六合彩整期冲正 lottery.reverse
+✓ ①a 审计写失败 → 冲正抛可读错误 — 审计写入失败(测试注入):lottery.reverse
+✗ ①b 期次仍是已结算(状态翻转跟着回滚了) — REVERSED
+✗ ①c 注单仍是未中、玩家余额没动、没多出分录
+✓ ①d 回滚后一条 lottery.reverse 审计都没有
+E2E EXIT=1

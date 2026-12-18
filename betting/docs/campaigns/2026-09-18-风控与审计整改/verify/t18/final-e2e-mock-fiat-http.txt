@@ -1,0 +1,8 @@
+# 模拟法币通道生产闸 HTTP E2E(默认关一态):对着 worktree 内临时 next dev -p 3155 实例(库 betting_test,ENABLE_MOCK_FIAT 空、PAYMENT_WEBHOOK_SECRET 与脚本同一把)
+# 命令:BASE_URL=http://localhost:3155 PAYMENT_WEBHOOK_SECRET=... npx tsx scripts/e2e-mock-fiat-http.ts(经临时运行器,库址固定 betting_test)
+  ✓ 默认关:POST /api/wallet/deposit(不带 gateway 的法币)→ 400 + 「联系在线客服」文案,库里没多订单
+  ✓ 默认关:模拟回调对密钥 / 错密钥 / 无密钥 / 任意通道名一律 404,目标单一分未入
+  ✓ 默认关:SGPay 回调路径照常(空报文 400,不是 404)
+
+✅ 模拟法币通道生产闸 HTTP E2E 通过(3 组)
+EXIT=0

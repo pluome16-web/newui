@@ -1,0 +1,11 @@
+# F11 · 拆掉的是:审计缺 afterClose 标记
+# 文件:src/lib/lottery.ts
+# 跑:test/lotteryVoidRequest.test.ts
+
+not ok 43 - ⑨ 作废那条审计带「如果照常结算,庄家本期盈亏」与 afterClose 标记(改锚:由执行器经服务层写)
+
+--- 报错文案(节选)---
+error: '平台报表要按这个标记数「封盘后作废频次」(T20)'
+
+恢复回读:OK
+EXIT=1

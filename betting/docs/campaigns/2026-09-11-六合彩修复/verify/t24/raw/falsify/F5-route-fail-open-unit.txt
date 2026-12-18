@@ -1,0 +1,357 @@
+TAP version 13
+# Subtest: 有效注 · PENDING 计入
+ok 1 - 有效注 · PENDING 计入
+  ---
+  duration_ms: 0.615041
+  type: 'test'
+  ...
+# Subtest: 有效注 · WON 计入
+ok 2 - 有效注 · WON 计入
+  ---
+  duration_ms: 0.111834
+  type: 'test'
+  ...
+# Subtest: 有效注 · LOST 计入
+ok 3 - 有效注 · LOST 计入
+  ---
+  duration_ms: 0.092333
+  type: 'test'
+  ...
+# Subtest: 有效注 · DRAWN 计入
+ok 4 - 有效注 · DRAWN 计入
+  ---
+  duration_ms: 0.046
+  type: 'test'
+  ...
+# Subtest: 有效注 · CANCELED 不计入
+ok 5 - 有效注 · CANCELED 不计入
+  ---
+  duration_ms: 0.042416
+  type: 'test'
+  ...
+# Subtest: 有效注 · VOIDED 不计入
+ok 6 - 有效注 · VOIDED 不计入
+  ---
+  duration_ms: 0.072666
+  type: 'test'
+  ...
+# Subtest: **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+ok 7 - **schema 里的每个注单状态都被显式分到了「算 / 不算」一边** —— 新增状态值不登记会红
+  ---
+  duration_ms: 0.738666
+  type: 'test'
+  ...
+# Subtest: 排除清单由全集表推出,且恰好是撤单与作废
+ok 8 - 排除清单由全集表推出,且恰好是撤单与作废
+  ---
+  duration_ms: 0.059584
+  type: 'test'
+  ...
+# Subtest: where 片段每次给新对象 —— 调用方改了不会污染下一次
+ok 9 - where 片段每次给新对象 —— 调用方改了不会污染下一次
+  ---
+  duration_ms: 0.31
+  type: 'test'
+  ...
+# Subtest: **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+ok 10 - **src/lib/playerStats.ts · playerStats 的六合彩统计必须带有效注谓词** —— 玩家「我的数据」的注单数与盈亏
+  ---
+  duration_ms: 2.276125
+  type: 'test'
+  ...
+# Subtest: **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+ok 11 - **src/lib/tenantDashboard.ts · buildTop 的六合彩统计必须带有效注谓词** —— 后台首页今日输赢榜的「主玩品类」
+  ---
+  duration_ms: 1.033833
+  type: 'test'
+  ...
+# Subtest: **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+ok 12 - **src/lib/profile360.ts · preferenceTop3 的六合彩统计必须带有效注谓词** —— 玩家画像「主玩 Top3」
+  ---
+  duration_ms: 0.389583
+  type: 'test'
+  ...
+# Subtest: **src/lib/risk.ts · evaluateWithdrawalRisk 的六合彩统计必须带有效注谓词** —— 提现风控「充值后投注不足」的已投注额
+ok 13 - **src/lib/risk.ts · evaluateWithdrawalRisk 的六合彩统计必须带有效注谓词** —— 提现风控「充值后投注不足」的已投注额
+  ---
+  duration_ms: 1.730834
+  type: 'test'
+  ...
+# Subtest: 合成:自研已结算 + 三方净额 + 六合彩有效注;被排除的部分只进明细
+ok 14 - 合成:自研已结算 + 三方净额 + 六合彩有效注;被排除的部分只进明细
+  ---
+  duration_ms: 1.148
+  type: 'test'
+  ...
+# Subtest: 作废局与撤单作废的注**不许**加进已投注(只进明细)
+ok 15 - 作废局与撤单作废的注**不许**加进已投注(只进明细)
+  ---
+  duration_ms: 10.023125
+  type: 'test'
+  ...
+# Subtest: 三方:退款多于窗口内下注时扣到 0 为止,不许扣成负数吃掉别的来源
+ok 16 - 三方:退款多于窗口内下注时扣到 0 为止,不许扣成负数吃掉别的来源
+  ---
+  duration_ms: 0.184042
+  type: 'test'
+  ...
+# Subtest: 扣除明细恰好三个字段、字符串形式(与 depositedCents 同形)
+ok 17 - 扣除明细恰好三个字段、字符串形式(与 depositedCents 同形)
+  ---
+  duration_ms: 0.096458
+  type: 'test'
+  ...
+# Subtest: **自研**:进已投注的那条局查询必须只算 SETTLED(作废局不算)
+ok 18 - **自研**:进已投注的那条局查询必须只算 SETTLED(作废局不算)
+  ---
+  duration_ms: 0.180958
+  type: 'test'
+  ...
+# Subtest: **三方**:下注减去这些下注的退款(按原注时间、只查这个玩家),回查失败必须抛出
+ok 19 - **三方**:下注减去这些下注的退款(按原注时间、只查这个玩家),回查失败必须抛出
+  ---
+  duration_ms: 0.811959
+  type: 'test'
+  ...
+# Subtest: **六合彩**:进已投注的那条注单查询必须带有效注谓词(撤单 / 作废不算)
+ok 20 - **六合彩**:进已投注的那条注单查询必须带有效注谓词(撤单 / 作废不算)
+  ---
+  duration_ms: 0.205541
+  type: 'test'
+  ...
+# Subtest: 判定与详情都读合成结果:比较用 wageredCents,打标详情展开 deductions
+ok 21 - 判定与详情都读合成结果:比较用 wageredCents,打标详情展开 deductions
+  ---
+  duration_ms: 0.117916
+  type: 'test'
+  ...
+# Subtest: **提现接口**:风控评估抛错 → 强制转人工,且发生在自动放行之前
+not ok 22 - **提现接口**:风控评估抛错 → 强制转人工,且发生在自动放行之前
+  ---
+  duration_ms: 2.12375
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/clever-morse-616453/test/withdrawalPassThrough.test.ts:2:10094'
+  failureType: 'testCodeFailure'
+  error: '提现接口:evaluateWithdrawalRisk 抛错时不再置 forceReview —— 穿透检查的退款回查失败会直接放行'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    import { z } from 'zod';
+    import { requireUser, verifyPassword, isLocked, recordPaymentFailure, clearPaymentFailures } from '@/lib/auth';
+    import { persistentRateLimit } from '@/lib/rateLimit';
+    import { tenantById } from '@/lib/tenant';
+    import { ethers } from 'ethers';
+    import { requestWithdrawal, assertWithdrawalLimits, withdrawalConfig, maybeAutoApproveWithdrawal, availablePayoutNetworks, WithdrawalError } from '@/lib/withdrawals';
+    import { computeWithdrawalFee } from '@/lib/fundsMath';
+    import { evaluateWithdrawalRisk, evaluateMultiAccount, markWithdrawalForReview, markPromoReview, riskRules } from '@/lib/risk';
+    import { evaluateHolds } from '@/lib/promoWithdrawalHolds';
+    import { tenantTzOffsetMin } from '@/lib/tenant';
+    import { riskBandOf } from '@/lib/riskProfile';
+    import { toMinorUnits, fromMinorUnits, ACCOUNT_CURRENCY } from '@/lib/money';
+    import { WITHDRAW_CLOSED_MSG } from '@/lib/withdrawNotice';
+    import { networkConfig } from '@/lib/networks';
+    import { payoutBaseUnits, formatBaseUnits } from '@/lib/fundsMath';
+    import { isValidTronAddress, normalizeTronAddress } from '@/lib/tronRead';
+    import { assertWithdrawableTo, internalDepositAddressReason } from '@/lib/withdrawalAddresses';
+    import { usdRate } from '@/lib/rates';
+    import { jsonOk, jsonError, handleError } from '@/lib/api';
+    import { prisma } from '@/lib/prisma';
+    import { AnalyticsEvents } from '@/lib/analyticsEvents';
+    import { currentVisitId } from '@/lib/visit';
+    import type { DepositNetwork } from '@prisma/client';
+    
+    export async function GET() {
+      try {
+        const user = await requireUser();
+        const tenant = await tenantById(user.tenantId);
+        if (!tenant) return jsonError('租户不存在', 404);
+        const networks = availablePayoutNetworks(tenant).map((n) => {
+          const c = networkConfig(n);
+          return { network: n, label: c.label, token: c.payoutToken?.symbol ?? '', confirmations: c.confirmations, isTestnet: c.isTestnet, family: c.family };
+        });
+        const wc = withdrawalConfig(tenant);
+        return jsonOk({
+          networks,
+          whitelistOnly: wc.whitelistOnly,
+          addressCooldownHours: wc.addressCooldownHours,
+          rules: {
+            feePercent: wc.feePercent, feeFixedUsd: wc.feeFixedUsd,
+            minUsd: wc.minUsd, maxUsd: wc.maxUsd,
+            dailyMaxUsd: wc.dailyMaxUsd, dailyMaxCount: wc.dailyMaxCount,
+            requirePaymentPassword: wc.requirePaymentPassword,
+          },
+          hasPaymentPassword: !!user.paymentPasswordHash,
+        });
+      } catch (e) {
+        return handleError(e);
+      }
+    }
+    
+    const schema = z.object({
+      amount: z.string().min(1), // USD amount
+      network: z.string().optional(),   // on-chain crypto payout (EVM / TRON)
+      toAddress: z.string().optional(),
+      paymentPassword: z.string().optional(),
+      idempotencyKey: z.string().min(8).max(100).optional(), // dedupes double-submits
+    });
+    
+    export async function POST(req: Request) {
+      try {
+        const user = await requireUser();
+        const parsed = schema.safeParse(await req.json());
+        if (!parsed.success) return jsonError('参数错误');
+        const { amount, paymentPassword, idempotencyKey } = parsed.data;
+        const tenant = await tenantById(user.tenantId);
+        if (!tenant) return jsonError('租户不存在', 404);
+        const wcfg = withdrawalConfig(tenant);
+    
+        const nets = availablePayoutNetworks(tenant);
+        if (nets.length === 0) return jsonError(WITHDRAW_CLOSED_MSG);
+        if (!parsed.data.network) return jsonError('请选择提现网络与收款地址');
+    
+        const net = parsed.data.network as DepositNetwork;
+        if (!nets.includes(net)) return jsonError('该链暂未开放提现');
+        if (!parsed.data.toAddress) return jsonError('请填写提现地址');
+        const raw = parsed.data.toAddress.trim();
+        const fam = networkConfig(net).family;
+        let toAddress: string;
+        if (fam === 'TRON') {
+          if (!isValidTronAddress(raw)) return jsonError('提现地址格式不正确(需 Tron 地址)');
+          toAddress = normalizeTronAddress(raw);
+        } else {
+          try { toAddress = ethers.getAddress(raw); } catch { return jsonError('提现地址格式不正确'); }
+        }
+        const internalReason = await internalDepositAddressReason(tenant.id, fam, toAddress);
+        if (internalReason) return jsonError(internalReason);
+        const wlReason = await assertWithdrawableTo(tenant, user.id, fam, toAddress);
+        if (wlReason) return jsonError(wlReason);
+        const network: DepositNetwork = net;
+        const payoutToken = networkConfig(net).payoutToken;
+        if (!payoutToken) return jsonError('这条链此刻没有出款代币,提现暂不可用');
+        const payoutCurrency = payoutToken.symbol;
+    
+        if (wcfg.requirePaymentPassword && !user.paymentPasswordHash) {
+          return jsonError('请先在账户安全设置里设置支付密码后再提现', 428);
+        }
+        if (user.paymentPasswordHash) {
+          if (isLocked(user.paymentLockedUntil)) return jsonError('支付密码错误次数过多,已临时锁定,请稍后再试', 429);
+          const wr = await persistentRateLimit(`withdraw:${user.id}`, 20, 5 * 60 * 1000);
+          if (!wr.ok) return jsonError('操作过于频繁,请稍后再试', 429);
+          if (!paymentPassword) return jsonError('请输入支付密码', 428);
+          if (!(await verifyPassword(paymentPassword, user.paymentPasswordHash))) {
+            await recordPaymentFailure(user);
+            return jsonError('支付密码错误', 401);
+          }
+          await clearPaymentFailures(user);
+        }
+    
+        let usdCents: bigint;
+        try {
+          usdCents = toMinorUnits(amount, ACCOUNT_CURRENCY);
+        } catch {
+          return jsonError('金额格式不正确');
+        }
+        if (usdCents <= 0n) return jsonError('金额必须大于 0');
+    
+        await assertWithdrawalLimits({ tenant, userId: user.id, amountCents: usdCents });
+        const { feeCents, netCents } = computeWithdrawalFee(usdCents, wcfg);
+        const payoutAmount = formatBaseUnits(payoutBaseUnits(netCents, payoutToken.decimals), payoutToken.decimals);
+    
+        const txRow = await requestWithdrawal({
+          tenantId: user.tenantId,
+          userId: user.id,
+          usdAmount: usdCents,
+          feeCents,
+          netCents,
+          payoutCurrency,
+          payoutAmount,
+          rate: usdRate(payoutCurrency),
+          idempotencyKey,
+          network,
+          toAddress,
+          payoutTokenContract: payoutToken.contract,
+          payoutTokenDecimals: payoutToken.decimals,
+          tenant, // authoritative in-tx daily-limit enforcement (TOCTOU-safe)
+        });
+    
+        let forceReview = false;
+        try {
+          await evaluateWithdrawalRisk({ tenant, userId: user.id, currency: ACCOUNT_CURRENCY, amount: usdCents, withdrawalId: txRow.id });
+        } catch {
+        }
+        try {
+          await evaluateMultiAccount({ tenant, userId: user.id });
+        } catch {
+          forceReview = true;
+        }
+        try {
+          const holds = await evaluateHolds({
+            tenantId: tenant.id, userId: user.id, tzOffsetMin: tenantTzOffsetMin(tenant),
+          });
+          if (holds.review.length > 0) {
+            await markPromoReview({
+              tenantId: tenant.id, userId: user.id, withdrawalId: txRow.id, reasons: holds.review,
+            });
+          }
+        } catch {
+          forceReview = true;
+        }
+    
+        try {
+          if (riskRules(tenant).scoring.forceReviewHighRisk && (await riskBandOf(tenant, user.id)) === 'high') {
+            await markWithdrawalForReview(txRow.id, tenant.id, 'high_risk_user', 'HIGH');
+          }
+        } catch {
+          forceReview = true;
+        }
+        if (forceReview) {
+          await markWithdrawalForReview(txRow.id, tenant.id, 'risk_eval_error', 'MEDIUM').catch(() => {});
+        }
+    
+        let status: 'PENDING' | 'COMPLETED' | 'PROCESSING' = txRow.status as 'PENDING';
+        try {
+          status = await maybeAutoApproveWithdrawal({ tenant, transactionId: txRow.id });
+        } catch {
+        }
+    
+        AnalyticsEvents.withdrawRequested(prisma, { tenantId: tenant.id, userId: user.id, usdCents, network: network ?? null, visitId: currentVisitId() }).catch(() => {});
+    
+        return jsonOk({
+          transactionId: txRow.id,
+          status,
+          autoApproved: status === 'COMPLETED' || status === 'PROCESSING',
+          queued: status === 'PROCESSING', // crypto payout auto-approved → 打款中
+          network,
+          toAddress,
+          usd: fromMinorUnits(usdCents, ACCOUNT_CURRENCY),
+          fee: fromMinorUnits(feeCents, ACCOUNT_CURRENCY),
+          net: fromMinorUnits(netCents, ACCOUNT_CURRENCY),
+          payoutCurrency,
+          payoutAmount,
+        });
+      } catch (e) {
+        if (e instanceof WithdrawalError) return jsonError(e.message, 400);
+        return handleError(e);
+      }
+    }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/clever-morse-616453/test/withdrawalPassThrough.test.ts:119:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 21
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2160.308583

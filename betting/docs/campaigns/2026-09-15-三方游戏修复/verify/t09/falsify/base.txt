@@ -1,0 +1,144 @@
+# 基线 · 提交 44296773 未改动时本守卫文件全绿
+TAP version 13
+# Subtest: 登记表:每个类型都有非空中文名 —— 空名在页面上是一格空白,运营以为界面坏了
+ok 1 - 登记表:每个类型都有非空中文名 —— 空名在页面上是一格空白,运营以为界面坏了
+  ---
+  duration_ms: 1.619584
+  type: 'test'
+  ...
+# Subtest: 登记表:没有两个类型叫同一个中文名 —— 同名的两种告警运营分不出是哪件事
+ok 2 - 登记表:没有两个类型叫同一个中文名 —— 同名的两种告警运营分不出是哪件事
+  ---
+  duration_ms: 18.299958
+  type: 'test'
+  ...
+# Subtest: 登记表:源码里的条目数 = 运行时键数 —— 同一个键写两遍会被静默合成一条
+ok 3 - 登记表:源码里的条目数 = 运行时键数 —— 同一个键写两遍会被静默合成一条
+  ---
+  duration_ms: 0.794041
+  type: 'test'
+  ...
+# Subtest: 登记表:本单点名的类型都在(PO 走查截图 3 种 + 盘点 \#12 另 3 种 + 提现复核原因)
+ok 4 - 登记表:本单点名的类型都在(PO 走查截图 3 种 + 盘点 \#12 另 3 种 + 提现复核原因)
+  ---
+  duration_ms: 0.132209
+  type: 'test'
+  ...
+# Subtest: 兜底:库里有、表里没有的类型显示成人话,不是裸代码,也不是空白
+ok 5 - 兜底:库里有、表里没有的类型显示成人话,不是裸代码,也不是空白
+  ---
+  duration_ms: 0.239292
+  type: 'test'
+  ...
+# Subtest: 取数器自检:用常量传 type 的直接写库能被认出来 —— 旧守卫正是在这里瞎的
+ok 6 - 取数器自检:用常量传 type 的直接写库能被认出来 —— 旧守卫正是在这里瞎的
+  ---
+  duration_ms: 0.4145
+  type: 'test'
+  ...
+# Subtest: 取数器自检:经 riskFlagType 的算数;字面值 / 简写 / 批量 / 裸 SQL / 注释各归各档
+ok 7 - 取数器自检:经 riskFlagType 的算数;字面值 / 简写 / 批量 / 裸 SQL / 注释各归各档
+  ---
+  duration_ms: 0.353833
+  type: 'test'
+  ...
+# Subtest: 写入口:src 里每一处往 RiskFlag 写行的调用,type 都在那一行被类型检查
+ok 8 - 写入口:src 里每一处往 RiskFlag 写行的调用,type 都在那一行被类型检查
+  ---
+  duration_ms: 313.90375
+  type: 'test'
+  ...
+# Subtest: 写入口:raiseFlag 与 markWithdrawalForReview 的 type 参数收窄成登记表的键
+ok 9 - 写入口:raiseFlag 与 markWithdrawalForReview 的 type 参数收窄成登记表的键
+  ---
+  duration_ms: 0.677375
+  type: 'test'
+  ...
+# Subtest: 不许有第二份:登记表之外不许再出现「类型代码 → 中文名」的表,三个常量也只在登记表里定义
+ok 10 - 不许有第二份:登记表之外不许再出现「类型代码 → 中文名」的表,三个常量也只在登记表里定义
+  ---
+  duration_ms: 182.09275
+  type: 'test'
+  ...
+# Subtest: 只有一份:risk.ts 对外的 riskTypeLabel 就是登记表那一个(不是另写的一份)
+ok 11 - 只有一份:risk.ts 对外的 riskTypeLabel 就是登记表那一个(不是另写的一份)
+  ---
+  duration_ms: 0.165625
+  type: 'test'
+  ...
+# Subtest: 读①:风控告警页「类型」列用登记表
+ok 12 - 读①:风控告警页「类型」列用登记表
+  ---
+  duration_ms: 0.415166
+  type: 'test'
+  ...
+# Subtest: 读②:提现审核页的复核原因(悬停那句)用登记表 —— 全部原因与单值两条分支都要
+ok 13 - 读②:提现审核页的复核原因(悬停那句)用登记表 —— 全部原因与单值两条分支都要
+  ---
+  duration_ms: 0.531458
+  type: 'test'
+  ...
+# Subtest: 读③:提现审核页详情抽屉的「风控标记」用登记表
+ok 14 - 读③:提现审核页详情抽屉的「风控标记」用登记表
+  ---
+  duration_ms: 0.565083
+  type: 'test'
+  ...
+# Subtest: 读④:站内信(notifyOperators)用登记表
+ok 15 - 读④:站内信(notifyOperators)用登记表
+  ---
+  duration_ms: 0.479542
+  type: 'test'
+  ...
+# Subtest: 读⑤:每日摘要用登记表
+ok 16 - 读⑤:每日摘要用登记表
+  ---
+  duration_ms: 0.377208
+  type: 'test'
+  ...
+# Subtest: 读⑥:首页待办用登记表
+ok 17 - 读⑥:首页待办用登记表
+  ---
+  duration_ms: 0.231167
+  type: 'test'
+  ...
+# Subtest: 深链①:风控页跳提现时必须带上单号
+ok 18 - 深链①:风控页跳提现时必须带上单号
+  ---
+  duration_ms: 0.102625
+  type: 'test'
+  ...
+# Subtest: 深链②:提现页必须真的读地址栏那个单号(不读 = 链接是死的)
+ok 19 - 深链②:提现页必须真的读地址栏那个单号(不读 = 链接是死的)
+  ---
+  duration_ms: 0.113541
+  type: 'test'
+  ...
+# Subtest: 深链③:单号要显示在筛选框里 —— 否则运营不知道自己在筛
+ok 20 - 深链③:单号要显示在筛选框里 —— 否则运营不知道自己在筛
+  ---
+  duration_ms: 0.289375
+  type: 'test'
+  ...
+# Subtest: 提现建单:生产路由必须把 tenant 传进去 —— 不传就静默跳过全部限额
+ok 21 - 提现建单:生产路由必须把 tenant 传进去 —— 不传就静默跳过全部限额
+  ---
+  duration_ms: 0.129916
+  type: 'test'
+  ...
+# Subtest: 提现建单:那道条件闸的形状没变(变了就要回来重读这条守卫)
+ok 22 - 提现建单:那道条件闸的形状没变(变了就要回来重读这条守卫)
+  ---
+  duration_ms: 0.248333
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1621.007458
+EXIT=0

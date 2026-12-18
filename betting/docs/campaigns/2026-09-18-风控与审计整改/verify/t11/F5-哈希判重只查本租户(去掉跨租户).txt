@@ -1,0 +1,39 @@
+证伪 F5 · 哈希判重只查本租户(去掉跨租户)
+文件:src/lib/manualDepositRun.ts(已用字节级备份恢复并回读比对)
+判据:单测 test/manualDepositEntry.test.ts test/manualDepositSpec.test.ts test/fundsHardening.test.ts test/tenantScopeGuard.test.ts test/auditSameTx.test.ts test/riskTypeLabels.test.ts test/approvalWiring.test.ts + 新 HTTP E2E
+
+── 单测(退出码 1,只留红的用例与汇总)──
+not ok 115 - 加密确认到账:必带链上哈希 · 全平台判重(提交时 + 入账事务锁内再查)· 上限 · 状态闸 · 标记
+  error: '加密确认到账提交时没查全平台哈希'
+not ok 116 - 手工补记:原因必填 · 必带哈希 · 上限 · 全平台判重(提交时 + 事务锁内)· 只在入账成功时落标记
+  error: '补记提交时没查全平台哈希(只查本租户的老形态?)'
+not ok 117 - 哈希闸:先取 64 位 advisory 锁再查全平台(锁与查询都在入账事务里);查询刻意不带租户条件、REVERSED 也算入过账
+  error: '哈希闸先查后锁 —— 锁不住'
+not ok 165 - 登记表一句一条:每条登记恰好钉住一句跨租户查询,且 symbol 是那句查询所在的函数
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   "src/lib/manualDepositRun.ts / findTxHashUse / depositOrder / anchor「where: { txHash: { in: txHashVariants(hash) }, status: { in: ['CREDITED', 'REVERSED'] } }」:anchor 命中 0 处 —— 那句查询已改、已删或已不跨租户,请更新或移除这条登记"
+    + ]
+    - []
+    
+# tests 167
+# pass 163
+# fail 4
+
+── E2E(scripts/e2e-manual-deposit-http.ts)退出码 1,红处 ──
+最后一个通过的断言:
+  ✓ 加密确认到账:同一哈希第二次(含换大小写写法)被拒,说明是哪一笔
+红:
+❌ T11 人工入账统一入口 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 跨租户同一哈希应被拒
+
+200 !== 400
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:279:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:279:10)
+EXIT=1

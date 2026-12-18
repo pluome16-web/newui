@@ -1,0 +1,50 @@
+{
+  "tenantTz": 480,
+  "rows": [
+    {
+      "user": "t26-repair-tokyo",
+      "status": "COMPLETED",
+      "payoutStatus": "CONFIRMED",
+      "manualPayout": {
+        "at": "2026-09-13T14:31:57.011Z",
+        "by": "t26-verify-2026-09-13@e2e.local",
+        "ref": "T26-repair-tokyo",
+        "note": "T26 时区复现:Asia/Tokyo",
+        "payer": "公司对公户(T26 验收)",
+        "method": "offchain",
+        "paidAt": "2026-09-10T12:30:00.000Z",
+        "verified": "offchain"
+      }
+    },
+    {
+      "user": "t26-repair-newyork",
+      "status": "COMPLETED",
+      "payoutStatus": "CONFIRMED",
+      "manualPayout": {
+        "at": "2026-09-13T14:31:56.929Z",
+        "by": "t26-verify-2026-09-13@e2e.local",
+        "ref": "T26-repair-newyork",
+        "note": "T26 时区复现:America/New_York",
+        "payer": "公司对公户(T26 验收)",
+        "method": "offchain",
+        "paidAt": "2026-09-10T12:30:00.000Z",
+        "verified": "offchain"
+      }
+    },
+    {
+      "user": "t26-repair-shanghai",
+      "status": "COMPLETED",
+      "payoutStatus": "CONFIRMED",
+      "manualPayout": {
+        "at": "2026-09-13T14:31:56.184Z",
+        "by": "t26-verify-2026-09-13@e2e.local",
+        "ref": "T26-repair-shanghai",
+        "note": "T26 时区复现:Asia/Shanghai",
+        "payer": "公司对公户(T26 验收)",
+        "method": "offchain",
+        "paidAt": "2026-09-10T12:30:00.000Z",
+        "verified": "offchain"
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# 新测试文件单跑(证伪基线,绿态):test/mockFiatGate.test.ts
+# tests 8
+# pass 8
+# fail 0
+EXIT=0

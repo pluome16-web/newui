@@ -1,0 +1,16 @@
+证伪 F20 · 三方下注入口的下注风控表态被改成none_按供应商枚举的B6
+文件:test/fundsEntrances.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:    what: 'EliteHubz 下注(Deduct)',     gates: provider({       下注风控: needs('self', '下注入账后判,出错记运维告警不打断'),       单笔上限: betLimitDelegate,     }), 
+  新:    what: 'EliteHubz 下注(Deduct)',     gates: provider({       下注风控: none('F20 证伪:把 ehDeduct 的下注风控表态改成不需要'),       单笔上限: betLimitDelegate,     }), 
+判据:单测 test/fundsEntrances.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 77 - B6 三方钱包下注入口登记:PROVIDER_LANDINGS 里每家的每个下注入口都在资金入口登记表里,且挂了下注风控与单笔上限
+  error: 'elitehubz/ehDeduct:下注入口必须表态「下注风控」为 needs(风控规则对下注的判定长在钱包函数里)'
+# tests 80
+# pass 79
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

@@ -1,0 +1,26 @@
+# 证伪 4-risk-route-passthrough:风控接口不再把页码透传给读侧(读侧分页全对,只是接错)
+# 被拆文件:src/app/api/admin/risk/route.ts
+# 拆法:GET 调 listRiskFlags 时去掉 page / pageSize 两个参数
+# 备份:改前一刻 cp 的字节级备份;恢复只用这份(恢复命令里没有 git)
+
+## ① 行为断言:scripts/e2e-admin-list-paging.ts(实例 :3217,连 betting_test)
+❌ 三张列表服务端分页 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 风控告警 OPEN:逐页取完出现了重复的行 —— 翻页串了
+20 !== 60
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 20,
+  expected: 60,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+E2E_EXIT=1
+
+## ② 源码守卫:test/scaleGuard.test.ts + test/adminListPaging.test.ts(经本机重活闸)
+not ok 3 - ② 风控告警接口:page / pageSize 透传给 listRiskFlags
+  error: 'src/app/api/admin/risk/route.ts:GET 没把页码透传给读侧 —— 翻页永远拿第一页'
+# tests 26
+# pass 25
+# fail 1
+
+# 恢复核对:cmp 与改前备份一致(cmp=0),回读 page: sp.get('page') 出现 1 次
+EXIT=1

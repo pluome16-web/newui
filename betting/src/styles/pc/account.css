@@ -1,0 +1,234 @@
+/* 电脑端(≥1024px)· account —— 见 base.css 头部的隔离铁律。本文件全部规则写在下面这一个 @media 块里。
+   覆盖原型:NFGG-PC-账户总览 / 个人资料 / 安全中心 / 推广分销 / 找回密码(_build/build_batch5.py + member_shell.py)。
+   类名一律 `pc-ac-` 前缀(原型类名去掉后加前缀,如 `.balcard` → `.pc-ac-balcard`),
+   与别的电脑端样式文件(钱包 / 外壳 …)各占一个命名空间,互不覆盖。
+   明暗:原型 `[data-mode="day"]` 在本仓库写作 `:root[data-mode="light"]`,夜间 = 默认(见 base.css)。 */
+@media (min-width: 1024px) {
+  /* ── 页间距:原型 `.card + .card { margin-top:14px }`、页头 `.ph1 { margin-bottom:16px }` ──
+     个人中心各页的根容器是 Tailwind `space-y-*`(手机要的间距),电脑端在这里按原型改写;
+     选择器叠一次类名,稳稳压过 Tailwind 同形选择器,与样式表先后顺序无关。 */
+  .pc-ac-mem.pc-ac-mem > :not([hidden]) ~ :not([hidden]) { margin-top: 14px; }
+  /* 页头与正文 16px(原型 `.ph1` margin-bottom);特异度要压过上面那条「兄弟间 14px」(那条带两个 :not,是 0,4,0) */
+  .pc-ac-mem.pc-ac-mem.pc-ac-mem > :not([hidden]).pc-ac-after-head { margin-top: 16px; }
+  .pc-ac-mem.pc-ac-mem > :first-child + :not([hidden]):has(h1) { margin-top: 0; }
+  .pc-ac-mem > .flex-col { gap: 14px; }
+  /* 原型 body 不设行高(浏览器默认 normal),本站 Tailwind 预置 1.5;账户各页主体与找回卡按原型回到 normal,文字行高才与原型一致 */
+  .pc-ac-mem, .pc-ac-forgot { line-height: normal; }
+  /* 推广页:页头外层那圈 `px-1` 是手机的留白,电脑端贴齐;内容块与页头之间按原型 16px */
+  .pc-ac-mem.pc-ac-mem > .px-1:first-child { padding-left: 0; padding-right: 0; }
+  .pc-ac-mem.pc-ac-mem.pc-ac-mem > :not([hidden]):has(> .pc-ac-ref) { margin-top: 16px; }
+  .pc-ac-ref .pc-ac-card + .pc-ac-card { margin-top: 14px; }
+  .pc-ac-tbl td button { color: inherit; text-align: left; font: inherit; }
+
+  /* ── 页头(原型 `.ph1`)。MemberHeader 是个人中心唯一的页头组件,这里只改它在电脑端的字号 / 颜色 ── */
+  .pc-ac-mem h1 { font-size: 24px !important; font-weight: 900 !important; letter-spacing: .5px !important; color: var(--txt) !important;
+    display: flex; align-items: center; gap: 10px; line-height: normal; }
+  /* 原型 `.ph1` 是块级,标题 / 副标题占满整行;MemberHeader 里包着它们的那一层在电脑端撑满 */
+  .pc-ac-mem div:has(> h1) { flex: 1; }
+  .pc-ac-mem h1 + p { color: var(--mut) !important; font-size: 13.5px !important; margin-top: 4px !important; line-height: normal !important; }
+
+  /* ── 卡片 / 表单 / 表格 / 标签 基元(原型 member_shell.py 通用段)── */
+  .pc-ac-card { border-radius: 20px; background: var(--sur); border: 1px solid var(--line); padding: 18px 20px; color: var(--txt); }
+  .pc-ac-card + .pc-ac-card { margin-top: 14px; }
+  .pc-ac-card h3 { font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .pc-ac-card h3 small { font-size: 12px; font-weight: 600; color: var(--mut); margin-left: auto; }
+  .pc-ac-stack { display: flex; flex-direction: column; gap: 14px; }
+  .pc-ac-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .pc-ac-fld2 { display: block; }
+  .pc-ac-fld2 .pc-ac-al { display: block; font-size: 12px; font-weight: 700; color: var(--mut); margin-bottom: 4px; }
+  .pc-ac-fld { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border-radius: 12px;
+    background: var(--sur); border: 1px solid var(--line); transition: .2s; }
+  .pc-ac-fld:focus-within { border-color: var(--p1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p1) 18%, transparent); }
+  .pc-ac-fld input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--txt); font: inherit; font-size: 14px; }
+  .pc-ac-fld input::placeholder { color: var(--mut); }
+  .pc-ac-fld input:disabled { color: var(--mut); }
+  .pc-ac-fld2 .pc-ac-fld { height: 40px; padding: 0 10px 0 12px; }
+  .pc-ac-fld2 .pc-ac-ah { display: block; font-size: 11.5px; color: var(--mut); margin-top: 4px; line-height: 1.45; }
+  .pc-ac-fld input.pc-ac-mono { font-family: ui-monospace, Menlo, monospace; letter-spacing: .2em; }
+  .pc-ac-segs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--sur); border: 1px solid var(--line); width: fit-content; }
+  .pc-ac-segs button { height: 32px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--mut); transition: .2s; }
+  .pc-ac-segs button.pc-ac-on { color: #fff; background: linear-gradient(120deg, var(--p1), var(--p2)); }
+  .pc-ac-segs.pc-ac-segs-sm { padding: 3px; }
+  .pc-ac-segs.pc-ac-segs-sm button { height: 26px; padding: 0 10px; font-size: 12px; }
+  .pc-ac-note { padding: 10px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.6; color: var(--mut); background: var(--sur2); border: 1px solid var(--line); }
+  .pc-ac-note.pc-ac-warn { color: #ffb02e; background: rgba(255,176,46,.1); border-color: rgba(255,176,46,.3); }
+  .pc-ac-note.pc-ac-bad { color: #ff5d7a; background: rgba(255,93,122,.1); border-color: rgba(255,93,122,.3); }
+  .pc-ac-note.pc-ac-good { color: #2ecc8f; background: rgba(46,204,143,.1); border-color: rgba(46,204,143,.3); }
+  .pc-ac-note b { color: inherit; }
+  .pc-ac-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .pc-ac-tbl th { text-align: left; font-size: 11.5px; font-weight: 800; letter-spacing: 1px; color: var(--mut); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .pc-ac-tbl td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .pc-ac-tbl tr:last-child td { border-bottom: 0; }
+  .pc-ac-tbl tr:hover td { background: color-mix(in srgb, var(--txt) 3%, transparent); }
+  .pc-ac-tbl .pc-ac-num { font-variant-numeric: tabular-nums; font-family: ui-monospace, Menlo, monospace; text-align: right; white-space: nowrap; }
+  .pc-ac-tbl th.pc-ac-num { text-align: right; }
+  .pc-ac-tbl .pc-ac-up { color: #2ecc8f; font-weight: 800; }
+  .pc-ac-tbl .pc-ac-mut { color: var(--mut); font-size: 12px; }
+  .pc-ac-st { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 7px; white-space: nowrap; }
+  .pc-ac-st.pc-ac-ok { color: #2ecc8f; background: rgba(46,204,143,.12); }
+  .pc-ac-st.pc-ac-wait { color: #ffb02e; background: rgba(255,176,46,.12); }
+  .pc-ac-st.pc-ac-bad { color: #ff5d7a; background: rgba(255,93,122,.12); }
+  .pc-ac-st.pc-ac-mut { color: var(--mut); background: var(--sur2); }
+  .pc-ac-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 12.5px; color: var(--mut); }
+  .pc-ac-empty2 { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 20px; color: var(--mut); font-size: 13.5px; gap: 8px; }
+  .pc-ac-bigbtn { height: 46px; border-radius: 13px; font-size: 15px; font-weight: 900; color: #fff; width: 100%;
+    background: linear-gradient(120deg, var(--p1), var(--p2)); box-shadow: 0 12px 26px -10px color-mix(in srgb, var(--p1) 80%, transparent);
+    display: inline-flex; align-items: center; justify-content: center; }
+  .pc-ac-bigbtn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .pc-ac-ghostbtn { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--txt);
+    background: var(--sur); border: 1px solid var(--line2); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .pc-ac-ghostbtn:hover { border-color: var(--p1); }
+  .pc-ac-ghostbtn:disabled { opacity: .45; cursor: not-allowed; }
+  .pc-ac-ghostbtn.pc-ac-sm { height: 30px; font-size: 12px; }
+  .pc-ac-danger { color: #ff5d7a; border-color: rgba(255,93,122,.4); }
+  .pc-ac-aerr { margin: 0; padding: 8px 12px; border-radius: 12px; font-size: 13px; color: #ff5d7a; background: rgba(255,93,122,.12); }
+
+  /* 头像(原型 `.ava` + `.avatar-row`)。Avatar 组件自己的底色换成原型的主色渐变 + 金色细环 */
+  .pc-ac-ava { position: relative; display: inline-grid; place-items: center; border-radius: 50%; flex: none;
+    box-shadow: 0 0 0 2px var(--bg0), 0 0 0 3.5px var(--p3); }
+  .pc-ac-ava > span { background: linear-gradient(135deg, var(--p1), var(--p2)) !important; }
+  /* 原型 `.ava .vip`(头像右下角金色等级角标;`.avatar-row` 里 10px) */
+  .pc-ac-ava > i.pc-ac-vip { position: absolute; right: -7px; bottom: -5px; font-style: normal; font-size: 10px; font-weight: 900; line-height: 1; padding: 2px 4px; border-radius: 6px;
+    color: #1a1200; background: linear-gradient(120deg, #FFE28A, #F2B130); box-shadow: 0 0 0 1.5px var(--bg0); }
+  .pc-ac-avatar-row { display: flex; align-items: center; gap: 16px; }
+  .pc-ac-avatar-row .pc-ac-ah { display: block; font-size: 11.5px; color: var(--mut); margin-top: 4px; line-height: 1.45; }
+
+  /* ── 账户总览(原型 `.hold` `.balcard` `.tip` `.stats` `.todo`)── */
+  .pc-ac-hold { display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,93,122,.1); border: 1px solid rgba(255,93,122,.3); margin-bottom: 14px; }
+  .pc-ac-hold i { width: 8px; height: 8px; border-radius: 50%; background: #ff5d7a; margin-top: 6px; flex: none; }
+  .pc-ac-hold b { color: #ff5d7a; display: block; }
+  .pc-ac-hold p { font-size: 13px; color: var(--mut); margin-top: 3px; }
+  .pc-ac-balcard { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 20px; border: 1px solid var(--line); color: var(--txt);
+    background: linear-gradient(120deg, color-mix(in srgb, var(--p1) 20%, var(--bg1)), color-mix(in srgb, var(--p2) 12%, var(--bg1)) 60%, color-mix(in srgb, var(--p3) 10%, var(--bg1))); }
+  .pc-ac-balcard small { font-size: 12px; color: var(--mut); display: block; }
+  .pc-ac-balcard b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .pc-ac-balcard b.pc-ac-big { font-size: 32px; font-weight: 900; line-height: 1.1; margin-top: 2px; }
+  .pc-ac-balcard .pc-ac-acts { margin-left: auto; display: flex; gap: 8px; }
+  .pc-ac-balcard .pc-ac-acts a { height: 38px; padding: 0 18px; display: inline-flex; align-items: center; border-radius: 11px; font-size: 13.5px; font-weight: 800; }
+  .pc-ac-balcard .pc-ac-acts .pc-ac-dep { color: #fff; background: linear-gradient(120deg, var(--p1), var(--p2)); }
+  .pc-ac-balcard .pc-ac-acts .pc-ac-wd { color: var(--txt); background: var(--sur2); border: 1px solid var(--line2); }
+  .pc-ac-tip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--sur2); border: 1px solid var(--line);
+    font-size: 12.5px; color: var(--mut); margin-top: 12px; }
+  .pc-ac-tip b { color: var(--txt); }
+  .pc-ac-tip > span:first-child { flex: none; }
+  .pc-ac-tip .pc-ac-go { margin-left: auto; height: 30px; padding: 0 12px; border-radius: 9px; font-size: 12px; font-weight: 800; color: #fff;
+    background: linear-gradient(120deg, var(--p1), var(--p2)); display: inline-flex; align-items: center; white-space: nowrap; }
+  .pc-ac-tip .pc-ac-later { font-size: 12px; color: var(--mut); white-space: nowrap; }
+  .pc-ac-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pc-ac-stats > div { padding: 12px 14px; border-radius: 14px; background: var(--sur2); border: 1px solid var(--line); }
+  .pc-ac-stats small { font-size: 11.5px; color: var(--mut); display: block; }
+  .pc-ac-stats b { display: block; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 3px; }
+  .pc-ac-stats b.pc-ac-up { color: #2ecc8f; }
+  .pc-ac-stats b.pc-ac-dn { color: #ff5d7a; }
+
+  /* 我的数据：沿用 H5 的指标、零轴和斜纹语义，宽屏把两张趋势图并排展开。 */
+  .account-stats-section { color: var(--txt); }
+  .account-stats-head { align-items: center; padding: 0 2px 10px; }
+  .account-stats-head h2 { color: var(--txt); font-size: 15px; font-weight: 900; }
+  .account-stats-tabs button { height: 28px; padding: 0 12px; border-radius: 9px; background: var(--sur2);
+    color: var(--mut); font-size: 12px; }
+  .account-stats-tabs button[data-active="true"] { color: #fff; background: linear-gradient(120deg,var(--p1),var(--p2)); }
+  .account-stats-card { border: 1px solid var(--line); border-radius: 20px; background: var(--sur); box-shadow: none; }
+  .account-stats-summary { margin: 16px 18px 0; gap: 10px; }
+  .account-stats-summary > div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--sur2); }
+  .account-stats-summary > div + div::before { display: none; }
+  .account-stats-summary small { color: var(--mut); font-size: 11.5px; }
+  .account-stats-summary b { color: var(--txt); font-size: 20px; }
+  .account-stats-detail { gap: 16px; margin-top: 16px; padding: 18px; border-color: var(--line); }
+  .account-stats-charts { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; }
+  .account-stats-chart-panel { padding: 14px 16px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--sur2); }
+  .account-stats-chart-title { color: var(--mut); font-size: 12px; }
+  .account-stats-chart-title b { color: var(--txt); font-size: 13px; }
+  .account-stats-chart-title strong { font-size: 14px; }
+  .account-stats-tooltip { top: 58px; }
+  .account-stats-table { border: 1px solid var(--line); border-radius: 14px; font-size: 13px; }
+  .account-stats-table th { padding: 8px 14px; color: var(--mut); font-size: 11.5px; font-weight: 800; letter-spacing: .04em; }
+  .account-stats-table td { padding: 10px 14px; background: var(--sur2); }
+  html[data-mode="light"] .account-stats-table td { background: var(--sur2); }
+  .account-stats-more { height: 42px; border-color: var(--line); color: var(--mut); }
+  .account-stats-error { margin: 14px 18px 0; border: 0; padding: 0; }
+  .pc-ac-todo { display: flex; flex-direction: column; gap: 8px; }
+  .pc-ac-todo .pc-ac-ti { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--sur2); border: 1px solid var(--line); font-size: 13px; }
+  .pc-ac-todo .pc-ac-ti .pc-ac-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--sur); font-size: 15px; flex: none; color: var(--txt); }
+  .pc-ac-todo .pc-ac-ti b { display: block; font-size: 13.5px; }
+  .pc-ac-todo .pc-ac-ti small { color: var(--mut); font-size: 12px; }
+  .pc-ac-todo .pc-ac-ti a { margin-left: auto; font-size: 12.5px; font-weight: 800; color: var(--p2); white-space: nowrap; }
+  .pc-ac-todo .pc-ac-ti.pc-ac-warn .pc-ac-ic { background: rgba(255,176,46,.14); }
+  .pc-ac-logout { display: flex; justify-content: space-between; align-items: center; }
+  .pc-ac-logout > span { font-size: 13px; color: var(--mut); }
+
+  /* ── 安全中心(原型 `.secl` `.si` `.sess` `.codes`)── */
+  .pc-ac-secl { display: flex; flex-direction: column; gap: 10px; }
+  .pc-ac-si { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--sur2); border: 1px solid var(--line); }
+  .pc-ac-si .pc-ac-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; background: var(--sur); flex: none; color: var(--txt); }
+  .pc-ac-si .pc-ac-t { flex: 1; min-width: 0; }
+  .pc-ac-si .pc-ac-t b { display: block; font-size: 14px; }
+  .pc-ac-si .pc-ac-t small { color: var(--mut); font-size: 12px; }
+  .pc-ac-si .pc-ac-st, .pc-ac-si .pc-ac-ghostbtn { flex: none; }
+  .pc-ac-sess { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--sur2); border: 1px solid var(--line); font-size: 12.5px; }
+  .pc-ac-sess > .pc-ac-dev { flex: none; }
+  .pc-ac-sess b { display: block; font-size: 13px; }
+  .pc-ac-sess small { color: var(--mut); font-variant-numeric: tabular-nums; }
+  .pc-ac-sess .pc-ac-me { font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: color-mix(in srgb, #2ecc8f 14%, transparent); color: #2ecc8f; margin-left: 6px; }
+  .pc-ac-sess .pc-ac-ghostbtn { margin-left: auto; }
+
+  /* ── 推广分销(原型 `.refstats` `.link` `.ms` `.tiers2`)── */
+  .pc-ac-refstats { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 10px; }
+  .pc-ac-refstats > div { padding: 14px 16px; border-radius: 16px; background: var(--sur2); border: 1px solid var(--line); color: var(--txt); }
+  .pc-ac-refstats > div.pc-ac-main { background: linear-gradient(135deg, color-mix(in srgb, var(--p1) 22%, var(--bg1)), color-mix(in srgb, var(--p3) 14%, var(--bg1))); }
+  .pc-ac-refstats small { font-size: 11.5px; color: var(--mut); display: block; }
+  .pc-ac-refstats b { display: block; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
+  .pc-ac-refstats > div.pc-ac-main b { color: var(--p3); font-size: 26px; }
+  .pc-ac-refstats .pc-ac-bigbtn { height: 36px; font-size: 13px; }
+  .pc-ac-refstats b.pc-ac-inl { display: inline; font-size: inherit; margin: 0; }
+  .pc-ac-link { display: flex; gap: 14px; align-items: center; }
+  .pc-ac-link .pc-ac-qr { width: 104px; height: 104px; border-radius: 12px; flex: none; background: #fff; border: 6px solid #fff; box-sizing: border-box; display: grid; place-items: center; overflow: hidden; }
+  .pc-ac-link .pc-ac-lk { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pc-ac-link .pc-ac-lk > .pc-ac-ah { display: block; font-size: 11.5px; color: var(--mut); line-height: 1.45; }
+  .pc-ac-link .pc-ac-row { display: flex; align-items: center; gap: 8px; }
+  .pc-ac-link .pc-ac-row .pc-ac-fld { flex: 1; height: 38px; }
+  .pc-ac-link .pc-ac-row .pc-ac-fld input { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  .pc-ac-ms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pc-ac-ms > div { padding: 12px; border-radius: 14px; background: var(--sur2); border: 1px solid var(--line); text-align: center; font-size: 12px; color: var(--mut); }
+  .pc-ac-ms > div b { display: block; font-size: 16px; color: var(--p3); margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .pc-ac-ms > div.pc-ac-done { border-color: rgba(46,204,143,.35); }
+  .pc-ac-ms > div.pc-ac-done b { color: #2ecc8f; }
+  .pc-ac-tiers2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pc-ac-tiers2 > div { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: var(--sur2); border: 1px solid var(--line); font-size: 12.5px; min-width: 0; }
+  .pc-ac-tiers2 > div > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-ac-tiers2 > div b { margin-left: auto; color: var(--p2); font-variant-numeric: tabular-nums; }
+  .pc-ac-rowbtn { cursor: pointer; }
+  .pc-ac-sub td { padding-top: 0; }
+  .pc-ac-sub .pc-ac-cats { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--mut); }
+
+  /* ── 找回密码 / 重设(原型 `main.forgot` `.fcard` `.ways` `.steps` `.flinks` `.cap`)──
+     原型 main 的上内边距含顶栏高度(position:fixed 顶栏);本站顶栏在文档流里,只取 40px。 */
+  .pc-ac-forgot { padding: 40px 0 80px; min-height: calc(100vh - var(--navh)); display: flex; align-items: flex-start; justify-content: center; width: 100%; }
+  .pc-ac-fcard { width: 480px; max-width: 92vw; border-radius: 24px; background: var(--sur); border: 1px solid var(--line); padding: 26px 28px; color: var(--txt); }
+  .pc-ac-fcard .pc-ac-fh { font-size: 20px; font-weight: 900; }
+  .pc-ac-fcard p.pc-ac-subp { color: var(--mut); font-size: 13px; margin: 6px 0 16px; line-height: 1.7; }
+  /* 原型每一步(`.fstep`)是 10px 间距的竖排;找回页第一步是一个 <form>,同样按它排 */
+  .pc-ac-fstep, .pc-ac-fcard > form { display: flex; flex-direction: column; gap: 10px; }
+  .pc-ac-ways { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .pc-ac-way { display: flex; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--sur2); border: 1px solid var(--line); cursor: pointer; transition: .2s; text-align: left; width: 100%; color: var(--txt); }
+  .pc-ac-way.pc-ac-on { border-color: var(--p1); background: color-mix(in srgb, var(--p1) 10%, transparent); }
+  .pc-ac-way .pc-ac-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--sur); font-size: 16px; flex: none; }
+  .pc-ac-way b { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  /* 「正在接入」角标挂在方式标题行里:压成一行文字高,不把标题行撑高(原型那一行 20px) */
+  .pc-ac-way b .pc-soon { font-size: 10.5px; padding: 0 6px; line-height: 16px; height: 16px; }
+  .pc-ac-way small { color: var(--mut); font-size: 12px; line-height: 1.5; }
+  .pc-ac-steps { display: flex; gap: 6px; margin-bottom: 14px; }
+  .pc-ac-steps span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+  .pc-ac-steps span.pc-ac-on { background: linear-gradient(90deg, var(--p1), var(--p2)); }
+  .pc-ac-flinks { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 12.5px; }
+  .pc-ac-flinks a, .pc-ac-flinks button { color: var(--p2); font-weight: 700; }
+  .pc-ac-flinks span { color: var(--mut); }
+  .pc-ac-cap { display: flex; gap: 8px; align-items: center; }
+  .pc-ac-cap .pc-ac-fld { flex: 1; min-width: 0; }
+  /* 真实验证码图按原型 `.capimg` 的占位收成 40 高、约 124 宽、12 圆角、细边 —— 不收的话宽图会把「换一张」挤出卡片 */
+  .pc-ac-cap img { height: 40px; width: 124px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); flex: none; }
+  .pc-ac-eye { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--mut); font-size: 13px; flex: none; }
+  .pc-ac-eye:hover { background: var(--sur2); color: var(--txt); }
+
+  @media (max-width: 1180px) { .pc-ac-two { grid-template-columns: 1fr; } }
+}

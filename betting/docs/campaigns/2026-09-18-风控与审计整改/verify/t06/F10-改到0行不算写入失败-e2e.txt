@@ -1,0 +1,63 @@
+证伪:F10-改到0行不算写入失败(e2e)· 基于提交 8c4fe8c7 · 2026-09-18 22:09:43
+✓ 前置:平台默认阈值与用例假设一致 — {"lb":100,"bv":30}
+✓ ①$150 下注被标记 large_bet(阈值 $100)
+✓ ①$20 下注**不许**报(误报会让运营从此不看风控页)
+✓ ①$600(≥5×阈值)判 HIGH — HIGH
+✓ ②一分钟 30 注触发 bet_velocity(阈值 30/分)
+✓ ②同一轮里不会顺带误报大额(这一注只有 $1)
+✓ ③$1500 中奖被标记 big_win(阈值 $1000)
+✓ ③$50 中奖不许报
+✓ ④$2500 充值被标记 large_deposit(阈值 $2000)
+✓ ④$30 充值不许报
+✓ ⑤$800 提现被标记 large_withdrawal(阈值 $500)
+✓ ⑥两笔退单超过 maxCount=1 → 标记 chargeback
+✓ ⑥没有退单的玩家不许报
+✓ ⑦同 IP+UA 的三个账号触发 multi_account(minAccounts=3)
+✓ ⑦独立设备的玩家不许被标记(误报 = 正常玩家被人工审)
+✓ ⑧跨租户不串:别家只有 1 个账号用该 IP,不许因为我方的 3 个而报 — 实拿 0 条
+✓ ⑨一分钟内三次同类命中只落一条(去重窗口) — 1 条
+✓ ⑩租户关掉 largeBet 后 $999 也不报(开关真的被读)
+✓ ⑪前置:穿透检查默认开 · 30% · 72 小时(下面的金额按它算) — {"enabled":true,"minWagerRatioPct":30,"windowHours":72}
+✓ ⑪对照:充 $100 一注不下就提现 → 打标并转人工 — 打标=true 转人工=true detail={"windowHours":72,"wageredCents":"0","withdrawalId":"cmu71c34500378to7w0li6ykr","depositedCents":"10000","selfVoidedCents":"0","minWagerRatioPct":30,"providerRefundedCents":"0","lotteryCanceledOrVoidedCents":"0"}
+✓ ⑪绕过一 · 六合彩:充 $100 → 下注 $100 → 撤单 → 提现,必须打标并转人工 — 打标=true 转人工=true detail={"windowHours":72,"wageredCents":"0","withdrawalId":"cmu71c3a9003s8to7uozdpp50","depositedCents":"10000","selfVoidedCents":"0","minWagerRatioPct":30,"providerRefundedCents":"0","lotteryCanceledOrVoidedCents":"10000"}
+✓ ⑪绕过一 · detail:六合彩撤单作废扣除 = 10000,另两源 = 0 — 打标=true 转人工=true detail={"windowHours":72,"wageredCents":"0","withdrawalId":"cmu71c3a9003s8to7uozdpp50","depositedCents":"10000","selfVoidedCents":"0","minWagerRatioPct":30,"providerRefundedCents":"0","lotteryCanceledOrVoidedCents":"10000"}
+✓ ⑪绕过二 · 自研:充 $100 → 作废局 $100 → 提现,必须打标并转人工 — 打标=true 转人工=true detail={"windowHours":72,"wageredCents":"0","withdrawalId":"cmu71c3fx00448to7500ty923","depositedCents":"10000","selfVoidedCents":"10000","minWagerRatioPct":30,"providerRefundedCents":"0","lotteryCanceledOrVoidedCents":"0"}
+✓ ⑪绕过二 · detail:自研作废扣除 = 10000,另两源 = 0 — 打标=true 转人工=true detail={"windowHours":72,"wageredCents":"0","withdrawalId":"cmu71c3fx00448to7500ty923","depositedCents":"10000","selfVoidedCents":"10000","minWagerRatioPct":30,"providerRefundedCents":"0","lotteryCanceledOrVoidedCents":"0"}
+✓ ⑪绕过三 · 三方:充 $100 → 下注 $100 → 被退款 → 提现,必须打标并转人工 — 打标=true 转人工=true detail={"windowHours":72,"wageredCents":"0","withdrawalId":"cmu71c3ny004g8to7vulowsv0","depositedCents":"10000","selfVoidedCents":"0","minWagerRatioPct":30,"providerRefundedCents":"10000","lotteryCanceledOrVoidedCents":"0"}
+✓ ⑪绕过三 · detail:三方退款扣除 = 10000,另两源 = 0 — 打标=true 转人工=true detail={"windowHours":72,"wageredCents":"0","withdrawalId":"cmu71c3ny004g8to7vulowsv0","depositedCents":"10000","selfVoidedCents":"0","minWagerRatioPct":30,"providerRefundedCents":"10000","lotteryCanceledOrVoidedCents":"0"}
+✓ ⑪时钟错位:原注晚于「此刻」5 秒、被全额退款 → 仍须打标并转人工(下注与退款共用同一个上界) — 打标=true 转人工=true detail={"windowHours":72,"wageredCents":"0","withdrawalId":"cmu71c3q2004s8to7e5xvy233","depositedCents":"10000","selfVoidedCents":"0","minWagerRatioPct":30,"providerRefundedCents":"0","lotteryCanceledOrVoidedCents":"0"}
+✓ ⑪正常不误伤:三种游戏共 $30(含待开奖与和局)= 阈值 → 不打标、不转人工 — 打标=false 转人工=false detail=null
+✓ ⑪归窗:原注在窗外、退款在窗内 → 不扣(窗内 $30 照算,不打标) — 打标=false 转人工=false detail=null
+✓ ⑪隔离:别家租户同一玩家 id 的退款 / 作废 / 撤单不影响本租户(不打标) — 打标=false 转人工=false detail=null
+✓ ⑪失败信号:退款回查抛错 → evaluateWithdrawalRisk 抛出(不吞成 0 退款) — 拦截命中 1 次 · 抛出=E2E 注入:三方退款回查失败
+✓ ⑫大额投注:第一次命中落 1 条标记、通知 1 次 — 标记 1 · 通知 1
+✓ ⑫大额投注:24 小时内同级持续命中 5 次,标记数与通知数都不随时间增长 — 2 分钟前 → 标记 1 · 通知 1;30 分钟前 → 标记 1 · 通知 1;120 分钟前 → 标记 1 · 通知 1;480 分钟前 → 标记 1 · 通知 1;1380 分钟前 → 标记 1 · 通知 1
+✓ ⑫大额投注:中档之后来了高危 → 多落 1 条并通知(升级不许被吞) — 标记 2 · 通知 2
+✓ ⑫大额投注:升级之后再来中档 / 高危 → 都不再多落(同级或更低级被吞) — 标记 2 · 通知 2
+✓ ⑫大额投注:已有标记超过 24 小时 → 再命中落新的一条并通知 — 前 标记 2 · 通知 2 → 后 标记 3 · 通知 3
+✓ ⑫高频投注:第一次命中落 1 条标记、通知 1 次 — 标记 1 · 通知 1
+✓ ⑫高频投注:24 小时内同级持续命中 5 次,标记数与通知数都不随时间增长 — 2 分钟前 → 标记 1 · 通知 1;30 分钟前 → 标记 1 · 通知 1;120 分钟前 → 标记 1 · 通知 1;480 分钟前 → 标记 1 · 通知 1;1380 分钟前 → 标记 1 · 通知 1
+✓ ⑫高频投注:已有标记超过 24 小时 → 再命中落新的一条并通知 — 前 标记 1 · 通知 1 → 后 标记 2 · 通知 2
+✓ ⑫大额中奖:第一次命中落 1 条标记、通知 1 次 — 标记 1 · 通知 1
+✓ ⑫大额中奖:24 小时内同级持续命中 5 次,标记数与通知数都不随时间增长 — 2 分钟前 → 标记 1 · 通知 1;30 分钟前 → 标记 1 · 通知 1;120 分钟前 → 标记 1 · 通知 1;480 分钟前 → 标记 1 · 通知 1;1380 分钟前 → 标记 1 · 通知 1
+✓ ⑫大额中奖:中档之后来了高危 → 多落 1 条并通知(升级不许被吞) — 标记 2 · 通知 2
+✓ ⑫大额中奖:升级之后再来中档 / 高危 → 都不再多落(同级或更低级被吞) — 标记 2 · 通知 2
+✓ ⑫大额中奖:已有标记超过 24 小时 → 再命中落新的一条并通知 — 前 标记 2 · 通知 2 → 后 标记 3 · 通知 3
+✓ ⑫其余类型不动:大额充值的去重窗仍是 5 分钟(6 分钟前的标记挡不住新的一条) — 标记 2 · 通知 2
+✓ ⑫其余类型不动:大额充值窗口内来了高危仍被吞(「升级不吞」只给那三种) — 标记 2 · 通知 2
+✓ ⑬正常:四道判定都通过、$20 在额度内 → 自动放行(打款中) — HTTP 200 状态=PROCESSING 自动放行=true 队列原因=[]
+✓ ⑬提现风控命中(无充值即提现)→ 待审核,原因是 rapid_withdrawal,不带判定出错 — HTTP 200 状态=PENDING 自动放行=false 队列原因=[rapid_withdrawal]
+✓ ⑬活动出款人工稽核命中 → 待审核,原因是 promo_review — HTTP 200 状态=PENDING 自动放行=false 队列原因=[promo_review]
+✓ ⑬高风险档强制人工(租户开着)→ 待审核,原因是 high_risk_user — HTTP 200 状态=PENDING 自动放行=false 队列原因=[high_risk_user]
+✓ ⑬接线:租户关掉高风险档强制人工 → 同样的高风险玩家自动放行(关着的那道报到并报通过) — HTTP 200 状态=PROCESSING 自动放行=true 队列原因=[]
+✓ ⑬多账号检测命中 → 落了 multi_account 标记,但照样自动放行 — 标记=true HTTP 200 状态=PROCESSING 自动放行=true 队列原因=[]
+✓ ⑬注入 · 大额提现的待审标记写失败($600,额度已调到 $1000)→ 待审核、不自动放行,告警照样落、补 risk_eval_error — 告警=true HTTP 200 状态=PENDING 自动放行=false 队列原因=[risk_eval_error 写失败:1]
+✓ ⑬注入 · 无充值即提现的待审标记写失败($20)→ 待审核、不自动放行,告警照样落、补 risk_eval_error — 告警=true HTTP 200 状态=PENDING 自动放行=false 队列原因=[risk_eval_error 写失败:1]
+✓ ⑬注入 · 过账套现的待审标记写失败($20)→ 待审核、不自动放行,告警照样落、补 risk_eval_error — 告警=true HTTP 200 状态=PENDING 自动放行=false 队列原因=[risk_eval_error 写失败:1]
+✓ ⑬先判后写 · 大额 + 无充值同时命中、大额标记写失败 → 无充值那条照样落标记与告警,大额告警也落了 — 大额告警=true 无充值告警=true HTTP 200 状态=PENDING 自动放行=false 队列原因=[rapid_withdrawal | risk_eval_error 写失败:1]
+✗ ⑬注入 · 待审标记改到 0 行 → 待审核、不自动放行、补 risk_eval_error — HTTP 200 状态=PENDING 自动放行=false 队列原因=[]
+✗ ⑬注入 · 改到 0 行进了 evaluateWithdrawalRisk 返回的写入失败清单(rapid_withdrawal · mark · zero_rows) — []
+
+风控检测行为 E2E:2 条失败
+
+EXIT=1

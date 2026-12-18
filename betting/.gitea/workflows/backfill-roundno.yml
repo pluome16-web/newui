@@ -1,0 +1,88 @@
+name: 回填 · 存量注单补注单号(手动)
+
+# ⚠️ **这不是发布路径**,是一次性运维动作的入口(2026-09-13 装)。
+#
+# ── 为什么要有它 ────────────────────────────────────────────────────────────
+# `npm run roundno:backfill` 必须跑在**生产库**上,而这条路此前**在生产上根本没有入口**:
+#   · Fly 容器里跑不了 —— 命令走 `tsx`,而 `tsx` 是 devDependency,生产镜像只带
+#     `scripts/` 源码、不带它;
+#   · 本地跑意味着有人要把 Neon 连接串弄进自己的 shell —— 2026-08-31 实操连撞三种形态、
+#     一次都没跑成(理由原文见 `backfill-playerno.yml` 头部,同一个坑)。
+# runner 上那个连接串本来就存着(`secrets.NEON_DATABASE_URL`),让已经拿着它的那一方去执行。
+# **附带好处:执行留痕在 Actions 日志里** —— 「这条到底跑没跑过」事后查得回来。
+#
+# ── 它补的是什么 ────────────────────────────────────────────────────────────
+# 2026-09-10 起,新下的注在**下注那一刻**拿注单号;老局要等下一次被派彩 / 退款 / 作废
+# 碰到才补号 —— 而大多数老局早就结算完了,**永远不会再被碰到**。不跑的话这些注单在
+# 后台注单页、玩家端、AI 客服那里永远显示「编号未分配」,客服按号也查不到。
+# **不报错**,页面看起来完全正常。
+#
+# ⚠️ **前提:必须在「下注即发号」那版代码上线之后跑**(2026-09-13 的 `#66` 起已满足)。
+# 跑早了的话,「回填完」到「新代码上线」之间下的注又没有号(旧代码不发号)——
+# 命令幂等,补救就是上线之后再跑一次。
+#
+# **手动触发**:Gitea 网页 → Actions → 本 workflow → "Run workflow"。
+#
+# ── 两档:默认只报数,要写库得显式选 ────────────────────────────────────────
+# 与既有那两个回填 workflow(点一下就写)**刻意不同**:这个脚本本身就是两档设计,
+# 而「点一下就往生产库写」比「先看一眼再写」危险。默认档 `no` 只报数、一个号都不写。
+# ⚠️ 这个默认值是 **fail-safe** 的:万一这一档在网页上没渲染出输入框,取到的是空值,
+# 下面的判断仍然落在「只报数」那一支 —— 绝不会变成"默默写了库"。
+#
+# ── 幂等 ────────────────────────────────────────────────────────────────────
+# 号有没有发过靠注单号登记表的唯一锚判断,不靠进度文件 —— 中断了再跑一次从头扫、
+# 只补还没号的;与线上同时发号也安全(同一局只会有一个号)。只写登记表一张表,
+# 业务表只读;不开长事务、不锁业务表。
+# 跑完脚本自己再数一遍:**待补不为 0 就非零退出(job 变红)并点名是哪个租户的哪条线** ——
+# 所以**绿灯 = 真的补齐了**,不是"跑完了"。
+#
+# 口径与选项的完整说明见 `docs/handover-deployment.md` §3「存量注单补注单号」。
+on:
+  workflow_dispatch:
+    inputs:
+      write:
+        description: '真的写库吗?留 no = 只报数(每个租户 × 三条线打印总局数 / 已有号 / 待补)'
+        required: false
+        type: choice
+        default: 'no'
+        options:
+          - 'no'
+          - 'yes'
+
+concurrency:
+  # 同一条回填不许并发跑两份;**绝不 cancel-in-progress** —— 它正在写生产库。
+  group: backfill-roundno
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        continue-on-error: true # 同 deploy.yml:版本钉不住是小事,堵死入口是大事
+        with:
+          node-version: 20
+          cache: npm
+      - name: 打印实际用的 node/npm 版本
+        run: node -v && npm -v
+      - name: 装依赖
+        # tsx 是 devDependency,`npm ci` 默认装 dev 依赖 —— 少了它这条 npm script 跑不起来。
+        run: bash scripts/ci-npm-ci.sh  # npm ci + 缓存损坏自愈,见该脚本头部
+      - name: 生成 Prisma 客户端
+        # 脚本经 src/lib/prisma 用生成的 client;不生成会红在「找不到 @prisma/client」上,
+        # 那是环境问题,却会被读成"脚本坏了"。generate 只读 schema,不需要 DATABASE_URL。
+        run: npx prisma generate
+      - name: 回填注单号(生产库)
+        # 取值用 `github.event.inputs`(两边都认);取不到值时落在 else 那一支 = 只报数。
+        run: |
+          if [ "${{ github.event.inputs.write }}" = "yes" ]; then
+            echo "== 真写档:npm run roundno:backfill -- --write =="
+            npm run roundno:backfill -- --write
+          else
+            echo "== 只报数档(默认):npm run roundno:backfill —— 一个号都不会写 =="
+            echo "== 要真写,回到 Actions 页重新 Run 并把 write 选成 yes =="
+            npm run roundno:backfill
+          fi
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}

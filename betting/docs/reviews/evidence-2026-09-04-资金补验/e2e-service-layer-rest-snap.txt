@@ -1,0 +1,1192 @@
+# 聚合器在第 23 条 e2e-withdraw-tracking 上中止(遇错即停),HTTP 段因此永远走不到。
+# 这份是**接着往下逐条单跑**余下 31 条服务层 E2E,目的:确认那一条是不是唯一的红。
+# 逐条 EXIT 见每段末行;文件末行是本轮汇总 EXIT。
+
+##### e2e-withdraw-tracking #####
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/lib/withdrawals.ts:192
+    throw new WithdrawalError('这条链此刻没有出款代币,提现暂不可用');
+          ^
+
+WithdrawalError: 这条链此刻没有出款代币,提现暂不可用
+    at requestWithdrawal (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/lib/withdrawals.ts:192:11)
+    at mk (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-withdraw-tracking.ts:90:25)
+    at main (/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-withdraw-tracking.ts:108:21) {
+  status: 400
+}
+
+Node.js v22.22.3
+----- e2e-withdraw-tracking EXIT=1
+
+##### e2e-analytics #####
+✓ 空库:漏斗返回结构完整的零结果(不是崩)
+✓ 空库:概览返回 0 事件且**每天都有一行**(曲线不断)
+✓ 空库:明细返回空列表
+✓ 队列 = 窗口内注册的 4 人 — cohort=4
+✓ **只玩三方的玩家算下过注**(p1 + p2 = 2 人) — placedBet=2;若为 1 则三方玩家被判成了流失
+✓ 回访步排除未满 7 天的人 — immatureExcluded=1
+✓ 回访人数 = 2(p1/p2),**不含刚注册的 p4** — returned=2
+✓ 回访步的分母是成熟队列而非全队列(否则率被稀释) — fromPrev=1
+✓ 登录步 = 3 人(p1/p2/p4),什么也没干的 p3 不在里面 — loggedIn=3
+✓ 登录步**没有**观察期过滤(只有回访步该有)
+✓ 租户 B 的漏斗只有自己的 1 人 — B.cohort=1
+✓ **租户 A 的明细里没有租户 B 的行** — leaked=0
+✓ 拿别租户的 userId 查时间线 → 空(查询层自带作用域) — rows=0
+✓ 概览覆盖 14 天(没数据的天补 0,曲线不断)
+✓ 页面浏览排行出数
+✓ 游戏启动排行出数
+✓ 按用户名搜到的都是那个人 — total=4
+✓ **搜不到的用户名返回空,而不是把全部数据倒出来** — total=0
+----- e2e-analytics EXIT=0
+
+##### e2e-broadcast-attribution #####
+✓ 群发成功,圈中 5 人 — matched=5
+✓ 已读 3 人(u1/u2/u4);后台人员点开不算玩家已读 — readUsers=3
+✓ **窗口外的两笔充值都不计入**(批次之前 999 / 窗口之后 888) — 收件人金额=650,应为 650
+✓ 收件人充值 3 人(u1/u2/u3),**一人多充只算 1 人** — recipientUsers=3
+✓ **先充值后读消息的那笔不算已读者带来的**(u2 的 200 被排除) — 已读者=1 人 / 150;应为 1 人 / 150
+✓ 一人多充:金额累加(u1 的 100+50 都进了已读者档)
+✓ **拿别租户的 batchId 查 → 零结果**(不是"查到了但数字是 0")
+✓ 租户 B 的 777 没有串进租户 A 的金额
+✓ 没有批次锚的存量私信不影响任何数字
+✓ **20 批只发 2 条查询**(不是 20 或 40) — 实际 2 条
+✓ 批次列表为空时零查询 — 实际 0 条
+----- e2e-broadcast-attribution EXIT=0
+
+##### e2e-approvals #####
+✓ **闸关着时 requireApproval 返回 null**(调用方照旧直接执行,行为与改造前一致)
+✓ 闸关着时不产生任何待审申请
+✓ 闸开着时返回申请单而不是直接执行
+✓ 提交后钱还没动(「已提交」不等于「已生效」)
+✓ **提交人不能批自己的** — 不能批准自己提交的申请
+✓ 自批失败后钱仍然没动
+✓ 他人批准后执行 — APPROVED
+✓ 钱确实到账(+$12.34) — 1000000 → 1001234
+✓ **已处理的申请不能再批**(否则同一笔会发两次)
+✓ 重复批准没有再动钱
+✓ 人数 2:第一个人批完仍是待审 — PENDING/1
+✓ 还差一个人时钱没动
+✓ **同一人批两次只计一次**(否则一个人就能凑满 2 人)
+✓ 第二个不同的人批完才执行
+✓ 执行后钱到账(+$5.00)
+✓ 提交时快照了人数 2
+✓ **改配置不会降低在途申请的门槛**(抄六合彩 reviewersRequired 的教训) — PENDING/需要2
+prisma:error 
+Invalid `prisma.approvalRequest.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/lib/approvals.ts:134:40
+
+  131 
+  132 let row;
+  133 try {
+→ 134   row = await prisma.approvalRequest.create(
+Unique constraint failed on the fields: (`tenantId`,`actionKey`,`activeDedupeKey`)
+✓ **同一目标已在审批中 → 第二次提交被拒**(否则两条各自批准 = 发两次) — 该操作已在审批中,请勿重复提交
+✓ 去重的**界面一半**:pendingTargets 认得出这个目标在审批中
+prisma:error 
+Invalid `prisma.approvalRequest.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/lib/approvals.ts:134:40
+
+  131 
+  132 let row;
+  133 try {
+→ 134   row = await prisma.approvalRequest.create(
+Unique constraint failed on the fields: (`tenantId`,`actionKey`,`activeDedupeKey`)
+✓ 过期行被就地落成 EXPIRED 且释放了占位 — EXPIRED/null
+✓ 过期的申请不能再批
+prisma:error 
+Invalid `prisma.approvalRequest.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/lib/approvals.ts:134:40
+
+  131 
+  132 let row;
+  133 try {
+→ 134   row = await prisma.approvalRequest.create(
+Unique constraint failed on the fields: (`tenantId`,`actionKey`,`activeDedupeKey`)
+✓ **卡在执行中超时的申请会被判为中断并释放占位**(否则不能批也不能重提)
+✓ 中断的行落成 FAILED 且原因看得见 — 执行中断,请核对业务对象当前状态后重新提交
+✓ 已覆盖多种终态 — APPROVED/EXPIRED/FAILED/REJECTED
+✓ **每一种终态都释放了占位**(逐条断言,不抽查) — 0 条仍占着位
+✓ **挂起期间上限调低 → 批准时按新上限判,执行失败** — 单笔调额不得超过 10.00 USD(可在 系统配置→基础设置 调整)
+✓ 执行失败时一分钱没动
+✓ **挂起期间提现被别人处理 → 批准时失败,且原因看得见** — 该提现单已处理
+✓ 不产生第二次放行(提现仍是被驳回的终态) — CANCELLED
+✓ 群发申请建起来了
+prisma:error 
+Invalid `prisma.approvalRequest.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/lib/approvals.ts:134:40
+
+  131 
+  132 let row;
+  133 try {
+→ 134   row = await prisma.approvalRequest.create(
+Unique constraint failed on the fields: (`tenantId`,`actionKey`,`activeDedupeKey`)
+✓ **同一份群发内容不许排两次队**(opRef 挡不住:批次行此刻还不存在) — 该操作已在审批中,请勿重复提交
+✓ 内容不同的群发不受影响(去重不能误伤)
+✓ 关闸前确实有在途申请(否则下一条断言空转) — 2 条
+✓ **关闸把在途申请一并撤销**(不撤 = 关闸这条唯一自救路径自己把人锁死) — 撤销 2 / 在途 2
+✓ 撤销后没有任何在途申请
+✓ 撤销后占位全部释放(业务对象回到可直接操作) — 0 条仍占位
+✓ 数得出本租户的审批人 — 3 名
+✓ 停用一名后还剩 2 名
+✓ 剩 2 名时允许减人
+✓ **把角色的审批权拿掉 → 审批人归零**(这个入口能把租户锁死) — 0 名
+✓ 闸开着时这个改动被拒绝,并给出自救路径 — 审批闸已开启,持「审批待办」权限的在职操作员不得少于 2 名(此操作后将剩 0 名)。请先在 审批待办 页关闭审批闸,或先补一名审批人
+✓ 闸关着时随便减(不该拿一个没开的闸挡人事操作)
+✓ **别的租户批不了这条申请** — 申请不存在
+✓ 别的租户在列表里也看不到 — 看到 0 条
+✓ **提交人在待审列表里仍看得到自己那条**(隐藏会让人以为申请丢了)
+✓ 但不能批,且说明了为什么 — 不能批准自己提交的申请
+✓ 别人可以批
+✓ 摘要里有审批人做判断需要的数字(玩家名 + 金额) — 给 e2e-appr-p-1788505896068 增加 1.00 USD · 原因:e2e
+✓ **并发批准两条都被计入**(Prisma 事务默认不锁行,不加 FOR UPDATE 会互相覆盖) — 实际计入 2 人(fulfilled/fulfilled)
+✓ 人数 3 时两人还不够,仍是待审 — PENDING
+✓ **两条路径的账本 metadata 里操作人都是提交人**(不是批准人 —— 决定金额的是他) — ["e2e-appr-a1-1788505896068@x.local","e2e-appr-a1-1788505896068@x.local"]
+✓ 两条路径的分录形状相同(报表口径不漂)
+✓ **六合彩没有被并入**(reviewedBy / reviewersRequired 原样还在)
+----- e2e-approvals EXIT=0
+
+##### e2e-password-reset #####
+夹具租户 = e2e-fixture
+✓ ① 绑定邮箱发出验证信,信里带 6 位验证码
+✓ ① 未验证的邮箱不发重置信(填了 ≠ 能找回)
+✓ ① 输入验证码后邮箱生效
+✓ ① 验证码用过即废
+✓ ① 已验证邮箱能收到重置信
+✓ ① 邮箱不存在时回答与命中时逐字一致(账号枚举防护) — 如果该邮箱已绑定账号,我们已发出一封重置
+✓ ② 跨租户令牌无效(A 的链接在 B 的域名下点开) — {"ok":false,"message":"这个重置链接无效。可能是链接不完整,或者你之后又申请过一次(新的会让旧的立
+✓ ③ 重置成功 — via=email
+✓ ③ 新密码可用、旧密码失效
+✓ ③ **全部**设备的登录都被吊销(不是只踢当前那条) — 2 → 0
+✓ ③ 落了重置时刻与路径
+✓ ③ 重置令牌用过即废
+✓ ④ 冷静期内提现被拒,且文案带具体开放时刻 — 为保护账户安全,密码重置后 24 小时内暂不能提现,将于 9 月 5 日 15:
+✓ ④ 过了冷静期就放开(不是永久拦死)
+✓ ④ 从没重置过密码的人完全不受影响
+✓ ⑤ 两步验证能换到重置令牌
+✓ ⑤ 同一个动态码用过即废(防重放与登录同源) — 这个动态码已经用过了,请等待下一个(约 30 秒
+✓ ⑤ 两步验证这条路的落地动作与邮箱一致
+✓ ⑤ 重置**不解除**两步验证(否则它就成了绕过 2FA 的路)
+✓ ⑤ 冷静期同样落上(四条统一)
+✓ ⑥ 「查无此人」与「支付密码错」回答逐字一致(不泄漏账号是否存在)
+✓ ⑥ 支付密码能换到重置令牌
+✓ ⑥ 支付密码这条路的落地动作一致
+✓ ⑦ 客服发起协助重置成功
+✓ ⑦ 提交人能看到待取的码
+✓ ⑦ 非提交人取不到码
+✓ ⑦ 提交人取到一次性码
+✓ ⑦ **查看即焚**:第二次取不到
+✓ ⑦ 取完之后库里没有任何形式的码
+✓ ⑦ 玩家手输的码能被识别
+✓ ⑦ 客服这条路的落地动作一致
+✓ ⑦ 客服路径同样落 24 小时冷静期(不再是加长档)
+✓ ⑦ 玩家收到「密码被客服协助重置」站内信
+✓ ⑦ 超过每日上限被拦,且拒绝文案说得出原因
+✓ ⑦ 核身说明纯空白被服务端拒
+
+✓ 全部通过
+----- e2e-password-reset EXIT=0
+
+##### e2e-account-security #####
+① 备用恢复码
+  ✔ 发放 10 个
+  ✔ 认领一个成功
+  ✔ 用过即废(同一个码第二次不认)
+  ✔ 剩余数量跟着降
+  ✔ 小写 + 空格粘贴也能对上
+  ✔ 别人的码用不了
+  ✔ 重新生成后旧码全部失效
+  ✔ 重新生成后新码可用
+② 邮箱验证码 · 首绑
+  ✔ 首绑发出验证码
+  ✔ 错 5 次后整段作废(正确的码也不认)
+  ✔ 重新获取验证码
+  ✔ 输对验证码后绑定生效
+  ✔ 验证通过才写进 User
+② 邮箱验证码 · 换绑
+  ✔ 第一步:给旧邮箱发码
+  ✔ 第一步:旧邮箱码错了不放行
+  ✔ 第一步:旧邮箱码对了放行
+  ✔ 第二步:给新邮箱发码
+  ✔ 中途放弃时旧邮箱仍然能找回密码
+  ✔ 中途放弃时 User.email 还是旧的
+  ✔ 换绑完成
+  ✔ 换绑后 User.email 是新地址且已验证
+  ✔ 换绑后旧邮箱不再能找回
+③ 客服解绑
+  ✔ 解绑返回改前值(审计要留痕)
+  ✔ 解绑后邮箱与验证状态都清空
+  ✔ 解绑给玩家发了站内信(内部作案的唯一信号)
+  ✔ 解绑后玩家能自己重新绑
+
+通过 26 · 失败 0
+----- e2e-account-security EXIT=0
+
+##### e2e-login-alert #####
+✓ ⓪ 地理夹具可用:两个 IP 解析出两个不同国家 — 1.0.0.1→AU · 1.0.1.1→CN
+夹具租户 = e2e-fixture
+✓ ① 老玩家上线后第一次登录:静默建基线,不提醒 — kind=known
+✓ ① 冷启动也**落了一行**(没有行的话下次还是冷启动)
+✓ ① 冷启动那行 notifiedAt 为空
+✓ ② **换网络不算新设备**(IP 段进指纹的话这里会误报) — kind=known
+✓ ③ 小版本升级后指纹不变(否则全站每周被提醒一轮)
+✓ ③ 小版本升级不提醒
+✓ ④ 换设备要提醒,且**只**标新设备(地点没变) — {"kind":"alert","newDevice":true,"newCountry":false,"notified":true}
+✓ ④ 站内信真的发出去了
+✓ ④ 没配 SMTP 时不发邮件、也不算失败
+✓ ④ 落行标记与判定一致,且 notifiedAt 非空
+✓ ④ **完整 IP 没落库**,只存脱敏 — 1.0.0.*
+✓ ⑤ 换国家要提醒,且**只**标新地点(设备没变) — {"kind":"alert","newDevice":false,"newCountry":true,"notified":true}
+✓ ⑥ 设备与地点都变:两个标记都在
+✓ ⑥ **只发一条**,不是两条
+✓ ⑦ 私网 IP 解析不出国家 → 不误报「新地点」 — {"kind":"known","newDevice":false,"newCountry":false,"notified":false}
+✓ ⑧ 前 3 条发得出 — true,true,true,false
+✓ ⑧ **第 4 条不发**(滚动 24 小时上限 3) — 24 小时内已发出 3 条登录提醒,达到上限 3,本次只记录不发信
+✓ ⑧ 被拦下的那次**行照样落**(事后追查靠它)
+✓ ⑧ 被拦下的行 notifiedAt 为空
+✓ ⑨ 关了开关不发信 — 租户关闭了登录提醒
+✓ ⑨ 关了开关也不发站内信
+✓ ⑨ **行照样落**(关了提醒不等于不记录)
+✓ ⑩a 邮箱填了但没验证 → **不发邮件**(与密码找回同一口径)
+✓ ⑩a 站内信里带「去绑邮箱」引导(这是唯一能提高覆盖率的东西)
+✓ ⑩b 已验证邮箱 → 发出邮件(带外通道) — 【E2E Fixture】异地新设备登录提醒
+✓ ⑩b 邮件正文**不含 IP**
+✓ ⑩b 邮件正文**不含完整 UA**
+✓ ⑩b 邮件链接用**请求的 Host**(多租户红线) — 话,请立刻修改密码,并联系客服。
+
+查看登录记录:https://demo.local/account/security
+✓ ⑩b 已绑邮箱的人**不再**被劝去绑
+[loginAlert] 邮件未送出 send-failed 邮件发送失败,请稍后再试或联系客服
+✓ ⑩c 邮件出口抛异常时判定**不抛**(绝不能挡住登录)
+✓ ⑩c 邮件炸了站内信照发
+✓ ⑩c 且仍算"提醒送达"(站内信成功即可)
+✓ ⑪ 玩家读得到自己的记录 — 4 条
+✓ ⑪ **玩家侧不返回 IP**
+✓ ⑪ 后台侧多一列脱敏 IP
+✓ ⑪ **跨租户读不到**(A 的玩家在 B 的作用域下为空) — 实拿 0 条
+✓ ⑫ 超保留期的行被删
+✓ ⑫ 保留期内的行**不动**
+
+✓ 全部通过
+----- e2e-login-alert EXIT=0
+
+##### e2e-feature-store #####
+✓ 刷新一轮写出当日快照 — snapshotRows=419
+✓ 快照存的是全量 (指标,窗口) 组合 — 19 vs 19
+✓ 无数据的指标写成显式 null(不是 0、不是缺键) — null 项 6 个
+✓ 时点回算:一年前(种子数据之前)累计充值为 0 — 一年前=0
+✓ 时点回算真的生效:同一实现两个时点结果不同 — 今天=2106669 一年前=0 —— 相同就说明 asOf 上界根本没加在查询上
+✓ 当日重跑不长第二行 — rows=1
+✓ 内容未变则不重写(写放大纪律) — 第二轮写入 0 行
+----- e2e-feature-store EXIT=0
+
+##### e2e-promo-dry-run #####
+✓ 预演跑通且没有 notice
+✓ 命中人次 = 2($100 与 $50 过门槛,$5 不过) — hits=2 scanned=3
+✓ 去重人数 = 1 — users=1
+✓ 预估发放总额 = 手工回算 — 1500 vs 1500
+✓ 样例带得出来 — samples=2
+✓ 零副作用:预演前后行数完全一致(发放/奖励/事件/投递) — 0,0,3,6 → 0,0,3,6
+✓ 还没开始的活动:预演 0 命中(不忽略规则自己的时间窗) — hits=0 scanned=3
+✓ 人群条件命中本人档位 → 与不加人群条件同结果 — hits=2(玩家档位=B)
+✓ 人群条件指向不存在的档位 → 0 命中(说明真的在按玩家状态判) — hits=0
+✓ 窗口上限生效(传 30 天被夹到上限) — span=7
+✓ 定时结算类(亏损返现)现在能试算,不再被拒
+✓ 定时结算类的窗口是上一个完整周期(不是最近 N 天) — 2026-08-23T16:00:00.000Z → 2026-08-30T16:00:00.000Z
+✓ 手动发放仍然明确说算不出(没有触发事实,不是暂时不支持) — 手动发放没有触发事实(是人点一下才发的),没有可回放的历史,算不出预估金额。
+✓ 限领用例本身是合法配置(不合法的话下面几条就都在测别的东西)
+✓ 每人限领真的在试算里生效(不再是上界) — hits=1 total=1000
+✓ 被限领拦掉的那笔单独报出来 — {"risk":{"count":0,"cents":"0"},"perUser":{"count":1,"cents":"500"},"budget":{"count":0,"cents":"0"}}
+✓ 上界仍按不模拟三道闸算,差额 = 拦截额 — upper=1500
+✓ 金额分布算得出来(回答「很多人一点点 vs 几个人一大笔」) — {"avgCents":"1000","medianCents":"1000","maxCents":"1000","buckets":[{"fromCents":"1000","toCents":"5000","count":1}]}
+✓ 数据来源如实带出(界面要常驻显示,不许藏) — {"kind":"primary","label":"主库 · 实时数据"}
+✓ 试算连接是只读的:写操作直接抛错(不是「大概不会写」) — 试算连接是只读的,拒绝执行 AnalyticsEvent.deleteMany。它在开发阶段直连生产库 —— 任何写操作都不可逆,所以这里是硬拦不是提醒。
+✓ 只读连接的读操作照常工作 — count=3
+----- e2e-promo-dry-run EXIT=0
+
+##### e2e-llm #####
+✓ 未配置的租户:isLlmReady = false
+✓ 未配置时返回明确的 not-configured(不是静默成功也不是笼统报错) — not-configured
+✓ 出站闸拦住本地地址(证明它不是摆设)
+✓ 出站闸拦住云元数据地址
+✓ 配置后 isLlmReady = true
+✓ 读侧永不回显密钥(只有 configured 布尔) — {"provider":"openai","model":"gpt-4o-mini","configured":true,"keyUpdatedAt":"2026-09-04T07:11:48.660Z","maxCallsPerMonth
+✓ 调用成功并归一化了用量 — text=正常 in=11 out=3
+✓ 鉴权头按 OpenAI 规范发出(Bearer + 真实密钥) — Bearer sk-e2e-secret-key
+✓ 请求体形状正确(model / max_tokens / messages)
+✓ 成功调用记了一条流水 — rows=1
+✓ 流水带 feature 标识(月底能按功能分账) — test
+✓ 含邮箱的上下文被拒绝 — redline
+✓ **被拒的调用根本没发出去**(数据没离开这台机器) — calls 1 → 1
+✓ 红线拦截不计入用量(没花钱就不该记账) — rows=1
+✓ 供应商 401 原样透出(带状态码与原文,不是"连接失败") — 401 {"error":{"message":"Incorrect API key provided"}}
+✓ **失败的调用也记流水**(失败同样花钱) — rows=2
+✓ 已用 2 次 / 上限 2 次 → 拦住,且错误里带已用与上限 — 本月调用次数已达上限(2 / 2 次)
+✓ 超限的调用被拒且没有发出去
+✓ 上限未配 = 平台默认(不是"不限") — 2000
+✓ 上限显式填 0 = 不限
+✓ 本月已用与流水行数一致(界面与拦截读同一个查询) — calls=2 failures=1
+✓ 周期键是自然月而不是滚动 30 天 — 2026-09
+✓ 另一个租户没配 = 没配(不会串到 A 的 key 上)
+✓ 另一个租户的用量为 0(A 的流水没算到 B 头上) — calls=0
+✓ 密钥设置/上限变更都写了审计 — llm.key.clear,llm.provider.set,llm.key.set,llm.caps.set,llm.caps.set,llm.caps.set
+✓ 审计里不含密钥原文
+✓ 归档把超期明细聚合并删除 — scanned=2 archived=1 deleted=2
+✓ 明细已清空 — left=0
+✓ 聚合后总数守恒(成功+失败都在) — calls=2 failures=1 vs 2/1
+----- e2e-llm EXIT=0
+
+##### e2e-profile-summary #####
+✓ 首次生成成功 — 3 条
+✓ 首次不是缓存
+✓ 真的调用了一次供应商 — calls=1
+✓ 发出去的请求体里没有「张三」
+✓ 发出去的请求体里没有「13800138000」
+✓ 发出去的请求体里没有「cmsriddy5000712stycjuzigh」
+✓ 发出去的请求体里没有「alice」
+✓ 再次生成命中缓存
+✓ **命中缓存时没有新的调用**(省钱设计成立) — calls=1
+✓ 指纹对不上 → 重新生成
+✓ 这次真的又调了一次 — calls=2
+✓ 只读端点拿得到摘要
+✓ 只读路径零调用 — calls=2
+✓ 留痕条数 = 真实调用次数 — traces=2 calls=2
+✓ 留痕带提示词版本
+✓ 留痕里没有「张三」
+✓ 留痕里没有「13800138000」
+✓ 留痕里没有「alice」
+✓ markdown 输出被判为不可用(不进界面) — unusable
+✓ 失败留痕存了模型的原始输出(否则查不出它到底吐了什么)
+✓ 生成失败不覆盖已有的好摘要
+✓ 未配置时返回明确的 not-configured(不是静默失灵)
+✓ 超期留痕被清理 — deleted=3
+✓ 留痕已清空 — left=0
+----- e2e-profile-summary EXIT=0
+
+##### e2e-refund-wagering #####
+
+① 全额退款 → 进度精确回退
+  ✓ 下注后进度 = 注额
+  ✓ 退款后进度回到 0
+  ✓ 流水标记 REVERSED
+  ✓ 流水冲正额 = 推进额
+
+② 一注跨两笔奖金 → 每笔各退各的
+  ✓ 第一笔吃满 300
+  ✓ 溢出的 200 级联到第二笔
+  ✓ 写了两行流水
+  ✓ 第一笔已转真金
+  ✓ 已转真金的那笔进度不动(不追讨)
+  ✓ 它的 300 计入泄漏额 → 触发告警
+  ✓ 仍在打码中的第二笔退回 0
+
+③ 贡献比例 50% → 退的是折算后的值
+  ✓ 400 注额 × 50% = 200 进度
+  ✓ 退的是折算后的 200(不是 400,否则会退成负数被夹到 0 而掩盖错误)
+  ✓ 流水记的是折算后的推进额
+  ✓ 流水留了当时的贡献比例
+
+④ 部分退款 40% + 60% → 累计不超退
+  ✓ 退 40% 后剩 600
+  ✓ 再退 60%(合计全额)→ 恰好归零
+  ✓ 累计冲正 = 原推进额(不超退)
+
+⑤ 同一笔退款到达三次 → 只回退一次
+  ✓ 两注共 1000
+  ✓ 只退了第一注的 300,重复两次零影响
+
+⑥ 奖金已转真金 → 一分不动 + 留证
+  ✓ 达标后奖金转真金
+  ✓ 进度一分不动(不追讨)
+  ✓ 返回泄漏额,调用方据此告警
+  ✓ 流水标 UNRECOVERABLE
+
+⑦ 奖金已过期 → 标 MOOT 且不算泄漏(不误报)
+  ✓ 过期奖金不算泄漏(报了就是误报,会稀释真告警)
+  ✓ 流水标 MOOT
+
+⑧ 无奖金时退款 → 静默通过
+  ✓ 零流水零反转,不是错误
+
+⑨ 六合彩式聚合锚跨批推进 → 流水累加、冲正退干净
+  ✓ 两批共推进 1000
+  ✓ 同锚只有一行(唯一约束)
+  ✓ **流水累加了两批**(用 skipDuplicates 的话这里会是 300 → 冲正少退 700)
+  ✓ 一次冲正退干净
+
+⑩ 租户隔离
+  ✓ 本租户退回
+  ✓ **他租户纹丝不动**
+
+⑪ 反转不碰账本
+  ✓ 反转零分录(它只改进度与流水,不动钱)
+
+⑫ 充值冲正 → 该笔充值发的奖金作废
+  ✓ 该充值发出的奖金应作废,实 CANCELLED
+  ✓ 奖金没了 → 它的打码流水置 MOOT(不是泄漏,不告警)
+  ✓ 充值单置 REVERSED
+
+⑬ 充值冲正 + 奖金已转真金 → 不追讨,出风控告警
+  ✓ 奖金已转真金
+  ✓ 只扣回充值本金,**不追讨已转真金的奖金**
+  ✓ 产生「退款后奖金已兑付」风控告警(运营看得见)
+
+✅ 退款反转打码 E2E 通过(13 组)
+----- e2e-refund-wagering EXIT=0
+
+##### e2e-profile #####
+✓ 快照携带物化档 — valueBand=A lifecycle=new
+✓ A 档条件命中 A 档玩家
+✓ S 档条件不命中 A 档玩家
+✓ 维间 AND:档命中但周期不符 → 整体不命中
+✓ 圈 A 档发出 1 人(高风险 bob 被剔除) — matched=1
+✓ 逐人定向行落库且只属 alice
+prisma:error 
+Invalid `prisma.notificationBatch.create()` invocation:
+
+
+Unique constraint failed on the fields: (`tenantId`,`opRef`)
+✓ 重复提交被幂等锚拦下、零重发 — duplicated=true rows=1
+✓ 批次记录落库且条件快照正确
+----- e2e-profile EXIT=0
+
+##### e2e-channel-report #####
+① 三类来源各归各行,且「直接访问」与「未采集」不混
+  ✓ 具名 / 直接访问 / 未采集 三行分开
+② **有来源但没有渠道名的人不许消失**(审查发现①)
+  ✓ 外站来源按域名成行;无渠道名的单独成行
+③ 推广员来的人归「推广员导流」一行
+  ✓ 推广员渠道独立成行
+④ **各行注册人数之和 = 窗口内总注册人数**(一次性钉住所有分类遗漏)
+  ✓ 各行合计 = 总注册 = 6
+⑤ **只有访问、零注册的渠道仍在表里**(审查发现②)
+  ✓ 零转化渠道显示出来,访问 5 / 注册 0
+⑥ 金额是**至今累计**,不是窗口内
+  ✓ 窗口外发生的充值仍计入该批人的累计
+⑦ **单个玩家的 GGR 与「玩家价值」页逐分相等**(两页同源;总计本就不该相等)
+  ✓ 同一玩家的净存款与 GGR 在两页逐分相等
+⑧ 二级活动明细合计 = 父行
+  ✓ 两个活动的明细合计 = 渠道行
+⑨ 成熟期:注册不足 7 天的人不进比率类指标,但金额仍全额计入
+  ✓ 未成熟的人:金额算、比率不算
+⑩ 采集起始时刻取自库里最早的 acqAt,**不是写死常量**(审查发现⑦)
+  ✓ 分界随库里最早的采集时间移动
+⑪ **疑似采集已停**:新注册几乎都没来源时报警(审查发现⑩)
+  ✓ 新注册大面积无来源 → 判据翻真
+  ✓ 历史存量不参与故障判据
+⑫ 跨租户隔离
+  ✓ 两个租户的渠道互不可见
+⑬ 超保留期的窗口:访问数标为不可信(宁可显示「—」也不给错数)
+  ✓ 90 天可信 / 300 天不可信
+⑭ 全新租户(零数据)不抛,返回空结构
+  ✓ 空租户返回空结构
+
+✅ 渠道效果报表 E2E 全绿(15 项)
+----- e2e-channel-report EXIT=0
+
+##### e2e-cryptogame-settlement #####
+  ✓ 日汇总:孤儿与未归日各进各桶,都不混进 GGR
+  ✓ 跨日回滚:超窗那笔不扣本日流水,单独计入待归月
+  ✓ 对账单:拉取存档 + 数值比对 + 幂等
+  ✓ 已存档日随账本重算:绿灯翻红,对方存档不动
+  ✓ 冻结恒定性:标异常 + 原存档不覆盖 + 留证
+  ✓ 月结硬规则①:日单覆盖不全 → 不给数字,并说明原因
+  ✓ 月结:我方独立复算(自己的账 × 对方费率)+ 逐笔勾对
+  ✓ 逐笔勾对:金额对但应付影响不对,必须报不匹配
+  ✓ 月结硬规则②:缺分成率 → 不给数字,不用默认值补
+  ✓ 月结:应付 + 复算 + 状态只进不退 + 凭证号
+[cryptogame] 对方下架了 cg:e2e-a(轮询兜底捕获)
+  ✓ 上下架同步:只写对方状态位,不覆盖运营决定
+  ✓ 上下架同步:残缺/空响应不翻状态,只告警
+  ✓ 结算层只读:零资金动作
+
+✅ 结算层验证通过(13 组)
+
+----- e2e-cryptogame-settlement EXIT=0
+
+##### e2e-deposit-credit #####
+✓ 前置:测试链的代币合约已配置 — 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d
+✓ 前置:代币小数位 = 6 — 6
+✓ 前置:需要的确认数 > 1(否则「确认数不足」那条用例走不到) — 3
+✓ 夹具自检:换算与入账口径同源
+✓ ①确认数不足 → 不入账 — confirming(1/3)
+✓ ①余额未变
+✓ ①留下了「确认中」订单 — CONFIRMING
+✓ ②达确认数 → 入账 — credited
+✓ ②余额 +$25.00 — 2500
+✓ ②同一张单子从「确认中」翻到「已入账」,没有另起一张 — CREDITED
+✓ ②账本分录已挂在这张单上
+✓ ②入账同时落了 deposit.credited 事件
+✓ ③重投 → 跳过 — skipped/already_credited
+✓ ③余额没有第二次增加
+✓ ④重组换了 logIndex → 仍然跳过 — skipped/already_credited
+✓ ④余额没有被重组重复入账
+✓ ⑤低于最小充值额 → 不入账 — skipped/below_min
+✓ ⑤余额未变
+✓ ⑤灰尘转账不留痕(否则订单页会被骚扰转账刷满) — 未建单
+✓ ⑤差一点的充值仍不入账 — skipped/below_min
+✓ ⑤余额未变
+✓ ⑤**留下了痕迹**,玩家和运营都看得到这笔钱 — FAILED
+✓ ⑤痕迹里写明了原因与门槛,运营不用猜 — {"skipped":"below_min","min":"100","got":"50"}
+✓ ⑥地址不属于本站 → 跳过 — skipped/address_not_owned
+✓ ⑥余额未变
+✓ ⑦生产运行时:测试网充值被拒 — skipped/network_not_allowed
+✓ ⑦余额未变
+✓ ⑧这张单只对应一条充值分录 — 1
+
+充值入账 E2E:全部通过
+----- e2e-deposit-credit EXIT=0
+
+##### e2e-payout-flow #####
+✓ 前置:出款链的代币合约已配置 — 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d
+✓ ①申请即扣全额(含手续费) — 5000
+✓ ①单子初始为待审核 / 未进出款队列
+✓ ②批准后 = 处理中 + 待打款 — PROCESSING/QUEUED
+✓ ②批准不会再动余额(钱在申请时就扣了)
+✓ ③两个签名器同时领,只有一个拿到这笔 — 拿到 1 次
+✓ ③交给签名器的是**净额**的最小单位,不是总额 — 48000000
+✓ ④TTL 内重复轮询不会再把这笔发出去
+✓ ⑤回报后 = 已广播
+✓ ⑤同一笔不许回报第二次(第二次广播 = 双付) — 该出款已处理或不在待打款状态
+✓ ⑥确认成功 — ok
+✓ ⑥终态 = 已完成 + 已确认 — COMPLETED/CONFIRMED
+✓ ⑥到账不再动余额(钱早已扣走)
+prisma:error 
+Invalid `prisma.transaction.updateMany()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/lib/withdrawals.ts:490:44
+
+  487 //   'noop'  → not in SENT state (already confirmed / not sent)
+  488 export async function confirmPayout(transactionId: string, logRef: string): Promise<'ok' | 'taken' | 'noop'> {
+  489   try {
+→ 490     const claim = await prisma.transaction.updateMany(
+Unique constraint failed on the fields: (`payoutLogRef`)
+✓ ⑦同一条链上转账不能确认第二笔提现 — taken
+✓ ⑦被拒的那笔仍停在「已广播」,没有假到账
+✓ ⑧失败处理成功
+✓ ⑧退回的是**全额**(含手续费),不是净额 — 退了 5000,应退 5000
+✓ ⑧单子终态 = 已取消 / 打款失败 — CANCELLED/FAILED
+✓ ⑧重复失败处理不会退第二次
+✓ ⑨已广播的单子不许被自动退款 — false
+✓ ⑨余额没有被退回(否则就是链上打了一笔 + 账上退了一笔)
+✓ ⑨单子仍停在「已广播」
+✓ ⑩空白原因被拒(纯空格也算没填) — 请填写拒绝原因 —— 这句话会展示给玩家,留空他只会看到一笔无法解释的退款
+✓ ⑩被拒后钱没动,单子还在待审
+✓ ⑩驳回退回全额
+✓ ⑩已处理的单子不许再驳回一次 — 该提现单已处理
+✓ ⑪释放成功
+✓ ⑪释放后仍留着「被领取过」的痕迹(不是清空) — 保留
+
+链上出款 E2E:全部通过
+----- e2e-payout-flow EXIT=0
+
+##### e2e-withdrawal-concurrency #####
+✓ A 通过∥拒绝 ×8:每轮恰好一个生效,钱与终态自洽
+✓ B 拒绝∥拒绝 ×8:退款恰好一次,不是两次
+✓ C 通过∥通过 ×8:恰好一个生效,手续费只入账一次
+✓ D 广播回报∥广播回报 ×8:只认一个哈希
+✓ E 链上确认∥判定失败 ×8:恰好一个终态,绝不「打了又退」
+✓ F 判定失败∥判定失败 ×8:退款恰好一次
+✓ 总账守恒:全部并发跑完后借贷总和仍为 0 — 0
+
+提现并发 E2E:全部通过
+
+----- e2e-withdrawal-concurrency EXIT=0
+
+##### e2e-settle-batch #####
+✓ 返水:u1 三源合计 20000×1% = 200(窗口外与 VOID 不计) — 200
+✓ 返水:u2 单源 7000×1% = 70 — 70
+✓ 返水:参与结算的用户数 = 2 — 2
+✓ 返水:重跑幂等,不翻倍
+✓ 里程碑:恰好解锁 2 邀档(第 3 个下线未到账,不算有效邀请) — [2]
+✓ 里程碑:金额对 — 500
+✓ 里程碑:本轮 failed=0 — 0
+✓ 里程碑:重跑不重复发
+✓ 俸禄:510 个达标用户(跨过 500 批边界)每人恰好一笔 — 510(丢 0)
+✓ 俸禄:重跑不翻倍(幂等锚仍在) — 510
+
+批量结算行为 E2E:全部通过
+
+----- e2e-settle-batch EXIT=0
+
+##### e2e-tenant-suspend #####
+✓ 基线:正常状态下注可用
+✓ 基线:充值地址的拒因与停用无关(闸此刻不拦) — 该链暂未开放充值
+✓ 关门①:自研下注被拒,且文案说清余额可提现 — 本站已停止运营,余额可正常提现
+✓ 关门②:新充值地址被拒,且拒因是停运 — 本站已停止运营,余额可正常提现
+✓ 关门③:新法币充值单被拒,且拒因是停运 — 本站已停止运营,余额可正常提现
+✓ 关门④:六合彩下注被拒,且拒因是停运不是期次 — 本站已停止运营,余额可正常提现
+✓ 关门⑤:停用谓词判定为真(行版,给拿着新行的调用方用)
+✓ 关门⑤ʹ:Fresh 直读判定为真(资金入口用的那份)
+✓ 关门⑥:cryptogame 钱包的下注路径接了 Fresh 停用判定
+✓ 关门⑥:pp 钱包的下注路径接了 Fresh 停用判定
+✓ 关门⑥:elitehubz 钱包的下注路径接了 Fresh 停用判定
+✓ 关门⑦:注册用的闸(assertTenantOperational)对停用租户抛错 — 本站已停止运营,余额可正常提现
+✓ 留门①:停用后玩家仍能申请提现
+✓ 留门②:停用后运营仍能审批放行
+✓ 留门③:在途充值确认后照常入账(链上已打出的钱不许拒收) — 入账 2000
+✓ 恢复:重新启用后下注恢复
+
+租户停用 E2E:全部通过
+
+----- e2e-tenant-suspend EXIT=0
+
+##### e2e-solvency #####
+✓ ①没配地址 → skipped(选填的含义:不配不报警) — skipped
+✓ ①skipped 时没有资产数字(不显示 $0 误导)
+✓ ②资产 $200 ≥ 负债 $100 → ok — ok:链上可见资产覆盖玩家负债(20000 ≥ 10000 分 = 钱包余额 1000
+✓ ②资产数额换算对(代币最小单位 → USD 分) — 20000
+✓ ②负债口径对 — 10000
+✓ ③资产 $40 < 负债 $100 → insolvent — insolvent
+✓ ③说明里带缺口 — 链上可见资产(4000 分)低于欠玩家的钱(10000 分= 钱包余额 10000 + 未决提现 0),缺口 6000 
+✓ ④RPC 失败 → unverified(不下结论) — unverified
+✓ ④失败时绝不判资不抵债(下界低于负债 ≠ 资不抵债) — unverified
+✓ ④要报出是哪几条链没查到(页面据此标成"≥") — Arbitrum Sepolia (测试网)
+✓ ④失败的链一分钱都不计入(半条链的和比"没有"更危险) — 0
+✓ ④′下界已盖过负债 → ok,哪怕有链没查到 — ok:已查到的链上资产就已覆盖玩家负债(≥ 99999 ≥ 10000 分= 钱包余额
+✓ ⑤坏地址被拒(错的地址算出来的资产是别人的钱) — 不是合法的 EVM 地址:not-an-address
+✓ ⑤大小写不同的同一地址去重(不去重 = 同一笔钱算两遍) — 1 个
+
+偿付能力 E2E:全部通过
+
+----- e2e-solvency EXIT=0
+
+##### e2e-promo-basis-scope #####
+✓ ①全租户口径:我的净亏 = 手算值 — 8500 vs 8500
+✓ ①全租户口径:另一个玩家也在结果里(三源合计) — 105000
+✓ ②单人口径与全租户口径逐分一致(口径没有漂) — 8500 vs 8500
+✓ ②单人口径**不含**别人的流水(userId 过滤真的加上了) — 含 1 人
+✓ ②单人口径结果里只有一个人 — 1
+✓ ③去掉六合彩源:两条口径同步下降 2000(我的那部分) — 全租户 6500 / 单人 6500
+✓ ③去掉三方源:两条口径同步降到只剩自研 2000 — 全租户 2000 / 单人 2000
+✓ ④另一个玩家的单人口径也只含他自己 — 50000 / 1 人
+
+净亏基数作用域 E2E:全部通过
+
+----- e2e-promo-basis-scope EXIT=0
+
+##### e2e-nonce-replay #####
+✓ ①首次通过
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+✓ ①串行重放被拒
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+✓ ②同连接池并发 ×20:每轮恰好一个通过
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+prisma:error 
+Invalid `client.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/scripts/e2e-nonce-replay.ts:23:32
+
+  20 /** 与 signing.ts 的 nonceSeen 同一判定形状(插入撞主键即重放)。 */
+  21 async function claim(client: PrismaClient | typeof prisma, nonce: string): Promise<boolean> {
+  22   try {
+→ 23     await client.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+✓ ③双实例并发 ×20:每轮恰好一个通过(这正是内存版做不到的)
+✓ ③ʹ真实校验函数:首次通过 — {"ok":true}
+prisma:error 
+Invalid `prisma.providerNonce.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/integrations/cryptogame/signing.ts:76:32
+
+  73 
+  74 async function nonceSeen(provider: string, nonce: string): Promise<boolean> {
+  75   try {
+→ 76     await prisma.providerNonce.create(
+Unique constraint failed on the fields: (`provider`,`nonce`)
+✓ ③ʹ真实校验函数:同 nonce 重放被拒(nonce_replayed) — {"ok":false,"code":1004,"message":"nonce_replayed"}
+✓ ④不同 provider 的同名 nonce 不算重放
+✓ ⑤过期行被清理 — 删了 42 行
+✓ ⑤清理后新 nonce 照常
+
+nonce 防重放 E2E:全部通过
+
+----- e2e-nonce-replay EXIT=0
+
+##### e2e-scheduler-split #####
+✓ ①任务还在跑时,慢告警已发出(旁路信号,不等任务结束) — 已捕获 1 条
+✓ ①任务还在跑时,outcome **没有**被写(超时不伪造结局)
+✓ ①运行中(租约内)另一轮抢不走 —— 不会双跑
+✓ ①任务真完成后,outcome 是真结局(ok:true + 实测耗时) — {"ok":true,"ranAt":"2026-09-04T07:12:14.745Z","elapsedMs":1503,"summary":{"didWork":true}}
+✓ ①任务结束后发了「已恢复」
+✓ ②快任务不触发慢告警(结束时计时器被拆掉) — 捕获了 0 条
+✓ ③抛错任务的 outcome:ok:false + 错误原文 + 实测耗时
+✓ ③抛错(快)任务不触发慢告警
+✓ ④租约过期(61 分钟)后本轮重认领成功 —— 崩溃自愈路径
+
+调度器拆分 E2E:全部通过
+
+----- e2e-scheduler-split EXIT=0
+
+##### e2e-cache-invalidation #####
+✓ ①三连读只有一次未命中(后两次走缓存) — misses+1 hits+2
+✓ ②本进程写完立刻读到新值(结构性失效,不靠调用方记得 bump) — 改名一号
+✓ ③另一实例裸写(没有任何失效通知)也在 ≤10s 内生效 —— PRD 验收上界 — 2013ms
+✓ ④停用闸不吃缓存:直读判定立即停用(缓存行此刻还写着 ACTIVE) — fresh=true cachedStatus=ACTIVE
+✓ ④(前置)缓存行此刻仍是旧状态,证明④测的确实是"绕过"而不是"恰好都新" — ACTIVE
+✓ ⑤分类映射第二次读走缓存
+✓ ⑤写覆盖行后立刻读到新标签(目录类六表任何写都触发失效) — 缓存验收改名
+✓ ⑥改返回的数组不影响下一位调用方(逐项拷贝) — len 1 vs 0
+
+缓存失效 E2E:全部通过
+
+----- e2e-cache-invalidation EXIT=0
+
+##### e2e-detail-archive #####
+✓ ①超保留期的终态局被删
+✓ ①过窗口但未过保留期的局**还在**(承诺的是下限,不是到点必删)
+✓ ①窗口内的局还在
+✓ ①彩票注单同口径(中段/近期都在)
+✓ ②超龄 PENDING 注单没被删(卡单证据),且被计数上报 — stuckPending=47
+✓ ②卡单让任务黄灯(降级判据接上了) — 47 笔超保留期仍未结算的彩票注单被跳过 —— 这是卡单证据,不会自愈,需人工查(归档只删终态行)
+✓ ②零卡单时不黄(正常的不许黄)
+✓ ③归档前后统计口径一致(30 天窗口聚合逐分相同) — 3000|700 vs 3000|700
+✓ ③删除计数如实(两表各删 1 行) — rounds=1 bets=1
+✓ ④重跑零删除、行数不变(幂等) — rounds=2 bets=3 again={"cutoff":"2026-03-08T07:12:21.671Z","gameRounds":0,"lotteryBets":0,"stuckPending":47}
+
+历史明细归档 E2E:全部通过
+
+----- e2e-detail-archive EXIT=0
+
+##### e2e-ops-alert #####
+✓ ①通道识别为已配置
+✓ ①状态里不含完整 webhook 地址(那是凭据)
+✓ ②首次告警发出 — sent
+✓ ②确实产生了一次外发 — 1 条
+✓ ②消息体带标题
+✓ ②节流状态已落库
+✓ ③间隔内重复报被节流 — throttled
+✓ ③没有产生第二次外发 — 0 条
+✓ ④恢复通知发出 — sent
+✓ ④恢复通知标成 resolved
+✓ ④节流状态已清空(下次出问题要能立刻发)
+✓ ⑤没发过告警就不发恢复 — noop
+✓ ⑤确实没有外发
+✓ ⑥恢复后再次出问题立即发 — sent
+[opsAlert] webhook 返回 500
+✓ ⑦外发失败如实返回 failed — failed
+✓ ⑦失败后没有写节流状态(否则故障期会更安静)
+✓ ⑦下一轮仍然会尝试发送 — sent
+✓ ⑧出问题时报警
+✓ ⑧恢复时报恢复
+✓ ⑧恢复后状态清空
+✓ ⑨没配通道时返回 no-channel 而不是抛错 — no-channel
+✓ ⑨没配通道时没有任何外发
+
+运维告警通道 E2E:全部通过
+
+----- e2e-ops-alert EXIT=0
+
+##### e2e-ledger-audit #####
+✓ ①核对真的扫到了账户(不是空转) — 7 个
+✓ ①借贷不相抵为 0(写入时就拦了,事后复核应恒 0) — 0
+  (基线:库里已有 1 个漂移账户 — 历史夹具留下的,用增量断言绕开它)
+✓ ①负债口径按租户算对了 — 10000
+✓ ②漂移被抓到了 — 1 → 2
+✓ ②差额算对了(多记了 5000 最小单位) — 5000
+✓ ②判定升到严重 — critical
+✓ ②说明里带得出差额 — 2 个账户的余额与分录对不上(差额绝对值合计 865000 最小单位) —— 玩家看到的余额读的就是这个缓存列,不一致时
+✓ ②明细能定位到具体账户 — 差额 5000
+✓ ②明细按差额从大到小排(先看最贵的)
+✓ ③修回后漂移数回到基线 — 1
+✓ ④借贷不相抵被抓到了 — 1 条
+✓ ④判定为严重 — critical
+✓ ④说明里说的是「借贷不相抵」而不是别的
+✓ ④补回后不相抵数归零 — 0
+✓ ⑤合法的负余额被数到了(可见) — 1 个
+✓ ⑤合法冲正不制造漂移(它是正经凭证,分录与余额同步) — 1 → 1
+✓ ⑤负余额没有进结论文案(进了就会有人去"修"一笔本来就对的欠款) — 1 个账户的余额与分录对不上(差额绝对值合计 860000 最小单位) —— 玩家看到的余额读的就是
+
+账本自洽核对 E2E:全部通过
+
+----- e2e-ledger-audit EXIT=0
+
+##### e2e-ledger-rollup #####
+✓ ①下注期间庄家快照纹丝不动(写侧确实不抢那一行了) — 0 → 0
+✓ ①但分录在正常产生(不是没下注) — 200 局
+✓ ②汇总真的刷了行(不是空转) — 8 行
+✓ ②快照 == 分录求和(HOUSE) — 3170 vs 3170
+✓ ②快照 == 分录求和(EXTERNAL) — -80000 vs -80000
+✓ ③全体账户余额之和为 0(双分录全局不变量) — 0
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+prisma:error 
+Invalid `prisma.seedState.create()` invocation in
+/private/tmp/claude-501/-Users-luckin-Documents-AI-betting-saas/d3cf05ac-26d5-4431-bc42-74530dbab08c/scratchpad/wt-757e90b/src/games/seed.ts:12:35
+
+   9 if (existing) return existing;
+  10 const serverSeed = randomSeed();
+  11 try {
+→ 12   return await prisma.seedState.create(
+Unique constraint failed on the fields: (`userId`)
+✓ ④超出本金的并发注被拒(防穿透仍在) — 拒了 5/8
+✓ ④玩家余额没有穿成负数 — 0
+✓ ④玩家实时余额与分录一致(裸 SQL 版更新没有丢账) — 0
+
+系统账户快照 E2E:全部通过
+
+----- e2e-ledger-rollup EXIT=0
+
+##### e2e-support-filters #####
+✓ 红线一:拿别人的单号查,返回空 — 拿到 0 行
+✓ 红线一的另一半:查自己的单号能查到
+✓ 先筛后取:11 笔里最早那笔命中,limit=5 也查得到 — 拿到 1 行
+✓ 筛出来的行状态就是筛的那个
+✓ 没有命中的状态返回空,而不是最近 N 条 — 拿到 0 行
+✓ 提现不带筛选拿到全部 3 笔 — 实拿 3
+✓ 提现筛「审核中」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「审核中」
+✓ 提现筛「打款失败，请联系客服」拿到 0 笔 — 实拿 0
+✓   └ 回来的行状态都等于「打款失败，请联系客服」
+✓ 提现筛「已通过，等待打款」拿到 0 笔 — 实拿 0
+✓   └ 回来的行状态都等于「已通过，等待打款」
+✓ 提现筛「已打款，链上确认中」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已打款，链上确认中」
+✓ 提现筛「已到账」拿到 0 笔 — 实拿 0
+✓   └ 回来的行状态都等于「已到账」
+✓ 提现筛「已失败，金额已退回」拿到 0 笔 — 实拿 0
+✓   └ 回来的行状态都等于「已失败，金额已退回」
+✓ 提现筛「已拒绝，金额已退回」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已拒绝，金额已退回」
+✓ 三笔提现分别落在三个不同的状态档 — 审核中 / 已打款，链上确认中 / 已拒绝，金额已退回
+✓ 逐档筛出来的总数等于全量(不重不漏) — 合计 3
+✓ 被拒绝那笔带出了拒绝原因
+✓ 投注筛「已结算 · 赢」拿到 2 笔 — 实拿 2
+✓   └ 回来的行状态都等于「已结算 · 赢」 — 已结算 · 赢,已结算 · 赢
+✓ 投注筛「已结算 · 平局」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已结算 · 平局」 — 已结算 · 平局
+✓ 投注筛「已结算 · 输」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已结算 · 输」 — 已结算 · 输
+✓ 投注筛「已作废」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已作废」 — 已作废
+✓ 投注筛「进行中」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「进行中」 — 进行中
+✓ 投注筛「待开奖」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「待开奖」 — 待开奖
+✓ 投注筛「已中奖」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已中奖」 — 已中奖
+✓ 投注不带筛选时能拿到全部 8 笔 — 实拿 8
+✓ 逐档筛出来的总数等于全量(不重不漏) — 逐档合计 8 vs 全量 8
+✓ 赢/平/输三档互斥且穷尽,覆盖 4 笔已结算 — 实拿 4
+✓ 翻页取到全部 8 笔 — 实拿 8
+✓ 翻页不重复 — 去重后 8
+✓ 翻页与一次取完是同一批单子
+✓ 翻页的顺序与一次取完一致
+✓ 日期区间只拿到窗口内的 3 笔 — 实拿 3
+✓ 窗口外的一笔都没混进来
+✓ 区间与状态是「并且」不是「或者」 — 实拿 0
+✓ 不带 filters 仍按时间倒序取满 limit
+✓ 不带 filters 时最新的排最前
+✓ 不带 filters 时也给 hasMore/nextCursor(11 笔 > 5)
+✓ ping 带出能力声明
+✓ 声明里 filters/paging/statusValues 三样齐全
+✓ 声明里带逐类型筛选面 — 7
+✓ 入口 URL 用的是本次请求的 origin — https://play.e2e.local/wallet/deposit
+✓ 换个租户查同一个 userId → 查无此人 — user_not_found
+----- e2e-support-filters EXIT=0
+
+##### e2e-support-types #####
+✓ 奖金:只拿到自己的两笔 — 实拿 2
+✓ 奖金:金额与打码两个数都给了(玩家问的是「还差多少」) — {"id":"cmtmm9guy000mpy3f5175y9ag","amount":"50.00","currency":"USD","status":"已转可提现","wagerRequired":"500.00","wagerDone":"123.45","expireAt":"2026-03-15T12:00:00.000Z","createdAt":"2026-03-05T12:00:00.000Z"}
+✓ 奖金:响应键不超出协议白名单
+✓ 奖金红线一:拿别人的单号查 → 空 — 实拿 0
+✓ 奖金:自己的单号查得到(前置断言 —— 否则上一条恒真)
+✓ 奖金:按「已转可提现」筛只剩一笔 — 实拿 1
+✓ 返水:两天各一行(同一天的两个分组已合并) — 实拿 2
+✓ 返水:03-05 合计 $15.00 而不是分成两行 — {"period":"2026-03-05","amount":"15.00","currency":"USD","status":"部分已领取"}
+✓ 返水:领了一部分 → 「部分已领取」 — 部分已领取
+✓ 返水:全领了 → 「已领取」 — 已领取
+✓ 返水:响应键不超出白名单
+✓ 返水:日期起点按租户时区折成日键,03-04 被排除 — 2026-03-05
+✓ 返水:发来未声明的 status → 回空,绝不原样回全部 — 实拿 0
+✓ 返佣:配了两层就出两行 — 实拿 2
+✓ 返佣:一级佣金累计 $5.00(两笔相加) — 5.00
+✓ 返佣:一级下线人数 = 玩家推广页的「已邀请」 — AI 说 2,页面说 2
+✓ 返佣:二级按树数出 1 人 — level=2 count=1
+✓ 返佣:没有佣金的层照样出行(佣金 0),不是整行不给 — 0.00
+✓ 返佣:period 恒为机器口径 all — all,all
+✓ 返佣:响应键不超出白名单
+✓ VIP:等级与经验都给了 — {"level":0,"xp":300,"xpToNext":700}
+✓ VIP:经验单位是「加权打码美元」,与玩家 VIP 页同源(分÷100) — 300
+✓ VIP:距下一级 700(1000 − 300) — 700
+✓ VIP:是单对象,没有 rows
+✓ VIP:响应键不超出白名单
+✓ 签到:今日状态只出 "true"/"false" 字符串 — false
+✓ 签到:下次奖励给的是第 1 天的 $1.00 — 1.00
+✓ 签到:响应键不超出白名单
+✓ 活动:新租户没有活动 → 空列表而不是报错
+✓ 活动:空列表时不给 nextCursor
+✓ ping:带出逐类型声明 — 7
+✓ ping:返水只声明 dateRange(它筛不了 status) — dateRange
+✓ ping:返佣/活动一维都不声明
+✓ ping:奖金给了状态枚举 — 4
+✓ VIP:租户没开 VIP → 空对象(给 level 0 等于凭空造出一条规则) — {}
+✓ 跨租户 bonuses → 查无此人 — user_not_found
+✓ 跨租户 rebates → 查无此人 — user_not_found
+✓ 跨租户 referrals → 查无此人 — user_not_found
+✓ 跨租户 campaigns → 查无此人 — user_not_found
+✓ 跨租户 vip → 查无此人 — user_not_found
+✓ 跨租户 checkin → 查无此人 — user_not_found
+----- e2e-support-types EXIT=0
+
+EXIT=1

@@ -1,0 +1,88 @@
+// 临时复现步骤(不提交):确定性复现「改绑 localhost 后立刻注册,服务端缓存还没看到」的竞速,并对照新写法。
+//   TTR_MODE=old  —— 旧写法:upsert `localhost` -> 夹具租户,用 localhost 的 Host 注册
+//   TTR_MODE=new  —— 新写法:绑本次运行独有的域名,用该 Host 注册
+// 两种模式的「预热条件」完全相同:localhost 绑在种子租户 ttr-seed,服务端(另一进程)刚缓存住它,
+// 预热请求与改绑之间只隔几毫秒。断言与 e2e-track ⑧ 一致:新用户必须落在夹具租户。
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { prisma } from './src/lib/prisma';
+import { createChallenge, CAPTCHA_COOKIE } from './src/lib/captcha';
+import { fixtureTenant } from './scripts/e2eFixture';
+import { assertTestDb } from './scripts/assertTestDb';
+assertTestDb();
+
+const BASE = process.env.BASE_URL ?? 'http://localhost:3081';
+const MODE = process.env.TTR_MODE;
+const newbie = 'e2e_track_newbie';
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function postWithHost(hostHeader: string, path: string, headers: Record<string, string>, body: string) {
+  const u = new URL(BASE);
+  return new Promise<{ status: number; text: string }>((resolve, reject) => {
+    const rq = http.request({ host: u.hostname, port: u.port || 80, path, method: 'POST', headers: { ...headers, Host: hostHeader, 'Content-Length': Buffer.byteLength(body) } }, (res) => {
+      let text = ''; res.setEncoding('utf8'); res.on('data', (c) => { text += c; }); res.on('end', () => resolve({ status: res.statusCode ?? 0, text }));
+    });
+    rq.on('error', reject); rq.end(body);
+  });
+}
+
+async function warm(): Promise<number> {
+  // 走 register 路由:它在校验 body 之前就 requireTenant(把 host:localhost 读进缓存),空 body 400 即返回
+  const r = await fetch(`${BASE}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  return r.status;
+}
+
+async function main() {
+  assert.ok(MODE === 'old' || MODE === 'new', 'TTR_MODE 必须是 old / new');
+  const fixture = await fixtureTenant();
+  const seed = await prisma.tenant.findUniqueOrThrow({ where: { slug: 'ttr-seed' } });
+  let boundHost: string | null = null;
+  try {
+    // 0) 清残留 + 前置状态:localhost 绑在种子租户
+    const leftover = await prisma.user.findMany({ where: { username: newbie }, select: { id: true } });
+    for (const u of leftover) { await prisma.session.deleteMany({ where: { userId: u.id } }); await prisma.analyticsEvent.deleteMany({ where: { userId: u.id } }); await prisma.user.delete({ where: { id: u.id } }); }
+    await prisma.tenantDomain.upsert({ where: { host: 'localhost' }, create: { host: 'localhost', tenantId: seed.id }, update: { tenantId: seed.id } });
+    // 1) 让服务端把路由编译好、缓存过期干净(dev 模式首次编译会拖过 2 秒窗口,先消化掉),再睁开眼睛计时
+    await warm();
+    console.log('  等 11 秒,让旧缓存彻底过期……');
+    await sleep(11_000);
+    await prisma.rateWindow.deleteMany({ where: { key: { startsWith: 'register:' } } });
+    const cap = await createChallenge();
+    // 2) 预热:服务端此刻把 localhost -> ttr-seed 缓存住(与整轮里前面各步请求过 localhost 同构)
+    const w = await warm();
+    // 3) **立刻**改绑 / 新绑,然后注册(这段距离与 e2e-track 里 ①–⑦ 的耗时同量级,远小于 2 秒)
+    let rr: { status: number; text: string };
+    const t0 = Date.now();
+    if (MODE === 'old') {
+      await prisma.tenantDomain.upsert({ where: { host: 'localhost' }, create: { host: 'localhost', tenantId: fixture.id }, update: { tenantId: fixture.id } });
+      const r = await fetch(`${BASE}/api/auth/register`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: `${CAPTCHA_COOKIE}=${cap.id}` },
+        body: JSON.stringify({ username: newbie, password: 'e2e-passw0rd', confirmPassword: 'e2e-passw0rd', captcha: cap.code }),
+      });
+      rr = { status: r.status, text: await r.text() };
+    } else {
+      boundHost = `e2e-track-${process.pid}-${Date.now().toString(36)}.localhost`;
+      await prisma.tenantDomain.create({ data: { host: boundHost, tenantId: fixture.id } });
+      rr = await postWithHost(`${boundHost}:${new URL(BASE).port || 80}`, '/api/auth/register',
+        { 'Content-Type': 'application/json', Cookie: `${CAPTCHA_COOKIE}=${cap.id}` },
+        JSON.stringify({ username: newbie, password: 'e2e-passw0rd', confirmPassword: 'e2e-passw0rd', captcha: cap.code }));
+    }
+    const elapsed = Date.now() - t0;
+    console.log(`  mode=${MODE} 预热状态码=${w} 改绑到注册返回耗时=${elapsed}ms 注册状态=${rr.status}`);
+    assert.equal(rr.status, 200, `注册应 200,实际 ${rr.status};服务端说:${rr.text}`);
+    const created = await prisma.user.findFirst({ where: { tenantId: fixture.id, username: newbie } });
+    if (!created) {
+      const where = await prisma.user.findFirst({ where: { username: newbie }, select: { tenant: { select: { slug: true } } } });
+      console.log(`  (用户实际落在租户 ${where?.tenant.slug ?? '?'})`);
+    }
+    assert.ok(created, '注册返回 200 但没落到 Host 对应的租户');
+    console.log(`✅ mode=${MODE}:用户落在夹具租户`);
+  } finally {
+    const nb = await prisma.user.findMany({ where: { username: newbie }, select: { id: true } });
+    for (const u of nb) { await prisma.analyticsEvent.deleteMany({ where: { userId: u.id } }); await prisma.session.deleteMany({ where: { userId: u.id } }); await prisma.riskFlag.deleteMany({ where: { userId: u.id } }).catch(() => {}); await prisma.user.delete({ where: { id: u.id } }).catch(() => {}); }
+    if (boundHost) await prisma.tenantDomain.deleteMany({ where: { host: boundHost } });
+    // 还原前置状态:localhost 回到种子租户(旧写法把它改绑到了夹具租户)
+    await prisma.tenantDomain.upsert({ where: { host: 'localhost' }, create: { host: 'localhost', tenantId: seed.id }, update: { tenantId: seed.id } });
+  }
+}
+main().catch((e) => { console.error('✗', e instanceof Error ? e.message : e); process.exitCode = 1; }).finally(() => prisma.$disconnect());

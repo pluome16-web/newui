@@ -1,0 +1,19 @@
+T21 · 「纯加列」预览(只读文件、不连库、不 push、不 generate)
+基线提交:e6293126 · 2026-09-20 · worktree agent-ab1910a194d3a7720
+
+改前 schema 取自 `git show HEAD:prisma/schema.prisma`(HEAD = e6293126)存成临时文件。
+任务单取证栏写的基线是 master `46b098fe`;实测 `git diff 46b098fe HEAD -- prisma/schema.prisma`
+为空,两者在这个文件上逐字节相同,所以差异口径一致。
+
+  $ npx prisma migrate diff \
+      --from-schema-datamodel <改前 schema 临时文件> \
+      --to-schema-datamodel prisma/schema.prisma --script
+
+-- AlterTable
+ALTER TABLE "RiskFlag" ADD COLUMN     "lastHitAt" TIMESTAMP(3);
+
+EXIT=0
+
+结论:整份差异只有一条 ADD COLUMN,可空、无默认值、无索引、无唯一约束 ——
+`db push` 不会判成「可能丢数据」,发布流水线的 db job 不会被挡。
+（本单不执行 `db push` / `generate`:`node_modules` 与两个数据库是共享的,由指挥官合并后统一做。）

@@ -1,0 +1,347 @@
+/* 电脑端(≥1024px)· wallet —— 见 base.css 头部的隔离铁律。本文件全部规则写在下面这一个 @media 块里。
+   范围:个人中心外壳(左栏 238 · MemberMenu 桌面那一半)+ 钱包 / 交易记录 / 收款地址 / 通知中心四页。
+   数值照原型 `~/Downloads/pc 端修复归档/_build/member_shell.py` · `build_wallet.py` · `build_member3.py` 原样搬,
+   类名一律加 `pc-` 前缀;个人中心各页共用的小基元统一叫 `pc-mem-*`(账户各页也用它们,别另抄一份)。
+
+   ⚠️ 本文件里有几条**直接选中既有 `nfgg-*` 类**(钱包外壳 / 余额卡 / 分段 / 表单面板 / 交易记录外框):
+   那些元素两端共用,手机的样子由 globals.css 的 `max-width:1023.98px` 块负责;这里的规则整块在
+   `min-width:1024px` 里,**手机一条都读不到** —— 用选择器而不是往共用元素上加类,是为了手机 DOM 一个字都不变。 */
+@media (min-width: 1024px) {
+  /* 原型不设行高(浏览器默认 normal ≈ 1.2),我们全站继承 Tailwind 的 1.5 —— 不压回去的话每一行都比原型高一截、越往下偏得越多。
+     只压本区自己的四页与左栏(账户四页由另一份样式负责,不在这里替它决定)。 */
+  .pc-mmenu, .au-shell .nfgg-wallet-shell:not(.lg\:hidden), .nfgg-wallet-records, .pc-tx-top, .pc-msgwrap, .pc-addr-page { line-height: normal; }
+
+  /* ════════ 个人中心外壳:左栏 238(原型 .mmenu;★e 不吸顶) ════════ */
+  .pc-mmenu { width: 238px; flex: none; align-self: flex-start; border-radius: 24px; background: var(--sur); border: 1px solid var(--line);
+    padding: 12px; flex-direction: column; gap: 2px; color: var(--txt); }
+  .pc-mmenu-h { display: flex; align-items: center; gap: 10px; padding: 8px 8px 12px; }
+  .pc-mmenu-ava { position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--bg0), 0 0 0 3.5px var(--p3); }
+  .pc-mmenu-ava > img, .pc-mmenu-ava > span { width: 40px !important; height: 40px !important; }
+  .pc-mmenu-vip { position: absolute; right: -7px; bottom: -5px; font-style: normal; font-size: 8.5px; font-weight: 900; line-height: 1;
+    padding: 2px 4px; border-radius: 6px; color: #1a1200; background: linear-gradient(120deg, #FFE28A, #F2B130); box-shadow: 0 0 0 1.5px var(--bg0); }
+  .pc-mmenu-h b { display: block; font-size: 14.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 原型 `.mh small`:一行 11px 灰字「编号 10086 · VIP3 · 白银」。编号与 VIP 仍走共用组件 `PlayerNo` / `VipBadge`
+     (两端同一份组件,守卫钉着),电脑端只把它们的外观压成原型那一行纯文字,中间补「 · 」。 */
+  .pc-mmenu-sub { display: block; margin-top: 2px; font-size: 11px; line-height: normal; color: var(--mut); }
+  .pc-mmenu-sub > p, .pc-mmenu-sub > span, .pc-mmenu-sub > a { display: inline; font: inherit; font-size: 11px; font-weight: 400; letter-spacing: 0;
+    color: var(--mut) !important; background: none !important; padding: 0 !important; border-radius: 0; }
+  .pc-mmenu-sub > p + span::before, .pc-mmenu-sub > p + a::before { content: ' · '; white-space: pre; }
+  .pc-mmenu-bal { margin: 2px 4px 8px; padding: 12px 12px 10px; border-radius: 16px; border: 1px solid var(--line);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--p1) 22%, var(--bg1)), color-mix(in srgb, var(--p2) 14%, var(--bg1))); }
+  .pc-mmenu-bal small { font-size: 11px; color: var(--mut); }
+  .pc-mmenu-bal b { display: block; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; margin: 2px 0 8px; color: var(--txt); }
+  .pc-mmenu-acts { display: flex; gap: 6px; }
+  .pc-mmenu-acts a { flex: 1; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; font-size: 12.5px; font-weight: 800; }
+  .pc-mmenu-acts .pc-dep { color: #fff; background: linear-gradient(120deg, var(--p1), var(--p2)); }
+  .pc-mmenu-acts .pc-wd { color: var(--txt); background: var(--sur2); border: 1px solid var(--line2); }
+  .pc-mmenu-grp { font-size: 10.5px; font-weight: 800; letter-spacing: 2px; color: var(--mut); padding: 10px 10px 4px; }
+  .pc-mmenu-mi { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+    color: var(--mut); transition: .2s; }
+  .pc-mmenu-mi:hover { background: var(--sur2); color: var(--txt); }
+  .pc-mmenu-mi[data-active="true"] { color: var(--txt); background: color-mix(in srgb, var(--p1) 14%, transparent); }
+  .pc-mmenu-mi .pc-ic { width: 20px; text-align: center; font-size: 15px; line-height: normal; display: inline-flex; justify-content: center; }
+  .pc-mmenu-mi .pc-bd { margin-left: auto; font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; color: #fff; background: #ff5d5d; }
+  .pc-mmenu-f { margin-top: 8px; padding: 8px 10px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between;
+    font-size: 12.5px; color: var(--mut); }
+  .pc-mmenu-f button:hover { color: var(--txt); }
+
+  /* 个人中心页头:所有 (member) 页都用 `MemberHeader`,这里只把它调成原型 .ph1 的字重。
+     选「左栏的下一个兄弟」而不是给内容列加类 —— 内容列两端共用,手机 DOM 不许多一个类。 */
+  /* 行高按原型实测(h1 33 · 副标题 19):h1 底边 127 + 4 → 副标题 131,副标题底边 150 + 16 → 正文 166 */
+  .pc-mmenu + div h1 { font-size: 24px; font-weight: 900; letter-spacing: .5px; line-height: 33px; color: var(--txt) !important; }
+  .pc-mmenu + div h1 + p { margin-top: 4px; font-size: 13.5px; line-height: 19px; color: var(--mut) !important; }
+  /* 原型 `main.mem` 的上边距是 顶栏 + 22。外壳(shell.css)已把内容列的上下内边距清零、主体紧贴顶栏下沿,
+     所以这 22 全由个人中心自己补。外壳根节点的类两端共用、守卫钉着,所以用 :has 选中它。 */
+  div:has(> .pc-mmenu) { margin-top: 22px; }
+
+  /* ════════ 个人中心小基元(原型 member_shell 的 .card / .note / .tbl …,改名 pc-mem-*) ════════ */
+  .pc-mem-card { border-radius: 20px; background: var(--sur); border: 1px solid var(--line); padding: 18px 20px; color: var(--txt); }
+  .pc-mem-card + .pc-mem-card { margin-top: 14px; }
+  .pc-mem-h3 { font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--txt); }
+  .pc-mem-h3 small { font-size: 12px; font-weight: 600; color: var(--mut); margin-left: auto; }
+  .pc-mem-stack { display: flex; flex-direction: column; gap: 14px; }
+  .pc-mem-fld2 { display: block; }
+  .pc-mem-al { display: block; font-size: 12px; font-weight: 700; color: var(--mut); margin-bottom: 4px; }
+  .pc-mem-ah { display: block; font-size: 11.5px; color: var(--mut); margin-top: 4px; line-height: 1.45; }
+  .pc-mem-fld { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px 0 12px; border-radius: 12px; background: var(--sur);
+    border: 1px solid var(--line); transition: .2s; }
+  .pc-mem-fld:focus-within { border-color: var(--p1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p1) 18%, transparent); }
+  .pc-mem-fld input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--txt); font: inherit; font-size: 14px; }
+  .pc-mem-fld input::placeholder { color: var(--mut); }
+  .pc-mem-fld input.pc-mono { font-family: ui-monospace, Menlo, monospace; }
+  .pc-mem-fld[data-bad="true"] { border-color: #ff5d7a; }
+  .pc-mem-segs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--sur); border: 1px solid var(--line); width: fit-content; }
+  .pc-mem-segs button { height: 32px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--mut); transition: .2s;
+    display: inline-flex; align-items: center; gap: 6px; }
+  .pc-mem-segs button[data-on="true"] { color: #fff; background: linear-gradient(120deg, var(--p1), var(--p2)); }
+  .pc-mem-chip { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 99px; font-size: 13.5px; font-weight: 700;
+    color: var(--mut); background: var(--sur2); border: 1px solid var(--line); transition: .22s; white-space: nowrap; }
+  .pc-mem-chip:hover { color: var(--txt); border-color: var(--line2); }
+  .pc-mem-chip[data-on="true"] { color: #fff; background: linear-gradient(120deg, var(--p1), var(--p2)); border-color: transparent;
+    box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--p1) 80%, transparent); }
+  .pc-mem-chips2 { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pc-mem-chips2 .pc-mem-chip { height: 32px; padding: 0 12px; font-size: 12.5px; }
+  .pc-mem-note { padding: 10px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.6; color: var(--mut); background: var(--sur2); border: 1px solid var(--line); }
+  .pc-mem-note[data-tone="warn"] { color: #ffb02e; background: rgba(255,176,46,.1); border-color: rgba(255,176,46,.3); }
+  .pc-mem-note[data-tone="bad"] { color: #ff5d7a; background: rgba(255,93,122,.1); border-color: rgba(255,93,122,.3); }
+  .pc-mem-note[data-tone="good"] { color: #2ecc8f; background: rgba(46,204,143,.1); border-color: rgba(46,204,143,.3); }
+  .pc-mem-note b { color: inherit; }
+  .pc-mem-tbl { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--txt); }
+  .pc-mem-tbl th { text-align: left; font-size: 11.5px; font-weight: 800; letter-spacing: 1px; color: var(--mut); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .pc-mem-tbl td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .pc-mem-tbl tr:last-child td { border-bottom: 0; }
+  .pc-mem-tbl tr:hover td { background: color-mix(in srgb, var(--txt) 3%, transparent); }
+  .pc-mem-tbl .pc-num { font-variant-numeric: tabular-nums; font-family: ui-monospace, Menlo, monospace; text-align: right; white-space: nowrap; }
+  .pc-mem-tbl th.pc-num { text-align: right; }
+  .pc-mem-tbl .pc-up { color: #2ecc8f; font-weight: 800; }
+  .pc-mem-tbl .pc-dn { color: var(--txt); font-weight: 700; }
+  .pc-mem-tbl .pc-mut { color: var(--mut); font-size: 12px; }
+  .pc-mem-st { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 7px; white-space: nowrap; }
+  .pc-mem-st[data-tone="ok"] { color: #2ecc8f; background: rgba(46,204,143,.12); }
+  .pc-mem-st[data-tone="wait"] { color: #ffb02e; background: rgba(255,176,46,.12); }
+  .pc-mem-st[data-tone="run"] { color: var(--p2); background: color-mix(in srgb, var(--p1) 14%, transparent); }
+  .pc-mem-st[data-tone="bad"] { color: #ff5d7a; background: rgba(255,93,122,.12); }
+  .pc-mem-st[data-tone="mut"] { color: var(--mut); background: var(--sur2); }
+  .pc-mem-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 12.5px; color: var(--mut); }
+  .pc-mem-pager .pc-pg { display: flex; gap: 6px; }
+  .pc-mem-pager button { height: 30px; padding: 0 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--txt); background: var(--sur); border: 1px solid var(--line); }
+  .pc-mem-pager button:disabled { opacity: .4; cursor: not-allowed; }
+  .pc-mem-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 20px; color: var(--mut); font-size: 13.5px; gap: 8px; }
+  .pc-mem-empty .pc-eg { font-size: 34px; display: inline-flex; }
+  .pc-mem-bigbtn { height: 46px; border-radius: 13px; font-size: 15px; font-weight: 900; color: #fff; background: linear-gradient(120deg, var(--p1), var(--p2));
+    box-shadow: 0 12px 26px -10px color-mix(in srgb, var(--p1) 80%, transparent); width: 100%; }
+  .pc-mem-bigbtn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .pc-mem-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px;
+    font-size: 13px; font-weight: 700; color: var(--txt); background: var(--sur); border: 1px solid var(--line2); }
+  .pc-mem-ghost:hover { border-color: var(--p1); }
+  .pc-mem-ghost[data-danger="true"] { color: #ff5d7a; border-color: rgba(255,93,122,.4); }
+  .pc-mem-skel { border-radius: 16px; background: linear-gradient(90deg, var(--sur) 25%, var(--sur2) 50%, var(--sur) 75%); background-size: 200% 100%;
+    animation: pc-mem-sk 1.2s infinite; }
+  @keyframes pc-mem-sk { to { background-position: -200% 0; } }
+  /* 链 / 网络二选一卡片(原型 .net / .chainpick) */
+  .pc-mem-net { padding: 10px 12px; border-radius: 12px; background: var(--sur2); border: 1px solid var(--line); cursor: pointer; transition: .2s; text-align: left; color: var(--txt); }
+  .pc-mem-net:hover { border-color: var(--line2); }
+  .pc-mem-net[data-on="true"] { border-color: var(--p1); background: color-mix(in srgb, var(--p1) 12%, transparent); }
+  .pc-mem-net b { display: block; font-size: 13.5px; }
+  .pc-mem-net small { display: block; font-size: 11px; color: var(--mut); margin-top: 2px; }
+
+  /* ════════ 钱包(原型 NFGG-PC-钱包):余额卡 + 充值 / 提现两栏并排 ════════ */
+  /* 只作用于充值 / 提现两页的外壳;交易记录页手机那份钱包头(`MobileWalletRecordHeader`,带 lg:hidden)也叫这个类,别把它点亮 */
+  .au-shell .nfgg-wallet-shell:not(.lg\:hidden) { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .au-shell .nfgg-wallet-shell > * { grid-column: 1 / -1; margin-top: 0 !important; margin-bottom: 0 !important; }
+  .au-shell .nfgg-wallet-shell > .nfgg-wallet-panel, .au-shell .nfgg-wallet-shell > .pc-wallet-col { grid-column: auto; min-width: 0; }
+  /* 旧余额卡与「充值 / 提现」分段在电脑端让位给原型的余额卡与两栏(手机仍是它们) */
+  .au-shell .nfgg-wallet-shell > .nfgg-wallet-balance-card, .au-shell .nfgg-wallet-shell > .nfgg-wallet-tabs { display: none; }
+  /* 原型页头 `.ph1` 下边距 16,这里的两栏外壳是 gap 14 的网格 —— 余额卡再补 2 */
+  .au-shell .nfgg-wallet-shell > .pc-balcard { margin-top: 2px !important; }
+  .pc-balcard { align-items: center; gap: 18px; padding: 18px 22px; border-radius: 20px; border: 1px solid var(--line); color: var(--txt);
+    background: linear-gradient(120deg, color-mix(in srgb, var(--p1) 20%, var(--bg1)), color-mix(in srgb, var(--p2) 12%, var(--bg1)) 60%, color-mix(in srgb, var(--p3) 10%, var(--bg1))); }
+  .pc-balcard-bl small { font-size: 12px; color: var(--mut); }
+  .pc-balcard-bl b { display: block; font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: .5px; line-height: 1.1; margin-top: 2px; }
+  .pc-balcard-rf { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+    color: var(--mut); background: var(--sur); border: 1px solid var(--line); }
+  .pc-balcard-rf:hover { color: var(--txt); }
+  .pc-balcard-meta { margin-left: auto; display: flex; gap: 22px; }
+  .pc-balcard-meta small { font-size: 11.5px; color: var(--mut); display: block; }
+  .pc-balcard-meta b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  /* 充值方式切换照原型 `.segs`:贴左的小胶囊,不是整行两等分(手机那一档仍是整行,在 globals 的 <1024 块里) */
+  .au-shell .nfgg-wallet-methods > .inline-flex { width: fit-content; gap: 4px; padding: 4px; border-radius: 12px; background: var(--sur) !important; border: 1px solid var(--line); }
+  .au-shell .nfgg-wallet-methods > .inline-flex > button { flex: none; height: 32px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 700; }
+  /* 当前地址那一栏 = 表单面板本身(原型 .card.col.on);另一栏 = pc-wallet-col(原型 .card.col) */
+  .au-shell .nfgg-wallet-shell > .nfgg-wallet-panel, .pc-wallet-col { border-radius: 20px; background: var(--sur); border: 1px solid var(--line); padding: 18px 20px;
+    box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .au-shell .nfgg-wallet-shell > .nfgg-wallet-panel { border-color: color-mix(in srgb, var(--p1) 55%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p1) 12%, transparent); }
+  .pc-wallet-colh { font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--txt); }
+  @media (max-width: 1180px) {
+    .au-shell .nfgg-wallet-shell { grid-template-columns: 1fr; }
+  }
+
+  /* ════════ 充值 / 提现表单的电脑端外观(原型 NFGG-PC-钱包 `.stack` / `.note` / `.netgrid` / `.addr` / `.amtin` / `.abook` / `.bigbtn`) ════════
+     两份表单两端共用(还有游戏内充值弹窗):这里只在 ≥1024 生效,手机那一支一条都读不到。
+     电脑端专用的块(`pc-netgrid` / `pc-dep-addr` / `pc-wf-fee` …)在 JSX 里默认 `hidden`,由这里点亮;
+     手机专用的块(那排 `au-seg` 按钮、⚡ 最低额大卡、手机地址卡、比例按钮、余额小卡)由这里藏起来。 */
+  .nfgg-wallet-form.space-y-5 > :not([hidden]) ~ :not([hidden]),
+  .nfgg-wallet-form .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 14px; }
+  .nfgg-wallet-form .nfgg-wallet-methods + * { margin-top: 14px !important; }
+  .nfgg-wallet-form .pc-wf-al { font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--mut) !important; }
+  .nfgg-wallet-form .pc-mem-ah { display: block; font-size: 11.5px; color: var(--mut); margin-top: 4px; line-height: 1.45; }
+  .nfgg-wallet-form .pc-wf-note { padding: 10px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.6; color: var(--mut) !important;
+    background: var(--sur2); border: 1px solid var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+  /* 充值目录还没取回来时先不说「暂未开放」(否则每次打开先闪一下红字);取回后真为空才显示 */
+  .nfgg-wallet-form .pc-wf-note[data-loading="true"] { visibility: hidden; }
+  .nfgg-wallet-form .pc-wf-note[data-tone="bad"] { color: #ff5d7a !important; background: rgba(255,93,122,.1); border-color: rgba(255,93,122,.3); }
+  .nfgg-wallet-form .pc-mem-note { display: block; }
+  .nfgg-wallet-form .pc-wf-note[data-tone="warn"] { color: #ffb02e !important; background: rgba(255,176,46,.1); border-color: rgba(255,176,46,.3) !important; }
+  .nfgg-wallet-form .pc-wf-note p { color: inherit !important; margin: 0; }
+  .nfgg-wallet-form .pc-wf-note b { color: inherit !important; }
+  /* 「去设置支付密码」在原型里是提示条尾巴上的下划线链接,不是整行大按钮 */
+  .nfgg-wallet-form .pc-wf-note a.au-btn { display: inline; width: auto; height: auto; min-height: 0; margin: 0 0 0 8px; padding: 0; border: 0; border-radius: 0;
+    background: none !important; box-shadow: none !important; color: inherit !important; font: inherit; text-decoration: underline; }
+  /* 支付密码仍由共用六格 PinInput 接收;桌面视觉合成原型的一只输入框,六位数和键盘/粘贴行为不变。 */
+  .nfgg-wallet-form [role="group"], .pc-wallet-pin[role="group"] { position: relative; display: flex; align-items: center; gap: 0 !important;
+    min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--sur); }
+  .nfgg-wallet-form [role="group"]:focus-within, .pc-wallet-pin[role="group"]:focus-within { border-color: var(--p1); }
+  .nfgg-wallet-form [role="group"][data-placeholder]:not([data-filled="true"])::before,
+  .pc-wallet-pin[role="group"][data-placeholder]:not([data-filled="true"])::before { content: attr(data-placeholder); position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--mut); font-size: 13px; pointer-events: none; }
+  .nfgg-wallet-form [role="group"] > input.au-input, .pc-wallet-pin[role="group"] > input.au-input { flex: 1 1 0; min-width: 0; height: 38px; padding: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; outline: 0; font-size: 14px; text-align: left; }
+  .pc-demo-fiat-rate { margin-top: 4px; font-size: 11.5px; color: var(--mut); }
+  .pc-demo-fiat-rate b { color: var(--txt); font-variant-numeric: tabular-nums; }
+  /* 分段:原型 `.segs button.on` 是主色渐变白字(手机那档的实心底色写在内联 style 里,所以要 !important) */
+  .nfgg-wallet-methods button[data-on="true"] { color: #fff !important; background: linear-gradient(120deg, var(--p1), var(--p2)) !important; }
+  .nfgg-wallet-methods button[data-on="false"] { color: var(--mut) !important; }
+  /* 网络 / 通道卡片 */
+  .nfgg-wallet-form .pc-netgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .nfgg-wallet-form .pc-netgrid .pc-mem-net { min-width: 0; }
+  .nfgg-wallet-form .pc-netgrid .pc-mem-net small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nfgg-wallet-form .nfgg-wallet-network-row, .nfgg-wallet-form .nfgg-withdraw-networks, .nfgg-wallet-form .pc-wf-mobrow { display: none; }
+  .pc-tst { font-size: 10px; font-weight: 800; color: #ffb02e; margin-left: 4px; }
+  .pc-coins { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pc-coins .pc-mem-chip { height: 30px; padding: 0 11px; font-size: 12.5px; }
+  /* 充值地址段 */
+  .nfgg-wallet-form .nfgg-wallet-minimum-before, .nfgg-wallet-form .nfgg-wallet-minimum-after,
+  .nfgg-wallet-form .nfgg-wallet-address-card { display: none !important; }
+  .nfgg-wallet-form .pc-dep-addr { display: flex; flex-direction: column; gap: 14px; }
+  .nfgg-wallet-form .pc-wf-minw { display: block; font-size: 12px; color: var(--mut); }
+  .pc-wf-minw b { color: #ffb02e; }
+  .pc-addr { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 14px; background: var(--sur2); border: 1px dashed var(--line2); }
+  .pc-addr-qr { width: 96px; height: 96px; flex: none; border-radius: 10px; background: #fff; padding: 6px; box-sizing: border-box; }
+  .pc-addr-qr svg { display: block; width: 84px; height: 84px; }
+  .pc-addr-at { min-width: 0; flex: 1; }
+  .pc-addr-at small { display: block; font-size: 11.5px; color: var(--mut); }
+  .pc-addr-at code { display: block; font-size: 13px; word-break: break-all; margin: 4px 0 8px; font-family: ui-monospace, Menlo, monospace; color: var(--txt); }
+  .pc-addr-acts { display: flex; gap: 6px; }
+  .pc-addr-acts > button { min-width: 0; line-height: 1.25; }
+  .pc-addr-acts > button, .pc-acard-acts > button { display: inline-flex; align-items: center; justify-content: center; border-radius: 10px;
+    font-weight: 700; color: var(--txt) !important; background: var(--sur) !important; border: 1px solid var(--line2); }
+  .pc-addr-acts > button { height: 36px; padding: 0 14px; font-size: 13px; }
+  .pc-addr-acts > button > .anticon, .pc-acard-acts > button > .anticon { display: none; }
+  .pc-addr-acts > button:hover, .pc-acard-acts > button:hover { border-color: var(--p1); }
+  .pc-dep-details { font-size: 12.5px; color: var(--mut); }
+  .pc-dep-details summary { cursor: pointer; color: var(--p2); font-weight: 700; }
+  .pc-dep-details code { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+  /* 法币:金额框与下单按钮 */
+  .nfgg-wallet-form .nfgg-fiat-amount { position: relative; }
+  .nfgg-wallet-form .nfgg-fiat-amount .au-input { height: 46px; border-radius: 12px; background: var(--sur2); border: 1px solid var(--line);
+    padding-left: 30px; font-size: 18px; font-weight: 900; font-family: inherit; font-variant-numeric: tabular-nums; }
+  /* 原型 `.amtin` 左侧的「¥」:手机那支没有这个字,电脑端贴在输入框里(不改输入框本身的结构) */
+  .nfgg-wallet-form .nfgg-fiat-amount .pc-wf-cur { position: absolute; left: 13px; bottom: 0; height: 46px; display: flex; align-items: center; z-index: 1; }
+  .nfgg-wallet-form .nfgg-fiat-submit, .nfgg-wallet-form .nfgg-withdraw-submit { height: 46px; border-radius: 13px; font-size: 15px; font-weight: 900; color: #fff;
+    background: linear-gradient(120deg, var(--p1), var(--p2)); box-shadow: 0 12px 26px -10px color-mix(in srgb, var(--p1) 80%, transparent); width: 100%; }
+  .nfgg-wallet-form .nfgg-fiat-submit:disabled, .nfgg-wallet-form .nfgg-withdraw-submit:disabled { opacity: .45; box-shadow: none; }
+  .nfgg-wallet-form .nfgg-fiat-submit > .anticon, .nfgg-wallet-form .nfgg-withdraw-submit > .anticon { display: none; }
+  /* 提现:余额行 · 金额框 · 地址簿 · 警示 */
+  .nfgg-wallet-form .nfgg-withdraw-balance, .nfgg-wallet-form .nfgg-withdraw-ratios, .nfgg-wallet-form .pc-wf-mobwarn { display: none !important; }
+  .nfgg-wallet-form .pc-wf-fee { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--mut); }
+  .pc-wf-fee > span:last-child { white-space: nowrap; }
+  .pc-wf-fee b { color: var(--txt); }
+  .pc-wf-fee b[data-free="true"] { color: #2ecc8f; }
+  .nfgg-wallet-form .nfgg-withdraw-amount { display: flex; align-items: center; height: 46px; border-radius: 12px; background: var(--sur2);
+    border: 1px solid var(--line); padding: 0 6px 0 12px; gap: 6px; }
+  .nfgg-wallet-form .nfgg-withdraw-amount:focus-within { border-color: var(--p1); }
+  .nfgg-wallet-form .nfgg-withdraw-amount .au-input { order: 2; flex: 1; min-width: 0; height: auto; padding: 0;
+    background: none; border: 0; box-shadow: none; outline: 0; font-family: inherit; font-size: 18px; font-weight: 900; color: var(--txt); font-variant-numeric: tabular-nums; }
+  .nfgg-wallet-form .pc-wf-cur { display: inline; order: 1; color: var(--mut); font-weight: 700; }
+  .nfgg-wallet-form .pc-wf-max { display: inline-flex; order: 3; align-items: center; height: 30px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 800;
+    color: var(--mut); background: var(--sur); border: 1px solid var(--line); }
+  .nfgg-wallet-form .nfgg-withdraw-rules { margin-top: 4px; font-family: inherit; font-size: 11.5px; line-height: 1.45; color: var(--mut) !important; }
+  .nfgg-wallet-form .nfgg-withdraw-addresses { display: none !important; }
+  .nfgg-wallet-form .pc-abook { display: flex; flex-direction: column; gap: 6px; margin-bottom: 0; }
+  .pc-abook label { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: var(--sur2); border: 1px solid var(--line);
+    cursor: pointer; font-size: 13px; color: var(--txt); min-width: 0; }
+  .pc-abook label[data-on="true"] { border-color: var(--p1); }
+  .pc-abook label input { accent-color: var(--p1); flex: none; }
+  .pc-abook label em { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 5px; flex: none;
+    background: color-mix(in srgb, var(--p1) 14%, transparent); color: var(--p2); }
+  .pc-abook label > span { flex: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-abook label code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--mut); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-abook label small { flex: none; font-size: 11px; }
+  .nfgg-wallet-form .pc-wf-add { display: block; margin-top: 6px; padding: 6px 2px; font-size: 12.5px; font-weight: 700; color: var(--p2) !important; }
+  .nfgg-wallet-form .pc-wf-warn { display: block; margin-top: 8px; }
+  /* 表单里其余单行输入框:原型 `.fld` 40 高 */
+  .nfgg-wallet-withdraw-form .au-input:not(.font-mono.text-lg) { height: 40px; border-radius: 12px; background: var(--sur); border: 1px solid var(--line); font-size: 14px; }
+
+  /* ════════ 交易记录(原型 NFGG-PC-交易记录) ════════ */
+  .au-shell .nfgg-wallet-records { border-radius: 20px; background: var(--sur); border: 1px solid var(--line); padding: 18px 20px; box-shadow: none;
+    backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--txt); }
+  .au-shell .nfgg-wallet-records > .au-chiprow { display: none; }
+  .pc-tx-strip { align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--p1) 10%, var(--sur));
+    border: 1px solid var(--line); font-size: 13px; color: var(--txt); }
+  .pc-tx-strip > a { margin-left: auto; color: var(--p2); font-weight: 700; }
+  /* 当日累计暂缺时的「正在接入」小标:压成行内高度,别把横条撑高(原型这里是一行 13px 文字,横条 43 高) */
+  .pc-tx-strip .pc-soon { padding: 1px 8px; font-size: 11.5px; letter-spacing: 0; }
+  /* 原型:页头下 16 → 返水横条 → 12 → 记录卡(外层 space-y-5 是手机那一档的 20) */
+  .pc-tx-top + .nfgg-wallet-records { margin-top: 12px !important; }
+  /* 它前面那个手机钱包头在电脑端是 display:none,但外层 space-y 仍按「第二个孩子」给它 20 的上边距 —— 页头会比原型低 20 */
+  .pc-tx-top { margin-top: 0 !important; }
+  .pc-tx-head { align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pc-tx-head .pc-sp { flex: 1; }
+  .pc-tx-ty { display: flex; align-items: center; gap: 8px; }
+  .pc-tx-ty .pc-ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; background: var(--sur2); flex: none; }
+  .pc-tx-ty b { display: block; font-size: 13px; }
+  .pc-tx-ty small { display: block; font-size: 11px; color: var(--mut); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 行高写死成原型实测值(b 18 · small 16,行高 57):原型那两行带中文,「normal」按中文字体量出来就是这么高;
+     我们的小字常是纯英文游戏名,「normal」只有 13,整行会矮 3px。 */
+  .pc-tx-ty b { line-height: 18px; }
+  .pc-tx-ty small { line-height: 16px; }
+  .pc-tx-no { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--mut); }
+  .nfgg-wallet-records .pc-mem-pager { justify-content: space-between; }
+  .pc-mem-tbl tr[data-expandable="true"] { cursor: pointer; }
+  .pc-mem-tbl tr[data-open="true"] td { background: color-mix(in srgb, var(--p1) 6%, transparent); }
+  .pc-txd { padding: 10px 14px 14px 58px; font-size: 12.5px; color: var(--mut); }
+  .pc-txd .nfgg-record-bits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 18px; }
+  .pc-txd .nfgg-record-bits > span { margin: 0 !important; min-width: 0; overflow-wrap: anywhere; }
+
+  /* ════════ 收款地址(原型 NFGG-PC-收款地址) ════════ */
+  .pc-addr-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pc-acard { padding: 14px 16px; border-radius: 16px; background: var(--sur2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .pc-acard[data-highlighted="true"] { border-color: var(--p1); }
+  .pc-acard-ch { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .pc-acard-ch em { font-style: normal; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; flex: none;
+    background: color-mix(in srgb, var(--p1) 14%, transparent); color: var(--p2); }
+  .pc-acard-ch b { font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+  .pc-acard-ch small { margin-left: auto; font-size: 11px; color: var(--mut); }
+  .pc-acard code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; word-break: break-all; color: var(--txt); }
+  .pc-acard-st { font-size: 11.5px; font-weight: 700; }
+  .pc-acard-acts { display: flex; gap: 6px; margin-top: 2px; }
+  .pc-acard-acts button { height: 30px; padding: 0 12px; font-size: 12.5px; }
+  .pc-chainpick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* ════════ 通知中心(原型 NFGG-PC-通知中心):左 340 列表 + 右详情 ════════ */
+  .pc-msgwrap { grid-template-columns: 340px 1fr; gap: 14px; align-items: start; }
+  /* 原型页头 `.ph1` 下边距 16;页面外层是手机那档的 space-y-3(12) */
+  .pc-msgwrap { margin-top: 16px !important; }
+  .pc-mlist { padding: 10px; }
+  .pc-mlist-h { display: flex; align-items: center; gap: 8px; padding: 4px 6px 10px; }
+  .pc-mlist-h .pc-mem-segs { padding: 3px; }
+  .pc-mlist-h .pc-mem-segs button { height: 28px; padding: 0 12px; font-size: 12.5px; }
+  .pc-mlist-h .pc-unread { font-size: 10px; padding: 1px 5px; border-radius: 5px; background: #ff5d5d; color: #fff; }
+  .pc-mlist-h > button:last-child { margin-left: auto; font-size: 12px; color: var(--p2); font-weight: 700; }
+  .pc-mi2 { display: flex; gap: 10px; padding: 10px; border-radius: 14px; cursor: pointer; transition: .2s; border: 1px solid transparent; width: 100%; text-align: left; color: var(--txt); }
+  .pc-mi2:hover { background: var(--sur2); }
+  .pc-mi2[data-on="true"] { background: color-mix(in srgb, var(--p1) 12%, transparent); border-color: color-mix(in srgb, var(--p1) 30%, transparent); }
+  .pc-mi2 .pc-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; background: var(--sur2); flex: none; position: relative; }
+  .pc-mi2 .pc-ic i { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: #ff5d5d; box-shadow: 0 0 0 2px var(--bg1); }
+  .pc-mi2 .pc-bd2 { min-width: 0; flex: 1; }
+  .pc-mi2 .pc-bd2 b { display: flex; align-items: center; gap: 6px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-mi2 .pc-bd2 b > span.pc-t { overflow: hidden; text-overflow: ellipsis; }
+  .pc-mi2 .pc-pin { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, var(--p3) 18%, transparent); color: var(--p3); flex: none; }
+  .pc-mi2 .pc-src { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: var(--sur2); color: var(--mut); flex: none; }
+  .pc-mi2 .pc-bd2 p { font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .pc-mi2 .pc-bd2 small { font-size: 11px; color: var(--mut); }
+  .pc-mi2[data-read="true"] .pc-bd2 b { font-weight: 600; color: var(--mut); }
+  .pc-mdet { min-height: 420px; }
+  .pc-mdet-h { display: flex; align-items: flex-start; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .pc-mdet-h > .pc-ic { font-size: 22px; display: inline-flex; }
+  .pc-mdet-h h2 { font-size: 18px; font-weight: 900; }
+  .pc-mdet-h small { display: block; color: var(--mut); font-size: 12px; margin-top: 4px; }
+  .pc-mdet-h .pc-mem-st { margin-left: auto; flex: none; }
+  .pc-mdet-body { font-size: 14px; line-height: 1.9; color: var(--txt); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  @media (max-width: 1180px) {
+    .pc-mmenu { width: 200px; }
+    .pc-addr-list { grid-template-columns: 1fr; }
+  }
+}

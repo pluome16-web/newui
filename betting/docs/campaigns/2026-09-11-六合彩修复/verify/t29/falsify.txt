@@ -1,0 +1,957 @@
+======== F1
+TAP version 13
+# Subtest: 金额:USD 分 → 恒两位小数的字符串(协议要字符串,不是数字)
+ok 1 - 金额:USD 分 → 恒两位小数的字符串(协议要字符串,不是数字)
+  ---
+  duration_ms: 0.619375
+  type: 'test'
+  ...
+# Subtest: 时间:ISO 8601 UTC(协议冻结口径)
+ok 2 - 时间:ISO 8601 UTC(协议冻结口径)
+  ---
+  duration_ms: 0.99825
+  type: 'test'
+  ...
+# Subtest: limit:我方再钳一次,不信任对方的钳制
+ok 3 - limit:我方再钳一次,不信任对方的钳制
+  ---
+  duration_ms: 0.220542
+  type: 'test'
+  ...
+# Subtest: 提现状态六档逐行钉死(SENT 那行说错就是客诉)
+ok 4 - 提现状态六档逐行钉死(SENT 那行说错就是客诉)
+  ---
+  duration_ms: 0.089
+  type: 'test'
+  ...
+# Subtest: 提现:钱还在链上确认时,绝不能说「已到账」
+ok 5 - 提现:钱还在链上确认时,绝不能说「已到账」
+  ---
+  duration_ms: 0.108583
+  type: 'test'
+  ...
+# Subtest: 提现:打款失败盖过其他状态(钱没出去且要人工介入)
+ok 6 - 提现:打款失败盖过其他状态(钱没出去且要人工介入)
+  ---
+  duration_ms: 0.053583
+  type: 'test'
+  ...
+# Subtest: 提现:未知组合说「状态未知」,不许编一句像样的话
+ok 7 - 提现:未知组合说「状态未知」,不许编一句像样的话
+  ---
+  duration_ms: 0.046417
+  type: 'test'
+  ...
+# Subtest: 充值状态:DepositOrderStatus 每一个取值都有中文标签
+ok 8 - 充值状态:DepositOrderStatus 每一个取值都有中文标签
+  ---
+  duration_ms: 1.04725
+  type: 'test'
+  ...
+# Subtest: 充值:CONFIRMING 必须说得出「链上确认中」(玩家最常问的那一种)
+ok 9 - 充值:CONFIRMING 必须说得出「链上确认中」(玩家最常问的那一种)
+  ---
+  duration_ms: 0.234917
+  type: 'test'
+  ...
+# Subtest: 彩票状态:LotteryBetStatus 每一个取值都有中文标签
+ok 10 - 彩票状态:LotteryBetStatus 每一个取值都有中文标签
+  ---
+  duration_ms: 1.167959
+  type: 'test'
+  ...
+# Subtest: T29 六合彩派彩:整期冲正 / 期次作废退款(VOIDED)给 0
+not ok 11 - T29 六合彩派彩:整期冲正 / 期次作废退款(VOIDED)给 0
+  ---
+  duration_ms: 1.86675
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/test/supportDataShape.test.ts:2:7787'
+  failureType: 'testCodeFailure'
+  error: |-
+    冲正 / 作废那一类(VOIDED)派彩没置 0:AI 会拿着被收回的原派彩告诉玩家「你赢了」
+    
+    8000n !== 0n
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0n
+  actual: 8000n
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/test/supportDataShape.test.ts:124:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: T29 六合彩派彩:其余状态原样
+ok 12 - T29 六合彩派彩:其余状态原样
+  ---
+  duration_ms: 0.968959
+  type: 'test'
+  ...
+# Subtest: T29 知识库 §8.3:作废 / 冲正 / 撤单不按派彩比下注判输赢
+ok 13 - T29 知识库 §8.3:作废 / 冲正 / 撤单不按派彩比下注判输赢
+  ---
+  duration_ms: 1.327375
+  type: 'test'
+  ...
+# Subtest: 自研游戏:只有 SETTLED / VOID 两态,赢输按派彩与下注比大小
+ok 14 - 自研游戏:只有 SETTLED / VOID 两态,赢输按派彩与下注比大小
+  ---
+  duration_ms: 1.2045
+  type: 'test'
+  ...
+# Subtest: 派彩大于 0 但小于下注 = 输,不是赢(生产实撞)
+ok 15 - 派彩大于 0 但小于下注 = 输,不是赢(生产实撞)
+  ---
+  duration_ms: 0.061042
+  type: 'test'
+  ...
+# Subtest: 三方注单:状态词由后台的状态键翻出来,每一档一个词
+ok 16 - 三方注单:状态词由后台的状态键翻出来,每一档一个词
+  ---
+  duration_ms: 0.067041
+  type: 'test'
+  ...
+# Subtest: 余额:可用与冻结都给,冻结为 0 也要显式给 0.00
+ok 17 - 余额:可用与冻结都给,冻结为 0 也要显式给 0.00
+  ---
+  duration_ms: 0.06375
+  type: 'test'
+  ...
+# Subtest: 三源合并:按时间倒序,再截断到 limit
+ok 18 - 三源合并:按时间倒序,再截断到 limit
+  ---
+  duration_ms: 0.109584
+  type: 'test'
+  ...
+# Subtest: 三源合并:空来源不影响,全空返回空数组
+ok 19 - 三源合并:空来源不影响,全空返回空数组
+  ---
+  duration_ms: 0.040833
+  type: 'test'
+  ...
+# Subtest: 奖金状态的四档文案与玩家奖金中心同源
+ok 20 - 奖金状态的四档文案与玩家奖金中心同源
+  ---
+  duration_ms: 0.266708
+  type: 'test'
+  ...
+# Subtest: 返水按天的三档状态:判据是钱,不是某一列
+ok 21 - 返水按天的三档状态:判据是钱,不是某一列
+  ---
+  duration_ms: 0.049875
+  type: 'test'
+  ...
+# Subtest: 活动状态只有三档,没有「已结束」
+ok 22 - 活动状态只有三档,没有「已结束」
+  ---
+  duration_ms: 0.152833
+  type: 'test'
+  ...
+# Subtest: 签到「今天签了没」只出 `"true"` / `"false"`,不出中文短语
+ok 23 - 签到「今天签了没」只出 `"true"` / `"false"`,不出中文短语
+  ---
+  duration_ms: 0.059875
+  type: 'test'
+  ...
+# Subtest: 白名单:十类响应的键集合被钉死(多一个键就红)
+ok 24 - 白名单:十类响应的键集合被钉死(多一个键就红)
+  ---
+  duration_ms: 0.329458
+  type: 'test'
+  ...
+# Subtest: 形状层是纯层:不 import prisma、不读时钟
+ok 25 - 形状层是纯层:不 import prisma、不读时钟
+  ---
+  duration_ms: 0.397084
+  type: 'test'
+  ...
+# Subtest: 返佣的 `period` 是 `"all"`,不是中文「累计」
+ok 26 - 返佣的 `period` 是 `"all"`,不是中文「累计」
+  ---
+  duration_ms: 0.072709
+  type: 'test'
+  ...
+# Subtest: `period` 只认对方那四种写法,自由文本一律不认
+ok 27 - `period` 只认对方那四种写法,自由文本一律不认
+  ---
+  duration_ms: 0.218791
+  type: 'test'
+  ...
+# Subtest: 返水的 `period` 用自然日键,同样落在对方认得的写法里
+ok 28 - 返水的 `period` 用自然日键,同样落在对方认得的写法里
+  ---
+  duration_ms: 0.047875
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 27
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 586.219167
+======== F1e2e
+✓ 红线一:拿别人的单号查,返回空 — 拿到 0 行
+✓ 红线一的另一半:查自己的单号能查到
+✓ 先筛后取:11 笔里最早那笔命中,limit=5 也查得到 — 拿到 1 行
+✓ 筛出来的行状态就是筛的那个
+✓ 没有命中的状态返回空,而不是最近 N 条 — 拿到 0 行
+✓ 提现不带筛选拿到全部 3 笔 — 实拿 3
+✓ 提现筛「审核中」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「审核中」
+✓ 提现筛「打款失败，请联系客服」拿到 0 笔 — 实拿 0
+✓   └ 回来的行状态都等于「打款失败，请联系客服」
+✓ 提现筛「已通过，等待打款」拿到 0 笔 — 实拿 0
+✓   └ 回来的行状态都等于「已通过，等待打款」
+✓ 提现筛「已打款，链上确认中」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已打款，链上确认中」
+✓ 提现筛「已到账」拿到 0 笔 — 实拿 0
+✓   └ 回来的行状态都等于「已到账」
+✓ 提现筛「已失败，金额已退回」拿到 0 笔 — 实拿 0
+✓   └ 回来的行状态都等于「已失败，金额已退回」
+✓ 提现筛「已拒绝，金额已退回」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已拒绝，金额已退回」
+✓ 三笔提现分别落在三个不同的状态档 — 审核中 / 已打款，链上确认中 / 已拒绝，金额已退回
+✓ 逐档筛出来的总数等于全量(不重不漏) — 合计 3
+✓ 被拒绝那笔带出了拒绝原因
+✓ 投注筛「已结算 · 赢」拿到 2 笔 — 实拿 2
+✓   └ 回来的行状态都等于「已结算 · 赢」 — 已结算 · 赢,已结算 · 赢
+✓ 投注筛「已结算 · 平局」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已结算 · 平局」 — 已结算 · 平局
+✓ 投注筛「已结算 · 输」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已结算 · 输」 — 已结算 · 输
+✓ 投注筛「已作废」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已作废」 — 已作废
+✓ 投注筛「待结算」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「待结算」 — 待结算
+✓ 投注筛「已退款」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已退款」 — 已退款
+✓ 投注筛「待开奖」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「待开奖」 — 待开奖
+✓ 投注筛「已中奖」拿到 1 笔 — 实拿 1
+✓   └ 回来的行状态都等于「已中奖」 — 已中奖
+✓ T10 筛「期次作废退款」只回作废期那一笔 — 作废那笔
+✓ T10 筛「整期冲正」只回冲正期那一笔 — 冲正那笔
+✓ T10 不带筛选:dora 恰好 2 笔 — 实拿 2
+✓ T10 冲正那笔说「整期冲正」且不说「退款」 — 整期冲正 · 已撤销
+✓ T10 作废那笔说「期次作废退款」 — 期次作废退款
+✗ T29 冲正那笔派彩给 0.00(行上原派彩已被收回) — 80.00
+✓ T29 作废那笔派彩给 0.00 — 0.00
+✓ T29 正常中奖那笔派彩原样 80.00 — 80.00
+✓ 投注不带筛选时能拿到全部 9 笔 — 实拿 9
+✓ 逐档筛出来的总数等于全量(不重不漏) — 逐档合计 9 vs 全量 9
+✓ 赢/平/输三档互斥且穷尽,覆盖 4 笔已结算 — 实拿 4
+✓ 翻页取到全部 9 笔 — 实拿 9
+✓ 翻页不重复 — 去重后 9
+✓ 翻页与一次取完是同一批单子
+✓ 翻页的顺序与一次取完一致
+✓ 日期区间只拿到窗口内的 3 笔 — 实拿 3
+✓ 窗口外的一笔都没混进来
+✓ 区间与状态是「并且」不是「或者」 — 实拿 0
+✓ 不带 filters 仍按时间倒序取满 limit
+✓ 不带 filters 时最新的排最前
+✓ 不带 filters 时也给 hasMore/nextCursor(11 笔 > 5)
+✓ ping 带出能力声明
+✓ 声明里 filters/paging/statusValues 三样齐全
+✓ 声明里带逐类型筛选面 — 7
+✓ 入口 URL 用的是本次请求的 origin — https://play.e2e.local/wallet/deposit
+✓ 换个租户查同一个 userId → 查无此人 — user_not_found
+✓ ⑪ 前置:carol 的每一局 AI 客服都列出来了 — 8/8
+✓ ⑪ 前置:后台也列出了这几局 — 8/8
+✓ ⑪ EH-WIN:AI 客服「已结算 · 赢」= 后台「已结算 · 赢」= 应为「已结算 · 赢」
+✓ ⑪ EH-DONE:AI 客服「已结算 · 输」= 后台「已结算 · 输」= 应为「已结算 · 输」
+✓ ⑪ EH-WAIT:AI 客服「待结算」= 后台「待结算」= 应为「待结算」
+✓ ⑪ CG-PAST:AI 客服「已结算 · 输」= 后台「已结算 · 输」= 应为「已结算 · 输」
+✓ ⑪ CG-WIN:AI 客服「已结算 · 赢」= 后台「已结算 · 赢」= 应为「已结算 · 赢」
+✓ ⑪ CG-FUT:AI 客服「待结算」= 后台「待结算」= 应为「待结算」
+✓ ⑪ CG-NULL:AI 客服「已结算 · 输」= 后台「已结算 · 输」= 应为「已结算 · 输」
+✓ ⑪ EH-REF:AI 客服「已退款」= 后台「已退款」= 应为「已退款」
+✓ ⑪ 筛「待结算」只回 [CG-FUT,EH-WAIT] — 实拿 [CG-FUT,EH-WAIT]
+✓ ⑪ 筛「已结算 · 赢」只回 [CG-WIN,EH-WIN] — 实拿 [CG-WIN,EH-WIN]
+✓ ⑪ 筛「已结算 · 输」只回 [CG-NULL,CG-PAST,EH-DONE] — 实拿 [CG-NULL,CG-PAST,EH-DONE]
+✓ ⑪ 筛「已退款」只回 [EH-REF] — 实拿 [EH-REF]
+✓ ⑫ 前置:dave 一次取完是 5 笔(三方 4 局 + 自研 1 局) — 5
+✓ ⑫ 每页 1 笔:同一局没有出现两次 — cmu0v5bvx01wp5gwb3svul1u7,cmu0v5bvy01ws5gwb6l12yq1t,cmu0v5bvx01wo5gwbspe2wfl1,cmu0v5bvv01wm5gwbib6ja857,cmu0v5bvu01wj5gwb86p4mqi1
+✓ ⑫ 每页 1 笔:不漏、顺序与一次取完相同 — 5 vs 5
+✓ ⑫ 每页 2 笔:同一局没有出现两次 — cmu0v5bvx01wp5gwb3svul1u7,cmu0v5bvy01ws5gwb6l12yq1t,cmu0v5bvx01wo5gwbspe2wfl1,cmu0v5bvv01wm5gwbib6ja857,cmu0v5bvu01wj5gwb86p4mqi1
+✓ ⑫ 每页 2 笔:不漏、顺序与一次取完相同 — 5 vs 5
+✓ ⑫′ 前置:erin 一次取完是 4 局(GIANT 的下注比一批还多) — 4
+✓ ⑫′ 每页 1 笔:同一局没有出现两次 — cmu0v5bwx01wx5gwb7dnzwgpw,cmu0v5bxc022k5gwbckgja7f8,cmu0v5bxd022m5gwbbjrcvels,cmu0v5bxb022i5gwb0qdw6wa6
+✓ ⑫′ 每页 1 笔:不漏、顺序与一次取完相同 — 4 vs 4
+✓ ⑫′ 每页 2 笔:同一局没有出现两次 — cmu0v5bwx01wx5gwb7dnzwgpw,cmu0v5bxc022k5gwbckgja7f8,cmu0v5bxd022m5gwbbjrcvels,cmu0v5bxb022i5gwb0qdw6wa6
+✓ ⑫′ 每页 2 笔:不漏、顺序与一次取完相同 — 4 vs 4
+✓ ⑫′ 每页 3 笔:同一局没有出现两次 — cmu0v5bwx01wx5gwb7dnzwgpw,cmu0v5bxc022k5gwbckgja7f8,cmu0v5bxd022m5gwbbjrcvels,cmu0v5bxb022i5gwb0qdw6wa6
+✓ ⑫′ 每页 3 笔:不漏、顺序与一次取完相同 — 4 vs 4
+✓ ⑬ 新 id(这一局第一笔下注)查得到这一局 — cmu0v5bh7000z5gwbvpfdvkf8
+✓ ⑬ 旧 id(换源前的拉单表行)查得到同一局 — cmu0v5bh7000z5gwbvpfdvkf8
+✓ ⑬ 单号 + 状态是「并且」
+✓ ⑬ 前置:bob 拿自己的新 id 查得到
+✓ ⑬ 前置:bob 拿自己的旧 id 查得到
+✓ ⑬ alice 拿 bob 的新 id 查 → 空
+✓ ⑬ alice 拿 bob 的旧 id 查 → 空
+✓ ⑭ 前置:frank 一次取完是 9 笔(自研 3 · 三方 2 · 六合彩 4) — 9
+✓ ⑭ B3 自研行带号(带分隔符) — 260307-0078529542
+✓ ⑭ B3 三方行带号(带分隔符) — 260306-4433228836
+✓ ⑭ B3 六合彩同一次提交的两注同号 — 260306-1448129197 / 260306-1448129197
+✓ ⑭ B3 六合彩无组老注各自一号 — 260306-0295686398
+✓ ⑭ B3 没号的自研行不带这个键
+✓ ⑭ B3 没号的三方行不带这个键
+✓ ⑭ B3 没号的六合彩行不带这个键
+✓ ⑭ B3 号一律是展示形态(日期段-随机段)
+✓ ⑭ B1 自研:带分隔符的号查到那一局
+✓ ⑭ B1 自研:16 位裸号也查得到
+✓ ⑭ B1 自研:号中间带空格也查得到
+✓ ⑭ B1 三方:号查到那一局
+✓ ⑭ B1 三方:16 位裸号也查得到
+✓ ⑭ B1 六合彩:一次提交的号 → 这次提交的几注都回
+✓ ⑭ B1 六合彩:无组老注的号 → 只回那一注
+✓ ⑭ B1 号 + 状态是「并且」
+✓ ⑭ B1 号的一部分「260307007852」→ 查不到 — 拿到 0 行
+✓ ⑭ B1 号的一部分「260307-00785」→ 查不到 — 拿到 0 行
+✓ ⑭ B1 号的一部分「070078529542」→ 查不到 — 拿到 0 行
+✓ ⑭ B1 号的一部分「260307007852954」→ 查不到 — 拿到 0 行
+✓ ⑭ B1 前置:grace 拿自己的三个号都查得到
+✓ ⑭ B1 别的玩家的号(自研)→ 查不到
+✓ ⑭ B1 别的玩家的号(三方)→ 查不到
+✓ ⑭ B1 别的玩家的号(六合彩)→ 查不到
+✓ ⑭ B1 前置:别的租户那个号在它自己的租户里查得到
+✓ ⑭ B1 别的租户的号 → 查不到
+✓ ⑭ B2 自研原 id 仍可查
+✓ ⑭ B2 六合彩原 id 仍可查(只回那一注,不扩成整次提交)
+✓ ⑭ B2 三方 T09 新 id 仍可查
+✓ ⑭ B2 原 id 恰好长得像注单号 → 仍按原 id 认得到
+✓ ⑭ B4 一页的查号次数固定、不随行数增长(1 行 / 9 行都是三条线各一次) — 1 行 3 次 · 9 行 3 次
+======== F2
+TAP version 13
+# Subtest: 金额:USD 分 → 恒两位小数的字符串(协议要字符串,不是数字)
+ok 1 - 金额:USD 分 → 恒两位小数的字符串(协议要字符串,不是数字)
+  ---
+  duration_ms: 0.595166
+  type: 'test'
+  ...
+# Subtest: 时间:ISO 8601 UTC(协议冻结口径)
+ok 2 - 时间:ISO 8601 UTC(协议冻结口径)
+  ---
+  duration_ms: 1.014875
+  type: 'test'
+  ...
+# Subtest: limit:我方再钳一次,不信任对方的钳制
+ok 3 - limit:我方再钳一次,不信任对方的钳制
+  ---
+  duration_ms: 0.221625
+  type: 'test'
+  ...
+# Subtest: 提现状态六档逐行钉死(SENT 那行说错就是客诉)
+ok 4 - 提现状态六档逐行钉死(SENT 那行说错就是客诉)
+  ---
+  duration_ms: 0.098458
+  type: 'test'
+  ...
+# Subtest: 提现:钱还在链上确认时,绝不能说「已到账」
+ok 5 - 提现:钱还在链上确认时,绝不能说「已到账」
+  ---
+  duration_ms: 0.149667
+  type: 'test'
+  ...
+# Subtest: 提现:打款失败盖过其他状态(钱没出去且要人工介入)
+ok 6 - 提现:打款失败盖过其他状态(钱没出去且要人工介入)
+  ---
+  duration_ms: 0.070167
+  type: 'test'
+  ...
+# Subtest: 提现:未知组合说「状态未知」,不许编一句像样的话
+ok 7 - 提现:未知组合说「状态未知」,不许编一句像样的话
+  ---
+  duration_ms: 0.051291
+  type: 'test'
+  ...
+# Subtest: 充值状态:DepositOrderStatus 每一个取值都有中文标签
+ok 8 - 充值状态:DepositOrderStatus 每一个取值都有中文标签
+  ---
+  duration_ms: 1.667042
+  type: 'test'
+  ...
+# Subtest: 充值:CONFIRMING 必须说得出「链上确认中」(玩家最常问的那一种)
+ok 9 - 充值:CONFIRMING 必须说得出「链上确认中」(玩家最常问的那一种)
+  ---
+  duration_ms: 0.20475
+  type: 'test'
+  ...
+# Subtest: 彩票状态:LotteryBetStatus 每一个取值都有中文标签
+ok 10 - 彩票状态:LotteryBetStatus 每一个取值都有中文标签
+  ---
+  duration_ms: 1.038958
+  type: 'test'
+  ...
+# Subtest: T29 六合彩派彩:整期冲正 / 期次作废退款(VOIDED)给 0
+ok 11 - T29 六合彩派彩:整期冲正 / 期次作废退款(VOIDED)给 0
+  ---
+  duration_ms: 0.055209
+  type: 'test'
+  ...
+# Subtest: T29 六合彩派彩:其余状态原样
+not ok 12 - T29 六合彩派彩:其余状态原样
+  ---
+  duration_ms: 1.7045
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/test/supportDataShape.test.ts:2:8242'
+  failureType: 'testCodeFailure'
+  error: |-
+    正常中奖(WON)的派彩被改掉了 —— 只有冲正 / 作废该给 0
+    
+    0n !== 8000n
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 8000n
+  actual: 0n
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/test/supportDataShape.test.ts:137:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: T29 知识库 §8.3:作废 / 冲正 / 撤单不按派彩比下注判输赢
+ok 13 - T29 知识库 §8.3:作废 / 冲正 / 撤单不按派彩比下注判输赢
+  ---
+  duration_ms: 1.26025
+  type: 'test'
+  ...
+# Subtest: 自研游戏:只有 SETTLED / VOID 两态,赢输按派彩与下注比大小
+ok 14 - 自研游戏:只有 SETTLED / VOID 两态,赢输按派彩与下注比大小
+  ---
+  duration_ms: 1.332125
+  type: 'test'
+  ...
+# Subtest: 派彩大于 0 但小于下注 = 输,不是赢(生产实撞)
+ok 15 - 派彩大于 0 但小于下注 = 输,不是赢(生产实撞)
+  ---
+  duration_ms: 0.06375
+  type: 'test'
+  ...
+# Subtest: 三方注单:状态词由后台的状态键翻出来,每一档一个词
+ok 16 - 三方注单:状态词由后台的状态键翻出来,每一档一个词
+  ---
+  duration_ms: 0.072708
+  type: 'test'
+  ...
+# Subtest: 余额:可用与冻结都给,冻结为 0 也要显式给 0.00
+ok 17 - 余额:可用与冻结都给,冻结为 0 也要显式给 0.00
+  ---
+  duration_ms: 0.071875
+  type: 'test'
+  ...
+# Subtest: 三源合并:按时间倒序,再截断到 limit
+ok 18 - 三源合并:按时间倒序,再截断到 limit
+  ---
+  duration_ms: 0.116208
+  type: 'test'
+  ...
+# Subtest: 三源合并:空来源不影响,全空返回空数组
+ok 19 - 三源合并:空来源不影响,全空返回空数组
+  ---
+  duration_ms: 0.044375
+  type: 'test'
+  ...
+# Subtest: 奖金状态的四档文案与玩家奖金中心同源
+ok 20 - 奖金状态的四档文案与玩家奖金中心同源
+  ---
+  duration_ms: 0.750459
+  type: 'test'
+  ...
+# Subtest: 返水按天的三档状态:判据是钱,不是某一列
+ok 21 - 返水按天的三档状态:判据是钱,不是某一列
+  ---
+  duration_ms: 0.069583
+  type: 'test'
+  ...
+# Subtest: 活动状态只有三档,没有「已结束」
+ok 22 - 活动状态只有三档,没有「已结束」
+  ---
+  duration_ms: 0.17325
+  type: 'test'
+  ...
+# Subtest: 签到「今天签了没」只出 `"true"` / `"false"`,不出中文短语
+ok 23 - 签到「今天签了没」只出 `"true"` / `"false"`,不出中文短语
+  ---
+  duration_ms: 0.070292
+  type: 'test'
+  ...
+# Subtest: 白名单:十类响应的键集合被钉死(多一个键就红)
+ok 24 - 白名单:十类响应的键集合被钉死(多一个键就红)
+  ---
+  duration_ms: 0.342459
+  type: 'test'
+  ...
+# Subtest: 形状层是纯层:不 import prisma、不读时钟
+ok 25 - 形状层是纯层:不 import prisma、不读时钟
+  ---
+  duration_ms: 0.432458
+  type: 'test'
+  ...
+# Subtest: 返佣的 `period` 是 `"all"`,不是中文「累计」
+ok 26 - 返佣的 `period` 是 `"all"`,不是中文「累计」
+  ---
+  duration_ms: 0.073541
+  type: 'test'
+  ...
+# Subtest: `period` 只认对方那四种写法,自由文本一律不认
+ok 27 - `period` 只认对方那四种写法,自由文本一律不认
+  ---
+  duration_ms: 0.172083
+  type: 'test'
+  ...
+# Subtest: 返水的 `period` 用自然日键,同样落在对方认得的写法里
+ok 28 - 返水的 `period` 用自然日键,同样落在对方认得的写法里
+  ---
+  duration_ms: 0.042166
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 27
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 540.933
+======== F3
+TAP version 13
+# Subtest: 金额:USD 分 → 恒两位小数的字符串(协议要字符串,不是数字)
+ok 1 - 金额:USD 分 → 恒两位小数的字符串(协议要字符串,不是数字)
+  ---
+  duration_ms: 0.663916
+  type: 'test'
+  ...
+# Subtest: 时间:ISO 8601 UTC(协议冻结口径)
+ok 2 - 时间:ISO 8601 UTC(协议冻结口径)
+  ---
+  duration_ms: 0.92625
+  type: 'test'
+  ...
+# Subtest: limit:我方再钳一次,不信任对方的钳制
+ok 3 - limit:我方再钳一次,不信任对方的钳制
+  ---
+  duration_ms: 0.166208
+  type: 'test'
+  ...
+# Subtest: 提现状态六档逐行钉死(SENT 那行说错就是客诉)
+ok 4 - 提现状态六档逐行钉死(SENT 那行说错就是客诉)
+  ---
+  duration_ms: 0.072542
+  type: 'test'
+  ...
+# Subtest: 提现:钱还在链上确认时,绝不能说「已到账」
+ok 5 - 提现:钱还在链上确认时,绝不能说「已到账」
+  ---
+  duration_ms: 0.096625
+  type: 'test'
+  ...
+# Subtest: 提现:打款失败盖过其他状态(钱没出去且要人工介入)
+ok 6 - 提现:打款失败盖过其他状态(钱没出去且要人工介入)
+  ---
+  duration_ms: 0.04375
+  type: 'test'
+  ...
+# Subtest: 提现:未知组合说「状态未知」,不许编一句像样的话
+ok 7 - 提现:未知组合说「状态未知」,不许编一句像样的话
+  ---
+  duration_ms: 0.163459
+  type: 'test'
+  ...
+# Subtest: 充值状态:DepositOrderStatus 每一个取值都有中文标签
+ok 8 - 充值状态:DepositOrderStatus 每一个取值都有中文标签
+  ---
+  duration_ms: 0.886708
+  type: 'test'
+  ...
+# Subtest: 充值:CONFIRMING 必须说得出「链上确认中」(玩家最常问的那一种)
+ok 9 - 充值:CONFIRMING 必须说得出「链上确认中」(玩家最常问的那一种)
+  ---
+  duration_ms: 0.180292
+  type: 'test'
+  ...
+# Subtest: 彩票状态:LotteryBetStatus 每一个取值都有中文标签
+ok 10 - 彩票状态:LotteryBetStatus 每一个取值都有中文标签
+  ---
+  duration_ms: 1.018958
+  type: 'test'
+  ...
+# Subtest: T29 六合彩派彩:整期冲正 / 期次作废退款(VOIDED)给 0
+ok 11 - T29 六合彩派彩:整期冲正 / 期次作废退款(VOIDED)给 0
+  ---
+  duration_ms: 0.06
+  type: 'test'
+  ...
+# Subtest: T29 六合彩派彩:其余状态原样
+ok 12 - T29 六合彩派彩:其余状态原样
+  ---
+  duration_ms: 0.703042
+  type: 'test'
+  ...
+# Subtest: T29 知识库 §8.3:作废 / 冲正 / 撤单不按派彩比下注判输赢
+not ok 13 - T29 知识库 §8.3:作废 / 冲正 / 撤单不按派彩比下注判输赢
+  ---
+  duration_ms: 1.92925
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/test/supportDataShape.test.ts:2:9043'
+  failureType: 'testCodeFailure'
+  error: '知识库 §8.3 缺例外句「……不按派彩比下注判输赢」'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/test/supportDataShape.test.ts:148:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 自研游戏:只有 SETTLED / VOID 两态,赢输按派彩与下注比大小
+ok 14 - 自研游戏:只有 SETTLED / VOID 两态,赢输按派彩与下注比大小
+  ---
+  duration_ms: 0.973625
+  type: 'test'
+  ...
+# Subtest: 派彩大于 0 但小于下注 = 输,不是赢(生产实撞)
+ok 15 - 派彩大于 0 但小于下注 = 输,不是赢(生产实撞)
+  ---
+  duration_ms: 0.045625
+  type: 'test'
+  ...
+# Subtest: 三方注单:状态词由后台的状态键翻出来,每一档一个词
+ok 16 - 三方注单:状态词由后台的状态键翻出来,每一档一个词
+  ---
+  duration_ms: 0.06
+  type: 'test'
+  ...
+# Subtest: 余额:可用与冻结都给,冻结为 0 也要显式给 0.00
+ok 17 - 余额:可用与冻结都给,冻结为 0 也要显式给 0.00
+  ---
+  duration_ms: 0.05675
+  type: 'test'
+  ...
+# Subtest: 三源合并:按时间倒序,再截断到 limit
+ok 18 - 三源合并:按时间倒序,再截断到 limit
+  ---
+  duration_ms: 0.089584
+  type: 'test'
+  ...
+# Subtest: 三源合并:空来源不影响,全空返回空数组
+ok 19 - 三源合并:空来源不影响,全空返回空数组
+  ---
+  duration_ms: 0.038708
+  type: 'test'
+  ...
+# Subtest: 奖金状态的四档文案与玩家奖金中心同源
+ok 20 - 奖金状态的四档文案与玩家奖金中心同源
+  ---
+  duration_ms: 0.239667
+  type: 'test'
+  ...
+# Subtest: 返水按天的三档状态:判据是钱,不是某一列
+ok 21 - 返水按天的三档状态:判据是钱,不是某一列
+  ---
+  duration_ms: 0.045667
+  type: 'test'
+  ...
+# Subtest: 活动状态只有三档,没有「已结束」
+ok 22 - 活动状态只有三档,没有「已结束」
+  ---
+  duration_ms: 0.125208
+  type: 'test'
+  ...
+# Subtest: 签到「今天签了没」只出 `"true"` / `"false"`,不出中文短语
+ok 23 - 签到「今天签了没」只出 `"true"` / `"false"`,不出中文短语
+  ---
+  duration_ms: 0.052459
+  type: 'test'
+  ...
+# Subtest: 白名单:十类响应的键集合被钉死(多一个键就红)
+ok 24 - 白名单:十类响应的键集合被钉死(多一个键就红)
+  ---
+  duration_ms: 0.299375
+  type: 'test'
+  ...
+# Subtest: 形状层是纯层:不 import prisma、不读时钟
+ok 25 - 形状层是纯层:不 import prisma、不读时钟
+  ---
+  duration_ms: 0.436083
+  type: 'test'
+  ...
+# Subtest: 返佣的 `period` 是 `"all"`,不是中文「累计」
+ok 26 - 返佣的 `period` 是 `"all"`,不是中文「累计」
+  ---
+  duration_ms: 0.0625
+  type: 'test'
+  ...
+# Subtest: `period` 只认对方那四种写法,自由文本一律不认
+ok 27 - `period` 只认对方那四种写法,自由文本一律不认
+  ---
+  duration_ms: 0.15875
+  type: 'test'
+  ...
+# Subtest: 返水的 `period` 用自然日键,同样落在对方认得的写法里
+ok 28 - 返水的 `period` 用自然日键,同样落在对方认得的写法里
+  ---
+  duration_ms: 0.032875
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 27
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 572.71725
+======== F4
+TAP version 13
+# Subtest: 数据接口永远只读:服务层与路由都不许出现写操作
+ok 1 - 数据接口永远只读:服务层与路由都不许出现写操作
+  ---
+  duration_ms: 1.703208
+  type: 'test'
+  ...
+# Subtest: T29 六合彩行的派彩经 lotterySupportPayoutCents 出(作废 / 冲正给 0 的接线)
+not ok 2 - T29 六合彩行的派彩经 lotterySupportPayoutCents 出(作废 / 冲正给 0 的接线)
+  ---
+  duration_ms: 3.855042
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/test/supportDataApi.test.ts:2:2534'
+  failureType: 'testCodeFailure'
+  error: '六合彩行的 payout 没经 lotterySupportPayoutCents —— 冲正注单会把被收回的原派彩给 AI'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    const fromLottery: SupportOrderRow[] = lotteryBets.map((b) => ({
+        id: b.id,
+        product: `六合彩 · ${b.play}`,
+        amount: usdAmount(b.amountCents),
+        currency: b.currency,
+        status: lotteryStatusLabel(b.status, lotteryDrawStatus.get(b.drawId) ?? null),
+        createdAt: isoUtc(b.createdAt),
+        ...(b.settledAt ? { settledAt: isoUtc(b.settledAt) } : {}),
+        // 作废 / 冲正的注单派彩给 0(T29):冲正行上还留着被收回的原派彩。状态集合只在形状层一份。
+        payout: usdAmount(b.payoutCents),
+        ...roundNoField(lotteryNos.get(lotteryAnchorKey(b))),
+      }));
+    
+      
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/practical-bun-26faeb/test/supportDataApi.test.ts:43:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 只读守卫真的会红(反向自检:它必须认得出一个写操作)
+ok 3 - 只读守卫真的会红(反向自检:它必须认得出一个写操作)
+  ---
+  duration_ms: 7.260208
+  type: 'test'
+  ...
+# Subtest: 审计写入是唯一例外,且只记异常(高频读路径不许逐笔写审计)
+ok 4 - 审计写入是唯一例外,且只记异常(高频读路径不许逐笔写审计)
+  ---
+  duration_ms: 0.191292
+  type: 'test'
+  ...
+# Subtest: 签名头:标准形态解析正确
+ok 5 - 签名头:标准形态解析正确
+  ---
+  duration_ms: 0.513042
+  type: 'test'
+  ...
+# Subtest: 签名头:换钥灰度期的 v1prev 必须被收下(不是当成错误)
+ok 6 - 签名头:换钥灰度期的 v1prev 必须被收下(不是当成错误)
+  ---
+  duration_ms: 0.063667
+  type: 'test'
+  ...
+# Subtest: 签名头:出现将来才有的未知段,照常解析不许 400
+ok 7 - 签名头:出现将来才有的未知段,照常解析不许 400
+  ---
+  duration_ms: 0.056167
+  type: 'test'
+  ...
+# Subtest: 签名头:缺 t 或缺签名段一律判无效
+ok 8 - 签名头:缺 t 或缺签名段一律判无效
+  ---
+  duration_ms: 0.120958
+  type: 'test'
+  ...
+# Subtest: 验签:正确签名通过
+ok 9 - 验签:正确签名通过
+  ---
+  duration_ms: 0.416375
+  type: 'test'
+  ...
+# Subtest: 验签:body 改一个字节即失败
+ok 10 - 验签:body 改一个字节即失败
+  ---
+  duration_ms: 0.348958
+  type: 'test'
+  ...
+# Subtest: 验签:换一把密钥即失败(A 租户的密钥打到 B 租户域名会被这条挡住)
+ok 11 - 验签:换一把密钥即失败(A 租户的密钥打到 B 租户域名会被这条挡住)
+  ---
+  duration_ms: 0.067084
+  type: 'test'
+  ...
+# Subtest: 验签:超出时间窗即失败(防重放)
+ok 12 - 验签:超出时间窗即失败(防重放)
+  ---
+  duration_ms: 0.07275
+  type: 'test'
+  ...
+# Subtest: 验签:灰度期双签,任一段验通即放行
+ok 13 - 验签:灰度期双签,任一段验通即放行
+  ---
+  duration_ms: 0.1225
+  type: 'test'
+  ...
+# Subtest: 跨仓库签名向量:与 ai-support 的真实实现逐字节一致
+ok 14 - 跨仓库签名向量:与 ai-support 的真实实现逐字节一致
+  ---
+  duration_ms: 0.086083
+  type: 'test'
+  ...
+# Subtest: 等时比较:我方用 utf8 字节,对方用 hex 解码 —— 对合法小写 hex 完全等价
+ok 15 - 等时比较:我方用 utf8 字节,对方用 hex 解码 —— 对合法小写 hex 完全等价
+  ---
+  duration_ms: 0.061584
+  type: 'test'
+  ...
+# Subtest: 请求体:五种 type 都认
+ok 16 - 请求体:五种 type 都认
+  ---
+  duration_ms: 0.124125
+  type: 'test'
+  ...
+# Subtest: 请求体:ping 不带 userId 也认(连通性探测无用户语义)
+ok 17 - 请求体:ping 不带 userId 也认(连通性探测无用户语义)
+  ---
+  duration_ms: 0.034125
+  type: 'test'
+  ...
+# Subtest: 请求体:除 ping 外缺 userId 一律拒
+ok 18 - 请求体:除 ping 外缺 userId 一律拒
+  ---
+  duration_ms: 0.036459
+  type: 'test'
+  ...
+# Subtest: 请求体:协议版本不对直接拒,不做兼容猜测
+ok 19 - 请求体:协议版本不对直接拒,不做兼容猜测
+  ---
+  duration_ms: 0.032667
+  type: 'test'
+  ...
+# Subtest: 请求体:未知 type 拒
+ok 20 - 请求体:未知 type 拒
+  ---
+  duration_ms: 0.0325
+  type: 'test'
+  ...
+# Subtest: 请求体:宽松模式 —— 对方将来加可选字段不许炸
+ok 21 - 请求体:宽松模式 —— 对方将来加可选字段不许炸
+  ---
+  duration_ms: 0.037958
+  type: 'test'
+  ...
+# Subtest: 请求体:limit 被钳到协议上限 10
+ok 22 - 请求体:limit 被钳到协议上限 10
+  ---
+  duration_ms: 0.123959
+  type: 'test'
+  ...
+# Subtest: 请求体:非对象输入不许炸
+ok 23 - 请求体:非对象输入不许炸
+  ---
+  duration_ms: 0.037417
+  type: 'test'
+  ...
+# Subtest: 租户来自 Host 解析,绝不从请求体取
+ok 24 - 租户来自 Host 解析,绝不从请求体取
+  ---
+  duration_ms: 0.445875
+  type: 'test'
+  ...
+# Subtest: 接口类型定义里没有 tenantId 这个字段(结构上就表达不了越权)
+ok 25 - 接口类型定义里没有 tenantId 这个字段(结构上就表达不了越权)
+  ---
+  duration_ms: 0.320375
+  type: 'test'
+  ...
+# Subtest: 查询一律带租户 + 用户双作用域
+ok 26 - 查询一律带租户 + 用户双作用域
+  ---
+  duration_ms: 0.3025
+  type: 'test'
+  ...
+# Subtest: 暂停租户不出数据
+ok 27 - 暂停租户不出数据
+  ---
+  duration_ms: 0.1955
+  type: 'test'
+  ...
+# Subtest: 未配置返 403 而不是 404(404 在协议里专指「查无此人」)
+ok 28 - 未配置返 403 而不是 404(404 在协议里专指「查无此人」)
+  ---
+  duration_ms: 0.13825
+  type: 'test'
+  ...
+# Subtest: 限流阈值 ≥ 对方声明的峰值(初稿只有四分之一,会在高峰误杀 3/4 的查询)
+ok 29 - 限流阈值 ≥ 对方声明的峰值(初稿只有四分之一,会在高峰误杀 3/4 的查询)
+  ---
+  duration_ms: 62.336375
+  type: 'test'
+  ...
+# Subtest: 两层限流都真的接在路由里(声明了却没用 = 假配置面)
+ok 30 - 两层限流都真的接在路由里(声明了却没用 = 假配置面)
+  ---
+  duration_ms: 0.300625
+  type: 'test'
+  ...
+# Subtest: 赢输判定的两个调用点都接对了
+ok 31 - 赢输判定的两个调用点都接对了
+  ---
+  duration_ms: 0.295542
+  type: 'test'
+  ...
+# Subtest: 返佣的 period 必须来自 REFERRAL_PERIOD,接口里不许直接写字面量
+ok 32 - 返佣的 period 必须来自 REFERRAL_PERIOD,接口里不许直接写字面量
+  ---
+  duration_ms: 1.948792
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 31
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1147.671625

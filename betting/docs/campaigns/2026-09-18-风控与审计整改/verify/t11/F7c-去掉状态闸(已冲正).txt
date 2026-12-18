@@ -1,0 +1,25 @@
+证伪 F7c · 去掉状态闸(已冲正)
+文件:src/lib/manualDepositSpec.ts(已用字节级备份恢复并回读比对)
+判据:单测 test/manualDepositEntry.test.ts test/manualDepositSpec.test.ts test/fundsHardening.test.ts test/tenantScopeGuard.test.ts test/auditSameTx.test.ts test/riskTypeLabels.test.ts test/approvalWiring.test.ts + 新 HTTP E2E
+
+── 单测(退出码 1,只留红的用例与汇总)──
+not ok 136 - 状态闸:确认到账只许待付款 / 确认中;已入账 / 已失败 / 已过期 / 已冲正各有自己的话
+  error: 'REVERSED 的拒绝没说清是「已冲正」:null'
+# tests 167
+# pass 166
+# fail 1
+
+── E2E(scripts/e2e-manual-deposit-http.ts)退出码 1,红处 ──
+最后一个通过的断言:
+  ✓ 确认到账:不填实到金额 → 按下单金额入账 $30
+红:
+❌ T11 人工入账统一入口 HTTP E2E 失败: AssertionError [ERR_ASSERTION]: 已冲正的单子确认到账应被拒(不再入账 / 不再 500),实得 200
+
+200 !== 400
+
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:207:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+    at main (/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a9a7a79b05af9d827/scripts/e2e-manual-deposit-http.ts:207:12)
+EXIT=1

@@ -1,0 +1,99 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   电脑端(≥1024px)NFGG PC 原型的**地基**(PRD docs/prd/2026-09-23-pc-nfgg-desktop.md)。
+   原型:~/Downloads/pc 端修复归档/NFGG-PC-*.html(NOVA 样稿为底)。
+
+   ── 隔离铁律(PO 2026-09-23:电脑端改动一律不许影响手机)──────────────────────
+   本目录每一份 css 文件的**全部规则**都包在 `@media (min-width: 1024px) { … }` 里,
+   类名一律 `pc-` 前缀;`test/pcIsolation.test.ts` 逐文件钉着。手机(<1024px)永远读不到这里的任何一条。
+   唯一的例外是 `@property`(CSS 规定只能写在顶层),它只声明一个变量类型,不产生任何样式。
+
+   ── 令牌:原型变量名原样保留(--p1 / --bg0 / --txt …),只在电脑端声明 ────────────
+   · 明暗:原型写 `data-mode="night|day"`,我们的真值是「不设 = 夜 · light = 昼」(useDayNight),
+     所以原型的 `[data-mode="night"]` 写成 `:root`(默认),`[data-mode="day"]` 写成 `[data-mode="light"]`;
+   · 主色:没选过配色 = 原型 aurora 那一组(#2E6BFF / #00D4FF / #FFB941);玩家在换肤面板选了配色
+     (`<html data-skin>`)→ 主色取那一套的 `--sk-c1 / --sk-c2`,金色 `--p3` 恒定(原型:金色是「奖励」语义,不随主题走)。
+     原型的 NOVA 三主色控制台不做(PO 2026-09-23:电脑端用手机同一个演示面板)。
+   ════════════════════════════════════════════════════════════════════════════ */
+
+@property --pc-ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+@media (min-width: 1024px) {
+  :root {
+    /* 电脑端内容列照原型 `.wrap{width:min(1120px,92vw)}`(原型注「PO W1#010:内容列 1120」)。
+       勘误(2026-09-23):覆盖 globals.css 那条 09-20「页面主体内容宽度 1200」—— 那条只对手机以外的旧桌面成立,
+       电脑端改版后以原型为准。写法同 globals:内容宽 + 两侧留白(border-box),顶栏 `pc-wrap` 用同一个 1120。 */
+    --au-col-max: calc(min(var(--wrap), 92vw) + 2 * var(--au-col-pad));
+    --p1: #2E6BFF; --p2: #00D4FF; --p3: #FFB941;
+    /* 夜间(默认)—— 数值照原型 `:root[data-mode="night"]` */
+    --bg0: #05070D; --bg1: #0A0F1C;
+    --sur: rgba(255,255,255,.045); --sur2: rgba(255,255,255,.08);
+    --line: rgba(255,255,255,.09); --line2: rgba(255,255,255,.16);
+    --txt: #EAF0FF; --mut: #93A0BC;
+    --navbg: rgba(7,10,18,.72);
+    --glow: .55; --blob: .5; --ghost: rgba(255,255,255,.035);
+    --shadow: 0 24px 60px -18px rgba(0,0,0,.65);
+    --card-shadow: 0 18px 44px -20px rgba(0,0,0,.55);
+    --wrap: 1120px; --navh: 72px; --snap: 88px;
+  }
+  :root[data-skin] { --p1: var(--sk-c1); --p2: var(--sk-c2); }
+  /* 日间 —— 数值照原型 `:root[data-mode="day"]` */
+  :root[data-mode="light"] {
+    --bg0: #F2F5FB; --bg1: #FFFFFF;
+    --sur: rgba(255,255,255,.82); --sur2: #FFFFFF;
+    --line: rgba(15,25,55,.10); --line2: rgba(15,25,55,.18);
+    --txt: #0D1530; --mut: #5A6580;
+    --navbg: rgba(255,255,255,.78);
+    --glow: .22; --blob: .34; --ghost: rgba(13,21,48,.05);
+    --shadow: 0 24px 60px -24px rgba(30,50,110,.28);
+    --card-shadow: 0 16px 40px -22px rgba(30,50,110,.25);
+  }
+
+  /* ── 外壳底色:原型 body = var(--bg0),字体栈照原型 ─────────────────────────── */
+  body { background: var(--bg0); }
+  .au-shell { background: var(--bg0) !important; color: var(--txt) !important;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif; }
+  ::selection { background: color-mix(in srgb, var(--p1) 30%, transparent); }
+  /* 全站极光背景层(`AuroraBackground` 的三颗 `.au-orb`)电脑端不画:原型每一页的底都是纯 `var(--bg0)`,
+     光斑只长在首页主视觉里(`.pc-blob`)。不摁住的话,首页首屏会透出一团原型没有的紫色(2026-09-23 并排比稿撞到)。 */
+  .au-orb { display: none; }
+
+  /* ── 通用基元(原型 .wrap / .btn / .btn-pri / .btn-ghost / .btn-sm,改名 pc-*) ──── */
+  /* 图标兜底(2026-09-23 实机撞到两处:账户总览提示条、安全中心设备列表):`icons.tsx` 的线稿图标不带 width/height 属性,
+     手机那边靠各自的 nfgg 类给尺寸;电脑端哪条规则漏写,图标就按 svg 默认尺寸撑满整行(840px 的灯泡)。
+     这里给个 1em 的默认,`:where` 让它的优先级为 0 —— 任何一条写了尺寸的规则(含 Tailwind 的 w-*)都盖得过它。 */
+  :where([class^="pc-"], [class*=" pc-"]) :where(svg:not([width])) { width: 1em; height: 1em; }
+  .pc-wrap { width: min(var(--wrap), 92vw); margin: 0 auto; }
+  .pc-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 15px; font-weight: 700; border-radius: 14px; padding: 12px 26px; overflow: hidden;
+    transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .3s; white-space: nowrap; }
+  .pc-btn:active { transform: scale(.96); }
+  .pc-btn-pri { color: #fff; background: linear-gradient(120deg, var(--p1), var(--p2));
+    box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--p1) 75%, transparent); }
+  .pc-btn-pri:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -8px color-mix(in srgb, var(--p1) 85%, transparent); }
+  .pc-btn-pri::after { content: ""; position: absolute; top: 0; height: 100%; width: 40%; left: -60%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: skewX(-20deg); transition: left .6s; }
+  .pc-btn-pri:hover::after { left: 130%; }
+  .pc-btn-ghost { border: 1.5px solid var(--line2); color: var(--txt); background: var(--sur); }
+  .pc-btn-ghost:hover { border-color: color-mix(in srgb, var(--p1) 60%, var(--line2)); transform: translateY(-3px);
+    box-shadow: 0 12px 26px -12px color-mix(in srgb, var(--p1) 40%, transparent); }
+  .pc-btn-sm { padding: 9px 20px; font-size: 14px; border-radius: 11px; }
+  .pc-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* 「正在接入」占位:原型里系统还没有的版块 / 入口(PRD §-1 第 3 条)。不写任何数字。 */
+  .pc-soon { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .5px;
+    color: var(--mut); border: 1px dashed var(--line2); border-radius: 8px; padding: 5px 10px; background: var(--sur); }
+
+  /* 自定义滚动条(原型) */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: linear-gradient(var(--p1), var(--p2)); border-radius: 99px; border: 2px solid var(--bg0); }
+
+  @keyframes pc-ping { 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  @keyframes pc-promo-shine { to { background-position: -240% 0; } }
+  @keyframes pc-twinkle { 0%, 100% { transform: scale(.35) rotate(0); opacity: .25; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+
+  /* 减少动效:原型 `data-motion=low` 那一档的内容 —— 系统开了「减少动效」时关掉所有循环动画与过渡位移 */
+  @media (prefers-reduced-motion: reduce) {
+    [class*="pc-"], [class*="pc-"]::before, [class*="pc-"]::after { animation: none !important; transition: none !important; }
+  }
+}

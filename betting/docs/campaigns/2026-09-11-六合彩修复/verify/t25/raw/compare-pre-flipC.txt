@@ -1,0 +1,18 @@
+
+✓ ① 单选项上限累计(两笔探针的结果):pre vs pre-flip-CANCELED → 不同
+  pre: {"probe $7.00(上限 − 有效 $3)":"LotteryError: 余额不足","probe $7.01":"LotteryError: 「07」本期接单已达上限($10)"}
+  pre-flip-CANCELED: {"probe $7.00(上限 − 有效 $3)":"LotteryError: 「07」本期接单已达上限($10)","probe $7.01":"LotteryError: 「07」本期接单已达上限($10)"}
+
+✓ ② finalizeDraw 回写期次:pre vs pre-flip-CANCELED → 不同
+  pre: {"D":{"status":"SETTLED","betCount":2,"betCents":"1100n","payoutCents":"24497n"},"B_after_reverse":{"status":"REVERSED","betCount":0,"betCents":"0n","payoutCents":"0n"},"C":{"status":"VOIDED","betCount":0,"betCents":"0n","payoutCents":"0n"}}
+  pre-flip-CANCELED: {"D":{"status":"SETTLED","betCount":3,"betCents":"1800n","payoutCents":"24497n"},"B_after_reverse":{"status":"REVERSED","betCount":0,"betCents":"0n","payoutCents":"0n"},"C":{"status":"VOIDED","betCount":0,"betCents":"0n","payoutCents":"0n"}}
+
+✓ ③ drawExposure 敞口看板(摘要;比较用完整返回):pre vs pre-flip-CANCELED → 不同
+  pre: {"A":{"total":"400n","worst7":"-14298n","options":"tema/07=300n liangmian/BIG=100n"},"B":{"total":"0n","worst7":"0n","options":""},"C":{"total":"0n","worst7":"0n","options":""},"D":{"total":"1100n","worst7":"-23397n","options":"tema/08=600n tema/07=500n"}}
+  pre-flip-CANCELED: {"A":{"total":"600n","worst7":"-23897n","options":"tema/07=500n liangmian/BIG=100n"},"B":{"total":"0n","worst7":"0n","options":""},"C":{"total":"0n","worst7":"0n","options":""},"D":{"total":"1800n","worst7":"-22697n","options":"tema/09=700n tema/08=600n tema/07=500n"}}
+
+✓ ④ GET /api/admin/lottery 期次列表:pre vs pre-flip-CANCELED → 不同
+  pre: {"T25-A":{"status":"OPEN","betCount":2,"betCents":"400","payoutCents":"0"},"T25-B":{"status":"REVERSED","betCount":0,"betCents":"0","payoutCents":"0"},"T25-C":{"status":"VOIDED","betCount":0,"betCents":"0","payoutCents":"0"},"T25-D":{"status":"SETTLED","betCount":2,"betCents":"1100","payoutCents":"24497"}}
+  pre-flip-CANCELED: {"T25-A":{"status":"OPEN","betCount":3,"betCents":"600","payoutCents":"0"},"T25-B":{"status":"REVERSED","betCount":0,"betCents":"0","payoutCents":"0"},"T25-C":{"status":"VOIDED","betCount":0,"betCents":"0","payoutCents":"0"},"T25-D":{"status":"SETTLED","betCount":3,"betCents":"1800","payoutCents":"24497"}}
+
+全部符合预期(--expect-diff)

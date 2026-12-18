@@ -1,0 +1,11 @@
+// 只读核验:用 ai-support 自己的解析器跑一遍我方准备发的订单类声明,看它采纳什么。
+import { resolveTypes, fieldDenyReason, MAX_FIELDS_PER_TYPE } from '/Users/luckin/Documents/AI/ai-support/src/lib/integration/typeSpec';
+
+const decl = [{ key: 'orders', filters: ['dateRange', 'status', 'id'], fields: [{ key: 'roundNo', label: { zh: '注单号', en: 'Bet No.' } }] }];
+const r = resolveTypes(decl);
+const orders = r.specs.find((s) => s.key === 'orders');
+console.log('fieldDenyReason(roundNo) =', fieldDenyReason('roundNo'));
+console.log('MAX_FIELDS_PER_TYPE =', MAX_FIELDS_PER_TYPE);
+console.log('orders fields =', orders?.fields.map((f) => `${f.key}:${JSON.stringify(f.label)}:${f.type}`));
+console.log('orders filters =', JSON.stringify(orders?.filters));
+console.log('notes =', JSON.stringify(r.notes));

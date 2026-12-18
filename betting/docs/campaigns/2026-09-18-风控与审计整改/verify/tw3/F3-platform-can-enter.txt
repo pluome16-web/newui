@@ -1,0 +1,19 @@
+F3 · 拆掉:让平台操作员也能进新页面 —— 去掉 side: 'tenant',写成 pageGuard(undefined)(在最终代码上重跑,首屏直出改动之后)
+被拆位置:src/app/admin/inbox/page.tsx 那一行 pageGuard(改前 cp 字节备份,恢复只用 cp;恢复后回读那一行仍是 pageGuard(undefined, { side: 'tenant' }))
+运行:PATH=$PWD/node_modules/.bin:$PATH node scripts/heavy-gate.mjs 单测 -- tsx --test test/adminInboxAdmission.test.ts test/adminInboxUnread.test.ts test/adminSides.test.ts
+----- 失败的用例与报错文案(节选自原始输出,逐行未改;行为断言喂的是真的 pageGuard)-----
+not ok 4 - ①d 平台超管被弹回平台首页(平台操作员没有收件箱)
+  error: |-
+    平台超管进了租户侧的「我的通知」—— 页面丢了 side: tenant(平台没有收件箱,进去只会看到一个永远空的页面)
+not ok 5 - ①e 平台普通角色同样被弹回平台首页
+  error: |-
+    Expected values to be strictly equal:
+not ok 26 - ②j 「我的通知」不是权限菜单项:不进 permissions.ts 的菜单表(只进头像菜单),页面自己不带权限键
+  error: '页面准入不是「不带权限键 + 只租户侧」'
+not ok 72 - **每个租户专属页都自带租户侧闸** —— 判据是目录结构,不是一张要人维护的清单
+  error: |-
+    这些租户专属页没有租户侧闸 —— 平台运营能打开一个不属于他的页面,而页面看起来一切正常(数据由接口的 tenantOnly 兜着,但人已经站错了地方):/admin/inbox
+# tests 78
+# pass 74
+# fail 4
+EXIT=1

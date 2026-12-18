@@ -1,0 +1,50 @@
+证伪 F13 · 搬运不等价:提现规则取值 num 把 0 当成非法
+文件:src/lib/withdrawalConfigSpec.ts(证伪前 cp 字节级备份,证伪后只用备份恢复并回读比对)
+拆掉的一处:
+  旧:  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d;
+}
+
+/**
+ * `tenant.config` → 提现规则
+  新:  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d;
+}
+
+/**
+ * `tenant.config` → 提现规则
+判据:test/fundsGateValues.test.ts
+
+── 单测(退出码 1,只留红的用例与汇总)──
+(共 1 个红的用例,只列前 1 个)
+not ok 5 - ⑤ 提现规则:搬运前后 14 个键逐项相同(每个脏值 × 每个键)
+  ---
+  duration_ms: 4.020792
+  type: 'test'
+  location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a1927456c20538645/test/fundsGateValues.test.ts:2:10064'
+  failureType: 'testCodeFailure'
+  error: |-
+    withdrawal.cryptoAutoApproveMaxUsd=0 取值变了
+    + actual - expected
+    
+      {
+        addressCooldownHours: 0,
+        autoApprove: true,
+    +   cryptoAutoApproveMaxUsd: 50,
+    -   cryptoAutoApproveMaxUsd: 0,
+        dailyMaxCount: 0,
+        dailyMaxUsd: 0,
+        feeFixedUsd: 0,
+        feePercent: 0,
+        maxUsd: 0,
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    autoApprove: true
+    requirePaymentPassword: true
+    minUsd: 0
+    maxUsd: 0
+# tests 7
+# pass 6
+# fail 1
+恢复:已用备份恢复并 cmp 一致
+EXIT=1

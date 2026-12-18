@@ -1,0 +1,589 @@
+[
+  {
+    "name": "launch-unavailable-375",
+    "url": "http://t03-verify.localhost:3113/games/launch/cg%3At03-nope",
+    "width": 375,
+    "mode": "dark",
+    "dom": {
+      "h1s": [
+        "无法打开这款游戏"
+      ],
+      "cardText": "无法打开这款游戏\n\n这款游戏暂未在本站上架,请回到游戏列表选择其他游戏。\n\n返回游戏列表\n遇到问题?在线客服",
+      "support": {
+        "display": "flex",
+        "w": 120,
+        "h": 18,
+        "inViewport": true
+      },
+      "clickQueued": [
+        "open"
+      ],
+      "bubble": null,
+      "widgetScript": true,
+      "hScroll": false,
+      "scrollW": 375,
+      "innerW": 375,
+      "forbidden": [],
+      "mode": null
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found) http://t03-verify.localhost:3113/favicon.ico"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "launch-unavailable-1440",
+    "url": "http://t03-verify.localhost:3113/games/launch/cg%3At03-nope",
+    "width": 1440,
+    "mode": "dark",
+    "dom": {
+      "h1s": [
+        "无法打开这款游戏"
+      ],
+      "cardText": "无法打开这款游戏\n\n这款游戏暂未在本站上架,请回到游戏列表选择其他游戏。\n\n返回游戏列表",
+      "support": {
+        "display": "none",
+        "w": 0,
+        "h": 0,
+        "inViewport": true
+      },
+      "clickQueued": null,
+      "bubble": null,
+      "widgetScript": true,
+      "hScroll": false,
+      "scrollW": 1440,
+      "innerW": 1440,
+      "forbidden": [],
+      "mode": null
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "launch-catch-375",
+    "url": "http://t03-verify.localhost:3113/games/launch/cg%3Aallstarclash",
+    "width": 375,
+    "mode": "dark",
+    "dom": {
+      "h1s": [
+        "无法打开这款游戏"
+      ],
+      "cardText": "无法打开这款游戏\n\n暂时连接不上游戏商,请稍后重新进入。\n\n多次打不开的话,请联系在线客服。\n\n返回游戏列表\n遇到问题?在线客服",
+      "support": {
+        "display": "flex",
+        "w": 120,
+        "h": 18,
+        "inViewport": true
+      },
+      "clickQueued": [
+        "open"
+      ],
+      "bubble": null,
+      "widgetScript": true,
+      "hScroll": false,
+      "scrollW": 375,
+      "innerW": 375,
+      "forbidden": [],
+      "mode": null
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "launch-catch-1440",
+    "url": "http://t03-verify.localhost:3113/games/launch/cg%3Aallstarclash",
+    "width": 1440,
+    "mode": "dark",
+    "dom": {
+      "h1s": [
+        "无法打开这款游戏"
+      ],
+      "cardText": "无法打开这款游戏\n\n暂时连接不上游戏商,请稍后重新进入。\n\n多次打不开的话,请联系在线客服。\n\n返回游戏列表",
+      "support": {
+        "display": "none",
+        "w": 0,
+        "h": 0,
+        "inViewport": true
+      },
+      "clickQueued": null,
+      "bubble": null,
+      "widgetScript": true,
+      "hScroll": false,
+      "scrollW": 1440,
+      "innerW": 1440,
+      "forbidden": [],
+      "mode": null
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "launch-catch-375-light",
+    "url": "http://t03-verify.localhost:3113/games/launch/cg%3Aallstarclash",
+    "width": 375,
+    "mode": "light",
+    "dom": {
+      "h1s": [
+        "无法打开这款游戏"
+      ],
+      "cardText": "无法打开这款游戏\n\n暂时连接不上游戏商,请稍后重新进入。\n\n多次打不开的话,请联系在线客服。\n\n返回游戏列表\n遇到问题?在线客服",
+      "support": {
+        "display": "flex",
+        "w": 120,
+        "h": 18,
+        "inViewport": true
+      },
+      "clickQueued": [
+        "open"
+      ],
+      "bubble": null,
+      "widgetScript": true,
+      "hScroll": false,
+      "scrollW": 375,
+      "innerW": 375,
+      "forbidden": [],
+      "mode": "light"
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "account-negative-375",
+    "url": "http://t03-verify.localhost:3113/account",
+    "width": 375,
+    "mode": "dark",
+    "dom": {
+      "title": "账户处于资金保护中",
+      "bannerText": "账户处于资金保护中\n\n提现与下注暂不可用,充值与查看记录不受影响。账户余额为负,充值补平后自动解除,无需联系客服。",
+      "titleColor": "rgb(255, 125, 156)",
+      "boxBg": "rgba(18, 22, 44, 0.42)",
+      "h1s": [
+        "账户总览"
+      ],
+      "hScroll": false,
+      "scrollW": 375,
+      "innerW": 375,
+      "mode": null
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "account-negative-375-light",
+    "url": "http://t03-verify.localhost:3113/account",
+    "width": 375,
+    "mode": "light",
+    "dom": {
+      "title": "账户处于资金保护中",
+      "bannerText": "账户处于资金保护中\n\n提现与下注暂不可用,充值与查看记录不受影响。账户余额为负,充值补平后自动解除,无需联系客服。",
+      "titleColor": "rgb(212, 63, 95)",
+      "boxBg": "rgba(255, 255, 255, 0.55)",
+      "h1s": [
+        "账户总览"
+      ],
+      "hScroll": false,
+      "scrollW": 375,
+      "innerW": 375,
+      "mode": "light"
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "account-negative-1440",
+    "url": "http://t03-verify.localhost:3113/account",
+    "width": 1440,
+    "mode": "dark",
+    "dom": {
+      "title": "账户处于资金保护中",
+      "bannerText": "账户处于资金保护中\n\n提现与下注暂不可用,充值与查看记录不受影响。账户余额为负,充值补平后自动解除,无需联系客服。",
+      "titleColor": "rgb(255, 125, 156)",
+      "boxBg": "rgba(18, 22, 44, 0.42)",
+      "h1s": [
+        "账户总览"
+      ],
+      "hScroll": false,
+      "scrollW": 1425,
+      "innerW": 1440,
+      "mode": null
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "account-negative-1440-light",
+    "url": "http://t03-verify.localhost:3113/account",
+    "width": 1440,
+    "mode": "light",
+    "dom": {
+      "title": "账户处于资金保护中",
+      "bannerText": "账户处于资金保护中\n\n提现与下注暂不可用,充值与查看记录不受影响。账户余额为负,充值补平后自动解除,无需联系客服。",
+      "titleColor": "rgb(212, 63, 95)",
+      "boxBg": "rgba(255, 255, 255, 0.55)",
+      "h1s": [
+        "账户总览"
+      ],
+      "hScroll": false,
+      "scrollW": 1425,
+      "innerW": 1440,
+      "mode": "light"
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "account-unanchored-375",
+    "url": "http://t03-verify.localhost:3113/account",
+    "width": 375,
+    "mode": "dark",
+    "dom": {
+      "title": "账户处于资金保护中",
+      "bannerText": "账户处于资金保护中\n\n提现与下注暂不可用,充值与查看记录不受影响。请联系在线客服协助处理。",
+      "titleColor": "rgb(255, 125, 156)",
+      "boxBg": "rgba(18, 22, 44, 0.42)",
+      "h1s": [
+        "账户总览"
+      ],
+      "hScroll": false,
+      "scrollW": 375,
+      "innerW": 375,
+      "mode": null
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "account-unanchored-1440",
+    "url": "http://t03-verify.localhost:3113/account",
+    "width": 1440,
+    "mode": "dark",
+    "dom": {
+      "title": "账户处于资金保护中",
+      "bannerText": "账户处于资金保护中\n\n提现与下注暂不可用,充值与查看记录不受影响。请联系在线客服协助处理。",
+      "titleColor": "rgb(255, 125, 156)",
+      "boxBg": "rgba(18, 22, 44, 0.42)",
+      "h1s": [
+        "账户总览"
+      ],
+      "hScroll": false,
+      "scrollW": 1425,
+      "innerW": 1440,
+      "mode": null
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: net::ERR_UNSAFE_PORT http://127.0.0.1:9/widget.js"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      },
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error) http://t03-verify.localhost:3113/api/account/support-token"
+      }
+    ]
+  },
+  {
+    "name": "admin-analytics-1350",
+    "url": "http://localhost:3113/admin/analytics",
+    "width": 1350,
+    "mode": "dark",
+    "dom": {
+      "api7": {
+        "opens": 10,
+        "failures": 3,
+        "failureRate": 0.3,
+        "rows": [
+          {
+            "reason": "provider_rejected",
+            "label": "供应商拒绝",
+            "count": 2,
+            "share": 0.6666666666666666
+          },
+          {
+            "reason": "network",
+            "label": "供应商连不上",
+            "count": 1,
+            "share": 0.3333333333333333
+          }
+        ]
+      },
+      "api30": {
+        "opens": 11,
+        "failures": 4,
+        "failureRate": 0.36363636363636365,
+        "rows": [
+          {
+            "reason": "provider_rejected",
+            "label": "供应商拒绝",
+            "count": 2,
+            "share": 0.5
+          },
+          {
+            "reason": "upstream_off",
+            "label": "供应商维护中",
+            "count": 1,
+            "share": 0.25
+          },
+          {
+            "reason": "network",
+            "label": "供应商连不上",
+            "count": 1,
+            "share": 0.25
+          }
+        ]
+      },
+      "found": true,
+      "cardText": "三方游戏启动失败 · 按原因\n打开 10 次\n失败 3 次\n失败率 30%\n原因\t次数\t占失败\n\n原因\n\t\n次数\n\t\n占失败\n\n供应商拒绝\t2\t67%\n供应商连不上\t1\t33%\n打开次数含失败的那几次;占失败 = 该原因次数 ÷ 失败次数。",
+      "ths": [
+        {
+          "t": "原因",
+          "w": 189
+        },
+        {
+          "t": "次数",
+          "w": 94
+        },
+        {
+          "t": "占失败",
+          "w": 95
+        }
+      ],
+      "rows": [
+        {
+          "text": "供应商拒绝 | 2 | 67%",
+          "h": 45
+        },
+        {
+          "text": "供应商连不上 | 1 | 33%",
+          "h": 45
+        }
+      ],
+      "tableScroll": {
+        "scrollW": 378,
+        "clientW": 378,
+        "hScroll": false
+      },
+      "cardW": 420,
+      "pageHScroll": false,
+      "innerW": 1350
+    },
+    "console": [
+      {
+        "kind": "log.error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:3113/favicon.ico"
+      }
+    ]
+  },
+  {
+    "name": "admin-analytics-1920",
+    "url": "http://localhost:3113/admin/analytics",
+    "width": 1920,
+    "mode": "dark",
+    "dom": {
+      "api7": {
+        "opens": 10,
+        "failures": 3,
+        "failureRate": 0.3,
+        "rows": [
+          {
+            "reason": "provider_rejected",
+            "label": "供应商拒绝",
+            "count": 2,
+            "share": 0.6666666666666666
+          },
+          {
+            "reason": "network",
+            "label": "供应商连不上",
+            "count": 1,
+            "share": 0.3333333333333333
+          }
+        ]
+      },
+      "api30": {
+        "opens": 11,
+        "failures": 4,
+        "failureRate": 0.36363636363636365,
+        "rows": [
+          {
+            "reason": "provider_rejected",
+            "label": "供应商拒绝",
+            "count": 2,
+            "share": 0.5
+          },
+          {
+            "reason": "upstream_off",
+            "label": "供应商维护中",
+            "count": 1,
+            "share": 0.25
+          },
+          {
+            "reason": "network",
+            "label": "供应商连不上",
+            "count": 1,
+            "share": 0.25
+          }
+        ]
+      },
+      "found": true,
+      "cardText": "三方游戏启动失败 · 按原因\n打开 10 次\n失败 3 次\n失败率 30%\n原因\t次数\t占失败\n\n原因\n\t\n次数\n\t\n占失败\n\n供应商拒绝\t2\t67%\n供应商连不上\t1\t33%\n打开次数含失败的那几次;占失败 = 该原因次数 ÷ 失败次数。",
+      "ths": [
+        {
+          "t": "原因",
+          "w": 189
+        },
+        {
+          "t": "次数",
+          "w": 94
+        },
+        {
+          "t": "占失败",
+          "w": 95
+        }
+      ],
+      "rows": [
+        {
+          "text": "供应商拒绝 | 2 | 67%",
+          "h": 45
+        },
+        {
+          "text": "供应商连不上 | 1 | 33%",
+          "h": 45
+        }
+      ],
+      "tableScroll": {
+        "scrollW": 378,
+        "clientW": 378,
+        "hScroll": false
+      },
+      "cardW": 420,
+      "pageHScroll": false,
+      "innerW": 1920
+    },
+    "console": []
+  }
+]

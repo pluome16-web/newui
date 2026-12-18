@@ -1,0 +1,32 @@
+F12 · 拆掉登记表 needs(caller) 指着的那一层闸(路由的拒空)
+============================================================
+
+── 汇总 ──────────────────────────────────────────────────
+# tests 6778
+# pass 6776
+# fail 2
+
+── 红了哪几条(含错误文案)──────────────────────────────────
+
+not ok 562 - T19 撤销奖金:路由先拦一道,并写一条 bonus.cancel.rejected
+  ---
+  duration_ms: 3.182166
+  error: '撤销奖金 的路由没有拒空的文案 —— 前端那颗置灰按钮直接打接口就绕过去了'
+  code: 'ERR_ASSERTION'
+  expected: true
+  actual: false
+  operator: '=='
+
+not ok 2158 - B4 正向 · src/lib/bonus.ts\#cancelGrant · 原因必填 · 调用方 src/app/api/admin/bonus-grants/[id]/route.ts\#DELETE
+  ---
+  duration_ms: 3.807916
+  error: |-
+    src/lib/bonus.ts#cancelGrant · 原因必填:登记说闸「原因必填」长在「调用方 src/app/api/admin/bonus-grants/[id]/route.ts#DELETE」,但那一层剥注释后的函数体里找不到它的标记 ——
+  code: 'ERR_ASSERTION'
+  expected: true
+  actual: false
+  operator: '=='
+
+共 2 条 not ok
+
+EXIT=1

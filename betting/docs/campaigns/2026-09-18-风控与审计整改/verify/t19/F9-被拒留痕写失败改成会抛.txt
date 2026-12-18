@@ -1,0 +1,28 @@
+F9 · 让「尽力而为」的被拒留痕自己抛出去(拒绝本身会被换成审计的错误)
+============================================================
+
+── 汇总 ──────────────────────────────────────────────────
+# tests 6778
+# pass 6776
+# fail 2
+
+── 红了哪几条(含错误文案)──────────────────────────────────
+
+not ok 520 - 被拒 / 转审批留痕自己写失败时**吞掉、不抛** —— 拒绝本身不能因为审计故障而变样
+  ---
+  duration_ms: 0.291833
+  error: '审计写入失败(测试注入):t17.be'
+  code: 'ERR_TEST_FAILURE'
+
+not ok 543 - writeAuditBestEffort 吞掉自己的失败;被拒 / 转审批 helper 走它,不走会抛的 writeAudit
+  ---
+  duration_ms: 4.832542
+  error: 'writeAuditBestEffort 没有 try / catch'
+  code: 'ERR_ASSERTION'
+  expected:
+  actual: |-
+    export async function writeAuditBestEffort(args: AuditInput): Promise<void> {
+
+共 2 条 not ok
+
+EXIT=1

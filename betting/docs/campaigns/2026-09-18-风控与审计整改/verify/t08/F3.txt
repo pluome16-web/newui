@@ -1,0 +1,10 @@
+# F3:withdrawals.ts 读 effectiveTier 并登记进 READERS,禁止词表完整 · 期望:红并点名「withdraw」(登记了也不放行)
+# (摘自同目录 F3.log —— 被 .gitignore 忽略的原始输出;下为全部 not ok 行、违规原文、汇总与退出码)
+not ok 2 - 评级数据的读者只许是登记过的文件,且都不在资金 / 圈人路径上
+    src/lib/withdrawals.ts 位于资金 / 圈人路径(路径含「withdraw」),登记了也不放行 —— 客户评级不接任何发钱与圈人路径(PO 定)
+not ok 9 - 工具:禁止词表里每个词都真的在拦(逐词构造一条登记)
+    src/lib/withdrawals.ts
+# tests 9
+# pass 7
+# fail 2
+EXIT=1

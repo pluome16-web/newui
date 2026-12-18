@@ -1,0 +1,21 @@
+注入:详情字段表里 chargeback 登记成空数组(漏登记的形态)
+命令:node scripts/heavy-gate.mjs 单测 -- npx tsx --test test/riskCasePage.test.ts
+
+红的那几条(报错点名了被拆掉的那一项):
+not ok 11 - ③ 空登记只许出现在「只作复核原因、不建标记」那两种上,且它们必须真的没有写入处
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:9904'
+    |-
+    有类型的详情登记是空的却不在「不建标记」名单里 —— 那一类的告警在页面上会什么都看不到
+    + actual - expected
+    +   'chargeback',
+not ok 20 - ④ 没登记的键:进展开区、按键名原样,**不进格子也不消失**
+    location: '/Users/luckin/Documents/AI/betting-saas/.claude/worktrees/agent-a0bfca234c9530ce5/test/riskCasePage.test.ts:2:19886'
+    |-
+    没登记的键挤进格子了:—
+    '—' !== '退单 / 冲正笔数 3'
+
+# tests 28
+# pass 26
+# fail 2
+
+EXIT=1

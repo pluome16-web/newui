@@ -1,0 +1,15 @@
+. ./ttr2-env.sh.log
+export DATABASE_URL="$PRIV_URL" BASE_URL=http://localhost:3071
+Q() { psql "$PRIV_PSQL" -Atc "$1"; }
+FIX=$(Q "select id from \"Tenant\" where slug='e2e-fixture'")
+SEED=$(Q "select id from \"Tenant\" where slug='ttr-seed'")
+Q "delete from \"RateWindow\" where key like 'register:%'" >/dev/null
+Q "insert into \"TenantDomain\"(id,host,\"tenantId\") values ('ttr2-lo-1','e2e-acq-crashed-old.localhost','$FIX'),('ttr2-lo-2','e2e-acq-other-tenant.localhost','$SEED')" >/dev/null
+echo "预埋: 夹具租户下崩溃残留 $(Q "select count(*) from \"TenantDomain\" where host='e2e-acq-crashed-old.localhost'") 条;种子租户下同前缀 $(Q "select count(*) from \"TenantDomain\" where host='e2e-acq-other-tenant.localhost'") 条"
+npx tsx scripts/e2e-acquisition.ts > ttr2-leftover-run.log 2>&1
+RC=$?
+echo "跑后: 夹具租户下崩溃残留 $(Q "select count(*) from \"TenantDomain\" where host='e2e-acq-crashed-old.localhost'") 条(应为 0);种子租户下同前缀 $(Q "select count(*) from \"TenantDomain\" where host='e2e-acq-other-tenant.localhost'") 条(应为 1,别人的绑定不许碰)"
+Q "delete from \"TenantDomain\" where host='e2e-acq-other-tenant.localhost'" >/dev/null
+echo "清理预埋后 e2e-acq-* 域名残留 $(Q "select count(*) from \"TenantDomain\" where host like 'e2e-acq-%'")"
+echo "EXIT=$RC"
+exit $RC

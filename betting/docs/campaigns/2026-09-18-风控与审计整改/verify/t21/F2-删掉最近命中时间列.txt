@@ -1,0 +1,25 @@
+T21 证伪 F2 · 把 `lastHitAt DateTime?` 整列删掉
+基线提交:e6293126 · 2026-09-20 · worktree agent-ab1910a194d3a7720
+
+注入(本轮自己 cp 一份新鲜备份,不复用 F1 那份 —— 纪律 ②⁵):
+  $ cp prisma/schema.prisma .t21-tmp/f2.fresh.bak && python3 .t21-tmp/mutate.py f2
+  MUTATED f2
+  # 改后 `lastHitAt    DateTime` 在整份 schema 里的命中数:0
+
+跑判据:
+  $ npm test > .t21-tmp/f2.log 2>&1; echo "EXIT=$?"
+  # tests 6983 / # pass 6982 / # fail 1
+
+红的那一条(文案点名的正是被删掉的那一列):
+  not ok 5334 - T21 ① RiskFlag 有可空无默认值的 lastHitAt,且 type 注释列全了会写入的类型
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    + [
+    +   '缺列 lastHitAt:行为型案件累加没有地方记「最近一次命中时间」'
+    + ]
+    - []
+
+恢复:
+  $ cp .t21-tmp/f2.fresh.bak prisma/schema.prisma   （回读确认该列已回来且无默认值）
+
+EXIT=1

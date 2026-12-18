@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: betting
+      POSTGRES_PASSWORD: betting
+      POSTGRES_DB: betting
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U betting -d betting']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot: create the schema and seed demo data, then exit.
+  migrate:
+    build:
+      context: .
+      target: builder
+    environment:
+      DATABASE_URL: postgresql://betting:betting@db:5432/betting?schema=public
+      DEFAULT_TENANT_SLUG: demo
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "npx prisma db push --accept-data-loss && npx prisma db seed"
+
+  web:
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://betting:betting@db:5432/betting?schema=public
+      AUTH_SECRET: change-me-to-a-long-random-secret-string-min-32-chars
+      DEFAULT_TENANT_SLUG: demo
+      APP_URL: http://localhost:3000
+      PAYMENT_PROVIDER: mock
+      GAME_AGGREGATOR: stub
+      NODE_ENV: production
+    ports:
+      - '3000:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

@@ -1,0 +1,25 @@
+# T03 收尾判据(在提交 d0347ca6 之后的 worktree 上跑,判绿只认退出码)
+
+## npm run typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+EXIT=0
+
+## npm test
+# tests 6403
+# suites 6
+# pass 6403
+# fail 0
+# cancelled 0
+# skipped 0
+EXIT=0
+# 与开工时基线(6385)相差 +18:本单新增 16 条(test/adminListPaging.test.ts 10 · test/scaleGuard.test.ts ⑨ 5 · 六合彩注单页进入 test/serverPageReload ② 扫描面 1)
+# + e2e 清理守卫对新脚本自动生成的 2 条(test/e2eCleanupGuard ④ / ⑪);adminTable 两条只改了定位锚,条数不变。
+# 注:基线那次全量是在我改风控 / 审批两页的途中跑的,serverPageReload 当时已把这两页扫进去(②⑤ 各 2 条),
+#     所以真正改动前的条数应是 6381,本单净增 22。
+
+## npm run docs:check
+docs:check 通过 — 清单与代码一致(105 模型 / 202 路由 / 457 lib)。
+EXIT=0
+
+## scripts/e2e-lottery-draw-list.ts(betting_test,实例 :3217)
+见同目录 e2e-lottery-draw-list-after-commit.txt,末行 EXIT=0
