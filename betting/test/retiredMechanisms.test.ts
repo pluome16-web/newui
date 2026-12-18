@@ -176,9 +176,36 @@ test('登记表本身可用:每条都有拍板依据,名字不重复', () => {
   assert.equal(new Set(all).size, all.length, `登记表里有重名:${all.join(', ')}`);
 });
 
+// ⚠️ **原来的判定在「仓库里没有被跟踪的 .log」的仓库里是错的,别改回去**(2026-12-19 T00c,L-215 同批)。
+// 原来:扫仓库里实际存在的 `.log`,前置断言「≥ 50 个」,再断它们都在 docs/campaigns/ 下。
+// 那 50 个是原开发机上用 `git add -f` 强行跟踪的采证日志;`*.log` 本被 `.gitignore` 忽略,
+// 仓库导入新机器时一个都没带过来 —— 于是本仓库里前置断言恒红(「只扫到 0 个」),
+// 而它要守的那句话(豁免判定只放过 docs/campaigns/ 下的 .log)根本没被检查到。
+// 换句话说,原判定守的对象是**判定函数**,却借道「仓库里恰好有一批 .log」来量它:量具不在,守卫就瞎。
+// 现在:直接对判定函数 `isEvidenceLog` **喂构造的路径、两个方向断**,不依赖仓库里有没有 .log ——
+// 判定一旦放宽(比如只看 `.endsWith('.log')`),下面「不许放过」那一组当场红并点名路径。
+// 为什么不更弱:原来能抓到的「判定变宽」这里全都抓得到(而且不再依赖量具);仓库里实际存在的 .log
+// 那条扫描**原样保留**为附加断言(有就必须都在 docs/campaigns/ 下),只去掉了「至少 50 个」这条量具前提。
 test('物证豁免不许变宽 —— 被它放过的 `.log` 必须全在 docs/campaigns/ 下', () => {
+  const mustPass = [
+    'docs/campaigns/2026-09-08-注单编号与状态/verify/task-08/物证/合入后-npm-test.log',
+    'docs/campaigns/x/verify/x.log',
+  ];
+  const mustNotPass = [
+    'src/x.log',                                   // 代码目录
+    'docs/x.log',                                  // docs/ 但不在战役目录
+    'docs/reviews/evidence-x/npm-test.log',        // 另一处物证目录(那里的规矩是 .txt 白名单,不归本豁免)
+    'test/docs/campaigns/x.log',                   // 前缀不在开头
+    'docs/campaigns/x/verify/README.md',           // 战役目录里的人写文档照扫(粒度只到 .log)
+    'docs/campaigns/x/verify/x.log.md',
+    'docs/campaignsx/x.log',                       // 目录名只差一截
+  ];
+  for (const p of mustPass) assert.equal(isEvidenceLog(p), true, `战役物证日志 ${p} 没被豁免 —— 判定写窄了`);
+  for (const p of mustNotPass) {
+    assert.equal(isEvidenceLog(p), false, `${p} 不在 docs/campaigns/ 下(或不是 .log),却会被当成物证放过 —— 物证豁免变宽了,收窄 isEvidenceLog`);
+  }
+  // 附加:仓库里实际存在的 .log(原开发机上被强制跟踪的那批;本仓库可以一个都没有)也必须都在战役目录下。
   const logs = trackedFiles().filter((f) => f.endsWith('.log'));
-  assert.ok(logs.length >= 50, `只扫到 ${logs.length} 个 .log —— 前置断言:扫描面塌了`);
   const outside = logs.filter((f) => !isEvidenceLog(f));
   assert.deepEqual(outside, [],
     `这些 .log 不在战役物证目录下,却会被当成物证放过:${outside.join(', ')} —— 要么挪进 docs/campaigns/,要么收窄这条豁免`);

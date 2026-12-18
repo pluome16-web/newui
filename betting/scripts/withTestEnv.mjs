@@ -19,11 +19,19 @@
 //    `betting_test_x`、空串、解析不了)一律拒绝 —— 宁可误拒,不许把一个没见过的库当成测试库。
 // ③ **主树 `.env` 用 git 求**(`git rev-parse --git-common-dir`),在 worktree 里也指向主树那份;
 //    求不出来就中止并说明,不猜、不回退到写死的路径。
+//    ⚠️ **位置 = 主工作树根 + 项目相对 git 根的前缀**(L-216,2026-12-19 T00c),取法在 `repo-shape.mjs`。
+//    原来是「主工作树根/.env」—— 默认项目就在 git 根;项目在 git 子目录(本仓库导入后 git 根在上一层、
+//    项目在 `betting/`)时那里没有 `.env`,恒报「读不到 .env」,只能靠 `--env-path` 绕。
+//    前缀按**本脚本所在项目**求(`PROJECT_DIR`),不按 `process.cwd()`:从项目的子目录调起时 cwd 的前缀会多一截。
 
 import { readFileSync } from 'node:fs';
-import { spawn, execFileSync } from 'node:child_process';
-import { resolve, basename, dirname, join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { PROJECT_DIR, repoShape, mainWorktreeRootOf, mainProjectRootOf } from './repo-shape.mjs';
+
+// 主工作树根的推法搬进了 `repo-shape.mjs`(仓库形状只有一份取法);原导出名保留,调用方不变。
+export { mainWorktreeRootOf, mainProjectRootOf };
 
 /** 白名单:只有这些键会从 .env 读出来传给子进程。 */
 export const ENV_KEYS = ['DATABASE_URL', 'AUTH_SECRET', 'DEFAULT_TENANT_SLUG', 'APP_URL', 'CUSTODY_ENC_KEY'];
@@ -60,12 +68,6 @@ export function envValueOf(text, key) {
   return '';
 }
 
-/** `git rev-parse --git-common-dir` 的输出 → 主工作树根;拿不到(裸仓库等)返回 null。 */
-export function mainWorktreeRootOf(commonDir, cwd) {
-  const abs = resolve(cwd, String(commonDir).trim());
-  return basename(abs) === '.git' ? dirname(abs) : null;
-}
-
 /** 组装子进程环境:只覆盖白名单里 .env 有值的键;PLATFORM_ADMIN_HOST 一律清空。库址换不成就返回 null。 */
 export function buildChildEnv(envText, baseEnv) {
   const db = testDbUrlOf(envValueOf(envText, 'DATABASE_URL'));
@@ -96,15 +98,14 @@ function main() {
     else fail(EXIT_USAGE, `认不出的参数:${opts[i]}`);
   }
   if (envFile === null) {
-    let common;
+    let shape;
     try {
-      common = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      shape = repoShape(PROJECT_DIR);
     } catch {
-      fail(EXIT_NO_ENV, '求不出主工作树(当前目录不在 git 仓库里)。可以用 --env-path 显式指定');
+      fail(EXIT_NO_ENV, '求不出主工作树(本脚本所在目录不在 git 仓库里)。可以用 --env-path 显式指定');
     }
-    const root = mainWorktreeRootOf(common, process.cwd());
-    if (root === null) fail(EXIT_NO_ENV, '求不出主工作树根(git-common-dir 不是 .git 目录)。可以用 --env-path 显式指定');
-    envFile = join(root, '.env');
+    if (shape.mainProjectRoot === null) fail(EXIT_NO_ENV, '求不出主工作树根(git-common-dir 不是 .git 目录)。可以用 --env-path 显式指定');
+    envFile = join(shape.mainProjectRoot, '.env');
   }
   let text;
   try { text = readFileSync(envFile, 'utf8'); } catch { fail(EXIT_NO_ENV, `读不到 .env(${envFile})`); }
