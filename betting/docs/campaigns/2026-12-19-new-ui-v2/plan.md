@@ -5,7 +5,7 @@
 > PRD:`docs/prd/2026-12-19-new-ui-v2-integration.md`。设计稿原件:`design-source/`(`7e8edf1` 入库,只读)。
 > 派单模式:**自动**(协议 §8),云端执行。
 
-**下一步:T01a ‖ T01b 已派(2026-12-18),回来后核验合并;之后 T00c(基线红清零)→ T02。** T00、T00′ 已合。待 PO:HS3-1(设计稿原件体积)、HS2 三项。 PRD 与 plan 已获 PO 批准(D-663)。
+**下一步:T00c(基线红清零 + 仓库形状同类三处)→ T02(卡已写)。** T00、T00′、T01b、T01a 已合(T01a = `b33265f`)。待 PO:HS3-1(设计稿原件体积)、HS2 三项。 PRD 与 plan 已获 PO 批准(D-663)。
 
 ## 0. 战役令摘要(全文见 `campaign-order.md`,已拍板项照单全收)
 
@@ -49,9 +49,9 @@
 | **T00 云端环境就绪 + 取号工具修正** | 环境 / 脚本 | B · T1 | 起本地 PG、`npm ci`、`prisma generate`、建 `betting` / `betting_test`、`db push`、seed;记基线(`# tests` · typecheck);`env-baseline.md`;**搭车(L-213)**:`scan-campaign-ledger.mjs` 认得出子目录与非 master 分支,读不到即拒绝(不许静默 0 份),带守卫 | `scripts/scan-campaign-ledger.mjs` · `test/campaignLedger.test.ts` · 本战役目录 `env-baseline.md`;不碰 `src/` | plan 批准 | **已合 `2f719e6`**(子代理末提交 `52d1d3d`;3 个文件均在触碰面;基点含派单提交;合并后 `campaignLedger` 33/33、`--next D` 出 `D-665`;证伪「读到 0 份就拒绝」指挥官复现红并点名;`.env` 4 个密钥类值在提交差异与日志中命中 0;两库在;树恒等,T1 不重跑全量)。注:派出时台账未标「已派」,替换串没对上,本轮补正 |
 | **T00′ App 版差异清单 + 设计稿拆解** | 文档 | A · T1 | 从 `design-source/` 重做拆解(模板 / 素材 / 样式 / 脚本清单);逐页对比 App 与 PC/H5 手机视图,出《差异清单》(PO 在 HS2 确认) | 只读 `design-source/`;只写本战役目录 `design-diff.md` 与 `extract/`(拆解产物清单,不入大文件) | plan 批准 | **已合 `c1853f0`**(子代理末提交 `61cdf7e`;交付 `design-diff.md`;核验:基点含派单提交 · 只 1 个文件 · 日志 5 份末行均 `EXIT=` · `info/*` 计数指挥官复算 27/18(全文 38/19 多出的是脚本里的 `info/${name}`)· 合并后 `docs:check` EXIT=0;树恒等,T1 不重跑全量)|
 | **T00c 基线红清零(仓库形状)** | 测试 / 脚本 | B · T1 | `stagedImportsResolve` 三条按仓库前缀取路径(L-215,L-213 同形第 2 次 → 升级判据);`docsEvidenceSize` 自清洁与「物证豁免不许变宽」两条按守卫自己的规矩删掉本仓库里不存在的在册项;**不碰**设计稿体积那两条(等 PO,HS3-1) | `test/stagedImportsResolve.test.ts` 及其取数处 · `test/docsEvidenceSize.test.ts` 的登记表 · 「物证豁免」登记表(派单时取证文件名)| T00;排在 T01 批之后串行 | 待派 |
-| **T01a 开关与配置面** | lib · 接口 · 后台 · 布局 | C · **T3**(开关默认值、权限键) | `src/lib/playerUiV2Config.ts` + 单测;`/api/admin/tenant` zod 加键;后台租户设置加开关(含手抄 `interface`);`layout.tsx` `isBare` 一行;`trackPaths` 豁免登记;旧文件改动清单逐行对 | `src/app/v2/layout.tsx` · `src/app/v2/page.tsx`(占位)· `src/lib/playerUiV2Config.ts` · `src/app/api/admin/tenant/route.ts` · `src/app/admin/settings/SettingsForm.tsx` · `src/app/layout.tsx` · `src/lib/trackPaths.ts` · `test/` 对应文件(D-664)| T00 | 已派(派单提交 `2e21898`,工作区 `/home/user/wt/T01a`,分支 `cmdr/v2-T01a`,端口 3510–3519)|
+| **T01a 开关与配置面** | lib · 接口 · 后台 · 布局 | C · **T3**(开关默认值、权限键) | `src/lib/playerUiV2Config.ts` + 单测;`/api/admin/tenant` zod 加键;后台租户设置加开关(含手抄 `interface`);`layout.tsx` `isBare` 一行;`trackPaths` 豁免登记;旧文件改动清单逐行对 | `src/app/v2/layout.tsx` · `src/app/v2/page.tsx`(占位)· `src/lib/playerUiV2Config.ts` · `src/app/api/admin/tenant/route.ts` · `src/app/admin/settings/SettingsForm.tsx` · `src/app/layout.tsx` · `src/lib/trackPaths.ts` · `test/` 对应文件(D-664)| T00 | **已合 `b33265f`**(D-668)|
 | **T01b `/v2` 外壳 + 素材 / 样式管线** | 玩家 UI 地基 | C · T2 | `src/app/v2/layout.tsx`(读开关、`notFound()`);素材拆成文件进 `public/v2/assets/`(去重、不内联);设计稿样式 → `.w2` 作用域的转换脚本 + 产物;守卫(`.w2` 之外无选择器 · `/v2` 不 import antd) | `src/components/v2/` · `public/v2/` · `scripts/v2-*` · `package.json`(两行)· `test/v2{Styles,Imports,Assets}.test.ts` · `docs/handover-deployment.md`(一句)(D-664:不写 `src/app/`)| T00 · T00′ | **已合 `a98b66e`**(子代理末提交 `47b7315`;238 个路径全在触碰面,其中素材 228;指挥官独立复查:禁带串 0 · 排除的 20 个素材 0 个落地 · SVG 无脚本 / 事件 / 外链 · 同内容哈希 5 对 = 登记的 `KNOWN_DUPLICATES`;合并后新守卫 20/20;复证 F1(`w2.css` 尾加 `body{margin:0}` → `v2Styles` 红并点名 `w2.css:1278 body`),恢复 `cmp` 一致;树恒等不重跑全量。偏离 4 处均接受:`#app` 映射成 `.w2 #app`、演示二维码 `demoqr0–5` 入排除表、5 对同内容异名素材两份都留、关键帧加 `w2-` 前缀)|
-| **T02 交互引擎(公共件独占)** | 玩家 UI 公共件 | C · T2 | 视图路由、弹层 / 提示 / 登录层、轮播、「暂未开放」映射表(28 项)、接口客户端 `src/lib/v2/`;**页面 ↔ 数据对照表**(按 D-661:首屏数据走服务端 lib,交互走现有接口;列「缺字段」) | `src/components/v2/engine/` · `src/components/v2/common/` · `src/lib/v2/` · `test/v2Engine*.test.ts` | T01a + T01b | 待批 |
+| **T02 交互引擎(公共件独占)** | 玩家 UI 公共件 | C · T2 | 视图路由、弹层 / 提示 / 登录层、轮播、「暂未开放」映射表(28 项)、接口客户端 `src/lib/v2/`;**页面 ↔ 数据对照表**(按 D-661:首屏数据走服务端 lib,交互走现有接口;列「缺字段」) | 以卡第 5 节为准:`src/app/v2/layout.tsx` · `src/components/v2/` · `src/lib/v2/` · `test/v2*.test.ts` · 本目录 `data-map.md` `v2-page-pattern.md` `templates/` | T01a + T01b | 卡已写(`task-02-v2交互引擎与公共件.md`),排在 T00c 后 |
 | **P1 认证页** | 玩家页 · 认证 | C · T2 | 登录(空 / 已填 / 出错三态,含两步验证 428、锁定提示)、注册、回跳;只调 `/api/auth/*` | `src/app/v2/(auth)/` · `src/components/v2/pages/auth/` | T02 | 待批 |
 | **P2 首页** | 玩家页 | B · T2 | 访客 / 已登录首页、横幅、公告 / 未读、近期获奖 | `src/app/v2/page.tsx` · `src/components/v2/pages/home/` | T02 | 待批 |
 | **P3 游戏大厅 ×6** | 玩家页 | B · T2 | 电子 / 视讯 / 捕鱼 ×2 / 彩票 / 体育;点游戏跳现有游戏页(未登录先登录) | `src/app/v2/games/` · `src/components/v2/pages/games/` | T02 | 待批 |
@@ -78,6 +78,7 @@
 | D-659 | PO 验收清单 = PRD §4 八条改写成业务语言 + 补两条(访客范围与 28 个未开放入口 · 进游戏与登录回跳),共 10 条,见 §2 | PO 2026-12-18 选推荐项(战役令 §8-1) | 本 plan §2;关卡验收输入包 | 指挥官 |
 | D-660 | `src/components/v2/` 公共件与 `src/lib/v2/` 归 T02 独占;P 单只写 `src/app/v2/<页>/` 与 `src/components/v2/pages/<页>/`,要动公共件就停下回报、由补丁单串行做;**T01a ‖ T01b、P1 ‖ P2 ‖ P3(P4 补位)按草稿并行,视为 PO 对这两批的并行明示**(`verification-tiers.md` §7「按次批」) | PO 2026-12-18 选推荐项(战役令 §8-2) | 本 plan §3;各 task 第 5 节 | 指挥官 |
 | D-661 | v2 首屏数据(优惠列表、横幅等)由服务端组件调旧页面用的**同一个 lib 函数**取,不新增玩家接口;交互与写操作走现有接口。缺的纯只读字段指挥官裁,碰口径 / 资金转 PO(HS3) | PO 2026-12-18 选推荐项(战役令 §8-3);取证见 §1 F6 F7 | T02 对照表;P2 P4 派单 | 指挥官 · T02 |
+| D-668 | T01a 合入(`b33265f`)。① 卡第 5 节外的 3 个文件(`src/lib/configAudit.ts` 一行中文名 · `test/configAuditLabels.test.ts` 一行 · `scripts/dbScriptScopes.ts` 两行登记)**接受**:都是既有守卫要求的登记,不登记即红,内容只是名字与清理说明;② 路由守卫抽成 `src/app/v2/gate.ts`,**`src/app/v2/**` 下每个 layout / page 第一句必须 `await requirePlayerUiV2()`**,写进 T02 与 P1–P4 每张卡第 2 / 6 节;③ 新红「反方向:玩家端文件都被 frontend-aurora 覆盖」与 D-667 ② 同一修法(规则 `paths:` 两行),并入 HS3-2;已知红 = 25 条;④「开关不登记为放松管控的审批闸」属管控判断,转 PO(HS2-⑤);⑤ 404 响应体不带页面内容只在 dev 实例实测,生产构建复验挂 T08 | 实现层(①②③⑤)/ 转 PO(④)。取证:合并树 `npm test` `# tests 9437` = 9402 + 20 + 15,`not ok` 非 TODO 10 条 = 已知 9 条 + ③;typecheck / docs:check `EXIT=0`;指挥官复证 F3(`startsWith(PLAYER_UI_V2_PREFIX)`)→ `not ok 7 … /v2x 被误判成 /v2(前缀撞名)` `EXIT=1`,`cmp` 恢复 | T02 卡 §2-1 §4 §5;P 卡模板;§7 HS3-2 / HS2;T08 卡 | 指挥官 · T02 · P1–P4 · T08 · PO |
 | D-667 | T01b 带 2 条新红合入:①「玩家端没有没人引用的孤儿组件」(`V2Shell` 尚无引用)= **过渡已知红**,T02 把外壳接进 `/v2` 布局后必须变绿,写进 T02 完成判据;②「`src/components` 下每个文件都被 frontend-aurora 或 admin-design 覆盖」= 要改规则文件 `paths:`,**规则文本须 PO 过目**,转 PO(HS3-2),批前按已知红计。自此已知红清单 = 基线 22 条 + 这 2 条 = 24 条 | 实现层(①)/ 转 PO(②)。取证:`grep -E '^not ok' .tmp-T01b/npm-test.log` 非 TODO 9 条 = 基线 7 条同名 + 上述 2 条;`sed -n 1,12p .claude/rules/frontend-aurora.md` 的 `paths:` 无 `v2` | 后续派单第 4 节「已知红」;T02 完成判据;§7 HS3-2 | 指挥官 · T02 · PO |
 | D-666 | 基线有 7 条非 TODO 红(+15 条既有 TODO 红),处理:① 设计稿原件超体积 2 条(`docsEvidenceSize` 主判据 · `preLaunchFixes2` 构建产物)**转 PO**(HS3-1,原件入库是 PO 拍板的,守卫写明「不许加进白名单」)② 其余 5 条派 T00c 清零 ③ 清零前每张单的 `npm test` 判据改为「`not ok` 清单与这 22 条逐条相同」,写进派单第 4 节 | `env-baseline.md` §3;指挥官比对 `baseline-test.log` 与 `final-test.log` 的 `not ok` 行:22 条同名、编号整体后移 3 | `task-01a*.md` `task-01b*.md` 第 4 节;本 plan §3 T00c;§7 | 指挥官 · T00c |
 | D-665 | 主树重跑一次 `npx prisma generate`,让共享客户端自己读 `.env`(T00 第 ③ 段第 1 问,选 A) | 实现层,指挥官判:T00 用 `--skip-generate` 后脚本要显式传库址;当时无子代理在跑(`git worktree list` 只有主树)。复核:`env -u DATABASE_URL node -e '…tenant.count()'` → `tenants 1` | 主树 `node_modules/.prisma/client` | 指挥官(已做) |
@@ -89,6 +90,7 @@
 
 | 编号 | 问题 | 形状 | 归宿 |
 |---|---|---|---|
+| L-216 | `scripts/withTestEnv.mjs` 按 git 根找 `.env`,本仓库形状下找不到(T01a 子代理显式传 `--env-path` 绕过) | L-213 同一形状**第 3 次**(取号脚本 · `stagedImportsResolve` · `withTestEnv`)→ 数同类:不再逐个修 | ① T00c 范围扩大:`grep -rn "rev-parse --show-toplevel\|show-prefix\|git ls-files" scripts/ test/` 全量过一遍,凡把 git 根当项目根的一律改,并加一条「子目录仓库形状」共用 fixture |
 | L-215 | `stagedImportsResolve` 三条守卫同样写死「项目根 = git 根」(`git show HEAD:src/…` → `exists, but not 'src/…'`),本仓库形状下恒红 | 属 L-213 同一形状,**第 2 次** → 按 §6 第 ③ 档升级成判据 | ① T00c:这三条按 `git rev-parse --show-prefix` 取路径,加「子目录仓库」fixture 两方向断 |
 | L-214 | 派单把 `lsof -ti tcp:<端口>` 当「端口空闲」判据,而云端容器里 `lsof` 看不到任何套接字(站点在听也输出空),判据恒真 | 属 LESSONS.md「验证自身失效」(判据空转),本战役第 1 次 | ② 指挥官流程:后续派单改用 `/proc/net/tcp` 查 LISTEN(`env-baseline.md` §4);收口时提议协议 §8.5 那行补环境说明 |
 | L-213 | 协议工具链默认「仓库根 = 项目根、主分支叫 master」;本仓库项目在子目录 `betting/`、主分支叫 `main`,取号脚本拒绝出号,换 ref 调用又**静默读到 0 份**、会出 `D-01`(§1 F4 F5) | 属 LESSONS.md「验证自身失效」(扫描面塌成 0),本战役第 1 次;该类已多次出现 → 按第 ③ 档升级 | ① 守卫:搭车 T00 —— 脚本自动识别子目录前缀与默认分支,来源读不到或读到 0 份一律拒绝出号,两方向各一条用例(T00 完成判据) |
@@ -98,8 +100,8 @@
 | 停点 | 要 PO 做什么 | 打开哪里 | 预期 |
 |---|---|---|---|
 | **HS3-1**(已推送) | 设计稿原件(7.8 MB + 4.5 MB)入库后让两条体积守卫恒红,守卫写明不许加白名单。A(推荐):原件移出工作树,只留在提交 `7e8edf1` 里,拆解脚本用时取到被忽略的本地目录;B:原样保留,两条红登记到收口 | `docs/campaigns/2026-12-19-new-ui-v2/env-baseline.md` §3 | 只影响「两条已知红何时消失」;T01a/T01b 照派(T01b 脚本原件路径用参数) |
-| **HS3-2**(待随下次通知合并发出) | 规则文件 `.claude/rules/frontend-aurora.md` 的 `paths:` 加两行 `- "src/app/v2/**"` 与 `- "src/components/v2/**"`,让写 /v2 的会话自动读到玩家端规矩(字号下限等对 `.w2` 照样适用)。规则文本改动要你过目。A(推荐)批这两行,由下一张同面单搭车改;B 等收口 T10 连同例外句一起改,期间一条已知红 | 本 plan D-667 | 不批:多挂一条已知红到收口,不挡任何任务 |
-| HS2(合并进同一次通知) | ① 「收回额度」按钮首批怎么办(T00′ 停下来的问题,原文见下)② 确认《差异清单》D1–D7 取舍 ③ 页脚牌照 / 合作方标志 / 版权年份与内嵌字体 `DOUYUFont` 授权需你知悉或定 | `docs/campaigns/2026-12-19-new-ui-v2/design-diff.md` §2 §4 | 依赖它的只有 T02 的「暂未开放」映射表与 T01b 的页脚 / 字体;其余照推 |
+| **HS3-2**(待随下次通知合并发出) | 规则文件 `.claude/rules/frontend-aurora.md` 的 `paths:` 加两行 `- "src/app/v2/**"` 与 `- "src/components/v2/**"`,让写 /v2 的会话自动读到玩家端规矩(字号下限等对 `.w2` 照样适用)。规则文本改动要你过目。A(推荐)批这两行,由下一张同面单搭车改;B 等收口 T10 连同例外句一起改,期间两条已知红 | 本 plan D-667 · D-668 ③ | 不批:多挂两条已知红到收口,不挡任何任务 |
+| HS2(合并进同一次通知) | ① 「收回额度」按钮首批怎么办(T00′ 停下来的问题,原文见下)② 确认《差异清单》D1–D7 取舍 ③ 页脚牌照 / 合作方标志 / 版权年份与内嵌字体 `DOUYUFont` 授权需你知悉或定 ④ `frontend-aurora` 例外句 ⑤ 后台打开 /v2 开关**不走**「放松管控」审批、只记审计(A 推荐:首批不碰钱;B:也要审批)| `docs/campaigns/2026-12-19-new-ui-v2/design-diff.md` §2 §4 | 依赖它的只有 T02 的「暂未开放」映射表与 T01b 的页脚 / 字体;其余照推 |
 
 > T00′ 回报第 ③ 段原文:「个人中心『收回额度』(`data-action="recover"`)首批要不要也弹『暂未开放』?A(推荐):算进 28,首批同样弹『暂未开放』…理由:28 这个数只有这样才对得上;而且收回额度会动余额,首批不该放开。B:不算进去,首批隐藏这个按钮。C:不算进去,另外接真实功能(属于真金路径,要另立单)。」指挥官判:涉及范围与真金,判不了,转 PO;不依赖它的活照推。
 
@@ -145,3 +147,15 @@
 - 「预览渲染第一次试的是 `tsx` 加 Node 的 load 钩子,失败了,改用 `npx esbuild` 打包外壳组件,产物放在 `.tmp-T01b/render.cjs`。esbuild 是仓库已有工具,没有安装任何东西;失败那一版的两个临时文件已删除。」
 - 「第一次幂等检查之前,我把产物 `git add` 进了暂存区,这样才能用 `git status` 判断有没有变化。之后的 commit 只含本单触碰面:提交前用 `git diff --cached --name-only` 过滤触碰面以外的路径,结果为空。」
 **给 T02 的交接(T01b 回报原文要点,转述未核)**:`#stage` 有 `zoom:.5`,实际渲染字号是否守住 12px 未量 —— HS2 实机看;`shell.css` 里 ≥1024px 的 `#app` 声明是过渡,T02 接上 JS 宽屏判定后删;`[data-action="info/公告"]` 在 `w2.css:810`,改动作名要同步;示意二维码 `26995.webp` 要替换。
+
+**2026-12-18 第 4 轮(T01a 合入)**
+① 任务状态 vs 提交:T01a = `b33265f`(`git log --oneline -1`);T00′ T00 T01b T01a 全部已合,无在跑子代理。
+② PO 验收清单:A1 A2 A9 的开关与 404 部分由 `e2e-v2-switch.ts`(4 租户、并发两轮)+ 实机覆盖;A1「看到新首页」待 P2。无缺口。
+③ 旧文件改动清单六处:第 1–4 项(`layout.tsx` `isBare` · `trackPaths` · tenant zod · 后台表单)已做,`/`、`/promotions`、`/v2x` 实测仍套旧外壳。
+④ 有状态变化,不适用。
+**子代理自曝原文(T01a 第 ⑤ 段,逐条照抄)**:
+- 「第一版接线断言用了 `code()` 去注释,它把根布局的判据行一起剥掉了:注释里的『`/play/*`』被当成块注释开头,导致误红。后来改为对原文按整行匹配。我当时还写了一条负向断言 `^[^/\n]*startsWith('/v2')`,它在同一行里含 `'/play'` 时会漏判;已改成『排除注释行』的写法。」
+- 「`scripts/withTestEnv.mjs` 在这个仓库形状下找不到 `.env`…和 L-213 是同一个病,建议另开单修。」(→ L-216)
+- 「实机第一轮用 `.au-topbar` 判断电脑端旧外壳,结果在 1440 下不可见,差点得出『旧页丢了外壳』的错误结论。查了截图才发现电脑端外壳是 `pc-nav` / `pc-footer`。」
+**未做项去向**:F4 的「B 租户并发 404」未单独证伪点名 —— 接受(同一 `notFound()` 已由 E2E 首条与单测各红一次);生产构建下 404 响应体复验 → T08。
+**指挥官自曝**:复证第一次直接调 `node scripts/heavy-gate.mjs … tsx` 得 `EXIT=127`(PATH 里没有 `node_modules/.bin`,不是红);补 PATH 重跑才拿到真红,并核对了报错文案点名「/v2x」。
