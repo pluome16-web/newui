@@ -1,0 +1,22 @@
+指挥官合并核对 T02c · 合并树 = 8d6d51a + cmdr/v2-T02c(76733fa 210aa27)
+typecheck EXIT=0
+docs:check EXIT=0
+# tests 9706
+# pass 9687
+# fail 2
+# todo 15
+not ok 1609 - 反方向:玩家端文件都被 frontend-aurora 覆盖(新建目录忘了登记会静默丢规则)
+not ok 1610 - 反方向:src/components 下每个文件都被 frontend-aurora 或 admin-design 覆盖
+--- 复证 1(首轮 76733fa 合并树):删 shell.css 的 .w2 .pc-wallet 护栏
+not ok 71 - 旧站撞名:外壳在用的撞名类,shell.css 有 .w2 护栏把旧属性拨回
+  error: '.w2 .pc-wallet 护栏缺「display:block」'
+# Subtest: 参考模板 view-error:注明不上线、≤300 KiB、没有 F1–F14 演示项
+ok 97 - 参考模板 view-error:注明不上线、≤300 KiB、没有 F1–F14 演示项
+not ok 124 - 旧站撞名:旧电脑端裸选择器 .pc-wallet 会落进宽屏「我的钱包」卡,护栏在 shell.css(T02c 从 me.css 挪过去)
+  error: 'shell.css 的 .pc-wallet 护栏少了 display:block(旧 shell.css 的 flex / 38px 高 / 描边会漏进来)'
+EXIT=1
+--- 复证 2(返修后):优惠页外框 hook 换成普通 useRef
+not ok 15 - 外框:优惠页宽屏正文挂载时给外壳 .pc-frame 挂 pc-profile-frame、卸载时摘掉;挂类 / 摘类全 /v2 只有这一份
+  error: '优惠页宽屏正文没挂外框'
+EXIT=1
+两次恢复:cp -p 备份 → cmp 一致

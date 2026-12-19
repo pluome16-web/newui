@@ -1,0 +1,11 @@
+甲租户 未登录 /v2/login: 200 含甲租户横幅=true
+甲租户 未登录 /v2/register: 200 含甲租户横幅=true
+乙租户 未登录 /v2/login: 200 含甲租户横幅=false
+乙租户 未登录 /v2/register: 200 含甲租户横幅=false
+乙租户 带甲租户会话 /v2/login: 200 含甲租户横幅=false
+乙租户 带甲租户会话 /v2/register: 200 含甲租户横幅=false
+甲租户 带甲租户会话 /v2/login: 307 → /v2 含甲租户横幅=false
+甲租户 带甲租户会话 /v2/register: 307 → /v2 含甲租户横幅=false
+关开关租户 带甲会话 /v2/login: 404 含甲租户横幅=false
+关开关租户 带甲会话 /v2/register: 404 含甲租户横幅=false
+EXIT=0
