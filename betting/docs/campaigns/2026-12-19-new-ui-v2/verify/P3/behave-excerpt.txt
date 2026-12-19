@@ -1,0 +1,25 @@
+  接口直调 q=掷币:["coinflip:掷币"]
+  宽屏搜索「zzzz」:暂无展示内容没有找到相关游戏。清空搜索
+④ 点游戏:
+  已登录点「骰子」→ /games/dice
+  下注按钮文字:「投注 $10.00SPACE 快速下注」
+  余额(最小单位)前 100000000 → 后 100000980(变化 980)
+  未登录点「骰子」→ /v2/login?next=%2Fv2%2Fgames%2Fslots%3Fplay%3Ddice
+  登录后打开 next=/v2/games/slots?play=dice → /games/dice
+  已登录 ?play=no-such-game(不存在)→ /v2/games/slots?play=no-such-game 卡片 ["骰子","掷币"]
+  已登录 ?play=plinko(只有 B 租户上架)→ /v2/games/slots?play=plinko 卡片 ["骰子","掷币"]
+  未登录 ?play=dice → /v2/games/slots?play=dice(未登录忽略参数)
+⑤ 宽屏侧栏:
+  /v2/games/slots: 一级高亮「游戏」 分类高亮「电子」
+  /v2/games/fish-db: 一级高亮「游戏」 分类高亮「捕鱼」
+  /v2: 一级高亮「首页」 分类高亮「null」
+⑥ 375 → 1440 → 375(已登录):
+  375:{"wide":"0","pcVisible":"none","dock":"block","account":"p3amxtytulv$1,000,009.80","cards":2}
+  1440:{"wide":"1","pcVisible":"block","dock":"none","account":"p3amxtytulv$1,000,009.80","cards":2}
+  375:{"wide":"0","pcVisible":"none","dock":"block","account":"p3amxtytulv$1,000,009.80","cards":2}
+水合 / 控制台报错(4 条):
+  [http 404] http://p3fx-a-24496-mxtytuoa.localhost:3570/v2/login?next=%2Fv2%2Fgames%2Fslots%3Fplay%3Ddice&_rsc=ufg5e
+  [console.error] Failed to load resource: the server responded with a status of 404 (Not Found)
+  [http 404] http://p3fx-a-24496-mxtytuoa.localhost:3570/v2/login?next=%2Fv2%2Fgames%2Fslots%3Fplay%3Ddice
+  [console.error] Failed to load resource: the server responded with a status of 404 (Not Found)
+EXIT=0

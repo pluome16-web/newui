@@ -1,0 +1,11 @@
+# tests 9660
+# pass 9641
+# fail 2
+# todo 15
+not ok 1609 - 反方向:玩家端文件都被 frontend-aurora 覆盖(新建目录忘了登记会静默丢规则)
+not ok 1610 - 反方向:src/components 下每个文件都被 frontend-aurora 或 admin-design 覆盖
+EXIT=1
+typecheck EXIT=0 · docs:check EXIT=0
+--- 指挥官复证(v2PlayHref:目录查不到的 code 改成直接拼 /games/<code>)
+not ok 15 - 回跳:目录里查不到的 code 不许跳(本租户没有的 / 别的租户才有的 / 拼出来的地址)
+# fail 1
