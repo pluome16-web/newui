@@ -5,8 +5,8 @@
 // 宽屏侧栏 / 顶栏由演示脚本另外渲染的 `info/*` 名称都在这 18 种里,见同文 §4.2)。
 // 后续逐个开放时**只改这张表**:从表里删掉一个名称,那个入口就不再弹提示,交给它自己的页面处理。
 //
-// 刻意**不在表里**的:「收回额度」(`data-action="recover"`)—— 它首批要不要也弹「暂未开放」
-// 在等 PO(plan §7 HS2-①);本表不接它,页面单(P4)也不许自己给它补一个提示。
+// 「收回额度」(`data-action="recover"`,不走 `info/` 前缀)PO 2026-12-19 定首批也弹「暂未开放」(D-673 ③,
+// 破例由 P4 加在这里):登记在下面的 `COMING_SOON_ACTIONS`,不进 18 种名称表(那张表与 design-diff §4.1 对账)。
 
 /** 唯一一句提示文案。 */
 export const COMING_SOON_TEXT = '暂未开放';
@@ -35,11 +35,17 @@ export const COMING_SOON_NAMES: readonly string[] = [
 
 const NAMES = new Set(COMING_SOON_NAMES);
 
+/** 不带 `info/` 前缀、首批同样弹「暂未开放」的整串动作 → 弹层标题。只有「收回额度」一项(D-673 ③)。 */
+export const COMING_SOON_ACTIONS: ReadonlyMap<string, string> = new Map([['recover', '收回额度']]);
+
 /**
  * 这个 `data-action` 是不是首批「暂未开放」的入口?是 → 返回 `{ title, text }`(标题用入口名称,
- * 正文是统一文案);不是 → `null`,由调用方按别的动作处理。只认 `info/<表里的名称>` 整串相等。
+ * 正文是统一文案);不是 → `null`,由调用方按别的动作处理。只认 `info/<表里的名称>` 或
+ * `COMING_SOON_ACTIONS` 里的动作,都是整串相等。
  */
 export function comingSoonFor(action: string): { title: string; text: string } | null {
+  const own = COMING_SOON_ACTIONS.get(action);
+  if (own) return { title: own, text: COMING_SOON_TEXT };
   if (!action.startsWith('info/')) return null;
   const name = action.slice('info/'.length);
   return NAMES.has(name) ? { title: name, text: COMING_SOON_TEXT } : null;

@@ -1,0 +1,20 @@
+/* /v2 优惠页(P4)的样式补丁。设计稿每张卡的图是演示活动图(图上印着演示活动的字),平台没有活动图字段:
+   卡片图改成「设计稿通用底(白底 + 圆点纹理层)+ 活动标题与说明文字」(D-670 ③ M8);左上角演示站标 `W.CO` 的位置放状态词。
+   字号按设计稿同类元素:标题 40 设计像素(手机渲染 20px)、说明 26(13px)、状态 24(12px,不低于下限)。差异记在 closing-diff-P4.md。 */
+.w2 .offer-art .v2-offer-copy{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:64px 48px 32px}
+.w2 .offer-art .v2-offer-title,.w2 .pc-offer-art .v2-offer-title{font-family:PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif;font-weight:600;line-height:1.3;color:var(--主色,#0abab5);word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.w2 .offer-art .v2-offer-desc,.w2 .pc-offer-art .v2-offer-desc{font-family:PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif;font-weight:400;line-height:1.4;color:var(--文字次级色,#666);word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.w2 .offer-art .v2-offer-title{font-size:40px}
+.w2 .offer-art .v2-offer-desc{font-size:26px}
+.w2 .offer-art .v2-offer-state{position:absolute;left:0;top:8.55px;padding:4px 16px;background-color:var(--主色,#0abab5);color:#fff;font-family:PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif;font-weight:500;font-size:24px;line-height:1.3;white-space:nowrap;border-top-right-radius:8px;border-bottom-right-radius:8px}
+/* 宽屏卡(`pcOffers()`):同一套叠字,按宽屏字号;状态签占设计稿 `.pc-offer-art>span`(站标白签)的位置,宽高随字 */
+.w2 .pc-offer-art>.v2-offer-copy{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:32px 24px 16px;text-align:left;font-weight:400}
+.w2 .pc-offer-art .v2-offer-title{font-size:20px}
+.w2 .pc-offer-art .v2-offer-desc{font-size:14px}
+.w2 .pc-offer-art>span.v2-offer-state{width:auto;height:auto;padding:2px 10px;background-color:var(--主色,#0abab5);color:#fff;font-size:12px;line-height:18px;font-weight:500;white-space:nowrap;border-radius:0 4px 4px 0}
+/* 倒计时天数超过两位(长期活动)时数字底板跟着变宽,不让数字伸出底板 */
+.w2 .offer-card .f377{min-width:37px}
+.w2 .offer-card .f378{width:100%}
+/* 页底让出底栏:设计稿画面底下接着一段站点页脚(`#stage .pc-footer`,自带 padding-bottom = 底栏高)把最后一张卡托出底栏;
+   页脚在旧站撞名待护栏清单里(`pc-footer`,本单不用),这里直接给画面补同样的底栏高 */
+.w2 #stage .board.offers-board{padding-bottom:calc(32px + var(--dock-space))}
