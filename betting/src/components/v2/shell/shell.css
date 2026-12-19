@@ -50,6 +50,13 @@
 .w2 button{-webkit-appearance:auto;appearance:auto}
 .w2 input{padding:revert}
 .w2 input[type=search]{-webkit-appearance:auto;appearance:auto;outline-offset:0}
+/* 输入框字号(P1 · D-673 ⑨,PO 选 B:手机输入框**渲染** 16px,防 iPhone 聚焦放大)—— 上文「未拨回 … 待定」那一项由此定案。
+   手机整页按 750 设计宽缩放(375 宽 zoom 0.5),所以写 32px;要压过旧站 globals.css 手机段
+   `input:not(…)×5,select,textarea{font-size:16px !important}`(input 那条权重 0,5,1,!important),
+   input 选择器照抄那五个 :not() 再加 .w2(0,6,1)、同样 !important(select / textarea 0,1,1 已高于旧的 0,0,1)。
+   宽屏不缩放,同一组选择器写 16px。测试 test/v2Engine.test.ts「输入框字号」钉着这两条。 */
+.w2 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),.w2 select,.w2 textarea{font-size:32px!important}
+@media (min-width:1024px){.w2 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),.w2 select,.w2 textarea{font-size:16px!important}}
 
 /* 字号下限(frontend-aurora:玩家可见文字最小 12px)。设计稿 `.pc-promo span` 是 4.51cqw,随侧栏列宽(clamp 225–310px)
    落在 10.1–14.0px;1440 宽(列 252px)渲染 11.37px、1024 宽 10.1px。兜到 12px,列宽 ≥266px(视口 ≥1520)时与设计稿一致。 */
