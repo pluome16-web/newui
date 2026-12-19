@@ -193,11 +193,13 @@ test('旧站撞名:旧电脑端裸选择器 .pc-wallet 会落进宽屏「我的�
   assert.ok(!/\.pc-wallet/.test(me), 'me.css 里还留着一份 .pc-wallet 护栏');
 });
 
-test('外框(T02c,D-680 ③):宽屏账户页挂上设计稿 pc-profile-frame —— 挂载时加在外壳 .pc-frame 上、卸载时摘掉', () => {
+test('外框(T02c,D-680 ③ · D-682):宽屏账户页挂上设计稿 pc-profile-frame —— 与优惠页共用 useV2ProfileFrame 一份', () => {
   const src = code(read(VIEW));
   const wide = src.slice(src.indexOf('function MeWide'), src.indexOf('export function MePage'));
-  assert.match(wide, /useLayoutEffect\(\(\) => \{\s+const frame = root\.current\?\.closest\('\.pc-frame'\);\s+frame\?\.classList\.add\('pc-profile-frame'\);\s+return \(\) => frame\?\.classList\.remove\('pc-profile-frame'\);\s+\}, \[\]\);/);
+  assert.match(wide, /const root = useV2ProfileFrame<HTMLElement>\(\);/);
   assert.match(wide, /<main ref=\{root\} className="pc-profile"/);
+  assert.match(src, /import \{ V2PcTitle, useV2ProfileFrame \} from '\.\.\/offers\/OffersPage';/);
+  assert.ok(!/classList\.(add|remove)\('pc-profile-frame'\)/.test(src), '个人中心又自己写了一份挂类 / 摘类');
   // 外框的规则就是设计稿那三条(w2.css,来源 pc-h5.html),本单不另写
   assert.match(read('src/components/v2/w2.css'), /^\.w2 \.pc-profile-frame \.pc-head\{margin-bottom:20px\}$/m);
 });

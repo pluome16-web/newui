@@ -8,6 +8,7 @@ import {
   v2PlayHref, v2PlayLoginHref,
 } from '../src/components/v2/pages/games/hallMap';
 import { v2Browse } from '../src/components/v2/pages/games/browse';
+import { sideState } from '../src/components/v2/shell/PcFrame';
 import { V2_NETWORK_ERROR, v2BrowseUrl } from '../src/lib/v2/api';
 import { regionFrom } from './sliceAt';
 import { v2NoCoverBackground, v2NoCoverGrad } from '../src/components/v2/pages/games/noCover';
@@ -252,6 +253,19 @@ test('侧栏:「首页 / 游戏」判定调用底栏那份 v2DockActive,不自�
   assert.match(body, /v2DockActive\(pathname\)/, '侧栏首页 / 游戏判定没调 v2DockActive');
   assert.ok(!/pathname === ['"]\/v2/.test(body), '侧栏又自己比 /v2 地址判首页了');
   assert.match(src, /import \{ v2DockActive \} from '@\/lib\/v2\/actions';/);
+});
+
+// D-682(T02c 返修):宽屏登录 / 注册背后挂首页,侧栏选中「首页」;底栏(手机登录卡背后是空白,D-678 ①)仍不选中。两头都钉。
+test('侧栏:宽屏 /v2/login、/v2/register 选中「首页」(背后挂首页,同设计稿 pcAuth);底栏 v2DockActive 仍不选中', () => {
+  for (const p of ['/v2/login', '/v2/register']) {
+    assert.deepEqual(sideState(p), { primary: 'home', section: null }, `侧栏在 ${p} 没选中首页`);
+    assert.notEqual(v2DockActive(p), 'home', `底栏在 ${p} 被改成选中首页了(手机登录卡背后是空白)`);
+  }
+  // 例外只这两条,其余照旧取 v2DockActive
+  assert.deepEqual(sideState('/v2/games/fish-db'), { primary: 'games', section: 'fish' });
+  assert.deepEqual(sideState('/v2/offers'), { primary: null, section: null });
+  assert.deepEqual(sideState('/v2/login/x'), { primary: null, section: null });
+  assert.deepEqual(sideState('/v2'), { primary: 'home', section: null });
 });
 
 test('侧栏:v2DockActive 在大厅各分类判「游戏」、在 /v2 判「首页」(侧栏同口径的前提)', () => {
