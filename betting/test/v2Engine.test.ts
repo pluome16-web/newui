@@ -122,9 +122,16 @@ test('分派:个人中心需登录 —— 已登录去 /v2/me,未登录去 /v2/l
   assert.deepEqual(v2ActionTarget('account', false), { kind: 'href', href: '/v2/login?next=%2Fv2%2Fme' });
 });
 
-test('分派:充值首批弹「暂未开放」(第二批才做)', () => {
-  assert.deepEqual(v2ActionTarget('deposit', true), { kind: 'comingSoon', title: '充值', text: COMING_SOON_TEXT });
-  assert.deepEqual(v2ActionTarget('deposit', false), { kind: 'comingSoon', title: '充值', text: COMING_SOON_TEXT });
+test('分派:充值已登录弹「暂未开放」(第二批才做)', () => {
+  for (const a of ['deposit', 'wallet-deposit']) {
+    assert.deepEqual(v2ActionTarget(a, true), { kind: 'comingSoon', title: '充值', text: COMING_SOON_TEXT }, `${a} 已登录`);
+  }
+});
+
+test('分派:充值未登录弹「请先登录」(D-673 ⑥,同一种弹层,不跳页)', () => {
+  for (const a of ['deposit', 'wallet-deposit']) {
+    assert.deepEqual(v2ActionTarget(a, false), { kind: 'comingSoon', title: '充值', text: '请先登录' }, `${a} 未登录`);
+  }
 });
 
 test('分派:info/* 走映射表,页面私有动作交给页面', () => {
@@ -365,6 +372,21 @@ test('旧站撞名:外壳在用的撞名类,shell.css 有 .w2 护栏把旧属性
   for (const decl of ['display:block', 'gap:normal', 'margin-right:0']) {
     assert.ok(rule('pc-logo').split(';').includes(decl), `.w2 .pc-logo 护栏缺「${decl}」`);
   }
+});
+
+// 手机输入框渲染 16px(D-673 ⑨,PO 选 B):手机整页按 750 设计宽缩放(375 宽 zoom 0.5),所以写 32px;
+// 要压过旧站 globals.css 手机段 `input:not(…)×5,select,textarea{font-size:16px !important}`(权重 0,5,1),
+// 所以 input 选择器照抄那五个 :not() 再加 .w2(0,6,1)、同样 !important。宽屏不缩放,另一条写 16px。
+const INPUT_16 = '.w2 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),.w2 select,.w2 textarea';
+test('输入框字号:shell.css 基础拨回节末尾让手机输入框渲染 16px(写 32px,!important)', () => {
+  const css = read('src/components/v2/shell/shell.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const base = regionFrom(css, '.w2 input[type=search]{', '.w2 .pc-promo span{', 'shell.css 基础拨回节之后到字号下限节之前');
+  assert.ok(base.includes(`\n${INPUT_16}{font-size:32px!important}\n`), 'shell.css 基础拨回节末尾缺「手机输入框 32px!important」那条(手机渲染会变回约 8px)');
+});
+test('输入框字号:宽屏(≥1024,不缩放)输入框同样渲染 16px', () => {
+  const css = read('src/components/v2/shell/shell.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const base = regionFrom(css, '.w2 input[type=search]{', '.w2 .pc-promo span{', 'shell.css 基础拨回节之后到字号下限节之前');
+  assert.ok(base.includes(`\n@media (min-width:1024px){${INPUT_16}{font-size:16px!important}}\n`), 'shell.css 缺「宽屏输入框 16px」那条(宽屏会渲染 32px)');
 });
 
 test('字号下限:外壳侧栏「优惠活动」副标题按 cqw 算,兜到 12px(设计稿 4.51cqw 在 1440 只有 11.37px)', () => {

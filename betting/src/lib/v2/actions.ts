@@ -25,8 +25,8 @@ export type V2ActionTarget =
 export function v2ActionTarget(action: string, member: boolean): V2ActionTarget {
   const soon = comingSoonFor(action);
   if (soon) return { kind: 'comingSoon', ...soon };
-  // 充值 / 钱包充值是第二批(PRD §3.1),首批的底栏「充值」入口与 28 个 info 入口同一句提示。
-  if (action === 'deposit' || action === 'wallet-deposit') return { kind: 'comingSoon', title: '充值', text: COMING_SOON_TEXT };
+  // 充值 / 钱包充值是第二批(PRD §3.1):已登录弹「暂未开放」;未登录先提示登录(D-673 ⑥,沿用同一种弹层)。
+  if (action === 'deposit' || action === 'wallet-deposit') return { kind: 'comingSoon', title: '充值', text: member ? COMING_SOON_TEXT : '请先登录' };
   if (action === 'home') return { kind: 'href', href: V2_HOME };
   if (action === 'offers') return { kind: 'href', href: `${V2_HOME}/offers` };
   if (action === 'login') return { kind: 'href', href: `${V2_HOME}/login` };
