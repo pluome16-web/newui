@@ -1,0 +1,11 @@
+# tests 9577
+# pass 9558
+# fail 2
+# todo 15
+not ok 1609 - 反方向:玩家端文件都被 frontend-aurora 覆盖(新建目录忘了登记会静默丢规则)
+not ok 1610 - 反方向:src/components 下每个文件都被 frontend-aurora 或 admin-design 覆盖
+EXIT=1
+--- 指挥官复证 F2(awards.ts 金额改成直接拼 $)
+not ok 9 - 近期获奖金额格式走 money.ts:$ 前缀 + 千分位 + 两位小数
+not ok 19 - 格式化口径只有一份:首页文件不自己拼 $
+# fail 2
