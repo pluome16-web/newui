@@ -25,8 +25,31 @@
    - shell.css `.pc-logo`(旧顶栏 logo):display:flex、gap:12px、margin-right:6px、flex:none。
    这里把旧规则写进 .w2 的每个属性按设计稿原件的计算值拨回(.w2 .x 权重 0,2,0 高于旧的 0,1,0,与引入顺序无关)。
    清单由 test/v2Engine.test.ts「旧站撞名」那条钉住:旧样式再出现与设计稿同名的裸类名,测试就红。 */
-.w2 .pc-side{right:auto;bottom:auto;width:auto;min-height:auto;z-index:auto;border-left:0 solid currentColor;background:none;transition:none}
+.w2 .pc-side{right:auto;bottom:auto;width:auto;min-height:auto;z-index:auto;border-left:0 solid currentColor;background:none;transition:all 0s ease 0s}
 .w2 .pc-logo{display:block;align-items:normal;gap:normal;margin-right:0;flex:0 1 auto}
+
+/* ── 旧站全局基础样式拨回(T02b 修)──
+   与上面的撞名不同:这里是旧站给**元素**(html / img / button / input)设的基础样式,来源是 src/app/globals.css 的
+   `@tailwind base`(Tailwind 3.4 preflight),对整站生效,/v2 也逃不掉:
+   - `html{line-height:1.5;tab-size:4;-webkit-tap-highlight-color:transparent}` → 三项都是继承属性,经 body 流进 .w2,
+     整棵树行高变 24px(14px 字处 21px)、制表宽 4、点按无高亮;设计稿是 normal / 8 / 浏览器默认 rgba(0,0,0,.18)。
+     在 .w2 上直接声明即截断继承(声明值恒胜继承值,与权重、引入顺序都无关)。
+   - `img,svg,video,…{vertical-align:middle}` `img,video{max-width:100%}` → 设计稿 baseline / none(不拨回时宽屏 logo、
+     图标、手机页里绝对定位的装饰图会被压窄、移位;设计稿宽屏优惠页有一处内联 svg 也受影响)。
+   - `button,…{-webkit-appearance:button}` → 设计稿 auto。
+   - `button,input,…{padding:0}` → 文本框失去浏览器默认内边距(设计稿 1px 2px);`[type=search]{appearance:textfield;outline-offset:-2px}`
+     → 设计稿 auto / 0。
+   元素级拨回写成 `.w2 <元素>`(权重 0,1,1):高于旧的元素选择器(0,0,1 / [type=search] 0,1,0),与引入顺序无关;
+   又**低于**设计稿自己的类规则(`.w2 .x` 0,2,0 起,如 `.w2 .title-ink{vertical-align:top}` `.w2 .sheet .cover{max-width:100%}`),
+   设计稿逐类写的值照样胜出 —— 写成两个类会反过来盖掉它们。
+   每条关键声明由 test/v2Engine.test.ts「旧站基础样式」逐条钉住。量具与差异清单见 docs/campaigns/2026-12-19-new-ui-v2/verify/T02b/。
+   未拨回:globals.css 手机段 `input…{font-size:16px !important}`(防 iOS 聚焦放大)—— 与设计稿字号冲突,待定,不在外壳里。 */
+.w2{line-height:normal;tab-size:8;-webkit-tap-highlight-color:rgba(0,0,0,.18)}
+.w2 img{max-width:none;vertical-align:baseline}
+.w2 svg{vertical-align:baseline}
+.w2 button{-webkit-appearance:auto;appearance:auto}
+.w2 input{padding:revert}
+.w2 input[type=search]{-webkit-appearance:auto;appearance:auto;outline-offset:0}
 
 /* 字号下限(frontend-aurora:玩家可见文字最小 12px)。设计稿 `.pc-promo span` 是 4.51cqw,随侧栏列宽(clamp 225–310px)
    落在 10.1–14.0px;1440 宽(列 252px)渲染 11.37px、1024 宽 10.1px。兜到 12px,列宽 ≥266px(视口 ≥1520)时与设计稿一致。 */

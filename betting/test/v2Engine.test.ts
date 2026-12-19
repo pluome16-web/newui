@@ -372,6 +372,46 @@ test('字号下限:外壳侧栏「优惠活动」副标题按 cqw 算,兜到 12p
   assert.match(css, /^\.w2 \.pc-promo span\{font-size:max\(12px,4\.51cqw\)\}$/m);
 });
 
+// ── 旧站全局基础样式(T02b)──────────────────────────────────────────────
+// 与撞名不同:旧站 globals.css 的 `@tailwind base`(preflight)给 html / img / button / input 设的基础样式对整站生效,
+// 继承属性经 body 流进 .w2、元素规则直接落到 .w2 里的元素。实机(设计稿原件 vs /v2 同视口逐属性比)量出的每一条,
+// shell.css 都要有 `.w2 …` 声明拨回设计稿计算值。一条声明一条测试(不合并):删掉哪条,红的那条点名哪条。
+const BASE_RESETS: [selector: string, decl: string][] = [
+  ['.w2', 'line-height:normal'], // 旧 html{line-height:1.5} → 24px / 21px
+  ['.w2', 'tab-size:8'], // 旧 html{tab-size:4}
+  ['.w2', '-webkit-tap-highlight-color:rgba(0,0,0,.18)'], // 旧 html{…:transparent};设计稿是浏览器默认
+  ['.w2 img', 'max-width:none'], // 旧 img,video{max-width:100%}
+  ['.w2 img', 'vertical-align:baseline'], // 旧 img,svg,…{vertical-align:middle}
+  ['.w2 svg', 'vertical-align:baseline'],
+  ['.w2 button', 'appearance:auto'], // 旧 button,…{-webkit-appearance:button}
+  ['.w2 button', '-webkit-appearance:auto'],
+  ['.w2 input', 'padding:revert'], // 旧 button,input,…{padding:0};设计稿是浏览器默认 1px 2px
+  ['.w2 input[type=search]', 'appearance:auto'], // 旧 [type=search]{appearance:textfield;outline-offset:-2px}
+  ['.w2 input[type=search]', 'outline-offset:0'],
+  ['.w2 .pc-side', 'transition:all 0s ease 0s'], // 旧 game.css .pc-side 的 width 过渡;设计稿是初始值
+];
+
+/** shell.css 里选择器**恰为** sel 的全部规则的声明(多条同选择器规则合并)。 */
+function shellDecls(sel: string): string[] {
+  const css = read('src/components/v2/shell/shell.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return [...css.matchAll(new RegExp(`^${esc}\\{([^}]*)\\}`, 'gm'))].flatMap((m) => m[1].split(';').map((d) => d.trim()));
+}
+
+for (const [sel, decl] of BASE_RESETS) {
+  const prop = decl.slice(0, decl.indexOf(':'));
+  test(`旧站基础样式:shell.css「${sel}」拨回 ${prop}`, () => {
+    assert.ok(shellDecls(sel).includes(decl), `shell.css 的「${sel}{…}」缺「${decl}」—— 旧站 ${prop} 会漏进 /v2`);
+  });
+}
+
+test('旧站基础样式:元素级拨回只用 .w2 + 元素(0,1,1),不压过设计稿自己的类规则', () => {
+  // 写成两个类(0,2,0 起)会与设计稿 `.w2 .x` 同权、按引入顺序反压设计稿逐类写的值(如 .title-ink 的 vertical-align:top)。
+  for (const sel of new Set(BASE_RESETS.map(([s]) => s).filter((s) => s !== '.w2' && !s.startsWith('.w2 .')))) {
+    assert.match(sel, /^\.w2 [a-z]+(?:\[type=[a-z]+\])?$/, `元素级拨回选择器带了类:${sel}`);
+  }
+});
+
 test('旧站撞名:还没加护栏的撞名类,/v2 代码里没人用', () => {
   const files = repoFiles(/^src\/(?:app\/v2|components\/v2)\/.*\.tsx$/);
   assert.ok(files.includes('src/components/v2/shell/PcFrame.tsx'), '扫描面塌了');
