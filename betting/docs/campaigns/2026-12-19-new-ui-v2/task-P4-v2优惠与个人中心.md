@@ -16,7 +16,7 @@ PO 2026-12-19 的答复里落在本单的(D-673):③「收回额度」**弹「�
    - **分类筛选**:按 `categoryKeys` 分组(空 = 综合);筛选项名称与平台分类名的对应写进回报与 `closing-diff-P4.md`。
    - **倒计时(D-673 ⑤)**:「结束」= **停止报名**的时刻。先核 `src/lib/promoOptIn*.ts` / `promoPlayer.ts`:报名是不是一直开到活动窗口结束(`PlayerPromotion.endsAt`,即 `spec.window.endsAt`)。**是** → 倒计时数到 `endsAt`;**另有报名截止字段** → 数到那个字段;**两者都不是、或要新加字段才能表达** → **停下回报**。显示结束时刻一律按**新加坡时区(UTC+8)**格式化(服务端算好整句传下去,同 `enrolledNote` 写法 —— 客户端自己格式化会按浏览器时区);剩余时间在 `useEffect` 里走秒(首渲染给服务端算好的确定值)。活动没有结束时刻 → 不显示倒计时,写进 `closing-diff-P4.md`。
    - **申请 / 报名 / 详情**:跳旧优惠页 `/promotions`(PRD §3.1,首批只读)。
-2. **`/v2/me`**(需登录):服务端判会话,未登录 `redirect(v2LoginHref('/v2/me'))`。照 `templates/view-me.html`:
+2. **`/v2/me`**(需登录):服务端判会话 —— **用 P1 已合入的 `src/app/v2/(auth)/signedIn.ts` 的 `signedInHere`**(会话租户 = 本域名租户,与外壳同一口径,不许再写第三份),未登录 `redirect(v2LoginHref('/v2/me'))`。照 `templates/view-me.html`:
    - 头像 / 用户名:`getCurrentUser()`(`displayName || username`,旧「我的」同一取法)。
    - **「加入第 N 天」(D-673 ⑤)**:按**租户时区**(`tenantTzOffsetMin(tenant)`)算 `User.createdAt` 到今天是第几天,服务端算好整句;口径「注册当天算第 1 天」(与设计稿句式一致,写进回报)。设计稿句子里的站名「W国际」换成租户自己的站名(取法照旧站,先查,写明来源)。
    - VIP 等级 / 升级进度:沿用旧「我的」与 VIP 中心现有口径(data-map §2.6),不另算。
@@ -27,14 +27,15 @@ PO 2026-12-19 的答复里落在本单的(D-673):③「收回额度」**弹「�
    - **退出登录** `logout`:先弹确认(`openPanel`,按钮照设计稿类名),确认后 `v2Logout` + `router.refresh()` + 回 `/v2`。
    - 其余入口(提款 / 转账 / 资金明细 / 投注记录 / 盈亏报表 / 钱包管理 / TG小程序 / 安全中心 / 新手教程 / APP下载 / VIP特权)按模板 `info/*` 原样保留;「充值」走外壳(P1 已改成未登录提示先登录)。
 3. **宽屏(≥1024px)**:设计稿 PC 版由演示脚本 `pcOffers()` / `pcProfile()` 拼出 —— 读 `design-source/pc-h5.html` 里这两个函数,照它们写进 `<V2Wide>`。
-4. 写 `docs/campaigns/2026-12-19-new-ui-v2/closing-diff-P4.md`。
+4. **埋点登记**:新页 `/v2/offers`、`/v2/me` 必须登记进 `src/lib/trackPaths.ts` 的 `NOT_TRACKED`(不登记 `test/trackPaths.test.ts` 即红),理由句照 `/v2/login` 那两行的口径(写面扩这两行,D-668 ① 先例)。
+5. 写 `docs/campaigns/2026-12-19-new-ui-v2/closing-diff-P4.md`。
 
 明确不做:活动申请 / 报名本身(跳旧页)· 新增任何字段、接口、统计口径 · 充值 / 提款等资金页面 · 页脚(收口拍板)· 其余公共件(`V2Surfaces.tsx` / `Dock.tsx` / `PcFrame.tsx` / `shell.css` / `actions.ts` / `api.ts` / `nextPath.ts`)—— 要动就**停下回报**;`comingSoon.ts` 只许加 `recover` 一项 · 旧站任何文件 · `.claude/` 规则。要用 `.pc-empty` / `.pc-footer` 这类与旧站撞名的类名 → **停下回报**。
 
 ## 3. 交付物
 
 - 新:`src/app/v2/offers/page.tsx` · `src/app/v2/me/page.tsx` · `src/components/v2/pages/offers/*` · `src/components/v2/pages/me/*` · `test/v2Offers*.test.ts` · `test/v2Me*.test.ts` · `docs/campaigns/2026-12-19-new-ui-v2/closing-diff-P4.md`
-- 改(D-673 ③ 破例):`src/lib/v2/comingSoon.ts`(只加 `recover` 一项)· 钉 `comingSoon` 表的那条既有测试(只改条数 / 加这一项)
+- 改(D-673 ③ 破例):`src/lib/v2/comingSoon.ts`(只加 `recover` 一项)· 钉 `comingSoon` 表的那条既有测试(只改条数 / 加这一项)· `src/lib/trackPaths.ts`(只加两行登记)
 
 ### 文档回写(照 CLAUDE.md Doc Maintenance 表逐行过)
 
@@ -49,7 +50,7 @@ PO 2026-12-19 的答复里落在本单的(D-673):③「收回额度」**弹「�
 ## 4. 完成判据
 
 **档位 C · T2**(理由:两个玩家页 + 公共件一处 + 读资金相关统计口径(只读,不改);统计九格要逐格找现有口径,猜错就是给玩家看错的钱数)。
-**基线 `# tests` = 9557**(指挥官在 `68c60a8` 主树全量实测)。**已知红(17 条)**:15 条 `# TODO PO 2026-09-24` +「反方向:src/components 下每个文件都被 frontend-aurora 或 admin-design 覆盖」·「反方向:玩家端文件都被 frontend-aurora 覆盖(新建目录忘了登记会静默丢规则)」(两条都是规则 `paths:` 两行,PO 定到 T10 收口再改,D-673 ②,**本单不许碰 `.claude/`**)。收尾 `not ok` 清单(去编号)逐条贴,须与这 17 条相同;`test/falsifyScript.test.ts`「跑到一半被 SIGINT…」若偶发红(L-218),单独重跑该文件三次贴结果,不改它。
+**基线 `# tests` = <派单时填>**(指挥官在派单提交的主树全量实测)。**已知红(17 条)**:15 条 `# TODO PO 2026-09-24` +「反方向:src/components 下每个文件都被 frontend-aurora 或 admin-design 覆盖」·「反方向:玩家端文件都被 frontend-aurora 覆盖(新建目录忘了登记会静默丢规则)」(两条都是规则 `paths:` 两行,PO 定到 T10 收口再改,D-673 ②,**本单不许碰 `.claude/`**)。收尾 `not ok` 清单(去编号)逐条贴,须与这 17 条相同;`test/falsifyScript.test.ts`「跑到一半被 SIGINT…」若偶发红(L-218),单独重跑该文件三次贴结果,不改它。
 
 - **实机(玩家页 · 手机 375 与桌面 1440)**,一律**与设计稿原件同尺寸并排**(L-220):设计稿按第 6 节取回到 `.tmp-P4/design-source/`,`file://` 打开对应画面(手机 `app.html` / 桌面 `pc-h5.html`),/v2 用自建租户 + 程序化玩家会话(做法照 `scripts/e2e-v2-switch.ts`),两边同视口截图拼成一张,逐项量几何(主要块的 x / y / 宽 / 高)与计算样式,差异逐条判「设计稿演示数据 / 有意偏离(说理由)/ 缺陷(当场修)」。只凭单边截图判「看起来对」不算实机。
 - 渲染最小字号 ≥ 12px(按 `currentCSSZoom` 乘出来量,贴最小的三个元素及其渲染值)· 输入框渲染 16px · 中文文字的实际字体落在中文字体上(`document.fonts` 或计算样式贴一条)· 水合报错 0(在 `next dev` 上看,属性类水合错误生产构建不报)· 拉宽拉窄(375 → 1440 → 375)不掉登录 · 开关关的租户本页 404。
@@ -71,9 +72,9 @@ PO 2026-12-19 的答复里落在本单的(D-673):③「收回额度」**弹「�
 
 ## 5. 文件触碰面
 
-- 写:`src/app/v2/offers/` · `src/app/v2/me/` · `src/components/v2/pages/offers/` · `src/components/v2/pages/me/` · `test/v2Offers*.test.ts` · `test/v2Me*.test.ts` · `src/lib/v2/comingSoon.ts`(仅加 `recover`)· 钉 `comingSoon` 表的既有测试(仅对应断言)· `docs/campaigns/2026-12-19-new-ui-v2/closing-diff-P4.md`
+- 写:`src/app/v2/offers/` · `src/app/v2/me/` · `src/components/v2/pages/offers/` · `src/components/v2/pages/me/` · `test/v2Offers*.test.ts` · `test/v2Me*.test.ts` · `src/lib/v2/comingSoon.ts`(仅加 `recover`)· `src/lib/trackPaths.ts`(仅 `NOT_TRACKED` 两行)· 钉 `comingSoon` 表的既有测试(仅对应断言)· `docs/campaigns/2026-12-19-new-ui-v2/closing-diff-P4.md`
 - 只读:`docs/campaigns/2026-12-19-new-ui-v2/templates/` · `data-map.md` · `v2-page-pattern.md` · `src/lib/promoPlayer.ts` · `src/lib/promoOptIn*.ts` · `src/lib/tenant*` · `src/lib/vipView.ts` · 旧「我的」`src/app/(member)/account/` · 旧活动页 · `src/app/api/account/` · `src/lib/v2/` 其余文件 · `scripts/e2e-v2-switch.ts`
-- **不碰** 旧站任何文件 · `src/app/api/` · `src/lib/` 下除 `src/lib/v2/comingSoon.ts` 外的文件 · `src/app/v2/` 下除 `offers/` `me/` 外的文件 · `src/components/v2/common/` · `src/components/v2/shell/` · `public/v2/` · `.claude/` · `prisma/`
+- **不碰** 旧站任何文件 · `src/app/api/` · `src/lib/` 下除 `src/lib/v2/comingSoon.ts` 与 `src/lib/trackPaths.ts` 外的文件 · `src/app/v2/` 下除 `offers/` `me/` 外的文件 · `src/components/v2/common/` · `src/components/v2/shell/` · `public/v2/` · `.claude/` · `prisma/`
 - **敏感目录**:`src/lib/`(只读资金相关函数;读一遍 `src/lib/CLAUDE.md`,不改任何资金文件)
 - 端口:**3580–3589**。
 
