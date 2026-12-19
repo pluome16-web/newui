@@ -31,7 +31,8 @@ const OLD_TABBAR = 'class="au-tabbar';
 // 电脑端(≥1024px)外壳:顶部主导航与页脚(`PcNavClient` / `PcFooter` 的根类)。
 const OLD_PC_NAV = 'class="pc-nav';
 const OLD_PC_FOOTER = 'class="pc-footer';
-const PLACEHOLDER = '新版玩家前端';
+// /v2 首页的稳定标志:访客版根元素的 `data-screen="guest"`(P2 把占位页换成首页后,原「新版玩家前端」字样已不在;D-675)。
+const PLACEHOLDER = 'data-screen="guest"';
 
 let passed = 0;
 const ok = (n: string) => { passed++; console.log(`  ✓ ${n}`); };
