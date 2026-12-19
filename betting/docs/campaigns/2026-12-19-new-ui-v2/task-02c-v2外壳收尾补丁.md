@@ -10,6 +10,7 @@
 - **大厅宽屏空态用错了类**:设计稿用 `.pc-empty`,它与旧站全局样式撞名、`shell.css` 还没护栏,P3 先用 `.catalog-empty` 顶着,实测与设计稿差很多(宽 1120→694、字号 15→27;`closing-diff-P3.md` #15)。
 - **接口包装散在页面目录**:近期获奖(`/api/feed?big=1`,P2 `pages/home/awards.ts`)、推广码预填(`/api/auth/referral-code/prefill`,P1 `V2AuthView.tsx` 里一段 `fetch`)、大厅翻页搜索(`/api/games/browse`,P3 `pages/games/browse.ts`)。约定是 `/v2` 的接口客户端只有 `src/lib/v2/api.ts` 一处。
 - **首页横幅多跑了一整份首页查询**:`bannerSlides` 没导出,P2 只好调整份 `loadHomePage` 取横幅(D-675 ④)。
+- **P4 实机抓到第三个撞名 `.pc-wallet`**(旧 `src/styles/pc/shell.css:109` 裸选择器,把宽屏钱包卡从 241px 压成 40px),护栏暂写在 `me.css`;撞名扫描之所以没拦住,是它只扫 `w2.css` 声明过的类,而设计稿没给 `.pc-wallet` 写规则。另有宽屏账户页少一层外壳的 `pc-profile-frame`(整体上移 7px)、`src/lib/v2/actions.ts:8` 注释还写着 `recover` 落在 page(P4 已改成弹「暂未开放」)(D-680 ②③)。
 
 ## 2. 范围 + 明确不做
 
@@ -18,6 +19,9 @@
 2. **宽屏登录背后挂首页**:宽屏(外壳给的 `wide`)打开 `/v2/login`、`/v2/register` 时,`.pc-body` 里渲染首页宽屏视图(复用 P2 的 `HomeWide` 及其服务端取数,不另写一份),登录弹窗盖在上面,与设计稿 `pcAuth()` 一致。手机端维持 P1 现状(`#stage` 里的登录卡,D-678 ① 待 PO 收口),不改。
 3. **接口包装收进 `api.ts`**:把上面三处 `fetch` 搬进 `src/lib/v2/api.ts`(同一套 `V2Result` 约定、同一句网络错误),页面改成从 `api.ts` 引;搬完页面目录里不许再出现这三个接口地址(加一条守卫)。行为不变 —— 各页现有单测原样跑绿。
 4. **`bannerSlides` 导出**:`src/lib/homePage.ts` 只加 `export`(函数体一个字不改);`src/app/v2/page.tsx` 改成 `getEnabledBanners` → `bannerSlides`,不再调 `loadHomePage`。旧首页行为不变(它本来就调这个函数)。
+5. **撞名扫描补盲区 + `.pc-wallet` 护栏归位**:`test/v2Engine.test.ts` 的撞名清单改成扫「`w2.css` 声明过的类 ∪ `src/components/v2/**` 与 `src/app/v2/**` 的 TSX 里实际写到 `className` 的类」,与旧站裸选择器求交;装完先看它报出 `pc-wallet`(证明补上了),再把 `me.css` 里的 `.pc-wallet` 护栏挪进 `shell.css` 的护栏节、登记进 `OLD_CSS_GUARDED`,`me.css` 删掉那段。若扫出别的新撞名,逐个量设计稿计算值补护栏,写进回报。
+6. **宽屏账户页 `pc-profile-frame`**:照设计稿 `pcProfile()` 补上外壳那层框,7px 归零(只改外壳 / `me` 页包裹这一处,不动 P4 的内容)。
+7. **`actions.ts:8` 注释**改成与现状一致(`recover` 在 `comingSoon.ts` 的 `COMING_SOON_ACTIONS`,弹「暂未开放」)。
 
 明确不做:`.pc-footer` 与页脚 · 手机登录卡的位置(PO 收口)· 任何新接口或接口改动 · `src/lib/homePage.ts` 除 `export` 外的任何改动 · 优惠 / 个人中心页(P4 已合)· 旧站任何文件 · `.claude/` 规则。
 
@@ -59,9 +63,9 @@
 
 ## 5. 文件触碰面
 
-- 写:`src/components/v2/shell/shell.css` · `test/v2Engine.test.ts` · `src/lib/v2/api.ts` · `src/lib/homePage.ts`(仅 `export`)· `src/app/v2/page.tsx` · `src/app/v2/(auth)/` · `src/components/v2/pages/home/` · `src/components/v2/pages/auth/` · `src/components/v2/pages/games/` · `test/v2Home.test.ts` · `test/v2Auth.test.ts` · `test/v2Games.test.ts` · `docs/campaigns/2026-12-19-new-ui-v2/closing-diff-T02c.md`
+- 写:`src/components/v2/shell/shell.css` · `test/v2Engine.test.ts` · `src/lib/v2/api.ts` · `src/lib/homePage.ts`(仅 `export`)· `src/app/v2/page.tsx` · `src/app/v2/(auth)/` · `src/components/v2/pages/home/` · `src/components/v2/pages/auth/` · `src/components/v2/pages/games/` · `src/components/v2/pages/me/me.css` · `src/components/v2/pages/me/MePage.tsx`(仅外框)· `src/lib/v2/actions.ts`(仅注释)· `test/v2Me.test.ts` · `test/v2Home.test.ts` · `test/v2Auth.test.ts` · `test/v2Games.test.ts` · `docs/campaigns/2026-12-19-new-ui-v2/closing-diff-T02c.md`
 - 只读:`docs/campaigns/2026-12-19-new-ui-v2/` 其余文件 · `src/styles/` · `src/app/globals.css` · `src/lib/banners.ts` · `scripts/e2e-v2-switch.ts`
-- **不碰** 旧站任何文件 · `src/app/api/` · `src/lib/` 下除 `src/lib/v2/api.ts` 与 `src/lib/homePage.ts`(仅 `export`)外的文件 · `src/app/v2/offers/` `src/app/v2/me/` · `src/components/v2/pages/{offers,me}/` · `src/components/v2/common/` · `public/v2/` · `.claude/` · `prisma/`
+- **不碰** 旧站任何文件 · `src/app/api/` · `src/lib/` 下除 `src/lib/v2/api.ts` 与 `src/lib/homePage.ts`(仅 `export`)外的文件 · `src/app/v2/offers/` · `src/components/v2/pages/offers/` · `src/components/v2/pages/me/` 下除 `me.css`(删 `.pc-wallet` 护栏)与 `MePage.tsx`(仅补 `pc-profile-frame` 包裹)外的文件 · `src/components/v2/common/` · `public/v2/` · `.claude/` · `prisma/`
 - **敏感目录**:`src/lib/`(`homePage.ts` 只加 `export`;读一遍 `src/lib/CLAUDE.md`)
 - 端口:**3590–3599**。
 
