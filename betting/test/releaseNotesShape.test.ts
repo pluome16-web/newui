@@ -23,7 +23,7 @@ const SCRIPTS = ['release-notes.mjs', 'release-notes-env.mjs', 'release-notes-op
 const pkg = (deps: Record<string, string>) => `${JSON.stringify({ name: 'x', dependencies: deps, scripts: {} }, null, 2)}\n`;
 const ROWS = { 动数据库: '| **动数据库** |', 装依赖: '| 装依赖 |', 改环境变量: '| **改环境变量** |' } as const;
 type Col = keyof typeof ROWS;
-type Notes = Record<Col, { yn: string; detail: string }>;
+type Notes = Record<Col, { yn: string; detail: string }> & { 清单: string[] };
 
 /** 跑生成器,取 §1 表里三栏的「本次」与「你要做什么」两格。 */
 function generate(repo: ShapeRepo, from: string, to: string): Notes {
@@ -40,12 +40,16 @@ function generate(repo: ShapeRepo, from: string, to: string): Notes {
     const cells = line.split(' | ');
     notes[col] = { yn: cells[1], detail: cells.slice(2).join(' | ') };
   }
+  // §6「本次改动清单」的文件数与分布:不是三栏之一,但它按同一份 `files` 算,两种形状也得一致。
+  notes.清单 = md.split('\n').filter((l) => /^- (提交 \d+ 个 · 文件|分布:)/.test(l));
+  assert.equal(notes.清单.length, 2, '§6 的文件数 / 分布两行找不到 —— 守卫在空转');
   return notes;
 }
 
 /**
  * 一种形状一个仓库,三个提交:
- *   A 起点;B 改 schema + 加一个依赖 + `.env.example` 里 FOO 改值、新增 BAR;C 只改 src(三者都不动)。
+ *   A 起点;B 改 schema + 加一个依赖 + `.env.example` 里 FOO 改值、新增 BAR;
+ *   C 只改 src、新增一份中文名文档(三者都不动;中文名防 git 给路径加引号后被当成项目外路径丢掉)。
  */
 function build(sub: boolean): { changed: Notes; unchanged: Notes } {
   const repo = makeShapeRepo(SCRATCH, sub ? 'sub' : 'root', sub, SCRIPTS, {
@@ -63,7 +67,7 @@ function build(sub: boolean): { changed: Notes; unchanged: Notes } {
   gitIn(repo.top, 'add', '-A');
   gitIn(repo.top, 'commit', '-q', '-m', 'B');
   const B = gitIn(repo.top, 'rev-parse', 'HEAD');
-  writeProject(repo.proj, { 'src/lib/a.ts': 'export const a = 2;\n' });
+  writeProject(repo.proj, { 'src/lib/a.ts': 'export const a = 2;\n', 'docs/任务卡.md': '# 卡\n' });
   gitIn(repo.top, 'add', '-A');
   gitIn(repo.top, 'commit', '-q', '-m', 'C');
   const C = gitIn(repo.top, 'rev-parse', 'HEAD');
@@ -93,6 +97,8 @@ for (const [label, sub] of SHAPES) {
     assert.equal(unchanged.装依赖.yn, '否',
       `${label}「装依赖」误报 —— 依赖没变却写了「是」,多半是两个版本的 package.json 都没取到(<rev>:<路径> 少了前缀):${unchanged.装依赖.detail}`);
     assert.equal(unchanged.改环境变量.yn, '否', `${label}「改环境变量」误报:${unchanged.改环境变量.detail}`);
+    assert.deepEqual(unchanged.清单, ['- 提交 1 个 · 文件 2 个', '- 分布:业务逻辑 1 · 文档 1'],
+      `${label} §6 文件数 / 分布不对(中文名文档 docs/任务卡.md 没算进去 = 路径被 git 加了引号、去前缀时被丢):${unchanged.清单.join(' / ')}`);
   });
 }
 

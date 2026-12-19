@@ -58,12 +58,14 @@ const range = `${from}..${to}`;
 // `git show <rev>:package.json` / `:.env.example` / `:<路径>` 的对象名同样相对 git 根,少前缀就取不到 →
 // 「装依赖」永远是「是」、改了值的旧键也被当成新增必填(临时仓实测,改前子目录形状三栏全错,项目在根的对照仓全对)。
 // 现在:`--name-only` 的输出用 `toProjectPaths` 去前缀(项目之外的路径丢掉),`<rev>:<路径>` 用 `revPath` 补前缀。
-// pathspec(`-- .env.example` 等)本来就按 cwd(= ROOT)解析,不用动。项目在 git 根时前缀为空串,行为与原来逐字节相同。
+// pathspec(`-- .env.example` 等)本来就按 cwd(= ROOT)解析,不用动。项目在 git 根时前缀为空串,判定与原来相同。
+// `core.quotepath=false`:非 ASCII 文件名(战役任务卡全是中文名)默认被 git 加引号输出成 `"betting/docs/\345…"`,
+// 开头是引号、去前缀时会被当成项目之外的路径丢掉 → §6 的文件数少算(本仓库实跑 1c44b47..73fd175:10 个算成 9 个)。
 const PREFIX = repoShape(ROOT).prefix;
 
 const commits = gitLines(`log --oneline --no-merges ${range}`);
-const files = toProjectPaths(PREFIX, gitLines(`diff --name-only ${range}`));
-const added = toProjectPaths(PREFIX, gitLines(`diff --name-only --diff-filter=A ${range}`));
+const files = toProjectPaths(PREFIX, gitLines(`-c core.quotepath=false diff --name-only ${range}`));
+const added = toProjectPaths(PREFIX, gitLines(`-c core.quotepath=false diff --name-only --diff-filter=A ${range}`));
 
 // 数据库:schema 与迁移目录任一有改动,运维就必须做一步动作。
 const schemaFiles = files.filter((f) => f.startsWith('prisma/'));
