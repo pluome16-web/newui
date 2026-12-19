@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useV2Surfaces } from '../common/V2Surfaces';
+import { v2DockActive } from '@/lib/v2/actions';
 
 /**
  * 宽屏(≥1024px)骨架:左侧主导航 `.pc-side` + 顶栏 `.pc-head` + 正文挂载点 `.pc-body`。
@@ -27,12 +28,15 @@ const MenuIcon = ({ id }: { id: string }) => (
   <span aria-hidden="true" className="pc-icon" style={{ ['--menu-icon' as string]: `url('${asset(`${id}.svg`)}')` }} />
 );
 
-/** 当前地址在侧栏里对应哪一项。 */
+/**
+ * 当前地址在侧栏里对应哪一项。「首页 / 游戏」那一级与手机底栏同一份判定(`v2DockActive`,D-670 ④),
+ * 分类那一级由侧栏自己细分(fish-db 归在捕鱼下)。
+ */
 function sideState(pathname: string): { primary: 'home' | 'games' | null; section: string | null } {
-  if (pathname === '/v2' || pathname === '/v2/') return { primary: 'home', section: null };
-  const m = /^\/v2\/games\/([^/?#]+)/.exec(pathname);
-  if (m) return { primary: 'games', section: m[1] === 'fish-db' ? 'fish' : m[1] };
-  return { primary: null, section: null };
+  const dock = v2DockActive(pathname);
+  const primary = dock === 'home' || dock === 'games' ? dock : null;
+  const m = primary === 'games' ? /^\/v2\/games\/([^/?#]+)/.exec(pathname) : null;
+  return { primary, section: m ? (m[1] === 'fish-db' ? 'fish' : m[1]) : null };
 }
 
 export default function PcFrame() {
