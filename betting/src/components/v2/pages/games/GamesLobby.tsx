@@ -21,7 +21,7 @@ import { LOBBY_SURFACE } from './surface';
  * 类名原样保留;点击只写 `data-action`,公共导航(分类栏 `games/*`、横幅)由外壳分派,页面私有的
  * `game/*` · `vendor/*` · `page/*` · `search` · `search-reset` · `reload` 在这里用 `useV2Action` 注册。
  *
- * 点游戏:**只用服务端给的这一款的 `href`**(首屏来自 `hallPage`,翻页 / 搜索来自 `/api/games/browse`,
+ * 点游戏:**只用服务端给的这一款的 `href`**(首屏来自 `hallPage`,翻页 / 搜索来自大厅接口(api.ts `v2GamesBrowse`),
  * 都是服务端按 Host 租户算好的目录;页面只按 code 在已取回的目录里**找**,不拼地址)。
  * 已登录 → 进现有游戏页;未登录 → `/v2/login?next=/v2/games/<类>?play=<code>`,回来由页面服务端再查一次目录。
  */
@@ -96,12 +96,26 @@ function Tabs({ active }: { active: string }) {
   );
 }
 
-/** 空态 / 错误态(设计稿 `emptyList`:`.catalog-empty` + 标题 + 一句 + 一个按钮)。 */
-function Empty({ title, text, button, action }: { title: string; text: string; button: string; action: string }) {
+type EmptySpec = { title: string; text: string; button: string; action: string };
+
+/** 手机空态 / 错误态(设计稿 `emptyList`:`.catalog-empty` + 标题 + 一句 + 一个按钮)。 */
+function Empty({ title, text, button, action }: EmptySpec) {
   return (
     <div className="catalog-empty">
       <strong>{title}</strong>{text}<br />
       <button type="button" data-action={action}>{button}</button>
+    </div>
+  );
+}
+
+/**
+ * 宽屏空态 / 错误态(设计稿 `pcResults()`:`.pc-empty` = 一句 + 一个按钮,没有标题;T02c 起换上,D-677 ③)。
+ * `.pc-empty` 与旧站 `hall.css` 撞名,护栏在外壳 `shell.css`。
+ */
+function PcEmpty({ text, button, action }: EmptySpec) {
+  return (
+    <div className="pc-empty">
+      {text}<button type="button" data-action={action}>{button}</button>
     </div>
   );
 }
@@ -270,12 +284,15 @@ export default function GamesLobby({ cat, hall, hallIds, first, chips, failed }:
   useV2Action('reload', () => router.refresh());
 
   // ── 空态 / 错误态 ──
-  const emptyFor = (): ReactNode => {
-    if (failed) return <Empty title="加载失败" text="游戏列表暂时打不开,请稍后再试。" button="重新加载" action="reload" />;
-    if (filter.q) return <Empty title="暂无展示内容" text="没有找到相关游戏。" button="清空搜索" action="search-reset" />;
-    if (cat === 'slots') return <Empty title="暂无展示内容" text={`当前${name}分类暂未收录游戏。`} button="返回首页" action="home" />;
-    return <Empty title="暂无展示内容" text={`当前${name}分类暂未收录游戏。`} button="浏览电子" action="games/slots" />;
+  // 手机与宽屏同一份判定与文案,只是画法不同(手机 `.catalog-empty`、宽屏 `.pc-empty`)。
+  const emptySpec = (): EmptySpec => {
+    if (failed) return { title: '加载失败', text: '游戏列表暂时打不开,请稍后再试。', button: '重新加载', action: 'reload' };
+    if (filter.q) return { title: '暂无展示内容', text: '没有找到相关游戏。', button: '清空搜索', action: 'search-reset' };
+    if (cat === 'slots') return { title: '暂无展示内容', text: `当前${name}分类暂未收录游戏。`, button: '返回首页', action: 'home' };
+    return { title: '暂无展示内容', text: `当前${name}分类暂未收录游戏。`, button: '浏览电子', action: 'games/slots' };
   };
+  const emptyFor = (): ReactNode => <Empty {...emptySpec()} />;
+  const pcEmptyFor = (): ReactNode => <PcEmpty {...emptySpec()} />;
   const items = list.items;
   const empty = failed || items.length === 0;
 
@@ -394,7 +411,7 @@ export default function GamesLobby({ cat, hall, hallIds, first, chips, failed }:
         <div className="pc-list">
           <h2>游戏列表</h2>
           <div className="pc-results" aria-live="polite">
-            {empty ? emptyFor() : (
+            {empty ? pcEmptyFor() : (
               <>
                 <div className={`pc-grid${shape === 'banner' ? ' pc-wide' : ''}`}>
                   {(pageItems ?? []).map((g) => {

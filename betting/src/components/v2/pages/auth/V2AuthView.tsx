@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { V2AuthLayer, useV2Action, useV2Surfaces } from '@/components/v2/common/V2Surfaces';
-import { v2Login, v2Register, V2_CAPTCHA_URL } from '@/lib/v2/api';
+import { v2Login, v2ReferralPrefill, v2Register, V2_CAPTCHA_URL } from '@/lib/v2/api';
 import { normalizeReferralCodeInput } from '@/lib/referralCodeSpec';
 import {
   v2AfterAuthHref, v2LoginRequest, v2LoginStep, v2RegisterBody, v2RegisterProblem, v2RegisterStep, type V2AuthStep,
@@ -129,10 +129,9 @@ export default function V2AuthView({ mode, next, linkRef }: {
     let alive = true;
     (async () => {
       try {
-        const res = await fetch('/api/auth/referral-code/prefill', { credentials: 'same-origin', cache: 'no-store' });
-        const json: unknown = await res.json();
-        const data = json && typeof json === 'object' && (json as { ok?: unknown }).ok === true ? (json as { data?: { code?: unknown } }).data : null;
-        const code = typeof data?.code === 'string' ? normalizeReferralCodeInput(data.code) : '';
+        const res = await v2ReferralPrefill();
+        const raw = res.ok ? res.data?.code : null;
+        const code = typeof raw === 'string' ? normalizeReferralCodeInput(raw) : '';
         if (!alive || !code || refTouched.current) return;
         setFields((f) => ({ ...f, refCode: code }));
         setRefPrefilled(true);

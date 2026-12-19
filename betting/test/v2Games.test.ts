@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import { V2_GAME_CATEGORIES, v2DockActive } from '../src/lib/v2/actions';
 import { safeV2Next } from '../src/lib/v2/nextPath';
 import {
-  V2_HALL_MAP, V2_LOBBY_TABS, v2BrowseUrl, v2CardShape, v2GamesIndexHref, v2HallKey, v2LobbyTab, v2PageWindow,
+  V2_HALL_MAP, V2_LOBBY_TABS, v2CardShape, v2GamesIndexHref, v2HallKey, v2LobbyTab, v2PageWindow,
   v2PlayHref, v2PlayLoginHref,
 } from '../src/components/v2/pages/games/hallMap';
 import { v2Browse } from '../src/components/v2/pages/games/browse';
-import { V2_NETWORK_ERROR } from '../src/lib/v2/api';
+import { V2_NETWORK_ERROR, v2BrowseUrl } from '../src/lib/v2/api';
 import { regionFrom } from './sliceAt';
 import { v2NoCoverBackground, v2NoCoverGrad } from '../src/components/v2/pages/games/noCover';
 import { gameGrad } from '../src/components/lobby/GameTile';
@@ -214,18 +214,34 @@ test('接线:点游戏只用已取回目录里这一款的 href,不拼地址;未
   assert.ok(!/`\/games\/\$\{/.test(code(read(SEARCH))), '搜索面板里出现了拼游戏地址的写法');
 });
 
-test('接线:翻页 / 搜索 / 厂商筛选都走 /api/games/browse(页面内包装),不改 api.ts', () => {
+// T02c 改写(原条「…(页面内包装),不改 api.ts」):请求收进 api.ts 是 T02c 卡第 2 节第 3 项的要求,
+// 原断言「api.ts 里没有 games/browse」钉的是 P3 当时的写面,不是行为;行为(翻页 / 搜索 / 厂商都走 v2Browse)原样保留。
+test('接线:翻页 / 搜索 / 厂商筛选都走 v2Browse,请求本身在 api.ts 的 v2GamesBrowse(T02c 收编)', () => {
   const lobby = code(read(LOBBY));
   assert.match(lobby, /useV2Action\('vendor\/'/);
   assert.match(lobby, /useV2Action\('search'/);
   assert.match(lobby, /useV2Action\('page\/'/);
   assert.ok((lobby.match(/v2Browse\(/g) ?? []).length >= 3);
   assert.match(code(read(SEARCH)), /v2Browse\(/);
-  assert.ok(!/games\/browse/.test(read('src/lib/v2/api.ts')), 'api.ts 被改了(本单不许)');
+  const browse = code(read('src/components/v2/pages/games/browse.ts'));
+  assert.match(browse, /await v2GamesBrowse\(p\)/, 'browse.ts 没走 api.ts 的 v2GamesBrowse');
+  assert.ok(!/fetch\(/.test(browse), 'browse.ts 里还有自己的 fetch');
+  assert.match(code(read('src/lib/v2/api.ts')), /export function v2GamesBrowse\(p: V2BrowseQuery\) \{\n\s+return call<V2BrowseRaw>\('GET', v2BrowseUrl\(p\)/);
 });
 
-test('接线:大厅不用与旧站撞名还没护栏的 pc-empty / pc-footer', () => {
-  for (const f of [LOBBY, SEARCH, PAGE]) assert.ok(!/["'\s]pc-(?:empty|footer)["'\s]/.test(read(f)), f);
+// T02c 改写(原条「大厅不用 pc-empty / pc-footer」):`.pc-empty` 已在 shell.css 加护栏(v2Engine「旧站撞名」钉着),
+// 宽屏空态按设计稿换成它;`.pc-footer` 仍未护栏(D-674 ②),照旧不许用。
+test('接线:大厅不用还没护栏的 pc-footer;宽屏空态用设计稿 .pc-empty,手机空态仍是 .catalog-empty', () => {
+  for (const f of [LOBBY, SEARCH, PAGE]) assert.ok(!/["'\s]pc-footer["'\s]/.test(read(f)), f);
+  const lobby = code(read(LOBBY));
+  assert.match(lobby, /<div className="pc-empty">\s*\{text\}<button type="button" data-action=\{action\}>\{button\}<\/button>/, '宽屏空态不是设计稿 .pc-empty 结构(一句 + 一个按钮)');
+  assert.match(lobby, /<div className="catalog-empty">\s*<strong>\{title\}<\/strong>\{text\}<br \/>/, '手机空态被改了');
+  const wide = regionFrom(lobby, '<V2Wide>', '</V2Wide>', '宽屏段');
+  assert.match(wide, /\{empty \? pcEmptyFor\(\) : \(/, '宽屏结果区空态没换成 .pc-empty');
+  assert.ok(!/emptyFor\(\)/.test(wide.replace(/pcEmptyFor\(\)/g, '')), '宽屏段还在用手机空态');
+  const mobile = regionFrom(lobby, '<div className="f222 board game-board"', '<V2Wide>', '手机段');
+  assert.match(mobile, /\{emptyFor\(\)\}/, '手机空态没接');
+  assert.ok(!/pcEmptyFor/.test(mobile), '手机段用了宽屏空态');
 });
 
 // ── 宽屏侧栏(D-670 ④)────────────────────────────────────────────────────

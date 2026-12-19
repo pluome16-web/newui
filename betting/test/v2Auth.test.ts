@@ -201,6 +201,16 @@ test('接线:注册页邀请码服务端读 ?ref=(规范化),传给表单;表单
   assert.match(code(read(VIEW)), /v2Register\(v2RegisterBody\(input\)\)/);
 });
 
+test('接线(T02c):注册页推广码预填走 api.ts 的 v2ReferralPrefill,不再自己 fetch;玩家动过这一栏就不覆盖', () => {
+  const view = code(read(VIEW));
+  assert.ok(!/fetch\(/.test(view), 'V2AuthView 里还有自己的 fetch');
+  const effect = regionFrom(view, 'if (isLogin || linkRef) return;', '}, [isLogin, linkRef]);', '预填 effect');
+  assert.match(effect, /const res = await v2ReferralPrefill\(\);/);
+  assert.match(effect, /const raw = res\.ok \? res\.data\?\.code : null;/);
+  assert.match(effect, /typeof raw === 'string' \? normalizeReferralCodeInput\(raw\) : ''/, '预填码没按同一口径规范化');
+  assert.match(effect, /if \(!alive \|\| !code \|\| refTouched\.current\) return;/, '玩家动过这一栏也被覆盖');
+});
+
 test('设计稿核对:注册页不放邮箱框(app.html 与 pc-h5.html 都没有,PO D-673 ⑤「没有就不放」)', () => {
   for (const f of [VIEW, MOBILE, PC, 'src/components/v2/pages/auth/authFlow.ts']) {
     assert.doesNotMatch(code(read(f)), /email|邮箱/i, `${f} 出现了邮箱`);

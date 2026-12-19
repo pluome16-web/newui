@@ -5,7 +5,7 @@
 //   · 导航:home / games/<类> / offers / login / register / account
 //   · 「暂未开放」:`info/<名称>`(名称表在 `./comingSoon.ts`,唯一一处)与首批未做的「充值」入口
 // 页面私有的动作(search、vendor/*、offer-detail/* …)返回 `{ kind: 'page' }`,由页面自己注册处理。
-// 「收回额度」`recover` 也落在 `page`:本表不接它的点击(等 PO,plan §7 HS2-①)。
+// 「收回额度」`recover` 登记在 `./comingSoon.ts` 的 `COMING_SOON_ACTIONS`,经上面的 `comingSoonFor` 弹「暂未开放」(D-673 ③,P4 起)。
 
 import { COMING_SOON_TEXT, comingSoonFor } from './comingSoon';
 import { V2_HOME, v2LoginHref } from './nextPath';

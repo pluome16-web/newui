@@ -6,7 +6,7 @@ import { safeV2Next, v2LoginHref, V2_HOME } from '../src/lib/v2/nextPath';
 import { v2ActionTarget, v2DockActive } from '../src/lib/v2/actions';
 import { isV2Wide, v2ScaleVars, V2_WIDE_QUERY } from '../src/lib/v2/wide';
 import { carouselStep } from '../src/lib/v2/carousel';
-import { v2Login, v2Register, v2Logout, v2Wallet, V2_NETWORK_ERROR } from '../src/lib/v2/api';
+import { v2Login, v2Register, v2Logout, v2Wallet, v2BigWinsFeed, v2ReferralPrefill, v2GamesBrowse, V2_NETWORK_ERROR } from '../src/lib/v2/api';
 import { regionFrom } from './sliceAt';
 import { repoFiles } from './scanFiles';
 
@@ -251,6 +251,55 @@ test('接口:网络断 → status 0 + 统一话术,不重试', async () => {
   }
 });
 
+// ── T02c 收编的三个接口:同一个 call、同一套 V2Result、同一句网络错误,不重试 ─────────────
+
+const T02C_APIS: Array<[name: string, run: () => Promise<unknown>, url: string, okData: unknown, badShape: unknown]> = [
+  ['近期大奖', () => v2BigWinsFeed(), '/api/feed?big=1', { feed: [] }, { feed: 'x' }],
+  ['推广码预填', () => v2ReferralPrefill(), '/api/auth/referral-code/prefill', { code: 'ABC123' }, undefined],
+  ['大厅翻页', () => v2GamesBrowse({ hall: 'h1', offset: 60, limit: 60 }), '/api/games/browse?hall=h1&offset=60&limit=60', { items: [], total: 0, nextOffset: null }, 'x'],
+];
+for (const [name, run, url, okData, badShape] of T02C_APIS) {
+  test(`接口(T02c 收编):${name} —— GET ${url},成功给 data;失败原样透出;网络断统一话术;都只请求一次`, async () => {
+    let s = stubFetch([{ status: 200, json: { ok: true, data: okData } }]);
+    try {
+      assert.deepEqual(await run(), { ok: true, data: okData });
+      assert.deepEqual(s.calls.map((c) => [c.method, c.url]), [['GET', url]]);
+    } finally { s.restore(); }
+    s = stubFetch([{ status: 429, json: { ok: false, error: '请求过于频繁' } }, { status: 200, json: { ok: true, data: okData } }]);
+    try {
+      assert.deepEqual(await run(), { ok: false, status: 429, message: '请求过于频繁' });
+      assert.equal(s.calls.length, 1, '失败后重试了');
+    } finally { s.restore(); }
+    s = stubFetch(['network', { status: 200, json: { ok: true, data: okData } }]);
+    try {
+      assert.deepEqual(await run(), { ok: false, status: 0, message: V2_NETWORK_ERROR });
+      assert.equal(s.calls.length, 1);
+    } finally { s.restore(); }
+    if (badShape !== undefined) {
+      s = stubFetch([{ status: 200, json: { ok: true, data: badShape } }]);
+      try {
+        assert.deepEqual(await run(), { ok: false, status: 200, message: V2_NETWORK_ERROR }, '形状不对却给了 ok');
+      } finally { s.restore(); }
+    }
+  });
+}
+
+/** T02c:这三个接口的地址只许出现在 api.ts。页面目录(`src/components/v2/pages/**`)里一个都不许有。 */
+const T02C_API_PATHS = ['/api/feed', '/api/auth/referral-code/prefill', '/api/games/browse'];
+test('接口客户端只有 api.ts 一处:页面目录里不再出现近期大奖 / 推广码预填 / 大厅翻页的接口地址', () => {
+  const files = repoFiles(/^src\/components\/v2\/pages\/.*\.tsx?$/);
+  assert.ok(files.includes('src/components/v2/pages/home/awards.ts') && files.includes('src/components/v2/pages/auth/V2AuthView.tsx')
+    && files.includes('src/components/v2/pages/games/browse.ts'), '页面目录扫描面塌了');
+  const hits: string[] = [];
+  for (const f of files) {
+    const src = read(f);
+    for (const p of T02C_API_PATHS) if (src.includes(p)) hits.push(`${f} 出现 ${p}`);
+  }
+  assert.deepEqual(hits, [], '这些接口地址该只在 src/lib/v2/api.ts 里');
+  const api = read('src/lib/v2/api.ts');
+  for (const p of T02C_API_PATHS) assert.ok(api.includes(`'${p}`), `api.ts 里没有 ${p} —— 收编没做`);
+});
+
 test('接口:钱包余额原样是字符串(最小单位),客户端不换算', async () => {
   const s = stubFetch([{ status: 200, json: { ok: true, data: { currency: 'USD', balance: '12345678901234567890', display: '123456789012345678.90', pendingWithdrawal: '0.00' } } }]);
   try {
@@ -334,15 +383,49 @@ test('宽屏兜底样式只在没有 JS 判定时生效(T01b 的无条件那段�
 // 2026-12-19 实机:旧游戏页的 `.pc-side`(300px 宽、深色底)把 /v2 宽屏侧栏撑宽、涂黑、压住 logo。
 // 已撞且外壳在用的 → shell.css 必须有 `.w2 .x{…}` 护栏把旧属性拨回;已撞但 /v2 还没用的 → 记名,谁先用谁补护栏。
 
-/** 已撞、外壳在用、shell.css 已加护栏的类名。 */
-const OLD_CSS_GUARDED = ['pc-logo', 'pc-side'];
+/** 已撞、/v2 在用、shell.css 已加护栏的类名(T02c 加 pc-empty · pc-wallet)。 */
+const OLD_CSS_GUARDED = ['pc-empty', 'pc-logo', 'pc-side', 'pc-wallet'];
 /** 已撞、/v2 代码还没用到的类名(用到时本测试会红,先在 shell.css 补护栏再移到上面)。 */
-const OLD_CSS_PENDING = ['pc-empty', 'pc-footer'];
+const OLD_CSS_PENDING = ['pc-footer'];
+
+/**
+ * /v2 的 TSX 里实际写到 `className` 的类名(T02c 补盲区,D-680 ②):`className="a b"`、`className={'a'}`、
+ * `className={x ? 'a' : 'b'}`、模板串里的字面段都算(`${…}` 插值段不算)。设计稿没给某个类写规则时
+ * (如 `.pc-wallet`),w2.css 里没有它,只扫 w2.css 就看不到它撞了旧站。
+ */
+function tsxClassNames(src: string): Set<string> {
+  const out = new Set<string>();
+  const add = (s: string) => { for (const t of s.split(/\s+/)) if (/^-?[a-zA-Z_][\w-]*$/.test(t)) out.add(t); };
+  for (const m of src.matchAll(/className=(?:"([^"]*)"|'([^']*)'|\{)/g)) {
+    if (m[1] !== undefined || m[2] !== undefined) { add(m[1] ?? m[2]); continue; }
+    // `{…}` 表达式:按花括号配平取到结尾,再取其中的字符串 / 模板字面段
+    let depth = 1;
+    let i = (m.index ?? 0) + m[0].length;
+    const start = i;
+    for (; i < src.length && depth > 0; i++) {
+      if (src[i] === '{') depth++;
+      else if (src[i] === '}') depth--;
+    }
+    const expr = src.slice(start, i - 1);
+    for (const lit of expr.matchAll(/'([^']*)'|"([^"]*)"|`([^`]*)`/g)) add((lit[1] ?? lit[2] ?? lit[3] ?? '').replace(/\$\{[^}]*\}/g, ' '));
+  }
+  return out;
+}
+
+/** 撞名扫描的「/v2 这边」:w2.css 声明过的类 ∪ /v2 TSX 实际写到 className 的类。 */
+function v2ClassUniverse(): Set<string> {
+  const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '');
+  const w2Classes = new Set([...strip(read('src/components/v2/w2.css')).matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map((m) => m[1]));
+  const tsx = repoFiles(/^src\/(?:app\/v2|components\/v2)\/.*\.tsx$/);
+  assert.ok(tsx.includes('src/components/v2/pages/me/MePage.tsx') && tsx.includes('src/components/v2/shell/PcFrame.tsx'), 'TSX 扫描面塌了');
+  for (const f of tsx) for (const c of tsxClassNames(read(f))) w2Classes.add(c);
+  w2Classes.delete('w2');
+  return w2Classes;
+}
 
 function oldCssCollisions(): string[] {
   const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '');
-  const w2Classes = new Set([...strip(read('src/components/v2/w2.css')).matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map((m) => m[1]));
-  w2Classes.delete('w2');
+  const w2Classes = v2ClassUniverse();
   const files = repoFiles(/^src\/(?:app\/globals\.css|styles\/.*\.css)$/);
   assert.ok(files.includes('src/app/globals.css') && files.includes('src/styles/pc/game.css'), '旧样式扫描面塌了');
   const hit = new Set<string>();
@@ -373,6 +456,35 @@ test('旧站撞名:外壳在用的撞名类,shell.css 有 .w2 护栏把旧属性
   for (const decl of ['display:block', 'gap:normal', 'margin-right:0']) {
     assert.ok(rule('pc-logo').split(';').includes(decl), `.w2 .pc-logo 护栏缺「${decl}」`);
   }
+  // .pc-empty(T02c):旧 hall.css 把大厅宽屏空态变成纵向 flex(实机全属性比对差 display / flex-direction / align-items 三项)
+  for (const decl of ['display:block', 'flex-direction:row', 'align-items:normal', 'border:0 solid currentColor']) {
+    assert.ok(rule('pc-empty').split(';').includes(decl), `.w2 .pc-empty 护栏缺「${decl}」`);
+  }
+  // .pc-wallet(T02c 从 me.css 挪来,D-680 ②):旧顶栏余额胶囊把宽屏「我的钱包」卡压成 40px 高一行
+  for (const decl of ['display:block', 'height:auto', 'border:0', 'gap:normal', 'align-items:normal']) {
+    assert.ok(rule('pc-wallet').split(';').includes(decl), `.w2 .pc-wallet 护栏缺「${decl}」`);
+  }
+  const walletB = /^\.w2 \.pc-wallet b\{([^}]*)\}/m.exec(css)?.[1] ?? '';
+  for (const decl of ['font-size:inherit', 'font-variant-numeric:normal', 'letter-spacing:normal', 'color:inherit']) {
+    assert.ok(walletB.split(';').includes(decl), `.w2 .pc-wallet b 护栏缺「${decl}」`);
+  }
+});
+
+test('旧站撞名:护栏只有一处 —— 页面样式里不再各写一份(.pc-wallet 已从 me.css 挪进 shell.css)', () => {
+  const pageCss = repoFiles(/^src\/components\/v2\/pages\/.*\.css$/);
+  assert.ok(pageCss.includes('src/components/v2/pages/me/me.css'), '页面样式扫描面塌了');
+  for (const f of pageCss) {
+    const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const c of [...OLD_CSS_GUARDED, ...OLD_CSS_PENDING]) {
+      assert.ok(!new RegExp(`\\.${c}(?![\\w-])`).test(css), `${f} 里还有 .${c} 的规则 —— 撞名护栏只放 shell.css 一处`);
+    }
+  }
+});
+
+test('撞名扫描面:/v2 TSX 的 className 类名取得到(字面串 / 条件表达式 / 模板串字面段)', () => {
+  const got = tsxClassNames(`<a className="x1 x2" /><b className={on ? 'y1' : "y2"} /><c className={\`z1 \${k} z2\`} /><d className={cls} />`);
+  assert.deepEqual([...got].sort(), ['x1', 'x2', 'y1', 'y2', 'z1', 'z2']);
+  assert.ok(v2ClassUniverse().has('pc-wallet'), '扫描面里没有 pc-wallet —— 设计稿没写规则、只在 TSX 里出现的类没被收进来');
 });
 
 // 手机输入框渲染 16px(D-673 ⑨,PO 选 B):手机整页按 750 设计宽缩放(375 宽 zoom 0.5),所以写 32px;

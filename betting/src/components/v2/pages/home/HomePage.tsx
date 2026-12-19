@@ -13,23 +13,29 @@ import { fetchAwards, type V2AwardsState } from './awards';
  * 首页的「访客 / 已登录」与顶栏、底栏「我的」看的是同一份,不另判一次。
  *
  * 浏览器侧补两样(都在 `useEffect` 里,首渲染给确定的空态,水合安全):
- * · 近期获奖 `GET /api/feed?big=1`(访客也取:接口不要求登录);
+ * · 近期获奖(api.ts `v2BigWinsFeed`;访客也取:接口不要求登录);
  * · 站内信未读数 `GET /api/notifications`(只在已登录时取;失败 = 不显示角标,入口本身照旧「暂未开放」)。
  */
+/** 近期获奖:挂载后取一次(`enabled` 为 false 时不取)。首页与宽屏登录背后的首页共用这一份。 */
+function useAwards(enabled: boolean): V2AwardsState {
+  const [awards, setAwards] = useState<V2AwardsState>({ kind: 'loading' });
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    void fetchAwards().then((s) => { if (alive) setAwards(s); });
+    return () => { alive = false; };
+  }, [enabled]);
+  return awards;
+}
+
 export function HomePage({ banners }: { banners: V2BannerSlide[] }) {
   const { member } = useV2Surfaces();
   const loggedIn = member !== null;
-  const [awards, setAwards] = useState<V2AwardsState>({ kind: 'loading' });
+  const awards = useAwards(true);
   const [awardsPaused, setAwardsPaused] = useState(false);
   const [unread, setUnread] = useState(0);
 
   useV2Action('toggle-awards', () => setAwardsPaused((p) => !p));
-
-  useEffect(() => {
-    let alive = true;
-    void fetchAwards().then((s) => { if (alive) setAwards(s); });
-    return () => { alive = false; };
-  }, []);
 
   useEffect(() => {
     if (!loggedIn) { setUnread(0); return; }
@@ -45,5 +51,21 @@ export function HomePage({ banners }: { banners: V2BannerSlide[] }) {
         <HomeWide banners={banners} awards={awards} />
       </V2Wide>
     </>
+  );
+}
+
+/**
+ * 宽屏登录 / 注册弹窗背后的首页(T02c,设计稿 `pcAuth()`:首页宽屏视图上盖登录层)。
+ * 只在外壳判定为宽屏(`wide === true`)时渲染,手机画面与改前逐块一致(手机登录卡仍在 `#stage`,D-678 ①);
+ * 宽屏正文与首页同一个 `HomeWide`、横幅同一份服务端取数(`loadV2BannerSlides`)。登录层打开时外壳把背后设为不可交互。
+ */
+export function HomeWideBackdrop({ banners }: { banners: V2BannerSlide[] }) {
+  const { wide } = useV2Surfaces();
+  const awards = useAwards(wide === true);
+  if (wide !== true) return null;
+  return (
+    <V2Wide>
+      <HomeWide banners={banners} awards={awards} />
+    </V2Wide>
   );
 }

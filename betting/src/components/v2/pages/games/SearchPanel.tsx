@@ -10,7 +10,7 @@ import { maskedName } from './maskText';
 // 由大厅页的 `search` 动作经 `openPanel` 放进外壳的 `#panel`;结果的点击写 `data-action="game/<code>"`,
 // 交给大厅页同一个处理(已登录进游戏、未登录去登录),这里不另写一份。
 //
-// 取数走 `GET /api/games/browse`:
+// 取数走大厅接口(`src/lib/v2/api.ts` 的 `v2GamesBrowse`,经 `./browse` 的 `v2Browse`):
 //   · 关键字 ≥ 2 字 → `q=`,**全站搜**(平台口径,2026-08-14 拍板;接口此时忽略厅),分组胶囊在取回的结果里按分类筛;
 //   · 关键字 < 2 字 → 按厅浏览:「全部」= 全部游戏,其余 = 该分组对应的平台厅(对不上的分组没有结果)。
 

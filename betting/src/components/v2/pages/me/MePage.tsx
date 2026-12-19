@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { useV2Action, useV2Surfaces, V2Wide } from '@/components/v2/common/V2Surfaces';
@@ -208,8 +208,16 @@ function MoreRow({ cls, action, icon, label }: { cls: string; action: string; ic
 function MeWide({ name, joinNote, vip, balance, hidden, period, profit }: ViewProps) {
   const shortcuts: Array<[string, string]> = [['资金明细', '342ad'], ['投注记录', '88b6c'], ['盈亏报表', '122e2'], ['钱包管理', '0d699']];
   const actions: Array<[string, string, string]> = [['充值', 'recharge', 'wallet-deposit'], ['提款', 'withdraw', 'info/提款'], ['转账', '36ebe', 'info/转账']];
+  // 外框(T02c,D-680 ③):设计稿账户页的宽屏骨架是 `.pc-frame.pc-profile-frame`(`pcDraw()`;顶栏下边距 13→20px 等,
+  // 规则在 w2.css)。骨架属外壳 `PcFrame`,本页挂载时给它挂上这个类、卸载时摘掉;只在浏览器里跑(`V2Wide` 首渲染为 null)。
+  const root = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const frame = root.current?.closest('.pc-frame');
+    frame?.classList.add('pc-profile-frame');
+    return () => frame?.classList.remove('pc-profile-frame');
+  }, []);
   return (
-    <main className="pc-profile" aria-labelledby="pc-profile-title">
+    <main ref={root} className="pc-profile" aria-labelledby="pc-profile-title">
       <V2PcTitle title="个人中心" id="pc-profile-title" />
       <section className="pc-vip" aria-label="会员信息与 VIP 特权">
         <div className="profile-id"><Img src="75878.webp" className="" /><div><h2>{name}</h2><p>{joinNote}</p></div></div>
