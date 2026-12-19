@@ -106,6 +106,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { repoShape } from './repo-shape.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -441,9 +442,10 @@ export function collectLedgerSources(root = ROOT, { ref } = {}) {
   const unreadable = [];
 
   // 项目相对仓库根的前缀(如 `betting/`;项目就在仓库根时为空串)。已提交来源与各 worktree 都按它找项目目录。
+  // 取法收敛到 `repo-shape.mjs`(T00d):同一份 `--show-prefix` + 归一,环境用本文件剥过 GIT_* 的那份(与下面的 git 命令一致)。
   let prefix = '';
   try {
-    prefix = git(root, ['rev-parse', '--show-prefix']).trim();
+    prefix = repoShape(root, { env: gitEnv() }).prefix;
   } catch (e) {
     unreadable.push({ where: 'git rev-parse --show-prefix', why: firstLineOf(e) });
   }
