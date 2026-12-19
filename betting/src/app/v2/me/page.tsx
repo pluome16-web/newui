@@ -1,0 +1,55 @@
+import { redirect } from 'next/navigation';
+import { requirePlayerUiV2 } from '../gate';
+import { signedInHere } from '../(auth)/signedIn';
+import { getCurrentUser } from '@/lib/auth';
+import { resolveTenant, tenantBrandName, tenantTzOffsetMin } from '@/lib/tenant';
+import { vipCenterView } from '@/lib/vipView';
+import { xpDisplay } from '@/lib/playerRewardsSpec';
+import { v2LoginHref } from '@/lib/v2/nextPath';
+import { v2JoinDay, v2JoinNote, v2MeVip, type V2MeVip } from '@/components/v2/pages/me/meView';
+import { MePage } from '@/components/v2/pages/me/MePage';
+import '@/components/v2/pages/me/me.css';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: '我的' };
+
+const ME = '/v2/me';
+
+// /v2 个人中心(P4;设计稿 me 视图 + 宽屏 `pcProfile()`)。第一句调开关闸(理由见 `../gate.ts`)。
+//
+// **需登录,服务端判**:与外壳、登录页同一口径 `signedInHere`(会话租户 = 本域名租户;停用账号 / 停用租户 = 未登录),
+// 不在这里另写一份。未登录 → `/v2/login?next=%2Fv2%2Fme`。底栏「我的」的未登录跳转只是省一跳,不能代替这道闸。
+//
+// 取数(都只读):用户名 `displayName || username`(旧「我的」同一取法)· 加入天数按租户时区服务端算整句 ·
+// VIP 等级与升级进度走 VIP 中心 `vipCenterView`(取不到 → VIP 卡不画,写服务端日志)。余额用外壳布局已取的那一份
+//(`useV2Surfaces().member.balance`),刷新走 `v2Wallet`。
+export default async function V2MePage() {
+  await requirePlayerUiV2();
+  if (!(await signedInHere())) redirect(v2LoginHref(ME));
+  const [user, tenant] = await Promise.all([getCurrentUser(), resolveTenant()]);
+  // 「是不是本域名租户的会话」只由 signedInHere 判(上一行);这里只为收窄类型(两次之间会话被删的极端情况同样去登录)。
+  if (!user || !tenant) redirect(v2LoginHref(ME));
+
+  const now = new Date();
+  const joinNote = v2JoinNote(tenantBrandName(tenant), v2JoinDay(user.createdAt, now, tenantTzOffsetMin(tenant)));
+
+  let vip: V2MeVip | null = null;
+  try {
+    const view = await vipCenterView(tenant, user);
+    if (view.enabled) {
+      const tier = view.tiers.find((t) => t.level === view.level) ?? view.tiers[0];
+      vip = v2MeVip({
+        level: view.level,
+        xpCents: view.xpCents,
+        currentThresholdCents: tier?.xpThresholdCents ?? 0n,
+        nextTier: view.nextTier,
+        toNextXpCents: view.toNextXpCents,
+        xpDisplay,
+      });
+    }
+  } catch (e) {
+    console.error('[playerUiV2] 个人中心取 VIP 进度失败,VIP 卡不画', e);
+  }
+
+  return <MePage name={user.displayName || user.username} joinNote={joinNote} vip={vip} />;
+}

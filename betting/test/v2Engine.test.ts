@@ -51,10 +51,11 @@ test('暂未开放:统一文案就是「暂未开放」', () => {
   assert.equal(COMING_SOON_TEXT, '暂未开放');
 });
 
-test('暂未开放:「收回额度」recover 不在表里(等 PO,plan §7 HS2-①)', () => {
-  assert.equal(comingSoonFor('recover'), null);
-  assert.equal(comingSoonFor('info/收回额度'), null, '收回额度被加进了映射表 —— 它要不要弹提示在等 PO');
-  assert.deepEqual(v2ActionTarget('recover', true), { kind: 'page' }, '公共分派接了 recover 的点击 —— 本单不接,留给 P4');
+test('暂未开放:「收回额度」recover 弹「暂未开放」,标题「收回额度」(PO D-673 ③,P4 加)', () => {
+  assert.deepEqual(comingSoonFor('recover'), { title: '收回额度', text: COMING_SOON_TEXT }, 'recover 没映射到「暂未开放」');
+  assert.deepEqual(v2ActionTarget('recover', true), { kind: 'comingSoon', title: '收回额度', text: COMING_SOON_TEXT }, '公共分派没接 recover');
+  assert.equal(comingSoonFor('info/收回额度'), null, '收回额度只认 recover 这个动作,不进 18 种 info 名称表');
+  for (const bad of ['recover/', 'Recover', 'recoverx', 'toString', '__proto__']) assert.equal(comingSoonFor(bad), null, bad);
 });
 
 test('暂未开放:随手造的 info/不存在 与非 info 动作不命中', () => {

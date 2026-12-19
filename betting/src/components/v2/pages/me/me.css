@@ -1,0 +1,14 @@
+/* /v2 个人中心(P4)的样式补丁,选择器都在 `.w2` 之下。差异记在 closing-diff-P4.md。 */
+/* 手机 VIP 卡两枚等级徽章 + 「查看详情」:设计稿 22 / 21.15 / 23.08 设计像素(375 宽渲染 11 / 10.6 / 11.5px)→ 24(渲染 12px),PO 中文显示规范渲染 ≥ 12px */
+.w2 .profile-board .f304,.w2 .profile-board .f308,.w2 .profile-board .f299{font-size:24px}
+/* 宽屏升级进度条:设计稿写死 66.667%(演示值),改读页面给的真实进度 */
+.w2 .pc-profile .profile-upgrade span:before{width:var(--v2-progress,0%)}
+/* 旧站撞名护栏:旧电脑端 `src/styles/pc/shell.css` 有裸选择器 `.pc-wallet`(顶栏余额胶囊:flex、高 38px、描边、gap)与 `.pc-wallet b`,
+   根布局无条件引入,≥1024px 落进本页「我的钱包」卡 —— 实机量到卡高 241→40、余额 / 按钮 / 快捷入口挤成一行把页面撑出右边。
+   `test/v2Engine.test.ts`「旧站撞名」只扫 w2.css 声明过的类,设计稿没给 `.pc-wallet` 写规则,所以那张清单看不到它;
+   外壳的 shell.css 不在本单写面,护栏先放这里,把旧属性拨回设计稿的块级卡片(背景 / 圆角 / 内边距由 `.w2 .pc-profile section` 给)。 */
+.w2 .pc-profile .pc-wallet{display:block;height:auto;border:0;gap:normal;align-items:normal}
+.w2 .pc-profile .pc-wallet b{font-size:inherit;font-variant-numeric:normal;letter-spacing:normal;color:inherit}
+/* 页底让出底栏:设计稿画面底下接着一段站点页脚(`#stage .pc-footer`,padding-bottom = 底栏高)把「退出登录」托出底栏;
+   页脚在旧站撞名待护栏清单里(`pc-footer`,本单不用)。本画面正文是绝对定位(`.f286`),padding 撑不高画面,所以用外边距让出底栏高 */
+.w2 #stage .board.profile-board{margin-bottom:var(--dock-space)}
