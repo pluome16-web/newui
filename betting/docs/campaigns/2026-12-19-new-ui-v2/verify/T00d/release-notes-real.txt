@@ -1,0 +1,40 @@
+Fly 是「推什么发什么」,所以**退回 = 做一个与改动前代码一模一样的新提交,再推一次**。
+
+在仓库根目录执行。命令会在旁边新建工作树 `../rollback-1c44b47` 并在里面操作,**不碰你当前目录里的任何改动** ——
+在当前目录直接 `git restore … -- .` 会把还没提交的改动一起抹掉。
+
+```bash
+git fetch origin
+git log --oneline ce5eaf9..origin/master   # ← 除了发布说明那一个提交还有别的 = 之后又有人推过,停,先报 PO
+git worktree add -b rollback/1c44b47 ../rollback-1c44b47 origin/master
+cd ../rollback-1c44b47
+git restore --source=1c44b47 --staged --worktree -- .
+git commit -m "退回到 1c44b47"
+git push origin HEAD:master   # 再次触发自动部署,回到改动前的行为
+```
+
+**第二行的输出要看**:列出的是本次发布之后远端又多出来的提交。正常只有发布说明那一个;
+还有别的,说明另一位开发在我们之后推过,照这样退会把他的提交一起抹掉 —— 停下,先报 PO。
+
+推完回到原目录清理:`cd - && git worktree remove ../rollback-1c44b47`。
+
+**不要用 `git revert <起>..<止>`**:区间里有合并提交时(本仓库推 master 的常态),它会先撤掉后面的普通提交、
+再撞上合并提交报错停下,停在「撤了一半」的状态(2026-09-14 实测)。上面的写法只看旧提交长什么样,与区间形状无关。
+
+也不要 `reset --hard` + 强推:强推会让别人的本地与远端分叉;新提交留痕,要撤销这次退回就再恢复一次。
+
+本次 `prisma/schema.prisma` 没变:退回后的代码与上一版本完全一致,它当初过过测试闸,**不用带 CI 逃生口**。
+
+## 6. 本次改动清单(自动生成,供排查用)
+
+- 提交 3 个 · 文件 10 个
+- 分布:测试 4 · 文档 2
+
+<details><summary>逐条提交</summary>
+
+- ce5eaf9 T00d: 发布说明 --name-only 关掉路径加引号,中文名文件不再被当成项目外路径丢掉
+- 73fd175 T00d: 更新日志检查与发布说明生成器按仓库形状取路径(L-217)
+- 6778d80 派单:/v2 T00d;L-221(工作区删除带走物证)
+
+</details>
+EXIT=0
