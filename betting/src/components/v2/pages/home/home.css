@@ -1,0 +1,8 @@
+/* /v2 首页(P2)的字号下限:设计稿里渲染不到 12px 的三处,按 PO 中文显示规范(渲染 ≥ 12px)抬上来。
+   只改字号,别的一律照设计稿;每条都比 w2.css 里同一元素的规则多一层类,保证压得住。差异记在 closing-diff-P2.md 第 15–16 条。 */
+/* 顶栏口号「小梦想 大乐透」:设计稿 17.68 设计像素(手机整页缩放 0.5 → 8.84px)→ 24(渲染 12px) */
+.w2 .home-board .f13>.f14{font-size:24px}
+/* 消息未读角标数字:设计稿 18 设计像素(渲染 9px)→ 24(渲染 12px) */
+.w2 .home-board .unread-badge .f138{font-size:24px}
+/* 宽屏 APP 下载卡小字:设计稿 3.57cqw,1440 下 11.37px → 兜到 12px(同外壳 `.pc-promo span` 的做法) */
+.w2 .pc-feature-rail .pc-download small{font-size:max(12px,3.57cqw)}
