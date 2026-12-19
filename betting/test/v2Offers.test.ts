@@ -8,6 +8,7 @@ import {
   type V2OfferSource,
 } from '../src/components/v2/pages/offers/offersView';
 import { regionFrom } from './sliceAt';
+import { repoFiles } from './scanFiles';
 
 // /v2 优惠页(战役「新玩家前端 /v2 接入」P4):状态词沿用旧活动页 · 结束时刻按新加坡时区 · 倒计时 · 分类筛选 · 页面接线。
 // 纯函数两个方向断;接线单独成条(函数写对、接错地方,故障形态一样)。
@@ -155,4 +156,16 @@ test('接线:倒计时首渲染用服务端给的剩余毫秒,挂载后才按秒
 test('接线:设计稿演示图与演示站标不搬(活动图字段平台没有,D-670 ③ M8)', () => {
   const src = code(read(VIEW));
   for (const demo of ['09556', 'b242c', '80c18', '910b0', 'promo0', 'promo1']) assert.ok(!src.includes(demo), `搬了演示素材 ${demo}`);
+});
+
+// ── 外框(T02c 返修,D-682):设计稿 isAccountPage = 优惠 + 个人中心,两页骨架都挂 pc-profile-frame ──────────
+
+test('外框:优惠页宽屏正文挂载时给外壳 .pc-frame 挂 pc-profile-frame、卸载时摘掉;挂类 / 摘类全 /v2 只有这一份', () => {
+  const src = code(read(VIEW));
+  const hook = regionFrom(src, 'export function useV2ProfileFrame', '\n}\n', 'useV2ProfileFrame');
+  assert.match(hook, /useLayoutEffect\(\(\) => \{\s+const frame = root\.current\?\.closest\('\.pc-frame'\);\s+frame\?\.classList\.add\('pc-profile-frame'\);\s+return \(\) => frame\?\.classList\.remove\('pc-profile-frame'\);\s+\}, \[\]\);/);
+  const wide = src.slice(src.indexOf('function OffersWide'));
+  assert.match(wide, /const root = useV2ProfileFrame<HTMLElement>\(\);\s+return \(\s+<main ref=\{root\} className="pc-offers"/, '优惠页宽屏正文没挂外框');
+  const users = repoFiles(/^src\/(?:app\/v2|components\/v2)\/.*\.tsx?$/).filter((f) => /classList\.add\('pc-profile-frame'\)/.test(read(f)));
+  assert.deepEqual(users, [VIEW], '挂 pc-profile-frame 的写法不止一份');
 });

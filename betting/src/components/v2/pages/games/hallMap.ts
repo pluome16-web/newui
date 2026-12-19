@@ -1,4 +1,4 @@
-// /v2 游戏大厅的**纯判定**(P3):设计稿分类 ↔ 平台厅、回跳游戏、取数地址。无 IO,客户端与服务端都能 import。
+// /v2 游戏大厅的**纯判定**(P3):设计稿分类 ↔ 平台厅、回跳游戏(取数地址 `v2BrowseUrl` 在 `src/lib/v2/api.ts`,T02c)。无 IO,客户端与服务端都能 import。
 //
 // ── 设计稿分类 ↔ 平台厅(data-map §3 M5,本单定)──────────────────────────────
 // 设计稿七个分类(`V2_GAME_CATEGORIES`)各对一个平台**内置分类的稳定 key**(`src/lib/gameCategories.ts`
@@ -82,18 +82,6 @@ export const V2_WIDE_PAGE = 30;
 export const V2_MOBILE_PAGE = 60;
 /** 搜索面板一次取几款(接口上限 120)。 */
 export const V2_SEARCH_LIMIT = 120;
-
-/** `GET /api/games/browse` 的地址(参数原样交给接口,接口按 Host 定租户)。 */
-export function v2BrowseUrl(p: { hall?: string | null; sub?: string | null; q?: string | null; offset?: number; limit?: number }): string {
-  const sp = new URLSearchParams();
-  if (p.hall) sp.set('hall', p.hall);
-  if (p.sub) sp.set('sub', p.sub);
-  if (p.q) sp.set('q', p.q);
-  if (p.offset) sp.set('offset', String(p.offset));
-  if (p.limit) sp.set('limit', String(p.limit));
-  const qs = sp.toString();
-  return qs ? `/api/games/browse?${qs}` : '/api/games/browse';
-}
 
 /** 宽屏分页条显示哪几个页码(设计稿全列;厅里上千款时会排出几十个,这里取当前页前后共至多 9 个)。 */
 export function v2PageWindow(page: number, count: number, span = 9): number[] {

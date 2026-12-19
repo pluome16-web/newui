@@ -12,7 +12,11 @@ export type V2Result<T> = { ok: true; data: T } | { ok: false; status: number; m
 /** 网络不通 / 响应不是 JSON 时给玩家看的话(接口没机会说话的情形)。 */
 export const V2_NETWORK_ERROR = '网络异常,请稍后再试';
 
-async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<V2Result<T>> {
+/**
+ * 唯一的请求函数。`accept` 是可选的形状闸:接口回了 `ok:true` 但 `data` 不是调用方要的形状时,
+ * 按失败返回(状态码照实,话术同网络错误)—— 页面不会拿到一个半空的对象。
+ */
+async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown, accept?: (data: unknown) => boolean): Promise<V2Result<T>> {
   let res: Response;
   try {
     res = await fetch(url, {
@@ -32,7 +36,7 @@ async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown): Pro
     json = null;
   }
   const rec = json && typeof json === 'object' ? (json as Record<string, unknown>) : null;
-  if (res.ok && rec && rec.ok === true) return { ok: true, data: rec.data as T };
+  if (res.ok && rec && rec.ok === true && (!accept || accept(rec.data))) return { ok: true, data: rec.data as T };
   const message = rec && typeof rec.error === 'string' && rec.error ? rec.error : V2_NETWORK_ERROR;
   return { ok: false, status: res.status, message };
 }
@@ -85,4 +89,46 @@ export type V2Notifications = {
 };
 export function v2Notifications() {
   return call<V2Notifications>('GET', '/api/notifications');
+}
+
+// ── 页面单收编进来的三个接口(T02c;原先散在页面目录里各写一份 fetch)─────────────
+
+/** `GET /api/feed?big=1` 里 /v2 用得到的字段(金额是 `fromMinorUnits` 出来的小数串,展示走 `@/lib/money`)。 */
+export type V2FeedItem = {
+  id: string;
+  game: string;
+  gameCode: string;
+  player: string;
+  currency: string;
+  bet: string;
+  payout: string;
+  multiplier: number;
+};
+/** 近期大奖(首页「近期获奖」)。`feed` 不是数组按失败返回。 */
+export function v2BigWinsFeed() {
+  return call<{ feed: V2FeedItem[] }>('GET', '/api/feed?big=1', undefined, (d) => Array.isArray((d as { feed?: unknown } | null)?.feed));
+}
+
+/** `GET /api/auth/referral-code/prefill`:注册时会回落绑上的那个推广码(没有则 `code` 为空 / 缺省)。 */
+export function v2ReferralPrefill() {
+  return call<{ code?: unknown }>('GET', '/api/auth/referral-code/prefill');
+}
+
+/** `GET /api/games/browse` 的查询参数(大厅翻页 / 厂商筛选 / 搜索)。 */
+export type V2BrowseQuery = { hall?: string | null; sub?: string | null; q?: string | null; offset?: number; limit?: number };
+/** 大厅接口地址:空参数不拼,`offset` / `limit` 为 0 也不拼(接口自有默认)。 */
+export function v2BrowseUrl(p: V2BrowseQuery): string {
+  const sp = new URLSearchParams();
+  if (p.hall) sp.set('hall', p.hall);
+  if (p.sub) sp.set('sub', p.sub);
+  if (p.q) sp.set('q', p.q);
+  if (p.offset) sp.set('offset', String(p.offset));
+  if (p.limit) sp.set('limit', String(p.limit));
+  const qs = sp.toString();
+  return qs ? `/api/games/browse?${qs}` : '/api/games/browse';
+}
+/** 接口原样的一页(条目字段由页面收成自己的形状)。`data` 不是对象按失败返回。 */
+export type V2BrowseRaw = { items?: unknown[]; total?: number; nextOffset?: number | null };
+export function v2GamesBrowse(p: V2BrowseQuery) {
+  return call<V2BrowseRaw>('GET', v2BrowseUrl(p), undefined, (d) => Boolean(d) && typeof d === 'object');
 }

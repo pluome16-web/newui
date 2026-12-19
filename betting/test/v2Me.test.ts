@@ -177,14 +177,29 @@ test('收回额度 / info/* / 充值:本页不接,由外壳弹「暂未开放」
   assert.match(code(read(VIEW)), /data-action="recover"/, '收回额度按钮没画');
 });
 
-test('旧站撞名:旧电脑端裸选择器 .pc-wallet 会落进宽屏「我的钱包」卡,me.css 有 .w2 护栏把它拨回块级卡片', () => {
+// T02c(D-680 ②):护栏从 me.css 挪进外壳 shell.css 的撞名护栏节,登记在 v2Engine 的 OLD_CSS_GUARDED,声明由那边逐条钉;
+// 这里保留前置(旧裸选择器还在、本页还用这个类)并钉住「挪走了」—— me.css 里不许再留一份。
+test('旧站撞名:旧电脑端裸选择器 .pc-wallet 会落进宽屏「我的钱包」卡,护栏在 shell.css(T02c 从 me.css 挪过去)', () => {
   // 前置:旧样式里那条裸选择器还在(哪天删了,这条护栏就能一起删)。
   const old = read('src/styles/pc/shell.css').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(old, /(^|[\s}])\.pc-wallet\s*\{[^}]*display:\s*flex[^}]*height:\s*38px/, '前置失败:旧 shell.css 已没有裸 .pc-wallet,护栏可以删');
   assert.match(read(VIEW), /<section className="pc-wallet"/, '宽屏钱包卡不再用 .pc-wallet,护栏可以删');
-  const css = read('src/components/v2/pages/me/me.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const rule = css.match(/\.w2 \.pc-profile \.pc-wallet\{([^}]*)\}/)?.[1] ?? '';
+  const shell = read('src/components/v2/shell/shell.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = shell.match(/^\.w2 \.pc-wallet\{([^}]*)\}/m)?.[1] ?? '';
   for (const decl of ['display:block', 'height:auto', 'border:0', 'gap:normal', 'align-items:normal']) {
-    assert.ok(rule.includes(decl), `me.css 的 .pc-wallet 护栏少了 ${decl}(旧 shell.css 的 flex / 38px 高 / 描边会漏进来)`);
+    assert.ok(rule.split(';').includes(decl), `shell.css 的 .pc-wallet 护栏少了 ${decl}(旧 shell.css 的 flex / 38px 高 / 描边会漏进来)`);
   }
+  const me = read('src/components/v2/pages/me/me.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/\.pc-wallet/.test(me), 'me.css 里还留着一份 .pc-wallet 护栏');
+});
+
+test('外框(T02c,D-680 ③ · D-682):宽屏账户页挂上设计稿 pc-profile-frame —— 与优惠页共用 useV2ProfileFrame 一份', () => {
+  const src = code(read(VIEW));
+  const wide = src.slice(src.indexOf('function MeWide'), src.indexOf('export function MePage'));
+  assert.match(wide, /const root = useV2ProfileFrame<HTMLElement>\(\);/);
+  assert.match(wide, /<main ref=\{root\} className="pc-profile"/);
+  assert.match(src, /import \{ V2PcTitle, useV2ProfileFrame \} from '\.\.\/offers\/OffersPage';/);
+  assert.ok(!/classList\.(add|remove)\('pc-profile-frame'\)/.test(src), '个人中心又自己写了一份挂类 / 摘类');
+  // 外框的规则就是设计稿那三条(w2.css,来源 pc-h5.html),本单不另写
+  assert.match(read('src/components/v2/w2.css'), /^\.w2 \.pc-profile-frame \.pc-head\{margin-bottom:20px\}$/m);
 });

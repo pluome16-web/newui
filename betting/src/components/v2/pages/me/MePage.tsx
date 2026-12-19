@@ -7,7 +7,7 @@ import { useV2Action, useV2Surfaces, V2Wide } from '@/components/v2/common/V2Sur
 import { v2Wallet } from '@/lib/v2/api';
 import { formatUsdCents } from '@/lib/money';
 import { copyText } from '@/components/ui/clipboard';
-import { V2PcTitle } from '../offers/OffersPage';
+import { V2PcTitle, useV2ProfileFrame } from '../offers/OffersPage';
 import { useV2Logout } from './useV2Logout';
 import { V2_BALANCE_MASK, V2_ME_PERIODS, v2SignedUsdCents, type V2MeProfit, type V2MeVip } from './meView';
 
@@ -208,8 +208,10 @@ function MoreRow({ cls, action, icon, label }: { cls: string; action: string; ic
 function MeWide({ name, joinNote, vip, balance, hidden, period, profit }: ViewProps) {
   const shortcuts: Array<[string, string]> = [['资金明细', '342ad'], ['投注记录', '88b6c'], ['盈亏报表', '122e2'], ['钱包管理', '0d699']];
   const actions: Array<[string, string, string]> = [['充值', 'recharge', 'wallet-deposit'], ['提款', 'withdraw', 'info/提款'], ['转账', '36ebe', 'info/转账']];
+  // 外框:与优惠页共用 `useV2ProfileFrame`(OffersPage.tsx,D-682)。
+  const root = useV2ProfileFrame<HTMLElement>();
   return (
-    <main className="pc-profile" aria-labelledby="pc-profile-title">
+    <main ref={root} className="pc-profile" aria-labelledby="pc-profile-title">
       <V2PcTitle title="个人中心" id="pc-profile-title" />
       <section className="pc-vip" aria-label="会员信息与 VIP 特权">
         <div className="profile-id"><Img src="75878.webp" className="" /><div><h2>{name}</h2><p>{joinNote}</p></div></div>

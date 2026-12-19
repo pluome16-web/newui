@@ -1,26 +1,15 @@
-// /v2 首页「近期获奖」的取数与展示换算(P2)。客户端可直接 import:只用 `fetch` 与 `@/lib/money`。
+// /v2 首页「近期获奖」的取数与展示换算(P2)。客户端可直接 import:只引 `@/lib/v2/api` 与 `@/lib/money`。
 //
-// 来源只有一个:现有接口 `GET /api/feed?big=1`(`src/app/api/feed/route.ts`)—— 租户按请求 Host 定、
+// 来源只有一个:现有的近期大奖接口(请求收在 `src/lib/v2/api.ts` 的 `v2BigWinsFeed`,T02c)—— 租户按请求 Host 定、
 // 玩家名在接口里已打码成「前两字 + ***」、按租户配置的大奖倍数过滤。本文件**不另算任何口径**:
 // 不重新过滤倍数、不重新打码、不推算接口没给的数(如盈亏);只把接口给的小数串换成展示串。
 // 接口只覆盖自研游戏的对局(`GameRound`),三方游戏的大奖不在里面(见 closing-diff-P2.md)。
-//
-// `src/lib/v2/api.ts` 没有包这个接口(T02 只包了认证 / 资料 / 钱包 / 站内信);这里按它同一个结果约定
-// (`{ ok, data } | { ok:false, status, message }`、不重试)写一份,由补丁单收进 `api.ts`。
 
 import { formatUsd } from '@/lib/money';
+import { v2BigWinsFeed, type V2FeedItem } from '@/lib/v2/api';
 
-/** 接口 `feed` 数组里本页用得到的字段(金额是 `fromMinorUnits` 出来的小数串)。 */
-export type V2FeedItem = {
-  id: string;
-  game: string;
-  gameCode: string;
-  player: string;
-  currency: string;
-  bet: string;
-  payout: string;
-  multiplier: number;
-};
+/** 接口 `feed` 数组里本页用得到的字段(形状定义在 api.ts,这里转出,原有 import 不变)。 */
+export type { V2FeedItem };
 
 /** 一张获奖卡要显示的东西 —— 全是展示串,组件不再拼符号。 */
 export type V2AwardCard = {
@@ -60,14 +49,12 @@ export type V2AwardsState = { kind: 'loading' } | { kind: 'ready'; cards: V2Awar
 export const AWARDS_EMPTY_TEXT = '暂无近期获奖';
 export const AWARDS_FAILED_TEXT = '近期获奖加载失败,请稍后再试';
 
-/** 浏览器侧取一次 `/api/feed?big=1`。失败不重试、不抛,返回 `failed`。 */
+/** 浏览器侧取一次近期大奖(api.ts `v2BigWinsFeed`)。失败不重试、不抛,返回 `failed`。 */
 export async function fetchAwards(): Promise<V2AwardsState> {
   try {
-    const res = await fetch('/api/feed?big=1', { credentials: 'same-origin', cache: 'no-store' });
-    const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: { feed?: unknown } } | null;
-    const feed = json?.ok === true && Array.isArray(json.data?.feed) ? (json.data.feed as V2FeedItem[]) : null;
-    if (!res.ok || !feed) return { kind: 'failed' };
-    return { kind: 'ready', cards: toAwardCards(feed) };
+    const r = await v2BigWinsFeed();
+    if (!r.ok) return { kind: 'failed' };
+    return { kind: 'ready', cards: toAwardCards(r.data.feed) };
   } catch {
     return { kind: 'failed' };
   }

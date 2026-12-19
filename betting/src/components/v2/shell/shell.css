@@ -27,6 +27,19 @@
    清单由 test/v2Engine.test.ts「旧站撞名」那条钉住:旧样式再出现与设计稿同名的裸类名,测试就红。 */
 .w2 .pc-side{right:auto;bottom:auto;width:auto;min-height:auto;z-index:auto;border-left:0 solid currentColor;background:none;transition:all 0s ease 0s}
 .w2 .pc-logo{display:block;align-items:normal;gap:normal;margin-right:0;flex:0 1 auto}
+/* T02c 补两条:
+   - hall.css `.pc-empty`(旧大厅空厅态):display:flex、flex-direction:column、align-items:center、border:1px dashed var(--line2) ……
+     → 大厅宽屏空态(设计稿 `pcResults()` 的 `.pc-empty`)变成纵向 flex,按钮失去「块级 + margin:auto 居中」的排法。
+     实机 1440 全属性比对(设计稿原件 vs /v2 同视口)差三项:display / flex-direction / align-items;border 因 .w2 里
+     没有 --line2 此刻算不出值(实测与设计稿同为 0 solid),仍按设计稿计算值(0 solid currentColor)一并拨回,免得哪天变量有了值冒出虚线框。
+     padding / 圆角 / 底色 / 居中文字 w2.css 的 `.w2 .pc-empty` 已按设计稿写,不重复。
+   - shell.css `.pc-wallet`(旧顶栏余额胶囊)与 `.pc-wallet b`:display:flex、高 38px、描边、gap、b 的字号 / 等宽数字 ……
+     → 宽屏「我的钱包」卡 241→40px、内容挤成一行(P4 实测,D-680 ②)。护栏原在 me.css,T02c 挪到这里;
+     撞名扫描补上「/v2 TSX 实际写到的类」后它在清单里(设计稿没给 `.pc-wallet` 写规则,只扫 w2.css 时看不到)。
+     其余属性(背景 / 圆角 / 内边距)由 `.w2 .pc-profile section` 给,这里只拨旧的。 */
+.w2 .pc-empty{display:block;flex-direction:row;align-items:normal;border:0 solid currentColor}
+.w2 .pc-wallet{display:block;height:auto;border:0;gap:normal;align-items:normal}
+.w2 .pc-wallet b{font-size:inherit;font-variant-numeric:normal;letter-spacing:normal;color:inherit}
 
 /* ── 旧站全局基础样式拨回(T02b 修)──
    与上面的撞名不同:这里是旧站给**元素**(html / img / button / input)设的基础样式,来源是 src/app/globals.css 的

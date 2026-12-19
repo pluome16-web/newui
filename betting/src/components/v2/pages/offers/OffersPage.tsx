@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useV2Action, useV2Surfaces, V2Wide } from '@/components/v2/common/V2Surfaces';
@@ -174,9 +174,25 @@ export function V2PcTitle({ title, id }: { title: string; id: string }) {
   );
 }
 
+/**
+ * 账户页外框(T02c,D-680 ③ · D-682):设计稿 `isAccountPage`(优惠 + 个人中心)的宽屏骨架是 `.pc-frame.pc-profile-frame`
+ * (顶栏下边距 13→20px 等,规则在 w2.css)。骨架属外壳 `PcFrame`;页面宽屏正文挂载时给它挂上这个类、卸载时摘掉。
+ * 两页共用这一份(个人中心从这里引,同 `V2PcTitle`)。只在浏览器里跑:宽屏正文在 `V2Wide` 里,首渲染为 null。
+ */
+export function useV2ProfileFrame<T extends HTMLElement>() {
+  const root = useRef<T>(null);
+  useLayoutEffect(() => {
+    const frame = root.current?.closest('.pc-frame');
+    frame?.classList.add('pc-profile-frame');
+    return () => frame?.classList.remove('pc-profile-frame');
+  }, []);
+  return root;
+}
+
 function OffersWide({ cards, failed, elapsed }: { cards: V2OfferCard[]; failed: boolean; elapsed: number }) {
+  const root = useV2ProfileFrame<HTMLElement>();
   return (
-    <main className="pc-offers" aria-labelledby="pc-offers-title">
+    <main ref={root} className="pc-offers" aria-labelledby="pc-offers-title">
       <V2PcTitle title="优惠活动" id="pc-offers-title" />
       {failed || cards.length === 0 ? (
         <div className="pc-offer-grid">

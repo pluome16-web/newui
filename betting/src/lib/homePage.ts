@@ -95,7 +95,7 @@ export interface HomeData {
 const imgUrl = (id: string) => `/api/games/image/${id}`;
 
 /** Banner 的四张图回退链(与旧首页同一份:桌面暗→桌面亮;移动亮→桌面亮;移动暗→移动亮→桌面暗→桌面亮)。 */
-function bannerSlides(rows: Awaited<ReturnType<typeof getEnabledBanners>>): BannerSlide[] {
+export function bannerSlides(rows: Awaited<ReturnType<typeof getEnabledBanners>>): BannerSlide[] {
   return rows
     .filter((b) => b.imageDeskLightId) // 桌面亮色图必有;异常缺图的行跳过,避免开天窗
     .map((b) => {

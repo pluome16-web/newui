@@ -5,11 +5,11 @@ import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { V2SurfacesProvider, type V2Member } from '../src/components/v2/common/V2Surfaces';
-import { HomePage } from '../src/components/v2/pages/home/HomePage';
+import { HomePage, HomeWideBackdrop } from '../src/components/v2/pages/home/HomePage';
 import { HomeMobile, type HomeMobileProps } from '../src/components/v2/pages/home/HomeMobile';
 import { HomeWide } from '../src/components/v2/pages/home/HomeWide';
 import {
-  AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, formatMultiplier, toAwardCards, unreadBadgeText, unreadLabel,
+  AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, fetchAwards, formatMultiplier, toAwardCards, unreadBadgeText, unreadLabel,
   type V2AwardsState, type V2FeedItem,
 } from '../src/components/v2/pages/home/awards';
 import { formatUsd } from '../src/lib/money';
@@ -19,6 +19,8 @@ import { repoFiles } from './scanFiles';
 // 所以这里看到的就是「首渲染给确定的空态」那一帧)。浏览器侧取数(近期获奖 / 未读数)的接线另用源码断言钉。
 
 (globalThis as { React?: typeof React }).React = React;
+
+const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/[^\n'"`]*$/gm, '');
 
 const MEMBER: NonNullable<V2Member> = { username: 'p2-fixture-user', balance: '$1,234.50' };
 
@@ -69,6 +71,60 @@ test('已登录、余额读失败:显示占位「—」,不写一个假的 $0.00
   const html = mobile({ member: { username: 'u', balance: null } });
   assert.ok(html.includes('>—<'));
   assert.ok(!html.includes('$0.00'));
+});
+
+// ── 横幅取数只调 bannerSlides(T02c,D-675 ④)────────────────────────────
+
+test('横幅取数:首页与宽屏登录背后都调 loadV2BannerSlides,它只走 getEnabledBanners → bannerSlides,不再整份调 loadHomePage', () => {
+  const page = code(readFileSync('src/app/v2/page.tsx', 'utf8'));
+  assert.ok(!/loadHomePage/.test(page), '首页还在调整份 loadHomePage');
+  assert.match(page, /const slides = await loadV2BannerSlides\(\);/);
+  const helper = code(readFileSync('src/components/v2/pages/home/homeBanners.ts', 'utf8'));
+  assert.match(helper, /const tenant = await resolveTenant\(\);\s+if \(!tenant\) return \[\];/, '租户不是只信 Host');
+  assert.match(helper, /return bannerSlides\(await getEnabledBanners\(tenant\.id\)\)\.map\(\(b\) => \(\{ href: b\.href, mobile: b\.mobLight, desk: b\.deskLight \}\)\);/);
+  assert.match(helper, /catch \(e\) \{\s+console\.warn\('\[home\] Banner 取数失败/, '取失败没留声音');
+  assert.ok(!/loadHomePage/.test(helper));
+  for (const f of ['src/app/v2/(auth)/login/page.tsx', 'src/app/v2/(auth)/register/page.tsx']) {
+    assert.match(code(readFileSync(f, 'utf8')), /const slides = await loadV2BannerSlides\(\);/, `${f} 没用同一份横幅取数`);
+  }
+  // 客户端组件不许 import 它(会把 prisma 带进浏览器包)
+  for (const f of repoFiles(/^src\/components\/v2\/.*\.tsx?$/)) {
+    if (/^'use client'/.test(readFileSync(f, 'utf8'))) assert.ok(!/homeBanners/.test(readFileSync(f, 'utf8')), `${f} 是客户端组件却引了 homeBanners`);
+  }
+});
+
+test('横幅取数:src/lib/homePage.ts 只多了一个 export,bannerSlides 照旧缺图跳过、没配链接给 #、四张图回退链', async () => {
+  const { bannerSlides } = await import('../src/lib/homePage');
+  type Row = Parameters<typeof bannerSlides>[0][number];
+  const row = (p: Partial<Row>) => ({ imageDeskLightId: null, imageDeskDarkId: null, imageMobLightId: null, imageMobDarkId: null, ctaHref: null, ...p }) as Row;
+  const out = bannerSlides([
+    row({ imageDeskLightId: 'dl', ctaHref: '/promotions' }),
+    row({ imageDeskLightId: null, imageMobLightId: 'ml' }), // 缺桌面亮色 → 跳过
+    row({ imageDeskLightId: 'dl2', imageMobLightId: 'ml2', ctaHref: '  ' }),
+  ]);
+  assert.deepEqual(out.map((b) => [b.href, b.deskLight, b.mobLight]), [
+    ['/promotions', '/api/games/image/dl', '/api/games/image/dl'],
+    ['#', '/api/games/image/dl2', '/api/games/image/ml2'],
+  ]);
+});
+
+test('宽屏登录背后的首页:只在外壳判定宽屏时渲染(手机 / 未判定时什么都不出),宽屏正文就是首页的 HomeWide', () => {
+  const router = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} };
+  for (const wide of [null, false, true]) {
+    const html = renderToStaticMarkup(createElement(AppRouterContext.Provider, { value: router as never },
+      createElement(V2SurfacesProvider, { member: null, wide, children: createElement(HomeWideBackdrop, { banners: [] }) })));
+    // 直出里只有外壳的三层浮层挂载点;wide=true 时 V2Wide 首渲染也是 null(水合安全)
+    assert.ok(!/pc-feature|home-board|data-screen/.test(html), `wide=${wide} 直出了首页内容`);
+  }
+  const src = code(readFileSync('src/components/v2/pages/home/HomePage.tsx', 'utf8'));
+  const fn = src.slice(src.indexOf('export function HomeWideBackdrop'));
+  assert.match(fn, /const awards = useAwards\(wide === true\);\s+if \(wide !== true\) return null;/, '手机也取了近期获奖或渲染了宽屏首页');
+  assert.match(fn, /<V2Wide>\s*<HomeWide banners=\{banners\} awards=\{awards\} \/>\s*<\/V2Wide>/, '背后不是首页同一个 HomeWide');
+  for (const f of ['src/app/v2/(auth)/login/page.tsx', 'src/app/v2/(auth)/register/page.tsx']) {
+    const body = code(readFileSync(f, 'utf8'));
+    assert.match(body, /<HomeWideBackdrop banners=\{slides\} \/>\s*<V2AuthView /, `${f} 背后没挂首页`);
+    assert.match(body, /^import '@\/components\/v2\/pages\/home\/home\.css';$/m, `${f} 没引首页字号下限`);
+  }
 });
 
 test('占位页没了:/v2 首页不再是那行 8px 的「新版玩家前端」', () => {
@@ -178,12 +234,55 @@ test('近期获奖暂停钮:状态反映在 aria-pressed 与读屏名称上', ()
   assert.match(mobile({ awardsPaused: true }), /data-action="toggle-awards" aria-label="继续近期获奖滚动" aria-pressed="true"/);
 });
 
-test('接线:近期获奖只从现有接口 /api/feed?big=1 取,在 useEffect 里取(首渲染不取)', () => {
+// T02c:请求收进 api.ts(`v2BigWinsFeed`),awards.ts 只做展示换算;取数时机不变(useEffect 里,首渲染不取)。
+test('接线:近期获奖只从现有接口 /api/feed?big=1 取(api.ts v2BigWinsFeed),在 useEffect 里取(首渲染不取)', () => {
+  const api = readFileSync('src/lib/v2/api.ts', 'utf8');
+  assert.match(api, /return call<\{ feed: V2FeedItem\[\] \}>\('GET', '\/api\/feed\?big=1'/);
   const awards = readFileSync('src/components/v2/pages/home/awards.ts', 'utf8');
-  assert.match(awards, /fetch\('\/api\/feed\?big=1'/);
+  assert.match(awards, /const r = await v2BigWinsFeed\(\);/);
+  assert.ok(!/fetch\(/.test(awards), 'awards.ts 里还有自己的 fetch');
   const page = readFileSync('src/components/v2/pages/home/HomePage.tsx', 'utf8');
-  assert.match(page, /useEffect\(\(\) => \{\n\s+let alive = true;\n\s+void fetchAwards\(\)/, 'fetchAwards 不在 useEffect 里');
+  assert.match(page, /useEffect\(\(\) => \{\n\s+if \(!enabled\) return;\n\s+let alive = true;\n\s+void fetchAwards\(\)/, 'fetchAwards 不在 useEffect 里');
   assert.match(page, /useState<V2AwardsState>\(\{ kind: 'loading' \}\)/, '获奖块的首渲染初值不是确定的 loading');
+  assert.match(page, /const awards = useAwards\(true\);/, '首页本身没有无条件取近期获奖');
+});
+
+/** 换掉全局 fetch:按顺序回放响应,记下每次请求的地址。 */
+function stubFetch(responses: Array<{ status: number; json: unknown } | 'network'>) {
+  const calls: string[] = [];
+  const original = globalThis.fetch;
+  let i = 0;
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    calls.push(String(url));
+    const r = responses[Math.min(i++, responses.length - 1)];
+    if (r === 'network') throw new TypeError('fetch failed');
+    return new Response(JSON.stringify(r.json), { status: r.status, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  return { calls, restore: () => { globalThis.fetch = original; } };
+}
+
+test('近期获奖取数(T02c 搬家后行为不变):成功 → 卡片走 money.ts;非数组 / 接口失败 / 网络断 → failed;都只请求一次', async () => {
+  const cases: Array<[Array<{ status: number; json: unknown } | 'network'>, string]> = [
+    [[{ status: 200, json: { ok: true, data: { feed: FEED } } }], 'ready'],
+    [[{ status: 200, json: { ok: true, data: { feed: 'x' } } }], 'failed'],
+    [[{ status: 200, json: { ok: true, data: null } }], 'failed'],
+    [[{ status: 500, json: { ok: false, error: '服务暂时不可用' } }], 'failed'],
+    [[{ status: 200, json: { ok: false, error: 'x' } }], 'failed'],
+    [['network'], 'failed'],
+  ];
+  for (const [responses, kind] of cases) {
+    const s = stubFetch([...responses, { status: 200, json: { ok: true, data: { feed: FEED } } }]);
+    try {
+      const r = await fetchAwards();
+      assert.equal(r.kind, kind, JSON.stringify(responses));
+      assert.deepEqual(s.calls, ['/api/feed?big=1'], '请求地址不对或失败后重试了');
+      if (r.kind === 'ready') {
+        assert.deepEqual(r.cards.map((c) => [c.amount, c.bet, c.multiplier]), [['$12,345.60', '$200.00', '61.73X'], ['$75.00', '$1.50', '50X']]);
+      }
+    } finally {
+      s.restore();
+    }
+  }
 });
 
 // ── 消息未读角标 ───────────────────────────────────────────────────────────
