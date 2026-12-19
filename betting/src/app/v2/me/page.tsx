@@ -6,7 +6,8 @@ import { resolveTenant, tenantBrandName, tenantTzOffsetMin } from '@/lib/tenant'
 import { vipCenterView } from '@/lib/vipView';
 import { xpDisplay } from '@/lib/playerRewardsSpec';
 import { v2LoginHref } from '@/lib/v2/nextPath';
-import { v2JoinDay, v2JoinNote, v2MeVip, type V2MeVip } from '@/components/v2/pages/me/meView';
+import { memberMoneyTotals } from '@/lib/memberMoneyTotals';
+import { V2_ME_PERIODS, v2JoinDay, v2JoinNote, v2MePeriodWindow, v2MeVip, type V2MeProfit, type V2MeVip } from '@/components/v2/pages/me/meView';
 import { MePage } from '@/components/v2/pages/me/MePage';
 import '@/components/v2/pages/me/me.css';
 
@@ -51,5 +52,20 @@ export default async function V2MePage() {
     console.error('[playerUiV2] 个人中心取 VIP 进度失败,VIP 卡不画', e);
   }
 
-  return <MePage name={user.displayName || user.username} joinNote={joinNote} vip={vip} />;
+  // 数据概览「实际盈亏」三个周期(D-680 选 B):玩家端「我的数据」的唯一口径 `memberMoneyTotals(...).netCents`,
+  // 窗口按租户时区切日(`v2MePeriodWindow`)。三格在服务端一次取齐,切周期只在浏览器里换显示,不新增接口;
+  // 「刷新」走 router.refresh() 重跑这里。单个周期取数失败 → 那一格显示「—」,写服务端日志,不编数。
+  // 「返水返佣」「彩金优惠」六格没有现成口径,等 PO 定,页面上保持「—」。
+  const tz = tenantTzOffsetMin(tenant);
+  const profit = Object.fromEntries(await Promise.all(V2_ME_PERIODS.map(async (p) => {
+    try {
+      const t = await memberMoneyTotals(tenant, user.id, v2MePeriodWindow(p, now, tz));
+      return [p, t.netCents.toString()] as const;
+    } catch (e) {
+      console.error(`[playerUiV2] 个人中心取「实际盈亏 · ${p}」失败,该格显示「—」`, e);
+      return [p, null] as const;
+    }
+  }))) as V2MeProfit;
+
+  return <MePage name={user.displayName || user.username} joinNote={joinNote} vip={vip} profit={profit} />;
 }

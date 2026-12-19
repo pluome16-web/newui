@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { v2JoinDay, v2JoinNote, v2MeVip, V2_ME_PERIODS } from '../src/components/v2/pages/me/meView';
+import { v2JoinDay, v2JoinNote, v2MeVip, v2MePeriodWindow, v2SignedUsdCents, V2_ME_PERIOD_DAYS, V2_ME_PERIODS } from '../src/components/v2/pages/me/meView';
 import { xpDisplay } from '../src/lib/playerRewardsSpec';
 import { v2LoginHref } from '../src/lib/v2/nextPath';
 import { regionFrom } from './sliceAt';
@@ -95,11 +95,46 @@ test('取数:显示名 displayName || username;加入天数用 createdAt + 租�
   assert.match(body, /xpDisplay,/, 'VIP 经验值没走 VIP 中心同一个 xpDisplay');
 });
 
-test('数据概览:九格都没接数(等口径裁定),页面不取任何统计、不显示编出来的数', () => {
+// ── 数据概览(D-680 选 B):「实际盈亏」三个周期接 memberMoneyTotals,其余六格等 PO ─────────────
+
+test('数据概览窗口:按租户时区切日 —— 租户已过零点、UTC 还没过时,「今日」从租户今天 0 点起,不是 UTC 0 点', () => {
+  // NOW = UTC 12-19 17:00 = 租户(UTC+8)12-20 01:00。
+  const utcMidnight = new Date('2026-12-19T00:00:00Z');
+  const tenantMidnight = new Date('2026-12-19T16:00:00Z'); // 租户 12-20 00:00
+  // 前置:这一刻两种切法确实分得开,这条才不空转。
+  assert.notEqual(utcMidnight.getTime(), tenantMidnight.getTime());
+  const w = v2MePeriodWindow('今日', NOW, SG);
+  assert.equal(w.gte.toISOString(), tenantMidnight.toISOString(), '「今日」窗口没有按租户时区切日(按 UTC 切会从 12-19T00:00Z 起)');
+  assert.equal(w.lt.getTime(), NOW.getTime(), '右界应是此刻');
+});
+
+test('数据概览窗口:近 3 天 / 近 7 天 = 含今天往回数 3 / 7 个租户自然日的 0 点起', () => {
+  assert.deepEqual(V2_ME_PERIOD_DAYS, { 今日: 1, 近3天: 3, 近7天: 7 });
+  assert.equal(v2MePeriodWindow('近3天', NOW, SG).gte.toISOString(), '2026-12-17T16:00:00.000Z', '近 3 天应从租户 12-18 00:00 起');
+  assert.equal(v2MePeriodWindow('近7天', NOW, SG).gte.toISOString(), '2026-12-13T16:00:00.000Z', '近 7 天应从租户 12-14 00:00 起');
+  // UTC 租户(偏移 0):今日从 UTC 0 点起 —— 偏移真的被用上,不是写死 480。
+  assert.equal(v2MePeriodWindow('今日', NOW, 0).gte.toISOString(), '2026-12-19T00:00:00.000Z');
+});
+
+test('实际盈亏显示:走 money.ts,正数补 +,负数 -$,零不带号', () => {
+  assert.equal(v2SignedUsdCents('12800'), '+$128.00');
+  assert.equal(v2SignedUsdCents('-500'), '-$5.00');
+  assert.equal(v2SignedUsdCents('0'), '$0.00');
+  assert.equal(v2SignedUsdCents('123456789'), '+$1,234,567.89');
+});
+
+test('数据概览接线:服务端三个周期各调一次 memberMoneyTotals(netCents,租户时区窗口);返水返佣 / 彩金优惠六格仍是「—」', () => {
+  const page = code(read(PAGE));
+  assert.match(page, /const tz = tenantTzOffsetMin\(tenant\);/);
+  assert.match(page, /V2_ME_PERIODS\.map\(async \(p\) =>[\s\S]*?memberMoneyTotals\(tenant, user\.id, v2MePeriodWindow\(p, now, tz\)\)[\s\S]*?t\.netCents\.toString\(\)/,
+    '实际盈亏不是按周期窗口取 memberMoneyTotals(...).netCents');
+  assert.match(page, /return \[p, null\] as const;/, '单个周期取数失败没有退回「—」');
   const src = code(read(VIEW));
-  assert.deepEqual([...V2_ME_PERIODS], ['今日', '近3天', '近7天']);
-  assert.equal((src.match(/>\{V2_ME_PENDING\}</g) ?? []).length, 4, '手机三格 + 宽屏一处(三格同一个 map)都该是占位');
-  assert.doesNotMatch(src, /\/api\/account\/stats|playerStats|memberMoneyTotals|0\.00/, '数据概览自己取了数或写了演示值');
+  assert.match(src, /<div className="f341"><p className="f14" style=\{\{ lineHeight: '45\.0px' \}\}>\{profit\}<\/p><\/div>/, '手机「实际盈亏」格没显示取到的数');
+  assert.equal((src.match(/>\{V2_ME_PENDING\}</g) ?? []).length, 2, '手机「返水返佣」「彩金优惠」两格应仍是占位');
+  assert.match(src, /<strong>\{i === 0 \? profit : V2_ME_PENDING\}<\/strong>/, '宽屏只有第一格(实际盈亏)接数,另两格占位');
+  assert.match(src, /profit: cents === null \? V2_ME_PENDING : v2SignedUsdCents\(cents\)/);
+  assert.doesNotMatch(src, /\/api\/account\/stats|playerStats|memberMoneyTotals|fetch\(|0\.00/, '浏览器端自己取了统计或写了演示值(三个周期该由服务端给)');
 });
 
 // ── 交互接线 ──────────────────────────────────────────────────────────────
@@ -109,6 +144,7 @@ test('余额:首屏用外壳会话里那一份;刷新走 v2Wallet + money.ts;眼
   assert.match(src, /useState<string>\(member\?\.balance \?\? V2_ME_PENDING\)/);
   assert.match(src, /useV2Action\('refresh', async \(\) => \{\s*if \(refreshing\.current\) return;\s*refreshing\.current = true;\s*try \{\s*const r = await v2Wallet\(\);\s*if \(!r\.ok\) \{ notice\(r\.message\); return; \}\s*setBalance\(formatUsdCents\(r\.data\.balance\)\);[\s\S]*?\} finally \{\s*refreshing\.current = false;\s*\}/,
     '刷新没有「上一次没回来就忽略」的闸,或回来后没放开(连点会发两次;不放开则只能刷一次)');
+  assert.match(src, /setBalance\(formatUsdCents\(r\.data\.balance\)\);\s*router\.refresh\(\);/, '刷新没有重跑服务端取「实际盈亏」');
   assert.match(src, /useV2Action\('balance', \(\) => setHidden\(\(h\) => !h\)\);/);
   assert.doesNotMatch(src, /parseFloat|Number\(r\.data/, '余额经过了浮点');
 });

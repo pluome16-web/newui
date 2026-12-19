@@ -1,5 +1,8 @@
 // /v2 个人中心(P4)的展示口径 —— 纯函数、无 IO、无 server-only(服务端页面调,单测直接跑)。
 
+import { tzWindowStartUtc } from '@/lib/reportWindow';
+import { formatUsdCents } from '@/lib/money';
+
 /** 一个时刻在给定时区偏移下的日期键 `YYYY-MM-DD`(纯算术,不碰本地时区 API;同 `statsDateKey` / `rebateDateKey` 的算法)。 */
 function dayKey(at: Date, offsetMin: number): string {
   return new Date(at.getTime() + offsetMin * 60_000).toISOString().slice(0, 10);
@@ -65,3 +68,30 @@ export const V2_BALANCE_MASK = '••••••';
 
 /** 数据概览三个周期(设计稿按钮文字原样)。 */
 export const V2_ME_PERIODS = ['今日', '近3天', '近7天'] as const;
+
+export type V2MePeriod = (typeof V2_ME_PERIODS)[number];
+
+/** 三个周期的「实际盈亏」(最小单位整数串;`null` = 该周期取数失败,页面显示「—」)。 */
+export type V2MeProfit = Readonly<Record<V2MePeriod, string | null>>;
+
+/** 每个周期**含今天**共几个租户自然日(D-680:今日 = 1、近 3 天 = 3、近 7 天 = 7)。 */
+export const V2_ME_PERIOD_DAYS: Readonly<Record<V2MePeriod, number>> = { 今日: 1, 近3天: 3, 近7天: 7 };
+
+/**
+ * 数据概览一个周期的时间窗(D-680,指挥官裁定 B):左界 = **租户时区**里「含今天往回数 N 个自然日」那天的 0 点,
+ * 右界 = 此刻。切日走报表纯层同一把尺子 `tzWindowStartUtc`(`src/lib/reportWindow.ts`),不另写一份。
+ * 喂给 `memberMoneyTotals(tenant, userId, window)`;它的 `netCents`(派彩 − 投注,玩家视角)就是「实际盈亏」。
+ */
+export function v2MePeriodWindow(period: V2MePeriod, now: Date, offsetMin: number): { gte: Date; lt: Date } {
+  return { gte: tzWindowStartUtc(now, V2_ME_PERIOD_DAYS[period], offsetMin), lt: now };
+}
+
+/**
+ * 「实际盈亏」的显示:金额走 `money.ts`(`formatUsdCents`,负数它自己给 `-$…`),正数前面补 `+`,零不带号。
+ * 设计稿演示值是「+128.00」(带号、不带 `$`);`$` 前缀是玩家端金额统一口径(`usdDisplayGuard`)。
+ */
+export function v2SignedUsdCents(cents: string): string {
+  let n: bigint;
+  try { n = BigInt(cents); } catch { return cents; }
+  return n > 0n ? `+${formatUsdCents(n)}` : formatUsdCents(n);
+}

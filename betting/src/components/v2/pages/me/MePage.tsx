@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { useV2Action, useV2Surfaces, V2Wide } from '@/components/v2/common/V2Surfaces';
 import { v2Wallet } from '@/lib/v2/api';
@@ -8,7 +9,7 @@ import { formatUsdCents } from '@/lib/money';
 import { copyText } from '@/components/ui/clipboard';
 import { V2PcTitle } from '../offers/OffersPage';
 import { useV2Logout } from './useV2Logout';
-import { V2_BALANCE_MASK, V2_ME_PERIODS, type V2MeVip } from './meView';
+import { V2_BALANCE_MASK, V2_ME_PERIODS, v2SignedUsdCents, type V2MeProfit, type V2MeVip } from './meView';
 
 /**
  * /v2 个人中心(P4;设计稿 `templates/view-me.html` + 宽屏演示脚本 `pcProfile()`)。类名照模板原样,`data-n` 已删。
@@ -18,8 +19,9 @@ import { V2_BALANCE_MASK, V2_ME_PERIODS, type V2MeVip } from './meView';
  * 点击:`recover`(收回额度)与 `info/*`、`wallet-deposit` 由外壳弹「暂未开放」;本页接 `balance` · `refresh` · `period/*` ·
  * `share`(复制本站地址)· `logout`(先确认)。
  *
- * ⚠️ **数据概览九格(今日 / 近3天 / 近7天 × 实际盈亏 / 返水返佣 / 彩金优惠)暂不取数,一律显示「—」**:
- * 九格里有六格平台没有现成口径(见 P4 回报 ③ / closing-diff-P4.md),按 D-673 a 停下等裁定,不自造口径。
+ * 数据概览(D-680 选 B):「实际盈亏」三个周期由服务端页面按租户时区窗口取 `memberMoneyTotals(...).netCents` 传进来,
+ * 切周期只换显示;「刷新」连同 `router.refresh()` 重取。显示走 `v2SignedUsdCents`(正数 `+$…`、负数 `-$…`),颜色沿用设计稿
+ * 那一格的类(正负同色,设计稿没有负数色)。⚠️ **「返水返佣」「彩金优惠」六格没有现成口径,等 PO 定,保持「—」**,不自造口径。
  */
 const asset = (f: string) => `/v2/assets/${f}`;
 const Img = ({ src, className = 'f6', alt = '' }: { src: string; className?: string; alt?: string }) => (
@@ -41,6 +43,8 @@ type ViewProps = {
   hidden: boolean;
   period: Period;
   periodTouched: boolean;
+  /** 当前周期「实际盈亏」的显示串(取数失败 = 「—」)。 */
+  profit: string;
 };
 
 const Arrow = () => <div className="f344"><div className="f239"><div className="f345"><Img src="27a43.svg" /></div></div></div>;
@@ -68,7 +72,7 @@ function VipCard({ vip }: { vip: V2MeVip }) {
   );
 }
 
-function MeMobile({ name, joinNote, vip, balance, hidden, period, periodTouched }: ViewProps) {
+function MeMobile({ name, joinNote, vip, balance, hidden, period, periodTouched, profit }: ViewProps) {
   return (
     <div className="f284 board profile-board" data-screen="me">
       <div className="f285"><Img src="56ec5.svg" /></div>
@@ -143,7 +147,7 @@ function MeMobile({ name, joinNote, vip, balance, hidden, period, periodTouched 
               </div>
               <div className="f339">
                 <div className="f340">
-                  <div className="f341"><p className="f14" style={{ lineHeight: '45.0px' }}>{V2_ME_PENDING}</p></div>
+                  <div className="f341"><p className="f14" style={{ lineHeight: '45.0px' }}>{profit}</p></div>
                   <div className="f342"><div className="f343"><p className="f14" style={{ lineHeight: '34.0px' }}>实际盈亏</p></div><Arrow /></div>
                 </div>
                 <div className="f340">
@@ -201,7 +205,7 @@ function MoreRow({ cls, action, icon, label }: { cls: string; action: string; ic
   );
 }
 
-function MeWide({ name, joinNote, vip, balance, hidden, period }: ViewProps) {
+function MeWide({ name, joinNote, vip, balance, hidden, period, profit }: ViewProps) {
   const shortcuts: Array<[string, string]> = [['资金明细', '342ad'], ['投注记录', '88b6c'], ['盈亏报表', '122e2'], ['钱包管理', '0d699']];
   const actions: Array<[string, string, string]> = [['充值', 'recharge', 'wallet-deposit'], ['提款', 'withdraw', 'info/提款'], ['转账', '36ebe', 'info/转账']];
   return (
@@ -260,7 +264,7 @@ function MeWide({ name, joinNote, vip, balance, hidden, period }: ViewProps) {
         <div className="profile-metrics">
           {['实际盈亏', '返水返佣', '彩金优惠'].map((label, i) => (
             <button key={label} type="button">
-              <span className="profile-more">{label}</span><strong>{V2_ME_PENDING}</strong>{i === 2 ? <small>不含返水</small> : null}
+              <span className="profile-more">{label}</span><strong>{i === 0 ? profit : V2_ME_PENDING}</strong>{i === 2 ? <small>不含返水</small> : null}
             </button>
           ))}
         </div>
@@ -269,7 +273,8 @@ function MeWide({ name, joinNote, vip, balance, hidden, period }: ViewProps) {
   );
 }
 
-export function MePage({ name, joinNote, vip }: { name: string; joinNote: string; vip: V2MeVip | null }) {
+export function MePage({ name, joinNote, vip, profit }: { name: string; joinNote: string; vip: V2MeVip | null; profit: V2MeProfit }) {
+  const router = useRouter();
   const { member, notice } = useV2Surfaces();
   const [balance, setBalance] = useState<string>(member?.balance ?? V2_ME_PENDING);
   const [hidden, setHidden] = useState(false);
@@ -294,6 +299,7 @@ export function MePage({ name, joinNote, vip }: { name: string; joinNote: string
       const r = await v2Wallet();
       if (!r.ok) { notice(r.message); return; }
       setBalance(formatUsdCents(r.data.balance));
+      router.refresh(); // 「实际盈亏」三个周期在服务端取,重跑页面服务端那段拿新数
       notice(V2_REFRESHED);
     } finally {
       refreshing.current = false;
@@ -306,7 +312,8 @@ export function MePage({ name, joinNote, vip }: { name: string; joinNote: string
     notice((await copyText(url)) ? V2_SHARE_OK : V2_SHARE_FAIL);
   });
 
-  const props: ViewProps = { name, joinNote, vip, balance, hidden, period, periodTouched };
+  const cents = profit[period];
+  const props: ViewProps = { name, joinNote, vip, balance, hidden, period, periodTouched, profit: cents === null ? V2_ME_PENDING : v2SignedUsdCents(cents) };
   return (
     <>
       <MeMobile {...props} />
