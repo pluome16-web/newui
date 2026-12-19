@@ -321,6 +321,66 @@ test('宽屏兜底样式只在没有 JS 判定时生效(T01b 的无条件那段�
   for (const r of rules) assert.match(r, /^\.w2:not\(\[data-w2-wide\]\) /, `这条宽屏规则不带「没有 JS 判定」条件:${r}`);
 });
 
+// ── 旧站全局样式撞名 ──────────────────────────────────────────────────────
+// 根布局无条件引入旧电脑端样式;旧样式里「只由设计稿类名组成、不带别的祖先」的选择器会直接落进 .w2。
+// 2026-12-19 实机:旧游戏页的 `.pc-side`(300px 宽、深色底)把 /v2 宽屏侧栏撑宽、涂黑、压住 logo。
+// 已撞且外壳在用的 → shell.css 必须有 `.w2 .x{…}` 护栏把旧属性拨回;已撞但 /v2 还没用的 → 记名,谁先用谁补护栏。
+
+/** 已撞、外壳在用、shell.css 已加护栏的类名。 */
+const OLD_CSS_GUARDED = ['pc-logo', 'pc-side'];
+/** 已撞、/v2 代码还没用到的类名(用到时本测试会红,先在 shell.css 补护栏再移到上面)。 */
+const OLD_CSS_PENDING = ['pc-empty', 'pc-footer'];
+
+function oldCssCollisions(): string[] {
+  const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '');
+  const w2Classes = new Set([...strip(read('src/components/v2/w2.css')).matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map((m) => m[1]));
+  w2Classes.delete('w2');
+  const files = repoFiles(/^src\/(?:app\/globals\.css|styles\/.*\.css)$/);
+  assert.ok(files.includes('src/app/globals.css') && files.includes('src/styles/pc/game.css'), '旧样式扫描面塌了');
+  const hit = new Set<string>();
+  for (const f of files) {
+    for (const m of strip(read(f)).matchAll(/([^{}]+)\{/g)) {
+      if (m[1].trim().startsWith('@')) continue;
+      for (const sel of m[1].split(',')) {
+        if (/#|:root|\[data-mode/.test(sel)) continue;
+        const classes = [...sel.matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map((c) => c[1]);
+        if (classes.length && classes.every((c) => w2Classes.has(c))) classes.forEach((c) => hit.add(c));
+      }
+    }
+  }
+  return [...hit].sort();
+}
+
+test('旧站撞名:旧全局样式里与设计稿同名的裸类名,清单一个不多一个不少', () => {
+  assert.deepEqual(oldCssCollisions(), [...OLD_CSS_GUARDED, ...OLD_CSS_PENDING].sort());
+});
+
+test('旧站撞名:外壳在用的撞名类,shell.css 有 .w2 护栏把旧属性拨回', () => {
+  const css = read('src/components/v2/shell/shell.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (c: string) => new RegExp(`^\\.w2 \\.${c}\\{([^}]*)\\}`, 'm').exec(css)?.[1] ?? '';
+  // .pc-side:旧规则的宽、底色、右 / 下偏移、层级都得拨回(设计稿 1440:20→272px、透明)
+  for (const decl of ['width:auto', 'background:none', 'right:auto', 'bottom:auto', 'z-index:auto']) {
+    assert.ok(rule('pc-side').split(';').includes(decl), `.w2 .pc-side 护栏缺「${decl}」`);
+  }
+  for (const decl of ['display:block', 'gap:normal', 'margin-right:0']) {
+    assert.ok(rule('pc-logo').split(';').includes(decl), `.w2 .pc-logo 护栏缺「${decl}」`);
+  }
+});
+
+test('字号下限:外壳侧栏「优惠活动」副标题按 cqw 算,兜到 12px(设计稿 4.51cqw 在 1440 只有 11.37px)', () => {
+  const css = read('src/components/v2/shell/shell.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(css, /^\.w2 \.pc-promo span\{font-size:max\(12px,4\.51cqw\)\}$/m);
+});
+
+test('旧站撞名:还没加护栏的撞名类,/v2 代码里没人用', () => {
+  const files = repoFiles(/^src\/(?:app\/v2|components\/v2)\/.*\.tsx$/);
+  assert.ok(files.includes('src/components/v2/shell/PcFrame.tsx'), '扫描面塌了');
+  for (const c of OLD_CSS_PENDING) {
+    const users = files.filter((f) => new RegExp(`["'\\s]${c}["'\\s]`).test(read(f)));
+    assert.deepEqual(users, [], `${c} 撞旧站样式且没有护栏,却在 /v2 里用了`);
+  }
+});
+
 // ── 演示残留 / 参考模板 ───────────────────────────────────────────────────
 
 test('演示残留:/v2 代码里没有 sessionStorage / 演示会员键 / 演示账号', () => {

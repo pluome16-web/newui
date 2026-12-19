@@ -35,6 +35,7 @@
 6. 字号:设计稿按 750 宽写、整页 `zoom:var(--s)`(375 宽 = 0.5),**渲染后**不许小于 12px;新增文字照设计稿同类元素的类名,不要自造小字。
 7. 宽屏版:设计稿的 PC 画面是演示脚本拼出来的(`pcHome()` / `pcLobby()` / `pcProfile()` / `pcOffers()`,在 `design-source/pc-h5.html` 演示脚本里),
    没有模板。页面把 PC 那棵树放进 `<V2Wide>…</V2Wide>`,它会渲染进外壳的 `.pc-body`(侧栏、顶栏是外壳的,页面不画)。
+8. **旧站样式撞名**:根布局无条件引入旧电脑端样式(`src/styles/pc/*.css`,≥1024px),其中不带祖先的裸类名会落进 `.w2`(实例:旧游戏页 `.pc-side` 把宽屏侧栏撑到 300px、涂黑、压住 logo,T02 已在 `shell.css` 护栏拨回)。撞名清单由 `test/v2Engine.test.ts`「旧站撞名」钉住:`.pc-empty`、`.pc-footer` 已撞但还没护栏 —— 页面要用它们,先在 `shell.css` 补 `.w2 .x{…}` 把旧属性拨回、再把类名从 `OLD_CSS_PENDING` 挪到 `OLD_CSS_GUARDED`;宽屏实机拿设计稿原件(`file://`、外部请求一律 abort)同尺寸比计算样式。
 
 ## 2. `data-action` 怎么接
 
