@@ -4,14 +4,30 @@
 /* 设计稿里 html/body 是整个视口;.w2 代替了它们,所以由它撑满视口(w2.css 里 html,body 的 height:100% 在这里没有可依附的父高)。 */
 .w2{height:100vh;height:100dvh}
 
-/* ── 手机 / 宽屏切换:先只做 CSS 层(≥1024px,PRD §2 目标②)──
-   设计稿是 JS 判定后给 #app 加 .pc-app 类(且排除手机 UA,pc-h5.html:624);那一层留给 T02。
-   下面 #app 那一行与 w2.css 里 `.w2 #app.pc-app` 的声明相同(来源:设计稿第 3 块第 2 条规则)——
-   T02 接上 JS 判定后,这一段应删掉或改成只在没有 JS 时生效,否则宽屏手机 UA 也会被强制成宽屏版。 */
+/* ── 手机 / 宽屏切换(≥1024px,PRD §2 目标②)──
+   正式判定在 JS(V2Shell:matchMedia 监听 change,只看宽度),判定落地后根上挂 data-w2-wide,
+   #app 挂设计稿的 .pc-app(样式在 w2.css,来源设计稿第 3 块)。
+   下面两段**只在没有 JS 判定时生效**(服务端直出、水合前、禁用脚本):按同一个断点先把外观摆对,
+   免得宽屏首屏闪一下手机画面。T01b 留下的「≥1024px 无条件强制宽屏」那段已由此替换(T02)。 */
 @media (max-width:1023.98px){
-  .w2 #pc{display:none}
+  .w2:not([data-w2-wide]) #pc{display:none}
 }
 @media (min-width:1024px){
-  .w2 #app{width:100vw;max-width:none;height:100vh;height:100dvh;background:#f4f8f9;box-shadow:none;--pc-paper:#f4f8f9;--accent:#0abab5}
-  .w2 #app:not(.pc-extra) :is(#scroller,#dock){display:none}
+  .w2:not([data-w2-wide]) #app{width:100vw;max-width:none;height:100vh;height:100dvh;background:#f4f8f9;box-shadow:none;--pc-paper:#f4f8f9;--accent:#0abab5}
+  .w2:not([data-w2-wide]) #app :is(#scroller,#dock){display:none}
 }
+
+/* ── 旧站全局样式撞名护栏(T02 修)──
+   根布局 src/app/layout.tsx 无条件引入旧电脑端样式(src/styles/pc/*.css,≥1024px 生效),其中几条是**不带祖先的裸类名**,
+   恰好与设计稿类名同名,会落到 .w2 里:
+   - game.css `.pc-side`(旧游戏页右侧投注栏):width:300px、深色底 var(--bg1)、right/bottom:18px、z-index:8 ……
+     → 侧栏撑到 20→320px 压住 logo、整列黑底把「游戏 / 个人中心」标题吃掉(设计稿 1440:20→272px、透明)。
+   - shell.css `.pc-logo`(旧顶栏 logo):display:flex、gap:12px、margin-right:6px、flex:none。
+   这里把旧规则写进 .w2 的每个属性按设计稿原件的计算值拨回(.w2 .x 权重 0,2,0 高于旧的 0,1,0,与引入顺序无关)。
+   清单由 test/v2Engine.test.ts「旧站撞名」那条钉住:旧样式再出现与设计稿同名的裸类名,测试就红。 */
+.w2 .pc-side{right:auto;bottom:auto;width:auto;min-height:auto;z-index:auto;border-left:0 solid currentColor;background:none;transition:none}
+.w2 .pc-logo{display:block;align-items:normal;gap:normal;margin-right:0;flex:0 1 auto}
+
+/* 字号下限(frontend-aurora:玩家可见文字最小 12px)。设计稿 `.pc-promo span` 是 4.51cqw,随侧栏列宽(clamp 225–310px)
+   落在 10.1–14.0px;1440 宽(列 252px)渲染 11.37px、1024 宽 10.1px。兜到 12px,列宽 ≥266px(视口 ≥1520)时与设计稿一致。 */
+.w2 .pc-promo span{font-size:max(12px,4.51cqw)}

@@ -1,0 +1,94 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import { useV2Surfaces } from '../common/V2Surfaces';
+
+/**
+ * 宽屏(≥1024px)骨架:左侧主导航 `.pc-side` + 顶栏 `.pc-head` + 正文挂载点 `.pc-body`。
+ * 结构与类名照搬设计稿演示脚本的 `pcSide()` / `pcHeader()`(`pc-h5.html` 演示脚本);
+ * 演示数据(写死的用户名、余额、VIP 等级)不搬,用户名与余额来自服务端会话(布局传入)。
+ * 页面的宽屏正文用 `V2Wide` 放进 `.pc-body`;页脚(牌照 / 合作方 / 版权)等 PO 定(HS2-③),这里不放。
+ */
+
+const NAMES: Record<string, string> = { lottery: '彩票', slots: '电子', live: '视讯', sports: '体育', fish: '捕鱼', chain: '链游' };
+/** 分类顺序以 PC/H5 版为准(design-diff D1b)。 */
+const SECTIONS = ['lottery', 'slots', 'live', 'sports', 'fish', 'chain'] as const;
+const ACCOUNT_ITEMS: ReadonlyArray<[string, string, string]> = [
+  ['tg', 'TG小程序', 'info/TG小程序'],
+  ['share', '分享好友', 'share'],
+  ['security', '安全中心', 'info/安全中心'],
+  ['app', 'APP下载', 'info/APP下载'],
+  ['learn', '新手教程', 'info/新手教程'],
+];
+
+const asset = (file: string) => `/v2/assets/${file}`;
+const Icon = ({ name }: { name: string }) => <img draggable={false} className="pc-icon" src={asset(`${name}.svg`)} alt="" />;
+const MenuIcon = ({ id }: { id: string }) => (
+  <span aria-hidden="true" className="pc-icon" style={{ ['--menu-icon' as string]: `url('${asset(`${id}.svg`)}')` }} />
+);
+
+/** 当前地址在侧栏里对应哪一项。 */
+function sideState(pathname: string): { primary: 'home' | 'games' | null; section: string | null } {
+  if (pathname === '/v2' || pathname === '/v2/') return { primary: 'home', section: null };
+  const m = /^\/v2\/games\/([^/?#]+)/.exec(pathname);
+  if (m) return { primary: 'games', section: m[1] === 'fish-db' ? 'fish' : m[1] };
+  return { primary: null, section: null };
+}
+
+export default function PcFrame() {
+  const { member, setPcBodyEl } = useV2Surfaces();
+  const { primary, section } = sideState(usePathname() ?? '');
+  return (
+    <div className="pc-frame">
+      <nav className="pc-side" aria-label="主导航">
+        <div className="pc-primary">
+          <button type="button" data-action="home" aria-current={primary === 'home' ? 'page' : undefined}><Icon name="home" />首页</button>
+          <button type="button" data-action="games/slots" aria-current={primary === 'games' ? 'page' : undefined}><Icon name="games" />游戏</button>
+        </div>
+        <button type="button" className="pc-find" data-action="search"><Icon name="find" />搜索游戏</button>
+        <button type="button" className="pc-promo" data-action="offers">
+          <strong>优惠活动</strong><span>查看最新活动与奖励</span>
+          <img draggable={false} src={asset('gift.webp')} alt="" />
+        </button>
+        <h2>游戏</h2>
+        <div className="pc-menu">
+          {SECTIONS.map((id) => (
+            <button type="button" key={id} data-action={`games/${id}`} aria-current={section === id ? 'page' : undefined}>
+              <MenuIcon id={id} />{NAMES[id]}<i />
+            </button>
+          ))}
+        </div>
+        <h2><button type="button" data-action="account">个人中心</button></h2>
+        <div className="pc-menu">
+          {ACCOUNT_ITEMS.map(([id, name, action]) => (
+            <button type="button" key={id} data-action={action}><MenuIcon id={id} />{name}<i /></button>
+          ))}
+        </div>
+      </nav>
+      <div className="pc-main">
+        <header className="pc-head">
+          <button type="button" data-action="home" className="pc-logo">
+            <img draggable={false} src={asset('logo.webp')} alt="首页" />
+          </button>
+          {member ? (
+            <div className="pc-user">
+              <button type="button" className="pc-quick" data-action="deposit"><Icon name="recharge" />充值</button>
+              <button type="button" className="pc-quick" data-action="info/提款"><Icon name="withdraw" />提款</button>
+              <button type="button" className="pc-quick" data-action="info/代理"><Icon name="agency" />代理</button>
+              <button type="button" className="pc-account" data-action="account" aria-label="进入个人中心">
+                <span><img draggable={false} src={asset('75878.webp')} alt="" /></span>
+                <span>{member.username}<strong>{member.balance ?? '—'}</strong></span>
+              </button>
+            </div>
+          ) : (
+            <div className="pc-enter">
+              <button type="button" data-action="login">登录</button>
+              <button type="button" className="pc-gloss" data-action="register">注册</button>
+            </div>
+          )}
+        </header>
+        <div className="pc-body" ref={setPcBodyEl} />
+      </div>
+    </div>
+  );
+}
