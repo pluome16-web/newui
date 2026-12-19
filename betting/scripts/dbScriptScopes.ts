@@ -63,6 +63,7 @@ export const TEST_ONLY_DB_SCRIPTS: readonly string[] = [
   'e2e-backfill.ts',
   'e2e-broadcast-attribution.ts',
   'e2e-cache-invalidation.ts',
+  'e2e-cashback-single-deduct.ts',
   'e2e-capture-pk.ts',
   'e2e-central-recon-rotation.ts',
   'e2e-category-delete-venues.ts',
@@ -458,6 +459,7 @@ export const CLEANUP_TRACKED: readonly { file: string; why: string }[] = [
   { file: 'e2e-fiat-mismatch.ts', why: '每跑一次建七个 `e2e-t10b-*` 租户(①②③⑨测量工具 / 重投并发 / 补建不新增 / 不动钱共用一个;④建单失败注入;⑤二次到账;⑥二次到账打标写失败注入(另一事务锁住订单行 17 秒);⑦确认到账与反查;⑧跨租户 A、B),各自一个商户号与一名玩家,⑦另建一名操作员;SGPay 走本地 HTTP 桩(`SGPAY_E2E_ALLOW_LOCAL`,查单按 order_no 返回、不认识的回 10117),订单经真实建单 / 回调 / 确认到账 / 反查入口入账;补建只传 `tenantId` 调,不调全库入口;租户一建出来就 `trackTenant`,正常跑完与中途抛错都由 `runE2E` 清(T10b「金额不符单一出口」,战役「对账优化」新建时直接接上)。跑完额外显式回查 `ReconException`/`ReconExceptionNote`/`AuditLog`/`Notification`/`DepositOrder`/`JournalEntry`/`Operator`/租户本身八张表为 0,再按 `countTenantRows` 同一份删除计划逐表回查为 0。' },
   { file: 'e2e-recon-stock-backfill.ts', why: '每跑一次建四个 `e2e-t36-*` 租户(A:补建①–④⑨主场景的全部候选夹具——流水行/SGPay 单/归集行三类各若干条 + 已入账订单占位;B:只落一条流水行,专供⑧跨租户隔离断言用;C:两条流水行,专供⑥「建单失败」注入用,单独隔离避免与 A 段相撞;D:三条流水行,专供⑦分页 + 跨轮持久游标断言用);租户一建出来就 `trackTenant`,正常跑完与中途抛错都由 `runE2E` 清。跨轮持久游标写在 `SystemState`(无 `tenantId` 列,`purgeTenants` 删不到),收尾额外按四个租户 × 三类拼出 12 个 key 显式 `deleteMany`(T36「三类存量差错自动补建」,战役「对账优化」新建时直接接上)。跑完额外显式回查 `ReconException`/`ReconExceptionNote`/`SettlementBatch`/`SettlementLine`/`DepositOrder`/`SweepRecord`/租户本身/`SystemState` 八张表为 0。' },
   { file: 'e2e-stuck-anchor-proof.ts', why: '每跑一次建一个 `stuck-anchor-<ts>` 租户(玩家、一个充值地址、一张 CONFIRMING 充值单、一张 QUEUED 与一张 SENT 提现单);租户一建出来就 `trackTenant`,本地 RPC 桩的关闭也登记在同一个出口,正常跑完与中途抛错都由 `runE2E` 清(2026-09-26 战役「对账优化」T27 新建时直接接上)。' },
+  { file: 'e2e-cashback-single-deduct.ts', why: '每跑一次建一个 `e2e-cb1-<ts>` 租户(五个玩家、自研局、两条 SWEEP 规则与规则档预算、经 `runSweepExecutorForTenant` 发出的 RewardGrant / BonusGrant / 出款义务 / 账本分录,以及手造的边界奖金行);租户一建出来就 `trackTenant`,正常跑完与中途抛错都由 `runE2E` 清,另登记一条最后跑的回查(按 DMMF 数该租户名下残留行)(2026-12-19 X1b 亏损返现只扣一次新建时直接接上)。' },
 ];
 
 /**

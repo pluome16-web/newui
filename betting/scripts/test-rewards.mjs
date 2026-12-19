@@ -324,6 +324,9 @@ const steps = [
   ['偿付能力核对 E2E', 'npx', ['tsx', 'scripts/e2e-solvency.ts']],
   ['归集链上验真与补录 E2E', 'npx', ['tsx', 'scripts/e2e-sweep-verify.ts']],
   ['净亏基数作用域 E2E', 'npx', ['tsx', 'scripts/e2e-promo-basis-scope.ts']],
+  // 亏损返现只扣一次(X1,PRD 2026-12-19-cashback-double-deduct):经真实发放入口发一期现金 / 锁定奖金,
+  // 下一期净亏各只扣一次 · sourceType 为空 / 已打完码的锁定奖金仍扣 · 人工调额与作废不扣 · 下一期真结算实发正确
+  ['亏损返现只扣一次 E2E', 'npx', ['tsx', 'scripts/e2e-cashback-single-deduct.ts']],
   ['nonce 防重放 E2E', 'npx', ['tsx', 'scripts/e2e-nonce-replay.ts']],
   ['调度器拆分 E2E', 'npx', ['tsx', 'scripts/e2e-scheduler-split.ts']],
   ['缓存失效 E2E', 'npx', ['tsx', 'scripts/e2e-cache-invalidation.ts']],
