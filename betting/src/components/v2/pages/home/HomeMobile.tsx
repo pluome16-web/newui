@@ -64,8 +64,8 @@ function Awards({ awards, paused }: { awards: V2AwardsState; paused: boolean }) 
   const card = (a: (typeof cards)[number], copy: boolean) => (
     <div key={`${copy ? 'c' : 'o'}${a.id}`} className="f45" data-action="games/slots" role="button" tabIndex={copy ? -1 : 0}
       aria-label={copy ? undefined : `查看获奖游戏 ${a.game}`} aria-hidden={copy || undefined}>
-      {/* 缩略图:接口不给游戏图(待定,见 closing-diff-P2.md),框照设计稿留着 */}
-      <div className="f46" />
+      {/* 缩略图位:接口不给游戏图,放游戏名(指挥官裁定取 C;扩不扩接口给图待收口,见 closing-diff-P2.md 第 1 条) */}
+      <div className="f46"><p className="f48">{a.game}</p></div>
       <div className="f47">
         <p className="f48">{a.player}</p>
         <p className="f49">{a.amount}</p>

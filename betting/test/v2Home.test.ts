@@ -147,6 +147,8 @@ test('近期获奖:玩家名原样用接口打码后的值,倍数按两位小数
   assert.equal(formatMultiplier(Number.NaN), '—');
   const html = mobile({ awards: { kind: 'ready', cards } });
   assert.ok(html.includes('>p2***<') && html.includes('>ab***<'));
+  assert.ok(html.includes('<div class="f46"><p class="f48">Dice</p></div>') && html.includes('<div class="f46"><p class="f48">Limbo</p></div>'),
+    '获奖卡缩略图位没放游戏名(接口不给图,裁定取 C)');
   assert.ok(!html.includes('2133****') && !html.includes('$123,409.00'), '搬了设计稿的演示获奖记录');
 });
 
@@ -240,8 +242,10 @@ test('字号下限:设计稿里渲染不到 12px 的三处(口号 / 未读数 / 
   assert.deepEqual(rules, [
     '.w2 .home-board .f13>.f14{font-size:24px}',
     '.w2 .home-board .unread-badge .f138{font-size:24px}',
+    '.w2 .awards .f46{display:flex;align-items:center;justify-content:center;padding:0 12px;background-color:#fff}',
+    '.w2 .awards .f46>.f48{width:100%;min-width:0;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.w2 .pc-feature-rail .pc-download small{font-size:max(12px,3.57cqw)}',
-  ], 'home.css 只许有这三条字号规则');
+  ], 'home.css 只许有这几条规则(三处字号下限 + 获奖卡游戏名)');
   assert.match(readFileSync('src/app/v2/page.tsx', 'utf8'), /^import '@\/components\/v2\/pages\/home\/home\.css';$/m, 'home.css 没被首页引入');
   // 三处元素的结构还在(规则对得上元素)
   const html = mobile({ member: MEMBER, unread: 2 });
