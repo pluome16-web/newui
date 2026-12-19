@@ -19,7 +19,7 @@ T00–T02c、P1–P4、P4b 都已逐单核验合入,但每张单只看自己那�
    - 开关关的租户 `/v2`、`/v2/login`、`/v2/me` 的 404 响应体**不含任何 /v2 页面内容**(贴 `curl -s` 的响应体里搜 `w2` / `pc-frame` / 页面标题的命中数,应为 0);
    - 生产构建下把 A3 / A6 / A7 再走一遍(登录、回跳、进游戏),截图与开发服务器版逐页比对。
 4. **旧站零变化(A10 后半句)**:
-   - 机械部分:`git diff --name-only aac049f..<派单提交> -- betting` 去掉 `docs/` `test/` `src/app/v2/` `src/components/v2/` `src/lib/v2/` `public/v2/` 之后剩下的每个文件,逐个写「哪张单改的(台账 D 号)· 改了什么 · 为什么不影响旧站玩家可见面」。派单时这份清单是:`package.json` · `scripts/` 下 13 个 · `src/app/admin/settings/SettingsForm.tsx` · `src/app/api/admin/tenant/route.ts` · `src/app/layout.tsx` · `src/lib/configAudit.ts` · `src/lib/homePage.ts` · `src/lib/playerUiV2Config.ts` · `src/lib/trackPaths.ts`。**你的清单与这份不一致就停下报。**
+   - 机械部分:`git diff --name-only aac049f..<派单提交> -- betting` 去掉 `docs/` `test/` `src/app/v2/` `src/components/v2/` `src/lib/v2/` `public/v2/` 之后剩下的每个文件,逐个写「哪张单改的(台账 D 号)· 改了什么 · 为什么不影响旧站玩家可见面」。派单时这份清单是:`package.json` · `scripts/` 下 12 个(勘误:派单时写成 13,指挥官数错,T08 子代理实测 12 并停下报) · `src/app/admin/settings/SettingsForm.tsx` · `src/app/api/admin/tenant/route.ts` · `src/app/layout.tsx` · `src/lib/configAudit.ts` · `src/lib/homePage.ts` · `src/lib/playerUiV2Config.ts` · `src/lib/trackPaths.ts`。**你的清单与这份不一致就停下报。**
    - 实机部分:在 `aac049f`(战役开始前)与 `<派单提交>` 各起一份开发服务器(各自独立 worktree,同一夹具租户),旧站 `/` · `/games` · `/promotions` · `/account` · `/login` · `/register` 五页以上,375 与 1440 各截一张,逐对做像素差(贴每对的差异像素数);非 0 的逐处判「时间 / 随机数据 / 真变化」。
 5. **一份口径抽查**:/v2「我的」余额与旧站 `/account` 余额、/v2 优惠状态与旧 `/promotions` 状态、/v2 首页「实际盈亏」与旧「我的数据」同周期值,各对一次(同一夹具玩家)。
 
