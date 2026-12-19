@@ -166,6 +166,9 @@ export async function grantSweepAward(input: SweepGrantInput): Promise<{ granted
     // payoutMode=CASH 是默认值,钱直进可提现余额,且账本 postings 和仍为 0、
     // 两条 RewardGrant 各自自洽 —— 零信号。写这一行就是把锚补成双向。
     // 形态与 cashback.ts 的 CASH 分支逐字对齐(COMPLETED / wagering=0 / converted=全额)。
+    // ⚠️ 这一行**被净亏 ②b 排除**(按 `sourceType='cashback'`,见 `cashback.ts` `netLossByUser`):
+    // 这笔现金已由 ②a 的 `RewardGrant` 扣过一次,不排除就扣两次(X1,PRD `2026-12-19-cashback-double-deduct`)。
+    // 两处是一对 —— 改这里的 `sourceType` / `status` / `ruleId` 必须回去看那条 where。
     const t = new Date();
     await tx.bonusGrant.create({
       data: {

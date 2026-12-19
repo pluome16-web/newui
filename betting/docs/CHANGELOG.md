@@ -27,6 +27,14 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
+## 2026-12-19 · 亏损返现「同一笔现金只扣一次」:周期结算发出的现金,下一期净亏不再被扣两次(C 档 / 服务 · 真金 · X1)
+
+- **影响**:上一期从任一条周期结算类活动领到**现金**的玩家(亏损返现、救援金、累计存款阶梯的现金档),下一期按净亏算的返现 / 救援金**变大,回到应得** —— 此前这笔现金被扣了两次,少发额 ≈ 返现比例 × 上期领到的现金(实测 7% × 3500 = 245),被多扣到 0 或门槛以下的整笔不发。申请制报价、后台试算、玩家活动页「预计可得」同步变大,后台今日输赢榜上这些玩家的「净赢」变小。**上线即生效、不设开关**(PO 2026-12-19,D-688);预算吃紧的活动可能更早撞到预算闸(fail-closed,计数 `rejected`)。已少发的存量不在本单:PO 定先在生产只读跑 PRD §6.2 ① 看量级再定补不补(起算 2026-09-18)。
+- **根因与做法**:现金档在同一事务里写 `RewardGrant`(`creditCash.grant`)+ 占位 `BonusGrant`(`COMPLETED` / `sourceType='cashback'`,#231 的锚),净亏 ②a、②b 各命中一行。修法 A:只改 `cashback.netLossByUser` ②b 那条查询,加「`sourceType` 为空**或**不等于 `'cashback'`」(对空值安全);写入侧(占位行与幂等锚)一行不动,对已写进库的占位行同样生效。`flows.md`「现金与锁定分两条查、互不重叠」那句按 PRD 改写并加勘误,消费方清单按 X1 复现留档校正。
+- **验证**:新 E2E `scripts/e2e-cashback-single-deduct.ts`(经 `runSweepExecutorForTenant` 真发:对照锁定 10% / 实验现金 7% 各扣 1 倍 · 同期重跑不变 · `sourceType` 为空与已打完码的锁定奖金仍扣 · 人工调额与 EXPIRED / CANCELLED 不扣 · 下一期真结算实发 6405)接进 `test:rewards`;`test/netLossDeduction.test.ts` ④′ 改写(断言排除且带空值分支)、新增 ④″(全部 `grantLockedBonus(` 调用点不许传 `sourceType: 'cashback'`,钉住修法 A 的标记前提)。PRD §8 四条证伪均红且点名被拆项(还原修复 → 实验组被扣 2 倍、实发 6160;漏空值分支;排除所有 COMPLETED;调用点改传 cashback)。
+- **未做**:活动 ROI 报表 / 下钻对同一笔现金重复计(PO 定另开单 X2)· 存量补发。
+- **文件**:`src/lib/cashback.ts` · `src/lib/promoGrantCore.ts`(只注释)· `test/netLossDeduction.test.ts` · `scripts/e2e-cashback-single-deduct.ts` · `scripts/dbScriptScopes.ts` · `scripts/test-rewards.mjs` · `docs/flows.md` · PRD `docs/prd/2026-12-19-cashback-double-deduct.md`。
+
 ## 2026-10-11 · 三方真人局和局退本不计流水:一局派彩正好等于下注,不计打码 / 返水 / VIP 经验 / 推广佣金(C 档 / 库结构 + 服务 · 客户问题 2)
 
 - **影响**:游戏商类型为真人的三方游戏(真人百家乐、真人 21 点等)里,一局**派彩总额正好等于下注总额**(押庄 / 押闲遇和局本金原样退回)的,这一局不计打码进度、返水(实时与日结)、VIP 经验(含周期礼金门槛)、推广佣金与活动出款流水;玩家与后台的「有效投注」、账户总览「我的数据」同步不含。**默认生效、没有开关**(PO 审稿定)。押「和」本身中了的局、电子游戏赢 1 倍(那是真赢)照算。注单状态显示不变(三方局仍只说「已结算」)。上线前已结算的局不回溯。
