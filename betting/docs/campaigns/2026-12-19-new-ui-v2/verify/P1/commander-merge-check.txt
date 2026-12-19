@@ -1,0 +1,11 @@
+# tests 9627
+# pass 9608
+# fail 2
+# todo 15
+not ok 1609 - 反方向:玩家端文件都被 frontend-aurora 覆盖(新建目录忘了登记会静默丢规则)
+not ok 1610 - 反方向:src/components 下每个文件都被 frontend-aurora 或 admin-design 覆盖
+EXIT=1
+typecheck EXIT=0 · docs:check EXIT=0
+--- 指挥官复证 F2(删 shell.css 手机输入框 32px!important 那条)
+not ok 68 - 输入框字号:shell.css 基础拨回节末尾让手机输入框渲染 16px(写 32px,!important)
+# fail 1
