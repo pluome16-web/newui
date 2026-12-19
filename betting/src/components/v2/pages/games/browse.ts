@@ -12,6 +12,8 @@ export type V2LobbyGame = {
   href: string;
   imageUrl: string | null;
   pcImageUrl: string | null;
+  /** 没封面图时画在渐变上的那个字形(目录给的 `emoji`,旧大厅手机卡同一个)。 */
+  emoji: string | null;
   maskLabel: string | null;
   categoryId: string | null;
   categoryLabel: string | null;
@@ -21,7 +23,7 @@ export type V2BrowsePage = { items: V2LobbyGame[]; total: number; nextOffset: nu
 
 type RawGame = {
   code: string; name: string; href: string;
-  imageUrl?: string | null; pcImageUrl?: string | null; maskLabel?: string | null;
+  imageUrl?: string | null; pcImageUrl?: string | null; emoji?: string | null; maskLabel?: string | null;
   categoryId?: string | null; categoryLabel?: string | null;
 };
 
@@ -32,6 +34,7 @@ export function toLobbyGame(g: RawGame): V2LobbyGame {
     href: g.href,
     imageUrl: g.imageUrl ?? null,
     pcImageUrl: g.pcImageUrl ?? null,
+    emoji: g.emoji ?? null,
     maskLabel: g.maskLabel ?? null,
     categoryId: g.categoryId ?? null,
     categoryLabel: g.categoryLabel ?? null,

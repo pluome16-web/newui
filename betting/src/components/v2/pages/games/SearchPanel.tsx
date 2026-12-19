@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { V2_SEARCH_GROUPS, V2_SEARCH_LIMIT, V2_CATEGORY_NAMES } from './hallMap';
 import { v2Browse, type V2LobbyGame } from './browse';
+import { v2NoCoverBackground } from './noCover';
 import { maskedName } from './maskText';
 
 // 「搜索游戏」弹层的正文(设计稿 `search()` / `searchResults()`:搜索框 + 分组胶囊 + 结果列表)。
@@ -86,7 +87,9 @@ export default function SearchPanel({ hallIds, remember }: {
             data-action={`game/${encodeURIComponent(g.code)}`}
             aria-disabled={g.maskLabel ? true : undefined}
           >
-            {g.imageUrl ?? g.pcImageUrl ? <img src={(g.imageUrl ?? g.pcImageUrl) as string} alt="" draggable={false} decoding="async" /> : null}
+            {g.imageUrl ?? g.pcImageUrl
+              ? <img src={(g.imageUrl ?? g.pcImageUrl) as string} alt="" draggable={false} decoding="async" />
+              : <i aria-hidden="true" style={{ width: 45, height: 45, flex: 'none', borderRadius: 6, background: v2NoCoverBackground(g.code), display: 'flex', alignItems: 'center', justifyContent: 'center', fontStyle: 'normal', fontSize: 24, lineHeight: 1 }}>{g.emoji}</i>}
             <span><b>{g.name}</b><small>{maskedName(g, groupName(g))}</small></span>
           </button>
         )) : <p className="empty">{error || '没有找到相关游戏'}</p>}

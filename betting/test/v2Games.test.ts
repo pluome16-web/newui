@@ -10,6 +10,8 @@ import {
 import { v2Browse } from '../src/components/v2/pages/games/browse';
 import { V2_NETWORK_ERROR } from '../src/lib/v2/api';
 import { regionFrom } from './sliceAt';
+import { v2NoCoverBackground, v2NoCoverGrad } from '../src/components/v2/pages/games/noCover';
+import { gameGrad } from '../src/components/lobby/GameTile';
 
 // /v2 游戏大厅(战役「新玩家前端 /v2 接入」P3):设计稿分类 ↔ 平台厅对应表 · `?play=` 回跳只在本租户目录里查 ·
 // 浏览接口包装 · 页面接线 · 宽屏侧栏「首页 / 游戏」判定与底栏同一份(D-670 ④)。
@@ -146,7 +148,7 @@ test('浏览接口:成功按 V2Result 给 items / total / nextOffset,只取大�
   const s = stubFetch([{ status: 200, json: { ok: true, data: { items: [{ code: 'c1', name: '一', href: '/games/c1', imageUrl: '/i.png', extra: 'x' }], total: 61, nextOffset: 60 } } }]);
   try {
     const r = await v2Browse({ hall: 'h1', offset: 0, limit: 60 });
-    assert.deepEqual(r, { ok: true, data: { items: [{ code: 'c1', name: '一', href: '/games/c1', imageUrl: '/i.png', pcImageUrl: null, maskLabel: null, categoryId: null, categoryLabel: null }], total: 61, nextOffset: 60 } });
+    assert.deepEqual(r, { ok: true, data: { items: [{ code: 'c1', name: '一', href: '/games/c1', imageUrl: '/i.png', pcImageUrl: null, emoji: null, maskLabel: null, categoryId: null, categoryLabel: null }], total: 61, nextOffset: 60 } });
     assert.deepEqual(s.calls, ['/api/games/browse?hall=h1&limit=60']);
   } finally {
     s.restore();
@@ -240,4 +242,40 @@ test('侧栏:v2DockActive 在大厅各分类判「游戏」、在 /v2 判「首�
   for (const c of V2_GAME_CATEGORIES) assert.equal(v2DockActive(`/v2/games/${c}`), 'games', c);
   assert.equal(v2DockActive('/v2'), 'home');
   assert.equal(v2DockActive('/v2/offers'), 'offers');
+});
+
+// ── 没封面图的兜底(P3 返修,D-677):照旧大厅手机卡 —— 按 code 的渐变 + 目录给的 emoji ──────────
+
+test('无封面兜底:渐变与旧大厅 gameGrad 逐 code 同值(色表是抄的,这条把口径钉回旧那一份)', () => {
+  const codes = ['dice', 'coinflip', 'limbo', 'plinko', 'crash', 'mines', 'keno', 'hilo', ''];
+  for (let i = 0; i < 300; i++) codes.push(`g${i}-${(i * 7919).toString(36)}`);
+  const seen = new Set<string>();
+  for (const c of codes) {
+    assert.deepEqual([...v2NoCoverGrad(c)], [...gameGrad(c)], `code=${JSON.stringify(c)} 与旧大厅的渐变不一样`);
+    seen.add(v2NoCoverGrad(c).join());
+  }
+  // 前置断言:样本要把十组颜色都走到,否则「同值」只证明了其中几组
+  assert.equal(seen.size, 10, `样本只覆盖到 ${seen.size} 组渐变`);
+  assert.equal(v2NoCoverBackground('dice'), `linear-gradient(160deg, ${gameGrad('dice')[0]}, ${gameGrad('dice')[1]})`);
+});
+
+test('无封面兜底:接口给的 emoji 收进大厅游戏字段;没给就是 null', async () => {
+  const s = stubFetch([{ status: 200, json: { ok: true, data: { items: [{ code: 'dice', name: '骰子', href: '/games/dice', emoji: '🎲' }, { code: 'x', name: 'X', href: '/games/x' }], total: 2, nextOffset: null } } }]);
+  try {
+    const r = await v2Browse({ hall: 'h1' });
+    assert.ok(r.ok);
+    assert.deepEqual(r.data.items.map((g) => g.emoji), ['🎲', null]);
+  } finally {
+    s.restore();
+  }
+});
+
+test('接线:手机卡 / 横幅卡 / 宽屏卡 / 搜索结果没封面时都用 noCover 的渐变 + emoji,不再铺设计稿主色', () => {
+  const lobby = code(read('src/components/v2/pages/games/GamesLobby.tsx'));
+  const search = code(read('src/components/v2/pages/games/SearchPanel.tsx'));
+  assert.doesNotMatch(lobby, /var\(--teal\)/, '封面兜底又成了一块纯色');
+  assert.equal((lobby.match(/style=\{src \? undefined : noCover\(g\)\}/g) ?? []).length, 2, '手机方卡 / 横幅卡没走 noCover');
+  assert.equal((lobby.match(/<NoCoverGlyph g=\{g\}/g) ?? []).length, 3, '手机方卡 / 横幅卡 / 宽屏卡少画了 emoji');
+  assert.match(lobby, /background: v2NoCoverBackground\(g\.code\)/);
+  assert.match(search, /background: v2NoCoverBackground\(g\.code\)[^}]*\}\}>\{g\.emoji\}/, '搜索结果没封面时没走同一份兜底');
 });

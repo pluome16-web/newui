@@ -11,6 +11,7 @@ import {
 } from './hallMap';
 import { v2Browse, type V2BrowsePage, type V2LobbyGame } from './browse';
 import SearchPanel from './SearchPanel';
+import { v2NoCoverBackground } from './noCover';
 import { maskedLabel, maskedName } from './maskText';
 import { LOBBY_SURFACE } from './surface';
 
@@ -45,8 +46,11 @@ const PC_MINI: ReadonlyArray<readonly [string, string, string]> = [
   ['live', 'livebanner.webp', '真人入席'],
 ];
 
-/** 没有封面图的游戏(平台目录里 imageUrl / pcImageUrl 都空):封面位置用设计稿主色铺底,保住卡片形状、白字可读。 */
-const NO_COVER: CSSProperties = { background: 'var(--teal)' };
+/** 没有封面图的游戏(平台目录里 imageUrl / pcImageUrl 都空):照旧大厅手机卡兜底 —— 按 code 的渐变 + 居中 emoji(`noCover.ts`)。 */
+const noCover = (g: V2LobbyGame): CSSProperties => ({ background: v2NoCoverBackground(g.code), display: 'flex', alignItems: 'center', justifyContent: 'center' });
+// 手机树整体 zoom 0.5(750 设计稿宽),72 渲染出来是 36px = 旧手机卡 `text-4xl`;宽屏不缩放,48。
+const NoCoverGlyph = ({ g, wide }: { g: V2LobbyGame; wide?: boolean }) =>
+  g.emoji ? <b aria-hidden="true" style={{ fontSize: wide ? 48 : 72, lineHeight: 1, fontWeight: 400 }}>{g.emoji}</b> : null;
 
 const coverOf = (g: V2LobbyGame, wide: boolean) => (wide ? g.pcImageUrl ?? g.imageUrl : g.imageUrl ?? g.pcImageUrl);
 const gameAction = (g: V2LobbyGame) => (g.maskLabel ? undefined : `game/${encodeURIComponent(g.code)}`);
@@ -282,8 +286,8 @@ export default function GamesLobby({ cat, hall, hallIds, first, chips, failed }:
     return (
       <div key={g.code} className={lottery ? 'f280 game-card' : 'f252 game-card'} data-action={gameAction(g)} role="button" tabIndex={0}
         aria-label={maskedLabel(g)} aria-disabled={g.maskLabel ? true : undefined} data-title={g.name}>
-        <div className={lottery ? 'f281' : 'f254'} style={src ? undefined : NO_COVER}>
-          {src ? <img alt={`${g.name}游戏封面`} className="f255" src={src} draggable={false} decoding="async" /> : null}
+        <div className={lottery ? 'f281' : 'f254'} style={src ? undefined : noCover(g)}>
+          {src ? <img alt={`${g.name}游戏封面`} className="f255" src={src} draggable={false} decoding="async" /> : <NoCoverGlyph g={g} />}
         </div>
         <div className="f256 game-caption"><p className="f257"><span className="title-ink">{maskedName(g, g.name)}</span></p></div>
       </div>
@@ -294,7 +298,7 @@ export default function GamesLobby({ cat, hall, hallIds, first, chips, failed }:
     return (
       <div key={g.code} className="f258 game-card game-banner" data-action={gameAction(g)} role="button" tabIndex={0}
         aria-label={maskedLabel(g)} aria-disabled={g.maskLabel ? true : undefined} data-title={g.name}>
-        <div className="f259" style={src ? undefined : NO_COVER}>{src ? <img alt={`${g.name}游戏封面`} className="f26" src={src} draggable={false} decoding="async" /> : null}</div>
+        <div className="f259" style={src ? undefined : noCover(g)}>{src ? <img alt={`${g.name}游戏封面`} className="f26" src={src} draggable={false} decoding="async" /> : <NoCoverGlyph g={g} />}</div>
         {cat === 'fish' || cat === 'fish-db' ? <div className="f276" /> : null}
         <div className="f260"><p className="f264">{maskedName(g, g.name)}</p></div>
       </div>
@@ -397,10 +401,10 @@ export default function GamesLobby({ cat, hall, hallIds, first, chips, failed }:
                     const src = coverOf(g, true);
                     return (
                       <button type="button" key={g.code} className="pc-game" data-action={gameAction(g)} aria-label={maskedLabel(g)}
-                        aria-disabled={g.maskLabel ? true : undefined} title={g.maskLabel ?? undefined}>
+                        aria-disabled={g.maskLabel ? true : undefined} title={g.maskLabel ? maskedLabel(g) : undefined}>
                         {src
                           ? <img draggable={false} src={src} alt={shape === 'banner' ? g.name : ''} />
-                          : <i aria-hidden="true" style={{ ...NO_COVER, display: 'block', aspectRatio: shape === 'banner' ? '694 / 254' : '1' }} />}
+                          : <i aria-hidden="true" style={{ ...noCover(g), aspectRatio: shape === 'banner' ? '694 / 254' : '1', fontStyle: 'normal' }}><NoCoverGlyph g={g} wide /></i>}
                         {shape === 'banner' && src ? null : <span>{maskedName(g, g.name)}</span>}
                       </button>
                     );

@@ -613,7 +613,7 @@ test('三方游戏画面:通栏走基元、高度不许再用手写的经验值'
   assert.match(code, /min-h-0/, '缺 min-h-0 —— flex 子项默认最小高度是内容高度,收不下去');
 });
 
-test('遮罩卡上「维护中」那几个字是 14px,且全站只有这一处画它', () => {
+test('遮罩卡上「维护中」那几个字是 14px(旧玩家端),且每套玩家前端各只有一处画它', () => {
   // 用户 2026-08-28 指定的字号。它是**玩家唯一能看到的"这游戏为什么点不动"的说明**,
   // 小一档就退回成一个看不清的角标,而这件事只有肉眼看得见 —— 单测不渲染、E2E 断的是发没发钱。
   const read = (f: string) => readFileSync(f, 'utf8');
@@ -630,9 +630,20 @@ test('遮罩卡上「维护中」那几个字是 14px,且全站只有这一处�
   // 把人引去查画法而不是扫描器(纪律 ②ᵉ)。钉在排除后台之后的这一份上。
   assert.ok(files.length > 50, `前置断言:扫描面为空或塌了,只扫到 ${files.length} 个玩家端 .tsx`);
   assert.ok(files.includes('src/components/lobby/GameTile.tsx'), '前置断言:扫描面里没有 GameTile.tsx —— 扫描面塌了');
+  // 「只有一处」原先按全站算;2026-12-19 起改成**每套前端各一处**(D-677)。原判定为什么要改:
+  // /v2 是独立样式面(`.w2` 设计稿样式),不能复用 Aurora 的 GameTile,它必须有自己的一处画法;
+  // 放宽的只是「全站一处」→「每套前端一处」,不是加豁免 —— 两套各自仍钉死恰好一个文件,任一套多出第二处照样红。
+  // 14px 那条(上面的 text-sm)只对旧 GameTile 成立,不扩到 /v2(设计稿没有遮罩样式)。
+  const isV2 = (f: string) => f.startsWith('src/components/v2/') || f.startsWith('src/app/v2/');
+  const V2_MASK = 'src/components/v2/pages/games/maskText.tsx';
+  assert.ok(files.includes(V2_MASK), `前置断言:扫描面里没有 ${V2_MASK} —— 扫描面塌了或 /v2 的画法挪了地方`);
   const renderers = files.filter((f) => /\{\s*g?\.?maskLabel\s*\}/.test(read(f)));
-  assert.deepEqual(renderers, ['src/components/lobby/GameTile.tsx'],
-    `遮罩文字出现了第 ${renderers.length} 处画法 —— 收进同一个组件,否则改字号只会改到其中一处`);
+  const legacy = renderers.filter((f) => !isV2(f));
+  const v2 = renderers.filter(isV2);
+  assert.deepEqual(legacy, ['src/components/lobby/GameTile.tsx'],
+    `旧玩家端的遮罩文字出现了第 ${legacy.length} 处画法 —— 收进 GameTile,否则改字号只会改到其中一处:\n  ${legacy.join('\n  ')}`);
+  assert.deepEqual(v2, [V2_MASK],
+    `/v2 的遮罩文字出现了第 ${v2.length} 处画法 —— 收进 maskText.tsx,否则改文案只会改到其中一处:\n  ${v2.join('\n  ')}`);
 });
 
 // ── 游戏卡名字条(2026-09-20 晚 PO 定,手机与电脑同一张卡):白底、贴卡片底边、左右也贴边(无间隙),只有游戏名一行 ──────────
