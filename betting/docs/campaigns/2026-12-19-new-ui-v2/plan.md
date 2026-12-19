@@ -5,7 +5,7 @@
 > PRD:`docs/prd/2026-12-19-new-ui-v2-integration.md`。设计稿原件:`design-source/`(`7e8edf1` 入库,只读)。
 > 派单模式:**自动**(协议 §8),云端执行。
 
-**下一步:写 T08 集成回归卡并派出(T02c、P4b 已合,D-685);两列按 D-684 收口再定(材料 `rewards-credit-map-P4b.md` §2 七问);亏损返现疑似少发转 PO(§7 Q2);§7 Q1 终答 C:收口再定(D-684)。** 已合:T00′ T00 T01b T01a T00c T02 T00d T02b P2 P1 P3 P4 T02c P4b;设计稿原件已移出工作树;已知红 17 条(规则 `paths:` 2 条,PO 定收口处理 + 15 TODO)。
+**下一步:T08 集成回归已派(卡 `task-08-v2集成回归.md`)‖ 指挥官跑 §8.5 全量回归聚合器(一次性私有库 `betting_test_v2ui_b1`,终点 `d6a8d23`);两样都回来后派走查 T09;两列按 D-684 收口再定(材料 `rewards-credit-map-P4b.md` §2 七问);亏损返现疑似少发转 PO(§7 Q2);§7 Q1 终答 C:收口再定(D-684)。** 已合:T00′ T00 T01b T01a T00c T02 T00d T02b P2 P1 P3 P4 T02c P4b;设计稿原件已移出工作树;已知红 17 条(规则 `paths:` 2 条,PO 定收口处理 + 15 TODO)。
 
 ## 0. 战役令摘要(全文见 `campaign-order.md`,已拍板项照单全收)
 
@@ -60,7 +60,7 @@
 | **P2 首页** | 玩家页 | B · T2 | 访客 / 已登录首页、横幅(整图)、未读角标、近期获奖(现有 `/api/feed?big=1`)、分类照显 | `src/app/v2/page.tsx` · `src/components/v2/pages/home/` | T02 | **已合 `a3b9267`**(D-675 · D-676)|
 | **P3 游戏大厅 ×6** | 玩家页 | B · T2 | 电子 / 视讯 / 捕鱼 ×2 / 彩票 / 体育 / 链游;点游戏跳现有游戏页(未登录先登录,`?play=` 服务端查目录);侧栏首页 / 游戏判定调 `v2DockActive` | `src/app/v2/games/` · `src/components/v2/pages/games/` · 破例 `PcFrame.tsx`(`sideState`)(D-670 ④)| T02 | **已合 `0590b97`**(D-677 · D-679)|
 | **P4 优惠 + 个人中心** | 玩家页 | **C** · T2 | 优惠列表(只读,申请 / 报名跳旧页;倒计时新加坡时区、数到停止报名)、个人中心(加入第 N 天按租户时区;统计九格逐格找现有口径,缺即停)、「收回额度」暂未开放 | `src/app/v2/offers/` · `src/app/v2/me/` · `src/components/v2/pages/{offers,me}/` · 破例 `src/lib/v2/comingSoon.ts`(加 `recover`)| T02 · **P1 合入** | **已合 `de5a57c`**(D-681;数据概览两列待 §7 Q1)|
-| **T08 集成回归** | 全局 | C · T2 | 关卡前全量回归(协议 §8.5,一次性私有库)· 手机 / PC 两宽度实机 · 旧站零变化核对 | 只读;红项另派修单 | P1–P4 | 待批 |
+| **T08 集成回归** | 全局 | C · T2 | 关卡前全量回归(协议 §8.5,一次性私有库)· 手机 / PC 两宽度实机 · 旧站零变化核对 | 只读;红项另派修单 | P1–P4 | 已派(基线 9706)|
 | **T09 走查 → 验收 ‖ 审计** | 只读 | — | 走查清单 → `docs/reviews/REVIEW-*.md` ‖ 审计报告(战役令 §4 八条) | 只读 | T08 | 待批 |
 | **T10 收口** | 文档 / 规则 | B · T1 | `product-architecture` · `modules`(`docs:sync`)· `data-model#租户配置` · `CHANGELOG` · `frontend-aurora.md` 与 `CLAUDE.md` 样式例外句(**原文 PO 过目**,HS2 一并给)· 开 PR 到 main(不合) | `docs/` · `.claude/rules/frontend-aurora.md` · `CLAUDE.md` | T09 通过 | 待批 |
 
