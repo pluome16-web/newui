@@ -83,11 +83,13 @@ export function mainProjectRootOf(commonDir, cwd, prefix) {
 
 /**
  * 有 IO 的唯一一处:在 `projectDir` 里跑三条 `git rev-parse`。
+ * `env` 可选(T00d 加):调用方自己剥了 `GIT_DIR` 等钩子继承变量的(如 `scan-campaign-ledger.mjs`)把那份环境传进来,
+ * 取前缀与它其余 git 命令同一个环境;不传 = 继承 `process.env`,与原来逐字节相同。
  * @returns {{ gitRoot: string, prefix: string, projectRoot: string, mainProjectRoot: string | null }}
  * 不在 git 仓库里会抛(调用方决定是中止还是跳过,这里不猜)。
  */
-export function repoShape(projectDir = PROJECT_DIR) {
-  const g = (args) => execFileSync('git', args, { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+export function repoShape(projectDir = PROJECT_DIR, { env } = {}) {
+  const g = (args) => execFileSync('git', args, { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...(env ? { env } : {}) });
   const gitRoot = g(['rev-parse', '--show-toplevel']).trim();
   const prefix = normalizePrefix(g(['rev-parse', '--show-prefix']));
   const commonDir = g(['rev-parse', '--git-common-dir']);
