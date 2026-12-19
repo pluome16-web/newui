@@ -1,0 +1,15 @@
+指挥官合并核对 P4 · 合并树 = ef6368a + cmdr/v2-P4(a92527a d9dd8d3)→ de5a57c
+typecheck EXIT=0
+docs:check EXIT=0
+# tests 9692
+# pass 9673
+# fail 2
+# todo 15
+not ok 1609 - 反方向:玩家端文件都被 frontend-aurora 覆盖(新建目录忘了登记会静默丢规则)
+not ok 1610 - 反方向:src/components 下每个文件都被 frontend-aurora 或 admin-design 覆盖
+--- 指挥官复证(近3/7天窗口天数改成 1)
+not ok 11 - 数据概览窗口:近 3 天 / 近 7 天 = 含今天往回数 3 / 7 个租户自然日的 0 点起
+# pass 17
+# fail 1
+EXIT=1
+恢复:cp -p 备份 → cmp 一致
