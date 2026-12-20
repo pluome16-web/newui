@@ -327,6 +327,7 @@ const steps = [
   // 亏损返现只扣一次(X1,PRD 2026-12-19-cashback-double-deduct):经真实发放入口发一期现金 / 锁定奖金,
   // 下一期净亏各只扣一次 · sourceType 为空 / 已打完码的锁定奖金仍扣 · 人工调额与作废不扣 · 下一期真结算实发正确
   ['亏损返现只扣一次 E2E', 'npx', ['tsx', 'scripts/e2e-cashback-single-deduct.ts']],
+  ['活动报表现金只计一次 E2E', 'npx', ['tsx', 'scripts/e2e-promo-report-single-count.ts']],
   ['nonce 防重放 E2E', 'npx', ['tsx', 'scripts/e2e-nonce-replay.ts']],
   ['调度器拆分 E2E', 'npx', ['tsx', 'scripts/e2e-scheduler-split.ts']],
   ['缓存失效 E2E', 'npx', ['tsx', 'scripts/e2e-cache-invalidation.ts']],
