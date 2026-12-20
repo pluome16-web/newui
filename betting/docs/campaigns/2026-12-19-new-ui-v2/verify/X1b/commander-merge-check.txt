@@ -1,0 +1,23 @@
+X1b 指挥官核验(协议 §8.3 · T2)· 2026-12-19 · 合并提交 d421b7a(分支提交 3099fe4,派单 ac417a0)
+
+1. 祖先:git merge-base --is-ancestor ac417a0 cmdr/X1b → 0
+2. 触碰面:8 个文件,与卡 §5 一致;提交里 .log = 0
+   src 非注释改动只有 cashback.ts netLossByUser ②b 的 where:
+     + OR: [{ sourceType: null }, { sourceType: { not: 'cashback' } }],
+   promoGrantCore.ts 只改注释(非注释 diff 行 0)
+3. 合并树(db0494f + cmdr/X1b):
+   typecheck EXIT=0 · docs:check EXIT=0
+   npm test: # tests 9709 / # pass 9690 / # fail 2 / # todo 15 / EXIT=1
+   not ok 去编号 17 条 = 15 条 TODO PO 2026-09-24 + 规则 paths 两条「反方向」(已知红,与卡一致)
+4. 新 E2E 合并树一遍(betting_test):✓ 11 条,✗ 0,回查「残留 0 张表有行、租户行 0 条」,EXIT=0
+5. 指挥官证伪(不同于子代理 F1–F4):把排除标记改拼错 { not: 'cashbak' }(修复形状还在,但什么都排除不了)
+   → E2E EXIT=1:
+   ✗ 实验组(现金):下一期净亏扣减 = 发放额(1 倍) — 发放 3500 · 扣减 7000 —— 实验组被扣 2 倍
+   ✗ 下一期真结算:实验组实发 = 只扣一次算出的金额(91500 × 7% = 6405) — 实发 6160
+   恢复:cp 字节级备份 → cmp 通过(CMP_OK),恢复命令不含 git
+6. 子代理物证抽查:F1–F4 日志末行均 EXIT=1 且报错点名被拆项;e2e-run1/2 EXIT=0;
+   实机 /promotions:修后 净亏 $965.00 / 预计 $67.55;临时还原修复 净亏 $930.00 / 预计 $65.10;恢复后回到 965/67.55
+   (本周毛亏 1000.00,上期返现 35.00:扣一次 965 × 7%,扣两次 930 × 7%)
+7. 子代理未跑 e2e-promo-dry-run(它连 SIMULATION_DATABASE_URL,研发期指向生产库,只读)—— 指挥官同意不跑;
+   后台试算只由 npm test 源码守卫覆盖,行为改变已在 flows.md 消费方清单写明。
+8. 子代理自曝的 e2e-promo-siblings 红:与回归聚合 r4 的发现同一条,派单前代码(aac049f)上同样红 → 既有,见 verify/regression-b1/。

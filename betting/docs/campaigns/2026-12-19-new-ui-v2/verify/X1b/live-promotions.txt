@@ -1,0 +1,8 @@
+HTTP=200
+[after1] \"progress\":{\"basis\":\"965.00\",\"estimated\":\"67.55\",\"periodLabel\":\"每周结算\"} · 卡片可见:净亏</span> $965.00 / 预计 $67.55
+HTTP=200
+[before] \"progress\":{\"basis\":\"930.00\",\"estimated\":\"65.10\",\"periodLabel\":\"每周结算\"} · 卡片可见:净亏</span> $930.00 / 预计 $65.10
+CMP_OK
+HTTP=200
+[after2] \"progress\":{\"basis\":\"965.00\",\"estimated\":\"67.55\",\"periodLabel\":\"每周结算\"} · 卡片可见:净亏</span> $965.00 / 预计 $67.55
+EXIT=0

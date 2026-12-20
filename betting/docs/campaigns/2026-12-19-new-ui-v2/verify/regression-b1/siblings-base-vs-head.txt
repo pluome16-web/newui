@@ -1,0 +1,2 @@
+AssertionError [ERR_ASSERTION]: src/integrations/elitehubz/wallet.ts 的 vipXp 那一格没经 vipXpDelta:vipXp: pushVoid       ? { skip: pushVoided }       : betCents > 0n —— 手写一份换算,冲正就会退多或退少
+AssertionError [ERR_ASSERTION]: src/integrations/elitehubz/wallet.ts 的 vipXp 那一格没经 vipXpDelta:vipXp: pushVoid       ? { skip: pushVoided }       : betCents > 0n —— 手写一份换算,冲正就会退多或退少

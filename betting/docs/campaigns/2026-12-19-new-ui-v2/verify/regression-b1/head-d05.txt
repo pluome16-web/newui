@@ -1,0 +1,191 @@
+⓪ 只造一张一致的单 → 一致、零建单;再只把桩的手续费改 1 分 → 恰好 1 张 amount_diff
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-01:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-01:RECHECK_T1 一致 2 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⓪a 一致 2(D05 + D20)· 不一致 0 · 核不了 0 — {"consistentCount":2,"mismatchCount":0,"unresolvableCount":0,"pendingCount":0,"expectedCount":2,"scannedCount":2}
+✓ ⓪b 建单 0,租户 A 差错单 0
+✓ ⓪c ReconRun 按 (D05:sgpay, 窗口, RECHECK_T1) 落一行,覆盖 2/2 — {"id":"cmxultefb002r10fki9bvkqf2","tenantId":"cmxulteb1000010fk9vcvozss","dimension":"D05:sgpay","windowDate":"2026-08-01","trigger":"RECHECK_T1","sourceKind":"THIRD_PARTY","consistentCount":2,"mismatchCount":0,"unresolvableCount":0,"pendingCount":0,"expectedCount":2,"scannedCount":2,"unresolvableReason":null,"error":null,"scanPlan":null,"startedAt":"2026-12-19T16:00:56.113Z","finishedAt":"2026-12-19T16:00:56.134Z"}
+✓ ⓪d 查单存证落库且去掉了签名 — {"code":200,"data":{"no":"SGfke2xri60t","fee":"4.50","mid":"t10aA1797696055923","amount":"720.00","status":"succeeded","order_no":"cmxulteck002610fke2xri60t","actual_amount":"720.00"},"message":"OK"}
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-01:RECHECK_T7 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 1
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-01:RECHECK_T7 一致 1 · 不一致 1(新建 1)· 核不了 0 · 覆盖 100%
+✓ ⓪e T+7 恰好新建 1 张,且就是这张单的 amount_diff — {"status":"complete","tally":{"consistentCount":1,"mismatchCount":1,"unresolvableCount":0,"pendingCount":0,"expectedCount":2,"scannedCount":2},"builtExceptions":1,"pendingQueries":0,"coveragePercent":100,"unresolvableReason":null,"d21":{"status":"complete","tally":{"consistentCount":0,"mismatchCount":0,"unresolvableCount":0,"pendingCount":0,"expectedCount":0,"scannedCount":0},"builtExceptions":0,"skippedForD05":1,"unresolvableReason":null}}
+✓ ⓪f 快照指明是手续费,标 T+7 复核发现 — {"id":"cmxultfz0002x10fk1i2di3k0","tenantId":"cmxulteb1000010fk9vcvozss","source":"SYSTEM","status":"OPEN","severity":"NORMAL","dimension":"D05","kind":"amount_diff","dedupeKey":"D05:recheck:amount_diff:order:cmxulteck002610fke2xri60t","orderId":"cmxulteck002610fke2xri60t","withdrawalId":null,"sweepId":null,"settlementLineId":null,"journalEntryId":null,"accountId":null,"chainRef":null,"windowDay":"2026-08-01","playerId":null,"oursSnapshot":{"status":"succeeded","currency":"CNY","feeMinor":"450","paidMinor":"72000","providerNo":"SGfke2xri60t","orderStatus":"CREDITED"},"theirsSnapshot":{"field":"fee","detail":"手续费不符:我方 450 分,对方 451 分","status":"succeeded","currency":"CNY","feeMinor":"451","paidMinor":"72000","detectedBy":"RECHECK_T7","providerNo":"SGfke2xri60t","detectedByLabel":"T+7 复核"},"diffMinor":"-1","diffUsdCents":null,"diffUnit":"CNY","firstSeenAt":"2026-12-19T16:00:58.136Z","lastSeenAt":"2026-12-19T16:00:58.136Z","seenCount":1,"dueAt":"2026-12-22T16:00:58.136Z","escalationLevel":0,"notifiedAt":null,"version":0,"assigneeId":null,"claimedAt":null,"closeReason":null,"closeNote":null,"closedBy":null,"closedAt":null,"reviewApprovalId":null,"unrecoveredMinor":null,"unrecoveredUsdCents":null,"carriedFrom":null,"parkedSince":null,"createdAt":"2026-12-19T16:00:58.137Z","updatedAt":"2026-12-19T16:00:58.137Z"}
+✓ ⓪g 细类 D05 / 一般 — D05/NORMAL
+②③④ 我方过期对方成功 / 我方入账对方查无 / 实付差 1 分 / 手续费差 1 分 / 我方失败对方处理中
+✓ ②前置:失败单的 updatedAt 落在窗口里(夹具生效) — 2026-08-02T04:00:00.000Z
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-02:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 2 · D05 已判手续费不符跳过 1
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-02:RECHECK_T1 一致 3 · 不一致 5(新建 5)· 核不了 0 · 覆盖 100%
+✓ ⑫ 不动钱:复核前后分录条数、余额合计、订单状态逐一不变
+✓ ② 我方过期、对方成功 → ours_missing(严重) — {"id":"cmxultnoz004q10fkxx8f7qb9","tenantId":"cmxulteb1000010fk9vcvozss","source":"SYSTEM","status":"OPEN","severity":"CRITICAL","dimension":"D05","kind":"ours_missing","dedupeKey":"D05:recheck:ours_missing:order:cmxultfze003310fkxjj2hues","orderId":"cmxultfze003310fkxjj2hues","withdrawalId":null,"sweepId":null,"settlementLineId":null,"journalEntryId":null,"accountId":null,"chainRef":null,"windowDay":"2026-08-02","playerId":null,"oursSnapshot":{"status":"failed","currency":"CNY","feeMinor":null,"paidMinor":null,"providerNo":"SGfkxjj2hues","orderStatus":"EXPIRED"},"theirsSnapshot":{"field":"status","detail":"我方未入账(失败 / 过期),对方显示已成功 —— 玩家可能付了钱没到账","status":"succeeded","currency":"CNY","feeMinor":"450","paidMinor":"72000","detectedBy":"RECHECK_T1","providerNo":"SGfkxjj2hues","detectedByLabel":"T+1 复核"},"diffMinor":"-72000","diffUsdCents":null,"diffUnit":"CNY","firstSeenAt":"2026-12-19T16:01:08.141Z","lastSeenAt":"2026-12-19T16:01:08.141Z","seenCount":1,"dueAt":"2026-12-20T16:01:08.141Z","escalationLevel":0,"notifiedAt":null,"version":0,"assigneeId":null,"claimedAt":null,"closeReason":null,"closeNote":null,"closedBy":null,"closedAt":null,"reviewApprovalId":null,"unrecoveredMinor":null,"unrecoveredUsdCents":null,"carriedFrom":null,"parkedSince":null,"createdAt":"2026-12-19T16:01:08.142Z","updatedAt":"2026-12-19T16:01:08.142Z"}
+✓ ③ 我方入账、对方查无 → theirs_missing(严重) — {"id":"cmxultnp6004v10fk8rzz1aes","tenantId":"cmxulteb1000010fk9vcvozss","source":"SYSTEM","status":"OPEN","severity":"CRITICAL","dimension":"D05","kind":"theirs_missing","dedupeKey":"D05:recheck:theirs_missing:order:cmxultfzr003510fk0vvrc8rf","orderId":"cmxultfzr003510fk0vvrc8rf","withdrawalId":null,"sweepId":null,"settlementLineId":null,"journalEntryId":null,"accountId":null,"chainRef":null,"windowDay":"2026-08-02","playerId":null,"oursSnapshot":{"status":"succeeded","currency":"CNY","feeMinor":"450","paidMinor":"72000","providerNo":"SGfk0vvrc8rf","orderStatus":"CREDITED"},"theirsSnapshot":{"field":"status","detail":"我方已入账,对方查无此单","status":"not_found","currency":"CNY","feeMinor":null,"paidMinor":null,"detectedBy":"RECHECK_T1","providerNo":null,"detectedByLabel":"T+1 复核"},"diffMinor":null,"diffUsdCents":null,"diffUnit":null,"firstSeenAt":"2026-12-19T16:01:08.151Z","lastSeenAt":"2026-12-19T16:01:08.151Z","seenCount":1,"dueAt":"2026-12-20T16:01:08.151Z","escalationLevel":0,"notifiedAt":null,"version":0,"assigneeId":null,"claimedAt":null,"closeReason":null,"closeNote":null,"closedBy":null,"closedAt":null,"reviewApprovalId":null,"unrecoveredMinor":null,"unrecoveredUsdCents":null,"carriedFrom":null,"parkedSince":null,"createdAt":"2026-12-19T16:01:08.152Z","updatedAt":"2026-12-19T16:01:08.152Z"}
+✓ ④a 实付差 1 分 → amount_diff,快照指明实付 — {"id":"cmxultnpc005010fkylmzxbnm","tenantId":"cmxulteb1000010fk9vcvozss","source":"SYSTEM","status":"OPEN","severity":"NORMAL","dimension":"D05","kind":"amount_diff","dedupeKey":"D05:recheck:amount_diff:order:cmxultg0s003j10fk9wbtgbnx","orderId":"cmxultg0s003j10fk9wbtgbnx","withdrawalId":null,"sweepId":null,"settlementLineId":null,"journalEntryId":null,"accountId":null,"chainRef":null,"windowDay":"2026-08-02","playerId":null,"oursSnapshot":{"status":"succeeded","currency":"CNY","feeMinor":"450","paidMinor":"72000","providerNo":"SGfk9wbtgbnx","orderStatus":"CREDITED"},"theirsSnapshot":{"field":"paid","detail":"实付不符:我方 72000 分,对方 72001 分","status":"succeeded","currency":"CNY","feeMinor":"450","paidMinor":"72001","detectedBy":"RECHECK_T1","providerNo":"SGfk9wbtgbnx","detectedByLabel":"T+1 复核"},"diffMinor":"-1","diffUsdCents":null,"diffUnit":"CNY","firstSeenAt":"2026-12-19T16:01:08.157Z","lastSeenAt":"2026-12-19T16:01:08.157Z","seenCount":1,"dueAt":"2026-12-22T16:01:08.157Z","escalationLevel":0,"notifiedAt":null,"version":0,"assigneeId":null,"claimedAt":null,"closeReason":null,"closeNote":null,"closedBy":null,"closedAt":null,"reviewApprovalId":null,"unrecoveredMinor":null,"unrecoveredUsdCents":null,"carriedFrom":null,"parkedSince":null,"createdAt":"2026-12-19T16:01:08.157Z","updatedAt":"2026-12-19T16:01:08.157Z"}
+✓ ④b 手续费差 1 分 → amount_diff,快照指明手续费 — {"id":"cmxultnpj005510fk5lka3qxi","tenantId":"cmxulteb1000010fk9vcvozss","source":"SYSTEM","status":"OPEN","severity":"NORMAL","dimension":"D05","kind":"amount_diff","dedupeKey":"D05:recheck:amount_diff:order:cmxultg1s003x10fkzn028st2","orderId":"cmxultg1s003x10fkzn028st2","withdrawalId":null,"sweepId":null,"settlementLineId":null,"journalEntryId":null,"accountId":null,"chainRef":null,"windowDay":"2026-08-02","playerId":null,"oursSnapshot":{"status":"succeeded","currency":"CNY","feeMinor":"450","paidMinor":"72000","providerNo":"SGfkzn028st2","orderStatus":"CREDITED"},"theirsSnapshot":{"field":"fee","detail":"手续费不符:我方 450 分,对方 451 分","status":"succeeded","currency":"CNY","feeMinor":"451","paidMinor":"72000","detectedBy":"RECHECK_T1","providerNo":"SGfkzn028st2","detectedByLabel":"T+1 复核"},"diffMinor":"-1","diffUsdCents":null,"diffUnit":"CNY","firstSeenAt":"2026-12-19T16:01:08.163Z","lastSeenAt":"2026-12-19T16:01:08.163Z","seenCount":1,"dueAt":"2026-12-22T16:01:08.163Z","escalationLevel":0,"notifiedAt":null,"version":0,"assigneeId":null,"claimedAt":null,"closeReason":null,"closeNote":null,"closedBy":null,"closedAt":null,"reviewApprovalId":null,"unrecoveredMinor":null,"unrecoveredUsdCents":null,"carriedFrom":null,"parkedSince":null,"createdAt":"2026-12-19T16:01:08.164Z","updatedAt":"2026-12-19T16:01:08.164Z"}
+✓ ④c 我方失败、对方仍处理中 → status_diff — {"id":"cmxultnpo005a10fktzowxc86","tenantId":"cmxulteb1000010fk9vcvozss","source":"SYSTEM","status":"OPEN","severity":"NORMAL","dimension":"D05","kind":"status_diff","dedupeKey":"D05:recheck:status_diff:order:cmxultg2u004b10fkrybewy16","orderId":"cmxultg2u004b10fkrybewy16","withdrawalId":null,"sweepId":null,"settlementLineId":null,"journalEntryId":null,"accountId":null,"chainRef":null,"windowDay":"2026-08-02","playerId":null,"oursSnapshot":{"status":"failed","currency":"CNY","feeMinor":null,"paidMinor":null,"providerNo":"SGfkrybewy16","orderStatus":"FAILED"},"theirsSnapshot":{"field":"status","detail":"我方已结束(失败 / 过期),对方仍在处理中","status":"pending","currency":"CNY","feeMinor":null,"paidMinor":null,"detectedBy":"RECHECK_T1","providerNo":"SGfkrybewy16","detectedByLabel":"T+1 复核"},"diffMinor":null,"diffUsdCents":null,"diffUnit":null,"firstSeenAt":"2026-12-19T16:01:08.170Z","lastSeenAt":"2026-12-19T16:01:08.170Z","seenCount":1,"dueAt":"2026-12-22T16:01:08.170Z","escalationLevel":0,"notifiedAt":null,"version":0,"assigneeId":null,"claimedAt":null,"closeReason":null,"closeNote":null,"closedBy":null,"closedAt":null,"reviewApprovalId":null,"unrecoveredMinor":null,"unrecoveredUsdCents":null,"carriedFrom":null,"parkedSince":null,"createdAt":"2026-12-19T16:01:08.171Z","updatedAt":"2026-12-19T16:01:08.171Z"}
+✓ ②③④ 本轮恰好新建 5 张,D20 三张已入账单全部一致 — {"status":"complete","tally":{"consistentCount":3,"mismatchCount":5,"unresolvableCount":0,"pendingCount":0,"expectedCount":8,"scannedCount":8},"builtExceptions":5,"pendingQueries":0,"coveragePercent":100,"unresolvableReason":null,"d21":{"status":"complete","tally":{"consistentCount":0,"mismatchCount":0,"unresolvableCount":2,"pendingCount":0,"expectedCount":2,"scannedCount":2},"builtExceptions":0,"skippedForD05":1,"unresolvableReason":"无合同价快照(下单时该子通道没配合同费率,或是合同费率上线前的老单)"}}
+⑭ 同一窗口同一 trigger 两轮并发跑
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-02:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 2 · D05 已判手续费不符跳过 1
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-02:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 2 · D05 已判手续费不符跳过 1
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-02:RECHECK_T1 一致 3 · 不一致 5(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-02:RECHECK_T1 一致 3 · 不一致 5(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⑭a 两轮都不新建(每张单仍只有一张差错单,靠 (租户, dedupeKey) 唯一) — 0/0
+✓ ⑭b 已有存证的单不再发查单 — 0 次
+✓ ⑭c 复现只累加 seenCount — 2
+⑤ 回调 / 轮询 / 反查 / 确认到账各一张 → 一致;凭证断链 → ledger_link_missing
+✓ ⑤前置 确认到账直接执行(审批闸关) — {"pending":false,"result":{"source":"fiat_confirm","orderId":"cmxultqsp007110fkpx67suqv","status":"CREDITED","reconStatus":"NOT_REQUIRED","usdCents":"10000"}}
+✓ ⑤前置 四张单分别经 webhook / poll / requery / manual 真实入账 — ["webhook","poll","requery","manual"]
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-05:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 4 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-05:RECHECK_T1 一致 8 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⑤a 四条路径的单全部一致(D05 4 + D20 4),零建单 — {"status":"complete","tally":{"consistentCount":8,"mismatchCount":0,"unresolvableCount":0,"pendingCount":0,"expectedCount":8,"scannedCount":8},"builtExceptions":0,"pendingQueries":0,"coveragePercent":100,"unresolvableReason":null,"d21":{"status":"complete","tally":{"consistentCount":0,"mismatchCount":0,"unresolvableCount":4,"pendingCount":0,"expectedCount":4,"scannedCount":4},"builtExceptions":0,"skippedForD05":0,"unresolvableReason":"无合同价快照(下单时该子通道没配合同费率,或是合同费率上线前的老单)"}}
+✓ ⑤b 四张单一张差错单都没有 — 0
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-06:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-06:RECHECK_T1 一致 1 · 不一致 1(新建 1)· 核不了 0 · 覆盖 100%
+✓ ⑤c 凭证断链 → ledger_link_missing(维度 D20,严重) — {"id":"cmxultyhx008910fkh1dk49ap","tenantId":"cmxulteb1000010fk9vcvozss","source":"SYSTEM","status":"OPEN","severity":"CRITICAL","dimension":"D20","kind":"ledger_link_missing","dedupeKey":"D20:ledger_link_missing:order:cmxultwyt007s10fk1qu8e7rl","orderId":"cmxultwyt007s10fk1qu8e7rl","withdrawalId":null,"sweepId":null,"settlementLineId":null,"journalEntryId":null,"accountId":null,"chainRef":null,"windowDay":"2026-08-06","playerId":null,"oursSnapshot":{"creditedUsdCents":"10000"},"theirsSnapshot":{"reason":"no_journal","detectedBy":"RECHECK_T1","matchedEntryCount":0,"idempotencyKeysTried":["deposit:credit:cmxultwyt007s10fk1qu8e7rl","deposit:chain:sgpay:t10aA1797696055923:SGfk1qu8e7rl"],"journalAmountUsdCents":null},"diffMinor":null,"diffUsdCents":null,"diffUnit":null,"firstSeenAt":"2026-12-19T16:01:22.146Z","lastSeenAt":"2026-12-19T16:01:22.146Z","seenCount":1,"dueAt":"2026-12-20T16:01:22.146Z","escalationLevel":0,"notifiedAt":null,"version":0,"assigneeId":null,"claimedAt":null,"closeReason":null,"closeNote":null,"closedBy":null,"closedAt":null,"reviewApprovalId":null,"unrecoveredMinor":null,"unrecoveredUsdCents":null,"carriedFrom":null,"parkedSince":null,"createdAt":"2026-12-19T16:01:22.146Z","updatedAt":"2026-12-19T16:01:22.146Z"}
+⑥ 查单失败 → 核不了、不建单;预算轮转
+[sgpay] /api/v3/deposits/query http 500
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-07:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-07:RECHECK_T1 一致 1 · 不一致 0(新建 0)· 核不了 1 · 覆盖 100%
+✓ ⑥a 查单失败 → 核不了 1、不建单、不存证(下一轮重试) — {"status":"partial","tally":{"consistentCount":1,"mismatchCount":0,"unresolvableCount":1,"pendingCount":0,"expectedCount":2,"scannedCount":2},"builtExceptions":0,"pendingQueries":1,"coveragePercent":100,"unresolvableReason":"查单请求失败(500)","d21":{"status":"complete","tally":{"consistentCount":0,"mismatchCount":0,"unresolvableCount":1,"pendingCount":0,"expectedCount":1,"scannedCount":1},"builtExceptions":0,"skippedForD05":0,"unresolvableReason":"无合同价快照(下单时该子通道没配合同费率,或是合同费率上线前的老单)"}}
+✓ ⑥b 核不了原因写明查单失败 — 查单请求失败(500)
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-07:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-07:RECHECK_T1 一致 2 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⑥c 桩恢复后下一轮重查 → 一致、窗口完成 — {"status":"complete","tally":{"consistentCount":2,"mismatchCount":0,"unresolvableCount":0,"pendingCount":0,"expectedCount":2,"scannedCount":2},"builtExceptions":0,"pendingQueries":0,"coveragePercent":100,"unresolvableReason":null,"d21":{"status":"complete","tally":{"consistentCount":0,"mismatchCount":0,"unresolvableCount":1,"pendingCount":0,"expectedCount":1,"scannedCount":1},"builtExceptions":0,"skippedForD05":0,"unresolvableReason":"无合同价快照(下单时该子通道没配合同费率,或是合同费率上线前的老单)"}}
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-08:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 5 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-08:RECHECK_T1 一致 7 · 不一致 0(新建 0)· 核不了 3 · 覆盖 70%
+✓ ⑥d 预算 2:本轮只查 2 张,覆盖率 < 100%,原因写明覆盖率 — 2 · 70% · 覆盖 70%(3 张本轮没查到,下一轮接着查) · 本轮查单预算用尽,下一轮接着查
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-08:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 5 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-08:RECHECK_T1 一致 9 · 不一致 0(新建 0)· 核不了 1 · 覆盖 90%
+✓ ⑥e 第二轮查的单号集合与第一轮不重叠(从没查过的接着查) — ["cmxulu1l6009310fkowml4k8l","cmxulu1md009f10fks64th98b"] vs ["cmxulu1op00a310fk1tcrjlnc","cmxulu1pt00af10fkz461ssgy"]
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-08:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 5 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-08:RECHECK_T1 一致 10 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⑥f 第三轮查最后 1 张,三轮合起来恰好覆盖 5 张,窗口完成 — ["cmxulu1nk009r10fk70b3uas7"] · complete
+✓ ⑥g 三轮合起来的单号就是这 5 张
+[sgpay] /api/v3/deposits/query http 500
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-14:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 3 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-14:RECHECK_T1 一致 3 · 不一致 0(新建 0)· 核不了 3 · 覆盖 66%
+[sgpay] /api/v3/deposits/query http 500
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-14:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 3 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-14:RECHECK_T1 一致 3 · 不一致 0(新建 0)· 核不了 3 · 覆盖 66%
+[sgpay] /api/v3/deposits/query http 500
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-14:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 3 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-14:RECHECK_T1 一致 3 · 不一致 0(新建 0)· 核不了 3 · 覆盖 66%
+✓ ⑥h 排在前面的单一直查不通时,连续三轮(每轮 1 次)轮到三张不同的单,不被饿死 — ["cmxulu9cm00bp10fknu80v7f1","cmxulu9dw00c110fkmkixjqg4","cmxulu9b900bd10fk4oz95vqz"]
+⑦ 租户时区 UTC−5,分窗仍按 UTC+8
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-21:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-21:RECHECK_T1 一致 2 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-20:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-20:RECHECK_T1 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⑦a 这张单落在 UTC+8 的 08-21 窗口(应核 2 = D05 + D20) — {"consistentCount":2,"mismatchCount":0,"unresolvableCount":0,"pendingCount":0,"expectedCount":2,"scannedCount":2}
+✓ ⑦b 不落在租户时区的 08-20 窗口(应核 0) — {"consistentCount":0,"mismatchCount":0,"unresolvableCount":0,"pendingCount":0,"expectedCount":0,"scannedCount":0}
+⑨ 我方补入账后 ours_missing 自愈;存量补建形状的 D05 单不自愈
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-10:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-10:RECHECK_T1 一致 0 · 不一致 1(新建 1)· 核不了 0 · 覆盖 100%
+✓ ⑨a 先建出 ours_missing — {"id":"cmxuluh0v00di10fkv6aseovy","tenantId":"cmxulteb1000010fk9vcvozss","source":"SYSTEM","status":"OPEN","severity":"CRITICAL","dimension":"D05","kind":"ours_missing","dedupeKey":"D05:recheck:ours_missing:order:cmxulufho00db10fkqiafi2tw","orderId":"cmxulufho00db10fkqiafi2tw","withdrawalId":null,"sweepId":null,"settlementLineId":null,"journalEntryId":null,"accountId":null,"chainRef":null,"windowDay":"2026-08-10","playerId":null,"oursSnapshot":{"status":"failed","currency":"CNY","feeMinor":null,"paidMinor":null,"providerNo":"SGfkqiafi2tw","orderStatus":"EXPIRED"},"theirsSnapshot":{"field":"status","detail":"我方未入账(失败 / 过期),对方显示已成功 —— 玩家可能付了钱没到账","status":"succeeded","currency":"CNY","feeMinor":"450","paidMinor":"72000","detectedBy":"RECHECK_T1","providerNo":"SGfkqiafi2tw","detectedByLabel":"T+1 复核"},"diffMinor":"-72000","diffUsdCents":null,"diffUnit":"CNY","firstSeenAt":"2026-12-19T16:01:46.155Z","lastSeenAt":"2026-12-19T16:01:46.155Z","seenCount":1,"dueAt":"2026-12-20T16:01:46.155Z","escalationLevel":0,"notifiedAt":null,"version":0,"assigneeId":null,"claimedAt":null,"closeReason":null,"closeNote":null,"closedBy":null,"closedAt":null,"reviewApprovalId":null,"unrecoveredMinor":null,"unrecoveredUsdCents":null,"carriedFrom":null,"parkedSince":null,"createdAt":"2026-12-19T16:01:46.156Z","updatedAt":"2026-12-19T16:01:46.156Z"}
+✓ ⑨b 我方还没补入账 → 不自愈 — OPEN · {"healed":0,"blocked":2,"conflicts":0,"truncated":false}
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-09:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-09:RECHECK_T1 一致 2 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⑨c 补入账后复核单自愈(AUTO_CLEARED) — AUTO_CLEARED · {"healed":1,"blocked":2,"conflicts":0,"truncated":false}
+✓ ⑨d 本轮只自愈这 1 张 — {"healed":1,"blocked":2,"conflicts":0,"truncated":false}
+✓ ⑨e 存量补建形状的 D05 单(同样已入账、闭合、对方一致)不自愈 — OPEN
+⑩ 熔断两侧 + 放行
+fiat-recon-d21:cmxultebb000310fkaewtfc7q:sgpay:2026-08-11:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxultebb000310fkaewtfc7q:sgpay:2026-08-11:RECHECK_T1 一致 0 · 不一致 100(新建 100)· 核不了 0 · 覆盖 100%
+✓ ⑩a 100 张:照常建 100 张,不熔断 — {"status":"complete","tally":{"consistentCount":0,"mismatchCount":100,"unresolvableCount":0,"pendingCount":0,"expectedCount":100,"scannedCount":100},"builtExceptions":100,"pendingQueries":0,"coveragePercent":100,"unresolvableReason":null,"d21":{"status":"complete","tally":{"consistentCount":0,"mismatchCount":0,"unresolvableCount":0,"pendingCount":0,"expectedCount":0,"scannedCount":0},"builtExceptions":0,"skippedForD05":0,"unresolvableReason":null}}
+fiat-recon-d21:cmxultebb000310fkaewtfc7q:sgpay:2026-08-12:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxultebb000310fkaewtfc7q:sgpay:2026-08-12:RECHECK_T1 熔断
+✓ ⑩b 101 张:熔断,本轮 0 建单,1 条熔断记录(trigger=RECHECK_T1),告警 1 次 — {"status":"circuit_broken","tally":{"consistentCount":0,"mismatchCount":0,"pendingCount":0,"unresolvableCount":101,"expectedCount":101,"scannedCount":101},"builtExceptions":0,"pendingQueries":0,"coveragePercent":100,"unresolvableReason":"核不了(疑似数据源批量异常,候选 101 张)","d21":{"status":"complete","tally":{"consistentCount":0,"mismatchCount":0,"unresolvableCount":0,"pendingCount":0,"expectedCount":0,"scannedCount":0},"builtExceptions":0,"skippedForD05":0,"unresolvableReason":null}} · 1 · 1
+fiat-recon-d21:cmxultebb000310fkaewtfc7q:sgpay:2026-08-12:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxultebb000310fkaewtfc7q:sgpay:2026-08-12:RECHECK_T1 熔断
+✓ ⑩c 同一熔断窗口再跑:不重复落行、不重复告警 — 1 · 1
+✓ ⑩d 有存证的单不发查单 — 0
+fiat-recon-d21:cmxultebb000310fkaewtfc7q:sgpay:2026-08-12:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxultebb000310fkaewtfc7q:sgpay:2026-08-12:RECHECK_T1 一致 0 · 不一致 101(新建 101)· 核不了 0 · 覆盖 100%
+✓ ⑩e 放行(D05 已登记)→ 按原 trigger 重判,101 张照常建单 — {"id":"cmxululby019r10fkvp56vxwr","status":"RELEASED","judge":{"status":"complete","builtExceptions":101}}
+⑪ 跨租户隔离
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-01:MONTH_END 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 1
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-01:MONTH_END 一致 1 · 不一致 1(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⑪a A 的轮次只算 A 的那一张(应核 2) — {"consistentCount":1,"mismatchCount":1,"unresolvableCount":0,"pendingCount":0,"expectedCount":2,"scannedCount":2}
+fiat-recon-d21:cmxulteb6000110fk03ljmout:sgpay:2026-08-01:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb6000110fk03ljmout:sgpay:2026-08-01:RECHECK_T1 一致 2 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⑪b B 的轮次只算 B 的那一张、一致 — {"consistentCount":2,"mismatchCount":0,"unresolvableCount":0,"pendingCount":0,"expectedCount":2,"scannedCount":2}
+✓ ⑪c B 名下零差错单(A 的 amount_diff 不串过去)
+✓ ⑪d A 名下没有 B 的单的查单存证
+✓ ⑪e B 的单用 B 自己的商户号查 — [{"orderNo":"cmxulultg01o510fkyfn0dq8a","mid":"t10aB1797696055923","at":1797696112458}]
+⑧ sweep:三个 trigger 各自幂等;月末只补最后 7 天、还没过 T+7 的窗口
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-25:RECHECK_T7 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-25:RECHECK_T7 一致 2 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-18:RECHECK_T7 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-18:RECHECK_T7 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-24:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-24:RECHECK_T1 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-19:RECHECK_T7 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-19:RECHECK_T7 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-25:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-25:RECHECK_T1 一致 1 · 不一致 0(新建 0)· 核不了 1 · 覆盖 50%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-20:RECHECK_T7 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-20:RECHECK_T7 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-26:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-26:RECHECK_T1 一致 1 · 不一致 0(新建 0)· 核不了 1 · 覆盖 50%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-21:RECHECK_T7 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-21:RECHECK_T7 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-27:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-27:RECHECK_T1 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-22:RECHECK_T7 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-22:RECHECK_T7 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-28:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-28:RECHECK_T1 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-23:RECHECK_T7 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-23:RECHECK_T7 一致 1 · 不一致 0(新建 0)· 核不了 1 · 覆盖 50%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-29:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-29:RECHECK_T1 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-24:RECHECK_T7 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-24:RECHECK_T7 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-26:MONTH_END 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-26:MONTH_END 一致 1 · 不一致 0(新建 0)· 核不了 1 · 覆盖 50%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-27:MONTH_END 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-27:MONTH_END 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-28:MONTH_END 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-28:MONTH_END 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-29:MONTH_END 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-29:MONTH_END 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-30:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-30:RECHECK_T1 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-30:MONTH_END 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-30:MONTH_END 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-10-01:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 0 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-10-01:RECHECK_T1 一致 0 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⑧a sweep 只扫 onlyTenantIds 指定的租户 — 23
+✓ ⑧b 月末补跑了 09-26(最后 7 天、没有 T+7) — ["2026-09-26","2026-09-27","2026-09-28","2026-09-29","2026-09-30"]
+✓ ⑧c 月末没跑 09-23(最后 7 天之外)与 09-10(月中)—— 不是整月重查 — ["2026-09-26","2026-09-27","2026-09-28","2026-09-29","2026-09-30"]
+✓ ⑧d 09-25 已有完整 T+7 → 月末跳过 — [{"tenantId":"cmxulteb9000210fkjekk5gk5","channel":"sgpay","windowDate":"2026-09-25","trigger":"RECHECK_T1","status":"partial"},{"tenantId":"cmxulteb9000210fkjekk5gk5","channel":"sgpay","windowDate":"2026-09-25","trigger":"MONTH_END","status":"skipped_t7_done"},{"tenantId":"cmxulteb9000210fkjekk5gk5","channel":"sgpay","windowDate":"2026-09-25","trigger":"RECHECK_T7","status":"skipped_idempotent"}]
+✗ ⑧e 09-26 那张单:T+1 与月末各查一次(trigger 各自独立) — []
+✗ ⑧f 09-23 那张单:只有 T+7,没有月末 — []
+✓ ⑧g 09-10 那张单:回看范围外,一次都没查 — []
+✓ ⑧h 09-25 那张单:没有月末存证 — ["RECHECK_T7"]
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-25:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-25:RECHECK_T1 一致 1 · 不一致 0(新建 0)· 核不了 1 · 覆盖 50%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-26:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-26:RECHECK_T1 一致 1 · 不一致 0(新建 0)· 核不了 1 · 覆盖 50%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-23:RECHECK_T7 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-23:RECHECK_T7 一致 1 · 不一致 0(新建 0)· 核不了 1 · 覆盖 50%
+fiat-recon-d21:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-26:MONTH_END 一致 0 · 不符 0(新建 0)· 核不了 1 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb9000210fkjekk5gk5:sgpay:2026-09-26:MONTH_END 一致 1 · 不一致 0(新建 0)· 核不了 1 · 覆盖 50%
+✗ ⑧i 同一时刻再跑:全部跳过、零查单、不追加结论行(三个 trigger 各自幂等) — 0 · 42→50
+⑬ 间隔闸:同商户号 ≥2 秒;复核排队时高优先级(轮询 / 反查)先走
+fiat-recon-d21:cmxulteb1000010fk9vcvozss:sgpay:2026-08-13:RECHECK_T1 一致 0 · 不符 0(新建 0)· 核不了 3 · D05 已判手续费不符跳过 0
+fiat-recon-d05:cmxulteb1000010fk9vcvozss:sgpay:2026-08-13:RECHECK_T1 一致 6 · 不一致 0(新建 0)· 核不了 0 · 覆盖 100%
+✓ ⑬a 高优先级插在复核剩下的查单前面(第 2 个到桩) — ["cmxuluma101tq10fkb1l1x77s","probe-high-1797696055923","cmxulumaz01u210fk72jcg5bp","cmxulum9401te10fkw2cjpg5i"]
+✓ ⑬b 同一商户号相邻两次查单间隔 ≥ 2 秒(允许 100ms 抖动) — [2003,2000,2001]
+收尾:删除夹具数据并回查残留
+prisma:error 
+Invalid `delegate(t.model).deleteMany()` invocation in
+/home/user/wt/merge-X1b/betting/scripts/e2eCleanup.ts:137:43
+
+  134 const stuck: typeof left = [];
+  135 for (const t of left) {
+  136   try {
+→ 137     const r = await delegate(t.model).deleteMany(
+Foreign key constraint failed on the field: `ReconExceptionNote_exceptionId_fkey (index)`
+✓ 收尾 八张表回查为 0 — {"exceptions":0,"runs":0,"observations":0,"breaks":0,"orders":0,"journals":0,"notifications":0,"tenants":0}
+✓ 收尾 按删除计划逐表回查(全部带 tenantId 的表 + 松引用孤儿)为 0 — []
+
+❌ 有断言失败
+EXIT=1
