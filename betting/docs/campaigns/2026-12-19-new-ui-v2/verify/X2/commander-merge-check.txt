@@ -1,0 +1,17 @@
+X2 指挥官核验(协议 §8.3 · T1)· 2026-12-20 · 合并提交 cddeb90(分支提交 7fd788a,派单 d7bda13)
+
+1. 祖先:git merge-base --is-ancestor d7bda13 cmdr/X2 → 0;14 个文件,入库 .log = 0
+2. src 非注释改动:promoGrantSql.ts 新增 LOCKED_GRANT_ROWS =
+     (g."sourceType" IS NULL OR g."sourceType" <> 'cashback' OR g."ruleId" IS NULL)
+   使用 4 处:promoRuleStats.ts 锁定聚合 / 锁定趋势;tenantReports.ts ROI 规则行 / 每日奖金发放趋势(该查询加了表别名 g)
+   偏离卡的「OR ruleId IS NULL」一支:旧 Campaign 时代无 ruleId 的 cashback 行里有真锁定奖金(BONUS 档),
+   不加则历史发放从 ROI 整笔消失;与净亏 ②b 只判 ruleId 非空的行同一范围 → 指挥官接受(不是新口径,是保留既有行为)
+3. 合并树:typecheck EXIT=0 · docs:check EXIT=0 · npm test # tests 9716(9709+7)/ # fail 2 / # todo 15 / EXIT=1,
+   not ok 去编号 17 条,与 X1b 合并树清单 diff 为空(SAME_17)
+4. 新 E2E 合并树一遍(betting_test):9 ✓ / 0 ✗,回查「残留 0 张表有行、租户行 0 条」,EXIT=0
+5. 指挥官证伪(子代理 F1 是聚合+趋势一起拆,这里只拆「下钻锁定趋势」一处,promoRuleStats.ts:236):
+   ✗ 下钻·锁定趋势:现金那笔只出现在现金线上(锁定线 0) — 锁定线合计 3500 · 现金线合计 3500 —— 花费被算成 2 倍
+   只红这一条,EXIT=1;cp 字节级备份恢复,cmp 通过
+6. 截图:before-roi / after-roi 指挥官并排看过 —— 实验活动(现金返现 7%)名义发放 $35→$0、实际成本 $35→$0、现金发放 $35 不变;
+   概览 名义发放 $85→$50、实际成本 $35→$0、发放笔数/已完成 2/1→1/0;对照活动(锁定奖金 10%)不变
+7. 子代理停下来的两题(画像奖金完成率把占位行算成已完成锁定奖金;逐笔记录 / 玩家奖金中心 / AI 客服多出一条)→ PO 题,见 plan §7 Q4、Q5
