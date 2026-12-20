@@ -41,6 +41,28 @@ export const LOCKED_GRANT_AGG = Prisma.sql`
   COUNT(*) FILTER (WHERE g.status IN ('EXPIRED', 'CANCELLED'))::int AS forfeited_cnt,
   COALESCE(SUM(g."amountCents" - g."convertedCents") FILTER (WHERE g.status IN ('EXPIRED', 'CANCELLED')), 0)::bigint AS forfeited`;
 
+/**
+ * 「哪些 `BonusGrant` 行算锁定奖金」的**行判定**(WHERE 片段)。**要求调用方把 `BonusGrant` 别名为 `g`**,
+ * 写成 `AND ${LOCKED_GRANT_ROWS}`。凡是把锁定侧与现金侧摆在一起看的读者(活动数据下钻、活动 ROI)都要带它。
+ *
+ * 排除的是周期结算类活动**现金档**的占位行(`promoGrantCore.ts` `grantSweepAward` 末尾写的那条:
+ * `sourceType='cashback'`、`COMPLETED`、`amountCents = convertedCents = 发放额`,#231 的跨路径幂等锚)。
+ * 同一笔现金已经在现金侧(`RewardGrant` · `creditCash.grant`,见下方 `CASH_GRANT_AGG`)记过一次;
+ * 不排除的话它在锁定侧又出现一次 —— 一笔 3500 的现金返现,花费(已转真金 + 现金)显示成 7000
+ * (X2,任务卡 `task-X2-活动报表现金返现重复计.md`;口径 = D-688 修法 A 的同一条判别,净亏 ②b 用的也是它)。
+ *
+ * 三个分支各有理由,少一个就错一个方向:
+ * - `sourceType IS NULL`:SQL 的 `<> 'cashback'` 对空值不成立,单写它会把 sourceType 为空的**真锁定奖金**一起排掉;
+ * - `<> 'cashback'`:判别前提由 `test/netLossDeduction.test.ts` ④″ 钉着 —— 任何 `grantLockedBonus(` 都不许传
+ *   `sourceType: 'cashback'`,所以这个值只会出现在占位行上;
+ * - `ruleId IS NULL`:**不补存量**。旧 Campaign 时代写的 `sourceType='cashback'` 行没有 `ruleId`
+ *   (其中 BONUS 档是真锁定奖金,CASH 档的现金侧 `RewardGrant` 也没有 `ruleId`、进不了现金侧),
+ *   排掉它们会让那些历史发放从报表上整笔消失。与净亏 ②b 一样只对 `ruleId` 非空的行判别。
+ *
+ * 判定是「选哪些行」,不是「怎么算」,所以不塞进 `LOCKED_GRANT_AGG`(同 `CASH_GRANT_AGG` 那条说明)。
+ */
+export const LOCKED_GRANT_ROWS = Prisma.sql`(g."sourceType" IS NULL OR g."sourceType" <> 'cashback' OR g."ruleId" IS NULL)`;
+
 /** 锁定奖金聚合的行形状(两个消费方共用,免得各自声明一份而字段名对不上)。 */
 export interface LockedAggRow {
   grants: number;

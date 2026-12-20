@@ -6,7 +6,7 @@ import { parseRuleSpec } from './promoRules';
 import { tenantTzOffsetMin } from './tenant';
 import { listPromoRuleBudgets } from './rewardBudgetAdmin';
 import {
-  CASH_GRANT_AGG, CASH_PRIMITIVE, LOCKED_GRANT_AGG, type CashAggRow, type LockedAggRow,
+  CASH_GRANT_AGG, CASH_PRIMITIVE, LOCKED_GRANT_AGG, LOCKED_GRANT_ROWS, type CashAggRow, type LockedAggRow,
 } from './promoGrantSql';
 import {
   TREND_DAYS, clampStatsDays, completionBps, costRateBps, dayKeySeries,
@@ -211,10 +211,13 @@ export async function promoRuleStats(
   const wantsOptIn = parsed.ok && requiresOptIn(parsed.spec);
 
   const [lockedRows, cashRows, lockedTrend, cashTrend, inProgressUsers, budget, optIn] = await Promise.all([
+    // 锁定侧两条查询(聚合 + 趋势)都要带 `LOCKED_GRANT_ROWS`:周期结算现金档的占位行
+    // 不是锁定奖金,那笔钱在下面的现金侧已经记过一次(X2,见 `promoGrantSql` 的说明)。
     prisma.$queryRaw<LockedAggRow[]>`
       SELECT ${LOCKED_GRANT_AGG}
       FROM "BonusGrant" g
       WHERE g."tenantId" = ${tenantId} AND g."ruleId" = ${ruleId} AND g.currency = ${CUR}
+        AND ${LOCKED_GRANT_ROWS}
         ${lockedWindow}`,
     prisma.$queryRaw<CashAggRow[]>`
       SELECT ${CASH_GRANT_AGG}
@@ -230,6 +233,7 @@ export async function promoRuleStats(
              COALESCE(SUM(g."amountCents"), 0)::bigint AS cents, COUNT(*)::int AS n
       FROM "BonusGrant" g
       WHERE g."tenantId" = ${tenantId} AND g."ruleId" = ${ruleId} AND g.currency = ${CUR}
+        AND ${LOCKED_GRANT_ROWS}
         AND g."createdAt" >= ${trendFrom}::timestamptz AT TIME ZONE 'UTC'
       GROUP BY 1`,
     prisma.$queryRaw<Array<{ day: string; cents: bigint; n: number }>>`
