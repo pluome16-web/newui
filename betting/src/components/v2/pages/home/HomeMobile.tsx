@@ -81,8 +81,9 @@ function Awards({ awards, paused }: { awards: V2AwardsState; paused: boolean }) 
         <button className="award-toggle" type="button" data-action="toggle-awards" aria-label={title} aria-pressed={paused} title={title} />
       </div>
       <div ref={rail} className="f43 horizontal awards" role="region" aria-label="近期获奖" tabIndex={0}>
+        {/* 空态 / 取失败那句话直接挂在轨道 .awards 下(不进卡片行 .f44):样式见 home.css `.w2 .awards>.f48`(T08a) */}
+        {message ? <p className="f48">{message}</p> : null}
         <div className="f44">
-          {message ? <p className="f48">{message}</p> : null}
           {cards.map((a) => card(a, false))}
           {loop ? cards.map((a) => card(a, true)) : null}
         </div>

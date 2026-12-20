@@ -229,6 +229,29 @@ test('近期获奖:首渲染(取数前)没有任何一句话,空列表与取失�
   assert.ok(wideEmpty.includes(AWARDS_EMPTY_TEXT));
 });
 
+test('近期获奖空态:那句话的样式选择器命中实际 DOM 结构(T08a:修前挂在 .f44 下,home.css 一条都不命中 → 375 下 8px 一字一行竖排)', () => {
+  // home.css 里管获奖区 `.f48` 的规则,按「父级」取出:`.w2 .awards .f46>.f48` → f46;`.w2 .awards>.f48` → awards
+  const css = readFileSync('src/components/v2/pages/home/home.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/^\.w2 \.awards(?: \.(f\d+))?>\.f48\{([^}]*)\}$/gm)].map((m) => ({ parent: m[1] ?? 'awards', body: m[2] }));
+  const rule = rules.find((r) => r.parent === 'awards');
+  assert.ok(rule, 'home.css 里没有管空态那句话的规则 `.w2 .awards>.f48`');
+  // 28 设计像素 × 手机整页缩放 0.5 = 渲染 14px(≥ 12px 下限);与轨道等宽、单行
+  assert.match(rule.body, /(^|;)font-size:28px(;|$)/, '空态字号不是 28 设计像素(渲染 14px)');
+  assert.match(rule.body, /(^|;)width:100%(;|$)/, '空态没与轨道等宽');
+  assert.match(rule.body, /(^|;)white-space:nowrap(;|$)/, '空态没钉单行');
+  const states: Array<[V2AwardsState, string]> = [[{ kind: 'ready', cards: [] }, AWARDS_EMPTY_TEXT], [{ kind: 'failed' }, AWARDS_FAILED_TEXT]];
+  for (const [awards, text] of states) {
+    const html = mobile({ awards });
+    // 紧挨在 <p class="f48">那句话</p> 前面的开标签 = 它的父级(前面是闭标签说明它不是谁的第一个孩子,也算不命中)
+    const m = html.match(new RegExp(`<([a-z]+) class="([^"]*)"[^>]*><p class="f48">${text}</p>`));
+    assert.ok(m, `空态「${text}」没有作为某个元素的第一个孩子渲染出来,找不到它的父级`);
+    const parent = m[2].split(' ');
+    assert.ok(m[1] === 'div' && parent.includes('awards'),
+      `空态「${text}」的父级是 .${parent.join('.')},不是 home.css 选择器 \`.w2 .awards>.f48\` 要求的轨道 .awards —— 规则不命中,会落回 .f48 的 width:min-content + 16 设计像素(8px 竖排)`);
+    assert.ok(!parent.includes('f44') && !html.includes(`<div class="f44"><p class="f48">${text}`), `空态「${text}」又挂回了卡片行 .f44`);
+  }
+});
+
 test('近期获奖暂停钮:状态反映在 aria-pressed 与读屏名称上', () => {
   assert.match(mobile({ awardsPaused: false }), /data-action="toggle-awards" aria-label="暂停近期获奖滚动" aria-pressed="false"/);
   assert.match(mobile({ awardsPaused: true }), /data-action="toggle-awards" aria-label="继续近期获奖滚动" aria-pressed="true"/);
@@ -343,8 +366,9 @@ test('字号下限:设计稿里渲染不到 12px 的三处(口号 / 未读数 / 
     '.w2 .home-board .unread-badge .f138{font-size:24px}',
     '.w2 .awards .f46{display:flex;align-items:center;justify-content:center;padding:0 12px;background-color:#fff}',
     '.w2 .awards .f46>.f48{width:100%;min-width:0;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.w2 .awards>.f48{display:flex;align-items:center;justify-content:center;width:100%;min-height:237.5px;min-width:0;font-size:28px;white-space:nowrap}',
     '.w2 .pc-feature-rail .pc-download small{font-size:max(12px,3.57cqw)}',
-  ], 'home.css 只许有这几条规则(三处字号下限 + 获奖卡游戏名)');
+  ], 'home.css 只许有这几条规则(三处字号下限 + 获奖卡游戏名 + 获奖空态)');
   assert.match(readFileSync('src/app/v2/page.tsx', 'utf8'), /^import '@\/components\/v2\/pages\/home\/home\.css';$/m, 'home.css 没被首页引入');
   // 三处元素的结构还在(规则对得上元素)
   const html = mobile({ member: MEMBER, unread: 2 });
