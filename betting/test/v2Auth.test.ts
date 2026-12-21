@@ -150,7 +150,11 @@ test('接线:登录 / 注册成功去 step.href 后 router.refresh() 让外壳�
   // 先跳再 refresh:反过来时 refresh 被跳转顶掉,外壳停在未登录(实机撞到)。
   assert.ok(fin.indexOf('router.replace(step.href)') >= 0 && fin.indexOf('router.replace(step.href)') < fin.indexOf('router.refresh()'), '成功分支不是「跳 step.href 后 refresh」');
   assert.doesNotMatch(src, /router\.(?:push|replace)\(next\b/, '拿地址栏 next 原文直接跳了');
-  assert.match(src, /router\.push\(v2AfterAuthHref\(next\)\)/, '关闭登录层没经 v2AfterAuthHref');
+  // 勘误(X12 · D-712):原断言「关闭登录层去 router.push(v2AfterAuthHref(next))」被任务卡 X12 第 2 节第 1 项改掉 ——
+  // 关闭改为「有站内上一页回上一页,否则回 /v2」(与页头「‹」同一口径)。原写法从「我的」(访客,next=/v2/me)进登录后关不掉:
+  // 关闭去 /v2/me,又被它的登录闸送回登录页。新口径由 test/v2AuthCover.test.ts「X12 关闭」钉;这里只钉关闭不再拿 next 跳。
+  const close = regionFrom(src, 'const close = useCallback(', '}, [router, canGoBack]);', 'close');
+  assert.ok(!/next/.test(close), '关闭登录层又按 next 跳了(从「我的」进来会关不掉)');
 });
 
 test('接线:同一时刻只许一次提交在路上(连点只发一次)', () => {
@@ -160,13 +164,17 @@ test('接线:同一时刻只许一次提交在路上(连点只发一次)', () =>
   assert.ok((body.match(/inFlight\.current = true;/g) ?? []).length === 2, '登录 / 注册两条路都要在发请求前上闸');
 });
 
-test('接线:只按外壳给的 wide 分岔,不自己读屏宽;宽屏进 V2AuthLayer、手机在 #stage', () => {
+// 勘误(X12 · D-712):原判定「宽屏进 V2AuthLayer、手机在 #stage」(D-678 ①:手机登录卡铺在 #stage 文档流里、背后空白)被 PO 推翻
+// (§7 Q11 5①B:手机也照设计稿盖在首页上,遮罩盖住底栏),因为 D-678 ① 只是指挥官当时为赶进度接受的做法,PO 定一切以新设计稿为准(D-673 ⑦)。
+// 新期望:手机进外壳的 V2AuthCover(仍画在 #stage 里、不 createPortal —— 服务端直出第一帧就有表单这一条保住),背后挂首页 AuthHomeBehind;
+// 渲染结构(浮层 / 遮罩 / 背后首页 / 直出有表单)由 test/v2AuthCover.test.ts 喂真实组件钉,这里只钉分岔接线。
+test('接线:只按外壳给的 wide 分岔,不自己读屏宽;宽屏进 V2AuthLayer、手机进 V2AuthCover(在 #stage,不 portal),两边背后都挂 AuthHomeBehind', () => {
   const files = [VIEW, MOBILE, PC].map((f) => code(read(f)));
   for (const s of files) assert.doesNotMatch(s, /innerWidth|matchMedia|clientWidth|screen\.width/, '页面自己判了屏宽');
-  assert.match(files[0], /const \{ wide \} = useV2Surfaces\(\);/);
-  assert.match(files[0], /if \(wide === true\) \{\s*return \(\s*<V2AuthLayer onClose=\{close\}>\s*<AuthPc /, '宽屏没进 V2AuthLayer');
-  assert.match(files[0], /return <AuthMobile /, '手机没渲染设计稿模板画法');
-  assert.doesNotMatch(files[1], /V2AuthLayer|createPortal/, '手机画法不该进登录层 / 自己 createPortal');
+  assert.match(files[0], /const \{ wide, canGoBack \} = useV2Surfaces\(\);/);
+  assert.match(files[0], /if \(wide === true\) \{\s*return \(\s*<>\s*<V2AuthLayer onClose=\{close\}>\s*<AuthPc ui=\{ui\} onEnter=\{onEnter\} \/>\s*<\/V2AuthLayer>\s*<AuthHomeBehind banners=\{banners\} \/>/, '宽屏没进 V2AuthLayer / 背后没挂首页');
+  assert.match(files[0], /return \(\s*<>\s*<V2AuthCover onClose=\{close\}>\s*<AuthMobile ui=\{ui\} onEnter=\{onEnter\} \/>\s*<\/V2AuthCover>\s*<AuthHomeBehind banners=\{banners\} \/>/, '手机没进 V2AuthCover / 背后没挂首页(浮层须在首页之前)');
+  assert.doesNotMatch(files[1], /V2AuthLayer|createPortal/, '手机画法不该进登录层 / 自己 createPortal(服务端直出会没有表单)');
 });
 
 test('接线:两步验证两个字段分开(token / recoveryCode 各一个输入框)', () => {

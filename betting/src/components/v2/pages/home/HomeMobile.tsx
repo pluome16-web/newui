@@ -35,6 +35,11 @@ export type HomeMobileProps = {
   notice: V2HomeNotice | null;
   /** 外壳「隐藏余额」开着吗(#27,X9;`useV2Surfaces().balanceHidden`)。省略 = 不遮。 */
   moneyHidden?: boolean;
+  /**
+   * 作为手机登录 / 注册浮层背后的首页渲染(X12 · D-712):根上挂 `data-auth-behind`(外壳据此设 inert)与 `aria-hidden`(读屏不读背景)。
+   * 省略 = 普通首页,输出与改前逐字一致。
+   */
+  behind?: boolean;
 };
 
 /**
@@ -216,10 +221,11 @@ function MessageEntry({ unread }: { unread: number }) {
   );
 }
 
-export function HomeMobile({ member, banners, awards, awardsPaused, unread, notice, moneyHidden = false }: HomeMobileProps) {
+export function HomeMobile({ member, banners, awards, awardsPaused, unread, notice, moneyHidden = false, behind = false }: HomeMobileProps) {
   const loggedIn = member !== null;
   return (
-    <div className={`${loggedIn ? 'f129' : 'f0'} board home-board`} data-screen={loggedIn ? 'home' : 'guest'}>
+    <div className={`${loggedIn ? 'f129' : 'f0'} board home-board`} data-screen={loggedIn ? 'home' : 'guest'}
+      data-auth-behind={behind ? '' : undefined} aria-hidden={behind || undefined}>
       <div className={`${loggedIn ? 'f130' : 'f1'} home-content`}>
         <div className="f2">
           {/* 设计稿这里是一条假手机状态栏(「9:41 / 信号 / 电量」,演示件):图不画,框留着保住版面与消息角标的位置 */}

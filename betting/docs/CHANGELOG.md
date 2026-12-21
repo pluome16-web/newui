@@ -27,6 +27,15 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
+## 2026-12-21 · 新版玩家前端 /v2:手机登录 / 注册照设计稿盖在首页上 +「记住密码」改「记住账号」(B 档 · 页面 + 外壳 · X12)
+
+- **影响**:手机直接打开 `/v2/login`、`/v2/register` 不再是一张铺在空白页上的卡片、底栏还能点 —— 现在和设计稿一样:登录卡盖在首页上,背后看得到(模糊的)访客首页,灰遮罩连底栏一起盖住(底栏点不到、页面不滚),点遮罩或右上角「×」关闭;两种宽度的底栏 / 侧栏在这两页都选中「首页」。关闭去向改为「有站内上一页就退回去,否则回首页」(手机、宽屏同一个;原来去 `?next=`,从「我的」进来时会被「我的」的登录闸送回登录页,关不掉)。登录框的勾选项从「记住密码」改成「记住账号」(手机、宽屏两处,读屏名同步;行为本来就只记账号名,不变)。宽屏弹窗与表单提交、回跳白名单、防连点都没动;不动钱、不动接口、不动 `src/lib/`。推翻 D-678 ①(手机登录卡放 `#stage`)与 X9 #22(不画遮罩),依据 PO 答 §7 Q11 5①B · 5④B(D-712)。
+- **做法**:外壳 `V2Surfaces` 新增手机登录浮层 `V2AuthCover`(画在 `#stage` 里、不 portal —— 服务端直出第一帧就有表单这一条保住;`pages/auth/auth.css` 把它做成 sticky 钉在一屏顶上、层级同 `#auth-layer`),外壳在它开着时锁底栏 / 滚动、给背后首页设 inert;`AuthMobile` 画回设计稿遮罩 `f163 auth-shade`、去掉为 `#stage` 摆位的行内样式;新 `AuthHomeBehind` 按外壳 `wide` 画背后首页(宽屏原 `HomeWideBackdrop`、手机 `HomeMobile behind`,横幅用页面同一份服务端取数,近期获奖不取、走首渲染空态);`HomeMobile` 只加可选 `behind`;登录 / 注册页把横幅交给 `V2AuthView`。底栏 `Dock` 与侧栏 `sideState` 改调同一份 `pages/auth/homeBehind.ts` 的 `v2NavActive`(名单只此一份,原 `PcFrame` 的 `WIDE_HOME_BEHIND` 并入)。
+- **两套并存(合入清单第 6 条)**:登录浮层手机 / 宽屏两种挂法 —— 共用的一半:表单状态、提交、关闭去向、背后首页的取数都只有 `V2AuthView` / `AuthHomeBehind` 一份;刻意不同的一半:宽屏进 `#auth-layer`(portal),手机进 `#stage` 里的 `V2AuthCover`(为了服务端直出有表单);收敛条件:外壳的 `#auth-layer` 能在服务端直出内容时(例如改由布局按路由直接渲染登录层),手机改回 `#auth-layer`。底栏 / 侧栏选中态由两份(D-682「刻意不同」)收成一份。
+- **验证**:新测试 `test/v2AuthCover.test.ts` 15 条,修前 11 条红、各点名,② 服务端直出有表单那两条修前即绿;证伪 F1(背后不画首页)/ F2(浮层挂载后才出表单)/ F3(底栏另写名单)/ F4(手机留「记住密码」)各红对应那条。按 D-712 改期望并写勘误的既有守卫:`v2Auth` 两条 · `v2Home` 一条 · `v2HandsOnX9` #22 · `v2Games` 两条。三绿:`# tests` 9804 + 15 = 9819;红 = 已知 17 条 + `test/v2Engine.test.ts`「底栏五个入口」一条(它钉着 Dock 里写 `v2DockActive(usePathname()`,该文件不在本单可写范围,原样上报;换成 `v2NavActive` 后整份全绿已验)。实机 375 / 1440 截图与读数在 `docs/campaigns/2026-12-19-new-ui-v2/verify/X12/`。
+- **未做**:背后固定是首页(设计稿是「上一页,没有就首页」);手机背后首页的近期获奖不取数;从登录页切到注册页再关闭时,外壳把那次切换(router.replace)也算作「前进一步」,按代码推断直开登录 → 切注册 → 关闭会退出站外(未实机验证)—— 外壳计步的既有口径,本单未改。
+- **文件**:`src/components/v2/common/{V2Surfaces.tsx,Dock.tsx}` · `src/components/v2/shell/PcFrame.tsx` · `src/components/v2/pages/auth/{V2AuthView,AuthMobile,AuthPc}.tsx` · `pages/auth/{AuthHomeBehind.tsx,homeBehind.ts,auth.css}`(新)· `pages/home/HomeMobile.tsx`(可选 prop)· `src/app/v2/(auth)/{login,register}/page.tsx` · `test/v2AuthCover.test.ts`(新)· `test/{v2Auth,v2Home,v2HandsOnX9,v2Games}.test.ts` · `v2-page-pattern.md` §4 / §5 · `closing-diff-P1.md` 第 8 / 9 / 10 / 16 条。
+
 ## 2026-12-21 · 新版玩家前端 /v2:收口前 PO 实机清单判「不接受」的玩家端七处(B 档 · 页面 · X9)
 
 - **影响**:PO 实机清单(HS4,D-706)判「不接受」的 /v2 玩家端七处修完,玩家可见。宽屏首页在租户一条横幅都没配时不再留一块约 790×290 的空框,右侧「优惠活动」「APP下载」两张卡改成同一行等比铺满(推翻 D-670 P2 #11「留空框」);宽屏首页标题与手机统一叫「近期获奖」;手机访客点底栏「充值」不再只弹「请先登录」,而是与「我的」一样直接去登录,登录后回到点的那一页;手机直接打开 `/v2/login`、`/v2/register` 不再是上半屏整块灰遮罩(遮罩不画,卡片上方露出页面底色,关闭用卡片右上角「×」);「我的」页点眼睛「隐藏余额」时同屏所有金额一起藏(宽屏右上角余额、钱包余额、实际盈亏),再点一起显,离开页面或刷新即恢复显示(沿用改前,不记住);所有 /v2 页浏览器标签统一显示本租户品牌名(与首页 / 大厅同一份,原来优惠 / 我的 / 登录 / 注册只写「优惠」「登录」等);手机首页「APP 下载」卡不再画那块像缺二维码的空白方框。不动钱、不动接口、不动 `src/lib/`。
