@@ -1,0 +1,127 @@
+# 玩家端走查(自写脚本,生产构建 @110d1ad,betting_test)
+
+== walk-375
+[375] A1 访客首页 :: {"status":200,"brandA":true,"brandB":false,"W国际":false,"overflowX":0,"broken":[],"title":"甲子验收站"}
+[375] 横幅 :: {"box":[0,0],"fit":"cover"}
+[375] A6 访客点我的 :: http://rva.localhost:3510/v2/login?next=%2Fv2%2Fme
+[375] 登录页空提交/账号密码 :: {"overflowX":0,"broken":[],"title":"甲子验收站"}
+[375] A4 错密码 :: {"has":"账号或密码错误","url":"http://rva.localhost:3510/v2/login?next=%2Fv2%2Fme"}
+[375] A3/A6 登录后落点 :: http://rva.localhost:3510/v2/me
+[375] 我的 今日 :: 数据概览 今日 近3天 近7天 $0.00 实际盈亏 $12.34 返水返佣 $3.00 彩金优惠 不含返水
+[375] 我的 近3天 :: 数据概览 今日 近3天 近7天 $0.00 实际盈亏 $16.34 返水返佣 $10.00 彩金优惠 不含返水
+[375] 我的 近7天 :: 数据概览 今日 近3天 近7天 $0.00 实际盈亏 $17.45 返水返佣 $15.55 彩金优惠 不含返水
+[375] 昵称/余额 :: {"nick":true,"money":["$883.00","$0.00","$17.45","$15.55"]}
+[375] health :: {"overflowX":0,"broken":[],"title":"甲子验收站"}
+[375] 进页默认周期 :: ["今日"]
+[375] 藏余额后仍可见的金额 :: null
+[375] A8 未接入入口 :: [{"a":"wallet-deposit","soon":true,"stay":true},{"a":"info/提款","soon":true,"stay":true},{"a":"info/转账","soon":true,"stay":true},{"a":"recover","soon":true,"stay":true},{"a":"info/资金明细","soon":true,"stay":true},{"a":"info/安全中心","soon":true,"stay":true},{"a":"info/VIP特权","fail":"locator.click: Timeout 8000ms exceeded."}]
+[375] 三列箭头 :: ok
+[375] A5 拉宽拉窄 :: [{"pc":false,"mob":true},{"pc":true,"mob":false},true,{"pc":false,"mob":true},"首页仍登录:false"]
+[375] A3 首页昵称余额公告 :: {"nick":false,"bal":["$883.00"],"notice":true,"状态栏941":false,"近期获奖":false,"近期获胜":false,"区块链":false}
+[375] 21 分享 :: {"tip":true,"clip":"http://rva.localhost:3510/v2"}
+[375] 大厅 [厅,状态,游戏数,横向溢出,坏图] :: [["slots",200,1,0,0],["live",200,0,0,0],["fish",200,1,0,0],["fish-db",200,0,0,0],["lottery",200,0,0,0],["sports",200,0,0,0],["chain",200,0,0,0]]
+[375] 不存在的厅 :: 404
+[375] A7 进游戏 :: http://rva.localhost:3510/games/dice
+[375] A7 开玩 :: /api/games/dice/play 200
+[375] 优惠 :: {"live":true,"dead":false,"别家":false,"date":["2026/12/02-2027/01/11"],"overflowX":0,"broken":[],"title":"甲子验收站"}
+[375] 17 点优惠卡 :: {"url":"/promotions","旧顶栏":1,"旧页日期":["截止 2027/01/11"]}
+[375] 30 退出弹窗拖拽条可见数 :: 0
+[375] A6 退出后开我的 :: /v2/login?next=%2Fv2%2Fme
+[375] A6 访客点游戏 :: /v2/login?next=%2Fv2%2Fgames%2Fslots%3Fplay%3Ddice
+[375] A6 登录后回到 :: /games/dice
+[375] 19 :: 无返回键
+[375] 20 访客点充值 :: /v2/login?next=%2Fv2%2Foffers
+[375] 注册未勾条款 :: true
+[375] A3 注册新号 :: {"url":"/v2","nick":true,"bal":"$0.00"}
+[375] A4 两步验证 :: {"补出输入框":1,"msg":["动态码","需要两步验证动态码"]}
+[375] A4 连错 6 次 :: ["账号或密码错误","账号或密码错误","账号或密码错误","账号或密码错误","账号或密码错误","登录失败次数过多,账户已临时锁定,约 15 分钟后可再试"]
+[375] A9 FAILED :: apiRequestContext.get: getaddrinfo ENOTFOUND rvb.localhost
+
+== walk-375-A9
+[375] A9 乙站 :: {"乙玩家":true,"甲玩家":false,"金额":["$102.99","$0.00","$99.99","$3.00"],"coinflip":true,"dice":false,"乙活动":true,"甲活动":false}
+[375] A9 乙站会话拿去甲站 :: /v2/login?next=%2Fv2%2Fme
+[375] A9 甲站首页是否当访客 :: true
+
+== info-375
+[375] 访客 /v2 info 入口 1 个: info/APP下载 | 非「暂未开放」: []
+[375] 访客 /v2/login info 入口 3 个: info/忘记密码 info/联系客服 info/APP下载 | 非「暂未开放」: [["info/APP下载","点不到:locator.click: Timeout 5000ms exceeded."]]
+[375] 访客 /v2/register info 入口 4 个: info/相关条款 info/隐私政策 info/联系客服 info/APP下载 | 非「暂未开放」: [["info/APP下载","点不到:locator.click: Timeout 5000ms exceeded."]]
+[375] 访客 /v2/offers info 入口 0 个:  | 非「暂未开放」: []
+[375] 访客 /v2/games/slots info 入口 0 个:  | 非「暂未开放」: []
+[375] 会员 /v2 info 入口 5 个: info/消息 info/公告 info/提款 info/代理 info/APP下载 | 非「暂未开放」: []
+[375] 会员 /v2/me info 入口 10 个: info/提款 info/转账 info/资金明细 info/投注记录 info/盈亏报表 info/钱包管理 info/TG小程序 info/安全中心 info/APP下载 info/新手教程 | 非「暂未开放」: []
+[375] 9 头像 首页/我的 [["/v2/assets/efe31.svg","/v2/assets/7da09.svg","/v2/assets/f4a66.svg"],["/v2/assets/efe31.svg","/v2/assets/7da09.svg","/v2/assets/36ebe.svg"]]
+[375] 8 下载按钮到底后命中 [ 'info/APP下载', 713, true ]
+[375] 页面异常 0
+
+== walk-1440
+[1440] A1 访客首页 :: {"status":200,"brandA":true,"brandB":false,"W国际":false,"overflowX":0,"broken":[],"title":"甲子验收站"}
+[1440] 横幅 :: {"box":[788,280],"fit":"cover"}
+[1440] A6 访客点我的 :: http://rva.localhost:3510/v2/login?next=%2Fv2%2Fme
+[1440] 登录页空提交/账号密码 :: {"overflowX":0,"broken":[],"title":"甲子验收站"}
+[1440] A4 错密码 :: {"has":"账号或密码错误","url":"http://rva.localhost:3510/v2/login?next=%2Fv2%2Fme"}
+[1440] A3/A6 登录后落点 :: http://rva.localhost:3510/v2/me
+[1440] 我的 今日 :: 数据概览 今日 近3天 近7天 实际盈亏 $0.00 返水返佣 $12.34 彩金优惠 $3.00 不含返水
+[1440] 我的 近3天 :: 数据概览 今日 近3天 近7天 实际盈亏 $0.00 返水返佣 $16.34 彩金优惠 $10.00 不含返水
+[1440] 我的 近7天 :: 数据概览 今日 近3天 近7天 实际盈亏 $0.00 返水返佣 $17.45 彩金优惠 $15.55 不含返水
+[1440] 昵称/余额 :: {"nick":true,"money":["$883.00","$0.00","$17.45","$15.55"]}
+[1440] health :: {"overflowX":0,"broken":[],"title":"甲子验收站"}
+[1440] 进页默认周期 :: ["今日"]
+[1440] 藏余额后仍可见的金额 :: null
+[1440] A8 未接入入口 :: [{"a":"wallet-deposit","soon":true,"stay":true},{"a":"info/提款","soon":true,"stay":true},{"a":"info/转账","soon":true,"stay":true},{"a":"info/资金明细","soon":true,"stay":true},{"a":"info/安全中心","soon":true,"stay":true},{"a":"info/代理","soon":true,"stay":true},{"a":"deposit","soon":true,"stay":true}]
+[1440] 三列箭头 :: ok
+[1440] A5 拉宽拉窄 :: [{"pc":true,"mob":false},{"pc":false,"mob":true},true,{"pc":true,"mob":false},"首页仍登录:false"]
+[1440] A3 首页昵称余额公告 :: {"nick":false,"bal":["$883.00"],"notice":false,"状态栏941":false,"近期获奖":false,"近期获胜":false,"区块链":false}
+[1440] 21 分享 :: {"tip":true,"clip":"http://rva.localhost:3510/v2"}
+[1440] 15 侧栏搜索 :: {"url":"http://rva.localhost:3510/v2/games/slots","可见输入框":2}
+[1440] 大厅 [厅,状态,游戏数,横向溢出,坏图] :: [["slots",200,1,0,0],["live",200,0,0,0],["fish",200,1,0,0],["fish-db",200,0,0,0],["lottery",200,0,0,0],["sports",200,0,0,0],["chain",200,0,0,0]]
+[1440] 不存在的厅 :: 404
+[1440] A7 进游戏 :: http://rva.localhost:3510/games/dice
+[1440] A7 开玩 :: /api/games/dice/play 200
+[1440] 优惠 :: {"live":true,"dead":false,"别家":false,"date":["2026/12/02-2027/01/11"],"overflowX":0,"broken":[],"title":"甲子验收站"}
+[1440] 17 点优惠卡 :: {"url":"/promotions","旧顶栏":1,"旧页日期":["截止 2027/01/11"]}
+[1440] 30 退出弹窗拖拽条可见数 :: 0
+[1440] A6 退出后开我的 :: /v2/login?next=%2Fv2%2Fme
+[1440] A6 访客点游戏 :: /v2/login?next=%2Fv2%2Fgames%2Fslots%3Fplay%3Ddice
+[1440] A6 登录后回到 :: /games/dice
+[1440] 19 直开优惠点返回 :: http://rva.localhost:3510/v2
+[1440] 注册未勾条款 :: true
+[1440] A3 注册新号 :: {"url":"/v2","nick":true,"bal":"$0.00"}
+[1440] A4 两步验证 :: {"补出输入框":1,"msg":["动态码","需要两步验证动态码"]}
+[1440] A9 FAILED :: apiRequestContext.get: getaddrinfo ENOTFOUND rvb.localhost
+
+== walk-1440-A9
+[1440] A9 乙站 :: {"乙玩家":true,"甲玩家":false,"金额":["$102.99","$0.00","$99.99","$3.00"],"coinflip":true,"dice":false,"乙活动":true,"甲活动":false}
+[1440] A9 乙站会话拿去甲站 :: /v2/login?next=%2Fv2%2Fme
+[1440] A9 甲站首页是否当访客 :: true
+
+== info-1440
+[1440] 访客 /v2 info 入口 4 个: info/TG小程序 info/安全中心 info/APP下载 info/新手教程 | 非「暂未开放」: []
+[1440] 访客 /v2/login info 入口 6 个: info/TG小程序 info/安全中心 info/APP下载 info/新手教程 info/忘记密码 info/联系客服 | 非「暂未开放」: [["info/TG小程序","点不到:locator.click: Timeout 5000ms exceeded."],["info/安全中心","点不到:locator.click: Timeout 5000ms exceeded."],["info/APP下载","点不到:locator.click: Timeout 5000ms exceeded."],["info/新手教程","点不到:locator.click: Timeout 5000ms exceeded."]]
+[1440] 访客 /v2/register info 入口 7 个: info/TG小程序 info/安全中心 info/APP下载 info/新手教程 info/相关条款 info/隐私政策 info/联系客服 | 非「暂未开放」: [["info/TG小程序","点不到:locator.click: Timeout 5000ms exceeded."],["info/安全中心","点不到:locator.click: Timeout 5000ms exceeded."],["info/APP下载","点不到:locator.click: Timeout 5000ms exceeded."],["info/新手教程","点不到:locator.click: Timeout 5000ms exceeded."]]
+[1440] 访客 /v2/offers info 入口 4 个: info/TG小程序 info/安全中心 info/APP下载 info/新手教程 | 非「暂未开放」: []
+[1440] 访客 /v2/games/slots info 入口 4 个: info/TG小程序 info/安全中心 info/APP下载 info/新手教程 | 非「暂未开放」: []
+[1440] 会员 /v2 info 入口 6 个: info/TG小程序 info/安全中心 info/APP下载 info/新手教程 info/提款 info/代理 | 非「暂未开放」: []
+[1440] 会员 /v2/me info 入口 11 个: info/TG小程序 info/安全中心 info/APP下载 info/新手教程 info/提款 info/代理 info/转账 info/资金明细 info/投注记录 info/盈亏报表 info/钱包管理 | 非「暂未开放」: []
+[1440] 9 头像 首页/我的 [["/v2/assets/75878.webp"],["/v2/assets/75878.webp","/v2/assets/75878.webp","/v2/assets/recharge.svg"]]
+[1440] 页面异常 0
+
+== 后台(admin2)
+[admin] A2 从没配过 :: [404,404,404,404,404]
+[admin] 开关初值 :: "false"
+[admin] 2 点开关后品牌名草稿 :: {"before":"丙寅验收站草稿未存","after":"丙寅验收站草稿未存","sw":"true"}
+[admin] A1 开 → /v2 200 用时ms :: 29
+[admin] 说明文案 :: "开启后,玩家访问「本站地址 + /v2」进入新版页面(本站即 http://rvc.localhost:3510/v2);旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。「棋牌」「加密指数」「原创」分类的游戏在新版里不显示(大厅和搜索都看不到);没有分类、或放在租户自建分类里的游戏,新版同样不显示。要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。"
+[admin] 2 传 Logo 后品牌名草稿 :: {"after":"丙寅验收站草稿未存","msg":"已上传"}
+[admin] A1 关 → 404 用时ms :: 28
+[admin] A1 关后各地址 :: [404,404,404,404,404,200]
+[admin] 关后草稿仍在 :: "丙寅验收站草稿未存"
+[admin] mail GET 键 :: ["configured","host","port","secure","userSet","passSet","from","fromName","failures24h"]
+[admin] 邮件 自检成功后草稿(伪造回包) :: {"服务端值":"smtp.saved.example","草稿":"smtp.draft.example","测试请求数":1}
+[admin] 营销预算 存第1行后 :: {"行数":5,"原值":["111.00",""],"第1行":"111.00","第2行草稿":"222","msg":"已保存"}
+[admin] 资金托管 存归集阈值后 :: {"归集":"4321","最小充值草稿":"7","msg":"已保存待归集提醒阈值"}
+[admin] 后台控制台报错 :: []
+
+== N1:注册名带大写
+[1440] A3 注册新号 :: {"url":"/v2","注册名":"RvBig1440_mxxsd2sr","首页原样显示":false,"首页小写显示":true,"我的原样显示":true,"旧首页原样显示":true,"bal":"$0.00"}
+[375] A3 注册新号 :: {"url":"/v2","注册名":"RvBig375_mxxsd2t0","首页原样显示":false,"首页小写显示":true,"我的原样显示":true,"旧首页原样显示":true,"bal":"$0.00"}
