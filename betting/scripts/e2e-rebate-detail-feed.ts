@@ -13,8 +13,14 @@
 //
 // 反复跑安全:自带专属租户(固定 slug),开头与结尾各清一次;收尾挂在「跑完」而不是「跑绿」上。
 //
-// ⚠️ **日期全部钉死,不从 `Date.now()` 派生** —— 本夹具里有「到账比归属日晚 3 天」这种
-//    互相有约束的关系,跟着日历漂的话月末跑必红(纪律:时钟维度那一行)。
+// ⚠️ **日期全部从同一个锚日派生,锚日相对此刻** —— 本夹具里有「到账比归属日晚 3 天」这种
+//    互相有约束的关系,所以每个时刻都是「锚日 + 第几天 + 几点几分」,按天数加减,不按「年月日」拼:
+//    跨月 / 月末不会拆散它们(纪律:时钟维度那一行)。
+//    原来锚日写死在 2026-07(注释写着「固定年月,不看今天」),但**产品取数看的是真实此刻**:
+//    筛场馆时首批只从「此刻」往前开 3 个 30 天窗口(`src/lib/rebateDetailFeed.ts` 筛选态那段 ·
+//    `REBATE_WINDOW_DAYS` × `REBATE_WINDOW_HOPS`),于是 07-22 那条日结 + 90 天 = 2026-10-20 17:05Z 起
+//    ①‴ / ④ 只拉首批的断言就拿不到行,红在对的产品上(X5 分诊
+//    `docs/campaigns/2026-12-19-new-ui-v2/verify/X5/triage.md` §2)。断言一条没改,只挪了锚日。
 import { prisma } from '../src/lib/prisma';
 import { rebateDetailFeed, rebateVenueChips, resolveRebateVenueKey, rebateDayTotal } from '../src/lib/rebateDetailFeed';
 import { decodeRebateCursor, groupRebateByDay, rebateDayOf, REBATE_PAGE_SIZE, type RebateDetailRow } from '../src/lib/rebateDetailSpec';
@@ -32,8 +38,22 @@ const check = (name: string, ok: boolean, detail = '') => {
   if (!ok) failed = 1;
 };
 
-/** 站点墙钟(UTC+8)的 2026-07-<d> <h>:<m>。**固定年月,不看今天**。 */
-const at = (d: number, h: number, m = 0) => new Date(Date.UTC(2026, 6, d, h - 8, m));
+const DAY_MS = 86_400_000;
+/**
+ * 夹具「第 1 天」= 站点墙钟(UTC+8)今天往前 `ANCHOR_BACK_DAYS` 天(以天序号计,UTC 纪元起第几天)。
+ * 65 天是按产品窗口挑的,三个约束同时成立:
+ *  · 最新那条(第 30 天 23:00)离此刻 ≥ 35 天 —— 筛场馆的第一个 30 天窗口是空的,③ / ④ 仍要「跨过空窗」;
+ *  · 两条 slots 日结(第 23 天 01:05、第 30 天 00:40)离此刻 < 60 天 —— 都落在首批 90 天内的第二个窗口,
+ *    ①‴ / ④ 只拉首批就该拿到;
+ *  · 冷门场馆那条(第 1 天 15:00)离此刻约 64 天 —— 落在首批第三个窗口里,一次调用内部要连跨两个空窗。
+ * 下文注释与断言文案里的「07-dd」沿用旧写法,读作「第 dd 天」。
+ */
+const ANCHOR_BACK_DAYS = 65;
+const DAY1 = Math.floor((Date.now() + TZ * 60_000) / DAY_MS) - ANCHOR_BACK_DAYS;
+/** 站点墙钟(UTC+8)夹具第 `d` 天的 `h:m`。 */
+const at = (d: number, h: number, m = 0) => new Date((DAY1 + d - 1) * DAY_MS + ((h * 60 + m) - TZ) * 60_000);
+/** 夹具第 `d` 天的日期键(站点日历日 `YYYY-MM-DD`)。 */
+const dk = (d: number) => new Date((DAY1 + d - 1) * DAY_MS).toISOString().slice(0, 10);
 
 async function cleanup() {
   const t = await prisma.tenant.findUnique({ where: { slug: SLUG } });
@@ -70,9 +90,9 @@ async function main() {
     for (let i = 0; i < 30; i++) evs.push({ at: at(d, 20, -i * 2), gk: 'rt:crash', gn: 'crash', mode: 'realtime', cents: 180, game: 'crash' });
   }
   // 日结行:归 07-29,**到账 07-30 凌晨**
-  evs.push({ at: at(30, 0, 40), gk: 'dy:slots', gn: '老虎机', mode: 'daily', cents: 9000, dateKey: '2026-07-29' });
+  evs.push({ at: at(30, 0, 40), gk: 'dy:slots', gn: '老虎机', mode: 'daily', cents: 9000, dateKey: dk(29) });
   // **补结**的日结行:归 07-20,到账 07-23(调度停摆后恢复)
-  evs.push({ at: at(23, 1, 5), gk: 'dy:slots', gn: '老虎机', mode: 'daily', cents: 7500, dateKey: '2026-07-20' });
+  evs.push({ at: at(23, 1, 5), gk: 'dy:slots', gn: '老虎机', mode: 'daily', cents: 7500, dateKey: dk(20) });
   // 冷门场馆:只在 07-01 玩过一次 —— 筛它要跨过好几个空窗
   evs.push({ at: at(1, 15), gk: 'rt:oldvenue', gn: '骰宝', mode: 'realtime', cents: 500, game: 'dice' });
 
@@ -141,7 +161,7 @@ async function main() {
     first.rows.length === REBATE_PAGE_SIZE && firstSum === 10000n, `${first.rows.length} 行 / ${firstSum} 分`);
   check('首批带 dayTotals', !!first.dayTotals, JSON.stringify(first.dayTotals));
   check('**那一天给的是真值 50000 分,不是首批之和 10000 分**',
-    first.dayTotals?.['2026-07-30'] === '50000', `实得 ${first.dayTotals?.['2026-07-30']}`);
+    first.dayTotals?.[dk(30)] === '50000', `实得 ${first.dayTotals?.[dk(30)]}`);
   check('只给最新那一天(其余天的行全在手,求和就是真值)',
     Object.keys(first.dayTotals ?? {}).length === 1, Object.keys(first.dayTotals ?? {}).join(','));
 
@@ -152,7 +172,7 @@ async function main() {
   // 这条是「用事件表而不是计提表」那个选择的**唯一机器载体**:冲正会减计提表、
   // 而明细里那一行还在 —— 拿计提表当合计的话,玩家拿计算器一加就对不上。
   console.log('\n①″ 合计与各行之和恒等');
-  const day3030 = await rebateDayTotal({ ...scope, day: '2026-07-30', tzOffsetMin: TZ, venueKey: null });
+  const day3030 = await rebateDayTotal({ ...scope, day: dk(30), tzOffsetMin: TZ, venueKey: null });
   const rows3030 = (await (async () => {
     const acc: RebateDetailRow[] = [];
     let c: string | null = null;
@@ -162,27 +182,27 @@ async function main() {
       if (!f.hasMore || !f.nextCursor) return acc;
       c = f.nextCursor;
     }
-  })()).filter((r) => rebateDayOf(r, TZ) === '2026-07-30');
+  })()).filter((r) => rebateDayOf(r, TZ) === dk(30));
   check('07-30:合计 = 那一天各行之和(逐分)',
     day3030 === rows3030.reduce((a, r) => a + BigInt(r.rebateCents), 0n) && day3030 === 50000n,
     `合计 ${day3030} / 各行 ${rows3030.reduce((a, r) => a + BigInt(r.rebateCents), 0n)}`);
   // 07-29 那天含一条**到账在 07-30 凌晨**的日结行 —— 两段 OR 都要命中才算对
-  const day2929 = await rebateDayTotal({ ...scope, day: '2026-07-29', tzOffsetMin: TZ, venueKey: null });
+  const day2929 = await rebateDayTotal({ ...scope, day: dk(29), tzOffsetMin: TZ, venueKey: null });
   check('07-29:含那条「07-30 凌晨才到账」的日结($54 实时 + $90 日结)', day2929 === 5400n + 9000n, `实得 ${day2929}`);
   // 补结的那天:到账晚 3 天,`occurredAt >= 那天零点` 那一段必须够宽
-  const day2020 = await rebateDayTotal({ ...scope, day: '2026-07-20', tzOffsetMin: TZ, venueKey: null });
+  const day2020 = await rebateDayTotal({ ...scope, day: dk(20), tzOffsetMin: TZ, venueKey: null });
   check('07-20:补结的日结行(到账晚 3 天)算得进去', day2020 === 7500n, `实得 ${day2020}`);
   // 别的天的日结行到账落在这一天时,不许被算进来(精确按归属日过滤那一句)
-  const day2323 = await rebateDayTotal({ ...scope, day: '2026-07-23', tzOffsetMin: TZ, venueKey: null });
+  const day2323 = await rebateDayTotal({ ...scope, day: dk(23), tzOffsetMin: TZ, venueKey: null });
   check('07-23:只有那天自己的实时行($54),不含到账落在这天的 07-20 日结', day2323 === 5400n, `实得 ${day2323}`);
 
   // ── ①‴ 按场馆筛时,合计也要按场馆 ────────────────────────────────────────────
   console.log('\n①‴ 合计跟着场馆筛选走');
-  const crashOnly = await rebateDayTotal({ ...scope, day: '2026-07-29', tzOffsetMin: TZ, venueKey: 'crash' });
+  const crashOnly = await rebateDayTotal({ ...scope, day: dk(29), tzOffsetMin: TZ, venueKey: 'crash' });
   check('只看 crash:07-29 只剩实时那 $54(日结那 $90 是 slots 的)', crashOnly === 5400n, `实得 ${crashOnly}`);
   const feedSlots = await rebateDetailFeed({ ...scope, cursor: null, venueKey: 'slots' });
   check('筛 slots 时 dayTotals 只含 slots 的钱',
-    feedSlots.dayTotals?.['2026-07-29'] === '9000', JSON.stringify(feedSlots.dayTotals));
+    feedSlots.dayTotals?.[dk(29)] === '9000', JSON.stringify(feedSlots.dayTotals));
 
   // ── ② 日结行归到它结算的那一天,不是到账那天 ──────────────────────────────
   console.log('\n② 日结行的归属');
@@ -201,13 +221,13 @@ async function main() {
   const days = groupRebateByDay(rows, TZ);
   const dayOf = (k: string) => days.find((d) => d.day === k);
   check('07-29 的汇总含那条「07-30 凌晨才到账」的日结($54 实时 + $90 日结)',
-    dayOf('2026-07-29')?.totalCents === 5400n + 9000n, `实得 ${dayOf('2026-07-29')?.totalCents}`);
+    dayOf(dk(29))?.totalCents === 5400n + 9000n, `实得 ${dayOf(dk(29))?.totalCents}`);
   check('07-30 的汇总**不含**那条日结(200 × 250)',
-    dayOf('2026-07-30')?.totalCents === 50000n, `实得 ${dayOf('2026-07-30')?.totalCents}`);
-  check('**补结**的日结行归到 07-20(到账晚 3 天)', dayOf('2026-07-20')?.totalCents === 7500n, `实得 ${dayOf('2026-07-20')?.totalCents}`);
-  const late = rows.find((r) => r.dateKey === '2026-07-20');
+    dayOf(dk(30))?.totalCents === 50000n, `实得 ${dayOf(dk(30))?.totalCents}`);
+  check('**补结**的日结行归到 07-20(到账晚 3 天)', dayOf(dk(20))?.totalCents === 7500n, `实得 ${dayOf(dk(20))?.totalCents}`);
+  const late = rows.find((r) => r.dateKey === dk(20));
   check('补结行的归属日由 dateKey 决定,不是到账时刻',
-    !!late && rebateDayOf(late, TZ) === '2026-07-20' && late.at.slice(0, 10) === '2026-07-22',
+    !!late && rebateDayOf(late, TZ) === dk(20) && late.at.slice(0, 10) === dk(22),
     `归 ${late && rebateDayOf(late, TZ)} / 到账 ${late?.at}`);
 
   // ── ③ 筛一个很久没玩的场馆:空窗要自己续完 ────────────────────────────────
@@ -219,7 +239,7 @@ async function main() {
   check('`venue` 校验放行真实场馆', vk === 'oldvenue');
   check('`venue` 校验挡掉不存在的场馆(回落「全部」,不是空页面)',
     (await resolveRebateVenueKey(tenant.id, user.id, 'nope')) === null);
-  // 一次调用内部要跨过好几个 30 天窗口(夹具在 2026-07,而"现在"是真实的今天)
+  // 一次调用内部要跨过好几个 30 天窗口(夹具第 1 天在此刻往前约 64 天,首批的前两个窗口都是空的)
   let cold = await rebateDetailFeed({ ...scope, cursor: null, venueKey: 'oldvenue' });
   let hops = 1;
   while (cold.rows.length === 0 && cold.hasMore && cold.nextCursor && hops < 30) {
