@@ -410,6 +410,44 @@ async function main() {
       ok('⑩ 后台看得到谁参与了:人数 / 报了名还没拿到钱 / 最近名单,且不要求报名的活动整块为 null');
     }
 
+    // ── ⑪ 过期活动(endsAt 已过、状态仍 ACTIVE)报不了名(2026-12-21,X14)──────
+    // 没有任何进程会把过期活动自动改成 ENDED;玩家页早已下线这张卡,接口必须同样拒绝。
+    // 截止后已报过名的人再点也拒绝,且**不动**他原来那一行(与运营点「结束」后再点同一处理)。
+    {
+      const t = await mkTenant('expired');
+      const fresh = await mkUser(t.id, 'fresh');   // 截止后第一次来报
+      const early = await mkUser(t.id, 'early');   // 截止前就报过名
+      const spec = { ...depositSpec(true), window: { startsAt: null, endsAt: new Date(Date.now() + 60 * 60_000).toISOString() } };
+      const rule = await mkRule(t.id, spec);
+      const first = await enrollSelf({ tenantId: t.id, userId: early.id, ruleId: rule.id });
+      assert.equal(first.created, true, '对照:截止前必须报得了 —— 否则下面的拒绝可能与截止无关');
+
+      // 运营把结束时间改到一小时前,状态仍是 ACTIVE(真实形态:到点了没人切状态)
+      const ended = { ...spec, window: { startsAt: null, endsAt: new Date(Date.now() - 60 * 60_000).toISOString() } };
+      await prisma.promoRule.update({ where: { id: rule.id }, data: { spec: ended, contentHash: contentHashOf(ended) } });
+      assert.equal((await prisma.promoRule.findUniqueOrThrow({ where: { id: rule.id } })).status, 'ACTIVE');
+      const list = await listPlayerPromotions(t.id, fresh.id);
+      assert.equal(list.some((p) => p.id === rule.id), false, '玩家页此刻已下线这张卡(接口与它同一份判定)');
+
+      await assert.rejects(
+        () => enrollSelf({ tenantId: t.id, userId: fresh.id, ruleId: rule.id }),
+        (e: unknown) => e instanceof PromoOptInError && e.message === '活动已结束,不能再参与',
+        '过期活动还能报名:endsAt 已过、状态仍 ACTIVE,enrollSelf 没有拒绝',
+      );
+      assert.equal(await prisma.promoEnrollment.count({ where: { tenantId: t.id, userId: fresh.id } }), 0,
+        '被拒了就不许留下任何行');
+
+      await assert.rejects(
+        () => enrollSelf({ tenantId: t.id, userId: early.id, ruleId: rule.id }),
+        (e: unknown) => e instanceof PromoOptInError && e.message === '活动已结束,不能再参与',
+        '截止后已报过名的人再点也要拒绝(不走幂等返回 200)',
+      );
+      const kept = await prisma.promoEnrollment.findMany({ where: { tenantId: t.id, userId: early.id } });
+      assert.equal(kept.length, 1, '拒绝不许删掉他原来那一行');
+      assert.equal(kept[0].enrolledAt.getTime(), first.enrolledAt.getTime(), '原来那一行的报名时刻不许被改');
+      ok('⑪ 过期活动(仍 ACTIVE)报不了名;截止前报过名的人再点也拒,原报名行不动');
+    }
+
     console.log(`\n报名制 E2E:${passed} 组全绿`);
   } finally {
     // 收尾挂在「跑完」上,不是「跑绿」上 —— 挂在绿上的话,一次失败就把整批夹具永久留下,

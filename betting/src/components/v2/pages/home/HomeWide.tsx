@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from 'react';
 import { WideHero, type V2BannerSlide } from './HomeBanner';
-import { AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, type V2AwardCard, type V2AwardsState } from './awards';
+import { v2AwardAction, type V2AwardCard, type V2AwardsState } from './awards';
 
 /**
  * 首页宽屏正文(≥1024px)。设计稿没有模板,由演示脚本 `pcHome()` 拼出(`pc-h5.html`):
@@ -41,7 +41,7 @@ const NO_BANNER: Record<'feature' | 'rail' | 'promo' | 'download', CSSProperties
 
 function Win({ a, copy }: { a: V2AwardCard; copy: boolean }) {
   return (
-    <button type="button" className="pc-win" data-action="games/slots" tabIndex={copy ? -1 : undefined} aria-label={`查看获奖游戏 ${a.game}`}>
+    <button type="button" className="pc-win" data-action={v2AwardAction(a)} tabIndex={copy ? -1 : undefined} aria-label={`进入获奖游戏 ${a.game}`}>
       <span><span>{a.game}<small>{a.amount}</small></span></span>
       <span>投注金额<b>{a.bet}</b></span>
       <span>倍数<b>{a.multiplier}</b></span>
@@ -49,19 +49,20 @@ function Win({ a, copy }: { a: V2AwardCard; copy: boolean }) {
   );
 }
 
+/** 6①B(D-712):有获奖数据才画标题与列表;取数前 / 空列表 / 取失败整块不画(D-706 #7 横幅先例),版面由下方收拢。 */
 function Wins({ awards }: { awards: V2AwardsState }) {
   const cards = awards.kind === 'ready' ? awards.cards : [];
-  const message = awards.kind === 'failed' ? AWARDS_FAILED_TEXT : awards.kind === 'ready' && cards.length === 0 ? AWARDS_EMPTY_TEXT : null;
+  if (cards.length === 0) return null;
   return (
-    <section className="pc-wins" aria-label="近期获奖">
-      {message ? <p className="pc-win"><span><span>{message}</span></span></p> : null}
-      {cards.length > 0 ? (
+    <>
+      <h2 className="pc-win-title">{img('trophy.webp')}近期获奖</h2>
+      <section className="pc-wins" aria-label="近期获奖">
         <div className="pc-moving">
           {cards.map((a) => <Win key={a.id} a={a} copy={false} />)}
           <div aria-hidden="true">{cards.map((a) => <Win key={a.id} a={a} copy />)}</div>
         </div>
-      ) : null}
-    </section>
+      </section>
+    </>
   );
 }
 
@@ -91,7 +92,6 @@ export function HomeWide({ banners, awards }: { banners: V2BannerSlide[]; awards
           </button>
         ))}
       </div>
-      <h2 className="pc-win-title">{img('trophy.webp')}近期获奖</h2>
       <Wins awards={awards} />
     </>
   );

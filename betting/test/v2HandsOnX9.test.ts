@@ -79,11 +79,14 @@ test('#7 宽屏:有横幅时照旧两栏(横幅 + 右栏),收拢用的行内样�
 
 // ── #11 两宽统一「近期获奖」──────────────────────────────────────────────
 
+// 勘误(X13 · D-712 6①B):原先用空列表(`wide([])`)与取数前(`mobile()`)渲染来查标题。PO 定「近期获奖有数据才出现」后,
+// 无数据时两端整块不画、标题也不在,原写法红是红错了(#11 钉的是「两宽同一个词」,与有没有数据无关)。改为喂一条获奖数据再查;断言本身不变。
 test('#11 宽屏首页标题与读屏名都是「近期获奖」(与手机同一个词)', () => {
-  const html = wide([]);
+  const awards = { kind: 'ready' as const, cards: [{ id: 'r1', code: 'dice', game: 'Dice', player: 'p2***', amount: '$1.00', bet: '$1.00', multiplier: '60X' }] };
+  const html = renderToStaticMarkup(createElement(HomeWide, { banners: [], awards }));
   assert.match(html, /<h2 class="pc-win-title">[^<]*<img[^>]*>近期获奖<\/h2>/, '#11 宽屏首页标题不是「近期获奖」');
   assert.match(html, /<section class="pc-wins" aria-label="近期获奖">/, '#11 宽屏获奖列表的读屏名不是「近期获奖」');
-  assert.match(mobile(), /<p class="f42"[^>]*>近期获奖<\/p>/, '#11 前提变了:手机标题不是「近期获奖」');
+  assert.match(mobile({ awards }), /<p class="f42"[^>]*>近期获奖<\/p>/, '#11 前提变了:手机标题不是「近期获奖」');
 });
 
 test('#11 数同类:/v2 源码里不再有「近期获胜」(注释豁免)', () => {

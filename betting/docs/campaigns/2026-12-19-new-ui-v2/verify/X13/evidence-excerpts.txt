@@ -1,0 +1,141 @@
+== 6-1B-draft-v2BrandLeak.log
+# skipped 0
+# todo 0
+# duration_ms 1302.235941
+EXIT=0
+== 6-1B-draft-v2ClosingX13.log
+# skipped 0
+# todo 0
+# duration_ms 1774.492244
+EXIT=0
+== 6-1B-draft-v2HandsOnX9.log
+# skipped 0
+# todo 0
+# duration_ms 756.226744
+EXIT=1
+== 6-1B-draft-v2Home.log
+# skipped 0
+# todo 0
+# duration_ms 1797.859497
+EXIT=1
+== 6-1B-draft-v2ShellDetails.log
+# skipped 0
+# todo 0
+# duration_ms 671.310123
+EXIT=0
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+== falsify-F1.log
+# skipped 0
+# todo 0
+# duration_ms 2206.771233
+EXIT=1
+== falsify-F2.log
+# skipped 0
+# todo 0
+# duration_ms 1896.034604
+EXIT=1
+== falsify-F3.log
+# skipped 0
+# todo 0
+# duration_ms 2287.872837
+EXIT=1
+== falsify-F4-engine.log
+# skipped 0
+# todo 0
+# duration_ms 850.320071
+EXIT=1
+== falsify-F4.log
+# skipped 0
+# todo 0
+# duration_ms 1827.306353
+EXIT=1
+== fixture-check-round2.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-check.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-down-round2.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-down.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-up-round2.log
+夹具已建:租户 cmxxnyv3j0000ziiuwbx3zu65;操作员 x13fy-a@fixture.test
+token 已写入 .tmp-X13/admin-token.json(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+== fixture-up.log
+夹具已建:租户 cmxxn7j6p0000f5mc7tcukpus;操作员 x13fx-a@fixture.test
+token 已写入 .tmp-X13/admin-token.json(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+== live-admin.log
+admin 1440: {"prev":{"label":"大奖倍率阈值(×)","labelColW":520,"labelTextH":20,"labelLineH":"20.4295px","controlH":32,"itemH":101,"extra":"玩家端实时投注流「大奖」栏目的判定标准:单局派彩 ≥ 投注额 × 该倍数才算大奖(服务端筛选)。默认 ×50;调低大奖更常见(氛围热闹),调高更稀有(含金量高)。"},"cur":{"label":"启用新版玩家前端(/v2)","labelColW":520,"labelTextH":20,"labelLineH":"20.4295px","controlH":32,"itemH":163,"extra":"开启后,玩家访问「本站地址 + /v2」进入新版页面(本站即 http://x13.localhost:3800/v2);旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。「棋牌」「加密指数」「原创」分类的游戏在新版里不显示(大厅和搜索都看不到);没有分类、或放在租户自建分类里的游戏,新版同样不显示。要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。"},"next":{"label":"结算时区(建站时定,不可修改)","labelColW":520,"labelTextH":20,"labelLineH":"20.4295px","controlH":32,"itemH":60},"scrollW":1430,"clientW":1440,"tables":0}
+admin 1280: {"prev":{"label":"大奖倍率阈值(×)","labelColW":520,"labelTextH":20,"labelLineH":"20.4295px","controlH":32,"itemH":101,"extra":"玩家端实时投注流「大奖」栏目的判定标准:单局派彩 ≥ 投注额 × 该倍数才算大奖(服务端筛选)。默认 ×50;调低大奖更常见(氛围热闹),调高更稀有(含金量高)。"},"cur":{"label":"启用新版玩家前端(/v2)","labelColW":520,"labelTextH":20,"labelLineH":"20.4295px","controlH":32,"itemH":163,"extra":"开启后,玩家访问「本站地址 + /v2」进入新版页面(本站即 http://x13.localhost:3800/v2);旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。「棋牌」「加密指数」「原创」分类的游戏在新版里不显示(大厅和搜索都看不到);没有分类、或放在租户自建分类里的游戏,新版同样不显示。要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。"},"next":{"label":"结算时区(建站时定,不可修改)","labelColW":520,"labelTextH":20,"labelLineH":"20.4295px","controlH":32,"itemH":60},"scrollW":1270,"clientW":1280,"tables":0}
+errors: []
+EXIT=0
+== live-awards.log
+375-awards 已登录点获奖卡落地: /games/dice
+1440-awards 已登录点获奖卡落地: /games/dice
+errors: []
+EXIT=0
+== live-noawards.log
+375 /v2/me 眼睛: ["隐藏金额"]
+1440 /v2/login 侧栏选中: ["page|首页"]
+errors: []
+EXIT=0
+== live-round2.log
+375 优惠卡: [{"name":"X13 无起点活动","time":"截止 2027/01/20 17:00","title":"截止 2027/01/20 17:00(新加坡时间)","aria":"X13 无起点活动 · 可参与 · 截止 2027/01/20 17:00(新加坡时间)","timer":"剩余 29 天 13 时 35 分","wrapped":15},{"name":"X13 起止活动","time":"2026/12/02-2027/01/16","title":"2026/12/02 00:30 至 2027/01/16 01:30(新加坡时间)","aria":"X13 起止活动 · 可参与 · 2026/12/02 00:30 至 2027/01/16 01:30(新加坡时间)","timer":"剩余 24 天 22 时 5 分","wrapped":15}]
+1440 优惠卡: [{"name":"X13 无起点活动","time":"截止 2027/01/20 17:00","title":"截止 2027/01/20 17:00(新加坡时间)","aria":"X13 无起点活动 · 可参与 · 截止 2027/01/20 17:00(新加坡时间)","timer":"剩余 29 天 13 时 35 分","wrapped":19},{"name":"X13 起止活动","time":"2026/12/02-2027/01/16","title":"2026/12/02 00:30 至 2027/01/16 01:30(新加坡时间)","aria":"X13 起止活动 · 可参与 · 2026/12/02 00:30 至 2027/01/16 01:30(新加坡时间)","timer":"剩余 24 天 22 时 5 分","wrapped":17}]
+errors: []
+EXIT=0
+== prefix-red-round2.log
+# skipped 0
+# todo 0
+# duration_ms 1833.686346
+EXIT=1
+== prefix-red.log
+# skipped 0
+# todo 0
+# duration_ms 4521.265084
+EXIT=1
+== seed-awards.log
+awards ok: 2 rounds
+EXIT=0
+== seed-down-round2.log
+promo rules=2 budgets=2
+down ok: sessions=1 rounds=0 domains=1 tenantGames=2
+left {"sessions":0,"rounds":0,"domains":0}
+EXIT=0
+== seed-down.log
+down ok: sessions=1 rounds=2 domains=1 tenantGames=2
+left {"sessions":0,"rounds":0,"domains":0}
+EXIT=0
+== seed-up-round2.log
+up ok: tenant=cmxxnyv3j0000ziiuwbx3zu65 host=x13.localhost user=cmxxnyyhh0008sca9tqiqp9jx(token 已写入文件,未打印)
+offers ok: 2 rules
+EXIT=0
+== seed-up.log
+up ok: tenant=cmxxn7j6p0000f5mc7tcukpus host=x13.localhost user=cmxxn7my70008gkubw806iy6n(token 已写入文件,未打印)
+EXIT=0
+== test-notok.log
+租户关签到:「签到」整项消失,其余顺序不变 # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+租户关 VIP:「VIP」整项消失,「返水」仍在(返水开关与 VIP 已解耦) # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+两个都关:只剩活动 · 返水 · 奖金 # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+EXIT=0
+== test.log
+# skipped 2
+# todo 15
+# duration_ms 149642.994885
+EXIT=1
+== typecheck.log
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0
