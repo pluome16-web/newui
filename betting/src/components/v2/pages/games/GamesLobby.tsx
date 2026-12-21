@@ -14,6 +14,7 @@ import SearchPanel from './SearchPanel';
 import { v2NoCoverBackground } from './noCover';
 import { maskedLabel, maskedName } from './maskText';
 import { LOBBY_SURFACE } from './surface';
+import { v2WantsSearch } from '@/components/v2/common/shellActions';
 
 /**
  * /v2 游戏大厅(P3)。手机画面照设计稿 `view-slots` / `view-live` / `view-fish` / `view-fish-db` / `view-lottery` /
@@ -279,7 +280,21 @@ export default function GamesLobby({ cat, hall, hallIds, first, chips, failed }:
     setFilter((f) => ({ q: '', sub: f.sub === chip.id ? null : chip.id }));
   });
   useV2Action('page/', (action) => goPage(Number(action.slice('page/'.length))));
-  useV2Action('search', () => openPanel({ title: '搜索游戏', body: <SearchPanel hallIds={hallIds} remember={remember} /> }));
+  const openSearch = useCallback(
+    () => openPanel({ title: '搜索游戏', body: <SearchPanel hallIds={hallIds} remember={remember} /> }),
+    [openPanel, hallIds, remember],
+  );
+  useV2Action('search', openSearch);
+  // 别的页点「搜索游戏」由外壳送到这里并带 `?search=1`(T09b #15,`common/shellActions.ts`):挂载后自动打开面板,
+  // 再把参数从地址栏摘掉(刷新 / 后退回来不再自己弹)。首渲染不读浏览器值,放在 effect 里。
+  const searchChecked = useRef(false);
+  useEffect(() => {
+    if (searchChecked.current) return; // 只在挂载时看一次地址
+    searchChecked.current = true;
+    if (!v2WantsSearch(window.location.search)) return;
+    router.replace(window.location.pathname, { scroll: false });
+    openSearch();
+  }, [router, openSearch]);
   useV2Action('search-reset', () => { setTyped(''); setFilter((f) => ({ ...f, q: '' })); });
   useV2Action('reload', () => router.refresh());
 
@@ -322,7 +337,6 @@ export default function GamesLobby({ cat, hall, hallIds, first, chips, failed }:
     );
   };
 
-  const statusIcon = cat === 'sports' ? '23f1b.svg' : '7482f.svg';
   const sub = filter.sub;
 
   return (
@@ -330,12 +344,8 @@ export default function GamesLobby({ cat, hall, hallIds, first, chips, failed }:
       <div className="f222 board game-board" style={{ ['--lobby-surface' as string]: LOBBY_SURFACE } as CSSProperties} data-screen={cat}>
         <div className="f130 game-content">
           <div className="f223">
-            <div className="f3">
-              <div className="f4">
-                <div className="f5"><img alt="" className="f6" src={asset(statusIcon)} draggable={false} decoding="async" /></div>
-                <div className="f7"><img alt="" className="f6" src={asset('d50b7.svg')} draggable={false} decoding="async" /></div>
-              </div>
-            </div>
+            {/* 顶部假手机状态栏(「9:41 / 信号 / 电池」,演示件):图不画,框留着(T09b #13,同首页 / 优惠页 / 个人中心;P2 #7 · P4 #9) */}
+            <div className="f3"><div className="f4" /></div>
             <div className="f8">
               <div className="f9">
                 <div className="f224"><div className="f225"><img alt="" className="f6" src={asset('a92fb.svg')} draggable={false} decoding="async" /></div></div>

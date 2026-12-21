@@ -149,10 +149,11 @@ test('余额:首屏用外壳会话里那一份;刷新走 v2Wallet + money.ts;眼
   assert.doesNotMatch(src, /parseFloat|Number\(r\.data/, '余额经过了浮点');
 });
 
-test('分享好友:点击时取 location.origin + "/v2",经 copyText 写剪贴板,成功 / 失败各一句中文', () => {
-  const block = regionFrom(code(read(VIEW)), "useV2Action('share'", '});', '分享处理');
-  assert.match(block, /const url = `\$\{window\.location\.origin\}\/v2`;/);
-  assert.match(block, /notice\(\(await copyText\(url\)\) \? V2_SHARE_OK : V2_SHARE_FAIL\);/, '没走全站唯一的剪贴板出口 copyText,或成功 / 失败没各给一句');
+test('分享好友:由外壳接(T09b #21,与宽屏侧栏同一份)—— 点击时取 location.origin,经 copyText 写剪贴板,成功 / 失败各一句中文', () => {
+  // 行为(地址 = origin + "/v2"、两句提示)由 test/v2ShellDetails.test.ts 对 `v2Share` 跑;这里只钉外壳的接线用的是全站唯一剪贴板出口
+  const shell = code(read('src/components/v2/common/V2Surfaces.tsx'));
+  assert.match(shell, /void v2Share\(window\.location\.origin, copyText, notice\);/, '没走全站唯一的剪贴板出口 copyText,或不是点击时才取 location.origin');
+  assert.doesNotMatch(code(read(VIEW)), /copyText|useV2Action\('share'/, '个人中心又自己写了一份分享');
 });
 
 test('退出登录:先弹确认(取消 secondary / 退出 primary),确认后 v2Logout → 先跳 /v2 再 refresh', () => {

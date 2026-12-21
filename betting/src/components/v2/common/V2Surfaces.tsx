@@ -3,8 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { v2ActionTarget } from '@/lib/v2/actions';
+import { copyText } from '@/components/ui/clipboard';
+import { v2CanGoBack, v2Share, v2ShellAction } from './shellActions';
 
 /**
  * /v2 的公共交互件(T02;D-660:只由 T02 写,页面单要改就停下回报)。
@@ -16,9 +18,13 @@ import { v2ActionTarget } from '@/lib/v2/actions';
  * `data-action` 的接法:设计稿模板转 TSX 时 `data-action` 原样保留,本 Provider 在 `#app` 上做**委托监听**
  * (点击 + 非 button 元素的 Enter / 空格),按顺序分派:
  *   ① 「暂未开放」(`@/lib/v2/actions` → `comingSoon.ts` 唯一映射表)—— 页面不许覆盖;
+ *   ①′ 分享 `share`(T09b #21,`./shellActions` 的 `v2Share`)—— 外壳一处接,侧栏与「我的」页共用,页面不许覆盖;
  *   ② 页面用 `useV2Action` 注册的私有动作;
+ *   ②′ 没有页面接的 `search`(T09b #15)→ 进大厅并自动打开搜索面板(大厅注册了就由大厅就地开);
  *   ③ 公共导航(首页 / 大厅 / 优惠 / 登录 / 注册 / 个人中心,未登录去个人中心 → `/v2/login?next=`);
  *   ④ `panel-close` 关弹层。其余不认识的动作什么都不做。
+ *
+ * 另记站内前进步数(T09b #19):页头「‹」用 `canGoBack()` 判「退回上一页」还是「回首页」(口径在 `v2CanGoBack`)。
  */
 
 export type V2Member = {
@@ -46,6 +52,8 @@ type SurfacesApi = {
   /** 宽屏正文的挂载点(`.pc-body`),给 `V2Wide` 用。 */
   pcBodyEl: HTMLElement | null;
   setPcBodyEl: (el: HTMLElement | null) => void;
+  /** 身后有没有站内页(点击时才算;没有 = 页头「‹」回 `/v2` 首页,T09b #19)。 */
+  canGoBack: () => boolean;
 };
 
 const SurfacesContext = createContext<SurfacesApi | null>(null);
@@ -85,6 +93,27 @@ export function V2SurfacesProvider({ member, wide, children }: { member: V2Membe
   const lastFocus = useRef<HTMLElement | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleId = useId();
+  const pathname = usePathname();
+
+  // 站内前进步数(#19):外壳挂载后地址每变一次 +1;那次变化若由浏览器后退 / 前进(popstate)引起则 −1(按后退算)。
+  const depth = useRef(0);
+  const popped = useRef(false);
+  const seenPath = useRef<string | null>(null);
+  useEffect(() => {
+    const onPop = () => { popped.current = true; };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  useEffect(() => {
+    if (seenPath.current !== null && seenPath.current !== pathname) {
+      depth.current = popped.current ? Math.max(0, depth.current - 1) : depth.current + 1;
+    }
+    popped.current = false;
+    seenPath.current = pathname;
+  }, [pathname]);
+  const canGoBack = useCallback(() => v2CanGoBack({
+    depth: depth.current, referrer: document.referrer, origin: window.location.origin, historyLength: window.history.length,
+  }), []);
 
   const notice = useCallback((message: string) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -122,10 +151,13 @@ export function V2SurfacesProvider({ member, wide, children }: { member: V2Membe
       return;
     }
     const own = matchHandler(handlers.current, action);
+    const shell = v2ShellAction(action, own !== undefined);
+    if (shell?.kind === 'share') { void v2Share(window.location.origin, copyText, notice); return; }
     if (own) { own(action, el); return; }
+    if (shell?.kind === 'href') { router.push(shell.href); return; }
     if (target.kind === 'href') { router.push(target.href); return; }
     if (action === 'panel-close') closePanel();
-  }, [member, openPanel, closePanel, router]);
+  }, [member, openPanel, closePanel, router, notice]);
 
   // 委托监听挂在 #app 上(panelEl 的父元素),覆盖 #pc / #stage / #dock / 浮层。
   useEffect(() => {
@@ -188,8 +220,8 @@ export function V2SurfacesProvider({ member, wide, children }: { member: V2Membe
   }, [panel, panelEl]);
 
   const api = useMemo<SurfacesApi>(() => ({
-    member, wide, notice, openPanel, closePanel, registerAction, authEl, setAuthOpen, pcBodyEl, setPcBodyEl,
-  }), [member, wide, notice, openPanel, closePanel, registerAction, authEl, pcBodyEl]);
+    member, wide, notice, openPanel, closePanel, registerAction, authEl, setAuthOpen, pcBodyEl, setPcBodyEl, canGoBack,
+  }), [member, wide, notice, openPanel, closePanel, registerAction, authEl, pcBodyEl, canGoBack]);
 
   return (
     <SurfacesContext.Provider value={api}>

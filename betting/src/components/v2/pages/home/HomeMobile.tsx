@@ -6,6 +6,7 @@ import { MobileBanner, type V2BannerSlide } from './HomeBanner';
 import { useAwardsRail } from './useAwardsRail';
 import { AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, unreadBadgeText, unreadLabel, type V2AwardsState } from './awards';
 import { V2Logo } from '@/components/v2/common/V2Brand';
+import { V2_AVATAR_FILE } from '@/components/v2/common/shellActions';
 import type { HomeNotice } from '@/lib/homePageSpec';
 
 /** 首页公告条要的那一条公告(与旧首页 `HomeData.notice` 同一形状)。 */
@@ -172,7 +173,7 @@ function MemberPanel({ member }: { member: NonNullable<V2Member> }) {
       <div className="f140" data-action="account" role="button" tabIndex={0} aria-label="查看个人中心">
         <div className="f141">
           <div className="f142">
-            <div className="f143"><div className="f144" style={{ maskImage: `url("${asset('6bc9e.svg')}")` }}><Img src="75878.webp" className="f12" /></div></div>
+            <div className="f143"><div className="f144" style={{ maskImage: `url("${asset('6bc9e.svg')}")` }}><Img src={V2_AVATAR_FILE} className="f12" /></div></div>
             <div className="f145"><div className="f146"><Img src="3fd92.svg" className="f22" /></div></div>
           </div>
         </div>

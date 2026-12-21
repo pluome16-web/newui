@@ -141,7 +141,8 @@ test('接线:取数失败给错误态(不是空白),并写服务端日志', () =
 
 test('接线:点卡片(详情)去旧优惠页 /promotions;申请 / 报名本页不做', () => {
   const src = code(read(VIEW));
-  assert.match(src, /useV2Action\('offer-detail\/', \(\) => router\.push\(V2_OFFERS_LEGACY_HREF\)\)/, '点卡片没去旧优惠页');
+  // T09b #17 起整页跳转(软跳转不换根布局,旧优惠页丢旧站外壳);行为断言在 test/v2ShellDetails.test.ts「#17」
+  assert.match(src, /useV2Action\('offer-detail\/', \(\) => window\.location\.assign\(V2_OFFERS_LEGACY_HREF\)\)/, '点卡片没去旧优惠页');
   assert.match(src, /V2_OFFERS_LEGACY_HREF = '\/promotions'/);
   assert.doesNotMatch(src, /\/api\/promotions|enrollSelf|\/api\/promo/, '优惠页自己调了报名 / 申请接口(首批只读)');
 });
