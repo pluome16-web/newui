@@ -1,0 +1,133 @@
+# X5 物证摘录(指挥官按 L-221 从 .tmp-X5/*.log 摘每份末 4 行;连接串已由子代理抹成 <URL>,本文件再过一遍密钥扫描)
+
+== siblings-window.log
+W=3 原文: RED ["vipXp: pushVoid ? { skip: pushVoided } : betCents > 0n"]
+W=3 篡改: RED ["vipXp: pushVoid ? { skip: pushVoided } : betCents > 0n"]
+W=4 原文: PASS
+W=4 篡改: RED ["vipXp: pushVoid ? { skip: pushVoided } : betCents > 0n ? { deltaCents:"]
+
+== siblings-w4.log
+  ✓ 经验单一入口:5 个文件共 8 处 vipXpDelta,没有第二份换算(下注与冲正同一把尺子)
+
+✅ 兄弟路径一致性 E2E 通过(7 组断言)
+
+
+== rebate-clock-2026-08-15T00:00:00Z.log
+  ✓ 只看 slots:两条日结,一条都不多
+  ✓ 只看 slots:合计 = 9000 + 7500
+
+✓ 全部通过
+
+== rebate-clock-2026-10-20T17:00:00Z.log
+  ✓ 只看 slots:两条日结,一条都不多
+  ✓ 只看 slots:合计 = 9000 + 7500
+
+✓ 全部通过
+
+== rebate-clock-2026-10-24T00:00:00Z.log
+  ✗ 只看 slots:两条日结,一条都不多 — slots
+  ✗ 只看 slots:合计 = 9000 + 7500
+
+✗ 有失败项
+
+== rebate-clock-2026-10-27T16:30:00Z.log
+  ✗ 只看 slots:两条日结,一条都不多 — slots
+  ✗ 只看 slots:合计 = 9000 + 7500
+
+✗ 有失败项
+
+== rebate-clock-2026-10-27T16:50:00Z.log
+  ✗ 只看 slots:两条日结,一条都不多
+  ✗ 只看 slots:合计 = 9000 + 7500
+
+✗ 有失败项
+
+== rebate-clock-2026-12-21T00:00:00Z.log
+  ✗ 只看 slots:两条日结,一条都不多
+  ✗ 只看 slots:合计 = 9000 + 7500
+
+✗ 有失败项
+
+== d05-clock-2026-10-02T01:50:00Z.log
+✓ 收尾 八张表回查为 0 — {"exceptions":0,"runs":0,"observations":0,"breaks":0,"orders":0,"journals":0,"notifications":0,"tenants":0}
+✓ 收尾 按删除计划逐表回查(全部带 tenantId 的表 + 松引用孤儿)为 0 — []
+
+✅ 全部断言通过
+
+== d05-clock-2026-10-02T03:00:00Z.log
+✓ 收尾 八张表回查为 0 — {"exceptions":0,"runs":0,"observations":0,"breaks":0,"orders":0,"journals":0,"notifications":0,"tenants":0}
+✓ 收尾 按删除计划逐表回查(全部带 tenantId 的表 + 松引用孤儿)为 0 — []
+
+❌ 有断言失败
+
+== t1.log
+
+
+失败于「原因必填 HTTP E2E(整期冲正 / 标记打款失败 / 撤销奖金)」。
+X5_FAILED 1 ["原因必填 HTTP E2E(整期冲正 / 标记打款失败 / 撤销奖金)"]
+
+== t2.log
+▶ 人工入账统一入口 HTTP E2E … ✓ 17.0s
+X5_FAILED 0 []
+
+✅ 全量回归通过(19s)
+
+== t3.log
+▶ 审批闸接线行为用例 HTTP E2E … ✓ 21.0s
+X5_FAILED 0 []
+
+✅ 全量回归通过(24s)
+
+== t4.log
+
+
+失败于「六合彩历史开奖导入 HTTP E2E」。
+X5_FAILED 1 ["六合彩历史开奖导入 HTTP E2E"]
+
+== t5.log
+
+
+失败于「六合彩期次列表 HTTP E2E」。
+X5_FAILED 1 ["六合彩期次列表 HTTP E2E"]
+
+== t6.log
+▶ 不明来款认领与挂账 HTTP E2E … ✓ 10.2s
+X5_FAILED 0 []
+
+✅ 全量回归通过(12s)
+
+== t7.log
+▶ 客服代建单 HTTP E2E … ✓ 18.0s
+X5_FAILED 0 []
+
+✅ 全量回归通过(21s)
+
+== t8.log
+▶ 对账历史回补接口 HTTP E2E … ✓ 3.1s
+X5_FAILED 0 []
+
+✅ 全量回归通过(5s)
+
+== copy-dl-no-reverse.log
+  ✓ 配置 view 只给配置;拼错的 view 被 400 拒绝并点名
+
+✅ 六合彩期次列表 HTTP E2E 通过(7 组断言)
+
+
+== copy-hist-total9.log
+  ✓ ⑫ 删除:玩家端消失、重复删 404、资金面不变
+  ✓ ⑬ 导入 / 编辑 / 删除各一条审计(被拒的请求不留审计)
+
+六合彩历史开奖导入 HTTP E2E:16 组全部通过
+
+== copy-rr-no-reverse.log
+  ✓ 撤销奖金:给了原因 → 200,审计一条且带原因原文
+  ✓ 撤销奖金:已结算再撤 → 400 + 真实原因 + 一条 .rejected
+
+全部通过(5 组)
+
+== docs-check.log
+> betting-saas@0.1.0 docs:check
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
