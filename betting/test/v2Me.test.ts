@@ -7,7 +7,8 @@ import { v2LoginHref } from '../src/lib/v2/nextPath';
 import { regionFrom } from './sliceAt';
 
 // /v2 个人中心(战役「新玩家前端 /v2 接入」P4):加入天数按租户时区 · VIP 卡沿用 VIP 中心口径 · 需登录的服务端闸 ·
-// 余额 / 刷新 / 分享 / 退出接线 · 数据概览在等裁定(不取数、不自造口径)。
+// 余额 / 刷新 / 分享 / 退出接线 · 数据概览三列接数(实际盈亏 = memberMoneyTotals;返水返佣 / 彩金优惠 = playerRewardCredits)。
+// 勘误(X16):原文「数据概览在等裁定(不取数、不自造口径)」已过时 —— PRD 2026-12-21-v2-me-two-columns 批准后两列接数。
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/[^\n'"`]*$/gm, '');
@@ -123,18 +124,23 @@ test('实际盈亏显示:走 money.ts,正数补 +,负数 -$,零不带号', () =>
   assert.equal(v2SignedUsdCents('123456789'), '+$1,234,567.89');
 });
 
-test('数据概览接线:服务端三个周期各调一次 memberMoneyTotals(netCents,租户时区窗口);返水返佣 / 彩金优惠六格仍是「—」', () => {
+// 勘误(X16,PRD 2026-12-21-v2-me-two-columns):本条原钉「返水返佣 / 彩金优惠六格仍是『—』」(等裁定时的占位);
+// 两列已按 PRD 接 `playerRewardCredits`,占位期望改为「接数」。两列口径与渲染由 test/playerRewardColumns.test.ts、test/v2MeColumns.test.ts 钉。
+test('数据概览接线:服务端三个周期各调一次 memberMoneyTotals(netCents,租户时区窗口);返水返佣 / 彩金优惠两列接 playerRewardCredits(同一组窗口)', () => {
   const page = code(read(PAGE));
   assert.match(page, /const tz = tenantTzOffsetMin\(tenant\);/);
-  assert.match(page, /V2_ME_PERIODS\.map\(async \(p\) =>[\s\S]*?memberMoneyTotals\(tenant, user\.id, v2MePeriodWindow\(p, now, tz\)\)[\s\S]*?t\.netCents\.toString\(\)/,
+  assert.match(page, /const windows = Object\.fromEntries\(V2_ME_PERIODS\.map\(\(p\) => \[p, v2MePeriodWindow\(p, now, tz\)\]\)\)/,
+    '三个周期窗口没有一次算好共用');
+  assert.match(page, /V2_ME_PERIODS\.map\(async \(p\) =>[\s\S]*?memberMoneyTotals\(tenant, user\.id, windows\[p\]\)[\s\S]*?t\.netCents\.toString\(\)/,
     '实际盈亏不是按周期窗口取 memberMoneyTotals(...).netCents');
   assert.match(page, /return \[p, null\] as const;/, '单个周期取数失败没有退回「—」');
+  assert.match(page, /playerRewardCredits\(tenant, user\.id, windows\)/, '两列没有用与实际盈亏同一组窗口取数');
   const src = code(read(VIEW));
   assert.match(src, /<div className="f341"><p className="f14" style=\{\{ lineHeight: '45\.0px' \}\}>\{profit\}<\/p><\/div>/, '手机「实际盈亏」格没显示取到的数');
-  assert.equal((src.match(/>\{V2_ME_PENDING\}</g) ?? []).length, 2, '手机「返水返佣」「彩金优惠」两格应仍是占位');
-  assert.match(src, /<strong>\{i === 0 \? profit : V2_ME_PENDING\}<\/strong>/, '宽屏只有第一格(实际盈亏)接数,另两格占位');
+  assert.equal((src.match(/>\{V2_ME_PENDING\}</g) ?? []).length, 0, '手机「返水返佣」「彩金优惠」两格不应再写死占位');
+  assert.doesNotMatch(src, /i === 0 \? profit : V2_ME_PENDING/, '宽屏另两格不应再写死占位');
   assert.match(src, /profit: cents === null \? V2_ME_PENDING : v2SignedUsdCents\(cents\)/);
-  assert.doesNotMatch(src, /\/api\/account\/stats|playerStats|memberMoneyTotals|fetch\(|0\.00/, '浏览器端自己取了统计或写了演示值(三个周期该由服务端给)');
+  assert.doesNotMatch(src, /\/api\/account\/stats|playerStats|memberMoneyTotals|playerRewardCredits|fetch\(|0\.00/, '浏览器端自己取了统计或写了演示值(三个周期该由服务端给)');
 });
 
 // ── 交互接线 ──────────────────────────────────────────────────────────────

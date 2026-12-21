@@ -1,0 +1,7 @@
+指挥官合入核验 · X16(2026-12-21)
+合并:cmdr/X16(e40e1ed,基点 4dc8fc8)→ 合并提交于 44f7780(T10 合入后)之上;冲突两处:CHANGELOG 两条都留、X16 在上;modules.md 自动清单块取主线一侧后 `npm run docs:sync` 重生成(634 = 主线 632 + X16 两个 lib 新文件)。
+三绿(合并树):typecheck EXIT=0 · test # tests 9907(= 9863 + 44)# fail 0 # todo 22 EXIT=0 · docs:check EXIT=0;not ok 15 条 = 已知 15 条逐字相同。
+读函数审阅:一条聚合查询,租户三处(定位账户 · a."tenantId" · j."tenantId"),时间边界 ::timestamptz AT TIME ZONE 'UTC',只读 USER 账户,reason 集合只取自纯模块,符合 PRD §3.2 / §3.3 / §5。
+指挥官证伪(与执行方 F1–F3b 不同):把 checkin 从「彩金优惠」挪进「返水返佣」→ playerRewardColumns 红 3 条,归列整表 diff 点名 `checkin: 'rebates'` vs `'promos'`;cp -p 备份恢复后 cmp 一致。
+查询代价:20 万条分录玩家中位 47.87 ms < 指挥官阈值 100 ms(D-718),按 PRD 处置 A 不加索引。
+越出卡面:scripts/dbScriptScopes.ts 两行登记(testDbGate / e2eCleanupGuard 守卫要求)—— 接受。截图 live-375-me 已看(「不含返水」小字为改前既有、设计稿原样)。

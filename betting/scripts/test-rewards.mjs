@@ -368,6 +368,7 @@ const steps = [
   // (游戏, nonce) 时才看得见。
   ['注单号玩家端露出 E2E', 'npx', ['tsx', 'scripts/e2e-roundno-player.ts']],
   ['会员资金视图 E2E', 'npx', ['tsx', 'scripts/e2e-member-funds.ts']],
+  ['/v2 我的两列 E2E', 'npx', ['tsx', 'scripts/e2e-v2-me-columns.ts']],
   ['游戏报表 E2E', 'npx', ['tsx', 'scripts/e2e-game-report.ts']],
   // 存量补号(T04):只报数不写 · 分批 · 中断续跑 · 与线上同一个锚并发只出一个号 —— 这几条都要真库。
   ['注单号存量回填 E2E', 'npx', ['tsx', 'scripts/e2e-roundno-backfill.ts']],

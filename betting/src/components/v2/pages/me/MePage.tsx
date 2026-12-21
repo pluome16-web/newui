@@ -9,7 +9,8 @@ import { formatUsdCents } from '@/lib/money';
 import { V2_AVATAR_FILE, V2_AVATAR_SRC, v2MaskMoney } from '@/components/v2/common/shellActions';
 import { V2PcTitle, useV2ProfileFrame } from '../offers/OffersPage';
 import { useV2Logout } from './useV2Logout';
-import { V2_ME_PERIODS, v2SignedUsdCents, type V2MeProfit, type V2MeVip } from './meView';
+import { V2_ME_PERIODS, V2_ME_REWARDS_FAILED, v2SignedUsdCents, v2UsdCents, type V2MeProfit, type V2MeRewards, type V2MeVip } from './meView';
+import { V2_ME_LEGACY_ACTION_PREFIX, v2MeLegacyHref } from './meLegacyLinks';
 
 /**
  * /v2 个人中心(P4;设计稿 `templates/view-me.html` + 宽屏演示脚本 `pcProfile()`)。类名照模板原样,`data-n` 已删。
@@ -23,7 +24,11 @@ import { V2_ME_PERIODS, v2SignedUsdCents, type V2MeProfit, type V2MeVip } from '
  *
  * 数据概览(D-680 选 B):「实际盈亏」三个周期由服务端页面按租户时区窗口取 `memberMoneyTotals(...).netCents` 传进来,
  * 切周期只换显示;「刷新」连同 `router.refresh()` 重取。显示走 `v2SignedUsdCents`(正数 `+$…`、负数 `-$…`),颜色沿用设计稿
- * 那一格的类(正负同色,设计稿没有负数色)。⚠️ **「返水返佣」「彩金优惠」六格没有现成口径,等 PO 定,保持「—」**,不自造口径。
+ * 那一格的类(正负同色,设计稿没有负数色;PO ⑨A 维持)。
+ * 「返水返佣」「彩金优惠」六格(PRD `2026-12-21-v2-me-two-columns`,D-712 / D-715):服务端页面经 `playerRewardCredits` 一次取齐两列三期,
+ * 以 `rewards` 传进来;显示走 `v2UsdCents`(不带正号,零 = $0.00,取数失败 = 「—」),同样经 `v2MaskMoney` 跟眼睛走。
+ * 勘误(2026-12-21,X16):P4 原写这六格「没有现成口径,等 PO 定,保持「—」」—— PO 已定(D-712),六格已接真实数字。
+ * 三列箭头(实机清单 #26):手机每列「标题 + 箭头」那一行、宽屏每列整个按钮,动作 `legacy/*` 整页跳旧站(地址表 `meLegacyLinks.ts`)。
  */
 const asset = (f: string) => `/v2/assets/${f}`;
 const Img = ({ src, className = 'f6', alt = '' }: { src: string; className?: string; alt?: string }) => (
@@ -45,6 +50,9 @@ type ViewProps = {
   period: Period;
   /** 当前周期「实际盈亏」的显示串(取数失败 = 「—」;已按遮挡处理)。 */
   profit: string;
+  /** 当前周期「返水返佣」「彩金优惠」的显示串(取数失败 = 「—」;已按遮挡处理)。 */
+  rebate: string;
+  bonus: string;
 };
 
 const Arrow = () => <div className="f344"><div className="f239"><div className="f345"><Img src="27a43.svg" /></div></div></div>;
@@ -72,7 +80,7 @@ function VipCard({ vip }: { vip: V2MeVip }) {
   );
 }
 
-function MeMobile({ name, joinNote, vip, balance, hidden, period, profit }: ViewProps) {
+function MeMobile({ name, joinNote, vip, balance, hidden, period, profit, rebate, bonus }: ViewProps) {
   return (
     <div className="f284 board profile-board" data-screen="me">
       <div className="f285"><Img src="56ec5.svg" /></div>
@@ -148,16 +156,16 @@ function MeMobile({ name, joinNote, vip, balance, hidden, period, profit }: View
               <div className="f339">
                 <div className="f340">
                   <div className="f341"><p className="f14" style={{ lineHeight: '45.0px' }}>{profit}</p></div>
-                  <div className="f342"><div className="f343"><p className="f14" style={{ lineHeight: '34.0px' }}>实际盈亏</p></div><Arrow /></div>
+                  <div className="f342" data-action="legacy/profit" role="button" tabIndex={0}><div className="f343"><p className="f14" style={{ lineHeight: '34.0px' }}>实际盈亏</p></div><Arrow /></div>
                 </div>
                 <div className="f340">
-                  <div className="f346"><p className="f14" style={{ lineHeight: '45.0px' }}>{V2_ME_PENDING}</p></div>
-                  <div className="f342"><div className="f343"><p className="f14" style={{ lineHeight: '34.0px' }}>返水返佣</p></div><Arrow /></div>
+                  <div className="f346"><p className="f14" style={{ lineHeight: '45.0px' }}>{rebate}</p></div>
+                  <div className="f342" data-action="legacy/rebate" role="button" tabIndex={0}><div className="f343"><p className="f14" style={{ lineHeight: '34.0px' }}>返水返佣</p></div><Arrow /></div>
                 </div>
                 <div className="f347">
-                  <div className="f346"><p className="f14" style={{ lineHeight: '45.0px' }}>{V2_ME_PENDING}</p></div>
+                  <div className="f346"><p className="f14" style={{ lineHeight: '45.0px' }}>{bonus}</p></div>
                   <div className="f348">
-                    <div className="f342"><div className="f349"><p className="f14" style={{ lineHeight: '34.0px' }}>彩金优惠</p></div><Arrow /></div>
+                    <div className="f342" data-action="legacy/bonus" role="button" tabIndex={0}><div className="f349"><p className="f14" style={{ lineHeight: '34.0px' }}>彩金优惠</p></div><Arrow /></div>
                     <div className="f350">
                       <div className="f342">
                         <div className="f351"><p className="f14" style={{ lineHeight: '34.0px' }}>不含返水</p></div>
@@ -205,9 +213,10 @@ function MoreRow({ cls, action, icon, label }: { cls: string; action: string; ic
   );
 }
 
-function MeWide({ name, joinNote, vip, balance, hidden, period, profit }: ViewProps) {
+function MeWide({ name, joinNote, vip, balance, hidden, period, profit, rebate, bonus }: ViewProps) {
   const shortcuts: Array<[string, string]> = [['资金明细', '342ad'], ['投注记录', '88b6c'], ['盈亏报表', '122e2'], ['钱包管理', '0d699']];
   const actions: Array<[string, string, string]> = [['充值', 'recharge', 'wallet-deposit'], ['提款', 'withdraw', 'info/提款'], ['转账', '36ebe', 'info/转账']];
+  const metrics: Array<[string, string, string]> = [['实际盈亏', profit, 'legacy/profit'], ['返水返佣', rebate, 'legacy/rebate'], ['彩金优惠', bonus, 'legacy/bonus']];
   // 外框:与优惠页共用 `useV2ProfileFrame`(OffersPage.tsx,D-682)。
   const root = useV2ProfileFrame<HTMLElement>();
   return (
@@ -264,9 +273,9 @@ function MeWide({ name, joinNote, vip, balance, hidden, period, profit }: ViewPr
           </div>
         </div>
         <div className="profile-metrics">
-          {['实际盈亏', '返水返佣', '彩金优惠'].map((label, i) => (
-            <button key={label} type="button">
-              <span className="profile-more">{label}</span><strong>{i === 0 ? profit : V2_ME_PENDING}</strong>{i === 2 ? <small>不含返水</small> : null}
+          {metrics.map(([label, value, action]) => (
+            <button key={label} type="button" data-action={action}>
+              <span className="profile-more">{label}</span><strong>{value}</strong>{action === 'legacy/bonus' ? <small>不含返水</small> : null}
             </button>
           ))}
         </div>
@@ -275,7 +284,13 @@ function MeWide({ name, joinNote, vip, balance, hidden, period, profit }: ViewPr
   );
 }
 
-export function MePage({ name, joinNote, vip, profit }: { name: string; joinNote: string; vip: V2MeVip | null; profit: V2MeProfit }) {
+/**
+ * `rewards` 可不传 = 两列六格「—」:服务端页面总会传(`test/v2Me.test.ts` 钉着接线);可选只为别处的渲染测试
+ * (只关心眼睛 / 头像那几处)不必跟着造两列的数。
+ */
+export function MePage({ name, joinNote, vip, profit, rewards = V2_ME_REWARDS_FAILED }: {
+  name: string; joinNote: string; vip: V2MeVip | null; profit: V2MeProfit; rewards?: V2MeRewards;
+}) {
   const router = useRouter();
   const { member, notice, balanceHidden: hidden, setBalanceHidden: setHidden } = useV2Surfaces();
   const [balance, setBalance] = useState<string>(member?.balance ?? V2_ME_PENDING);
@@ -286,6 +301,11 @@ export function MePage({ name, joinNote, vip, profit }: { name: string; joinNote
   useV2Action('balance', () => setHidden((h) => !h));
   // 离开本页恢复显示(改前遮挡状态在本页、随页面卸载丢掉;收归外壳后照旧,不把「藏着」带到别的页)
   useEffect(() => () => setHidden(false), [setHidden]);
+  // 三列箭头:整页跳旧站(不用 router.push —— 软跳转不换根布局,旧页丢旧站顶栏 / 底栏,同优惠页 T09b #17)。
+  useV2Action(V2_ME_LEGACY_ACTION_PREFIX, (a) => {
+    const href = v2MeLegacyHref(a);
+    if (href) window.location.assign(href);
+  });
   useV2Action('period/', (a) => {
     const p = a.slice('period/'.length);
     const hit = V2_ME_PERIODS.find((x) => x === p);
@@ -301,7 +321,7 @@ export function MePage({ name, joinNote, vip, profit }: { name: string; joinNote
       const r = await v2Wallet();
       if (!r.ok) { notice(r.message); return; }
       setBalance(formatUsdCents(r.data.balance));
-      router.refresh(); // 「实际盈亏」三个周期在服务端取,重跑页面服务端那段拿新数
+      router.refresh(); // 「实际盈亏」与两列的三个周期都在服务端取,重跑页面服务端那段拿新数
       notice(V2_REFRESHED);
     } finally {
       refreshing.current = false;
@@ -311,10 +331,14 @@ export function MePage({ name, joinNote, vip, profit }: { name: string; joinNote
   const cents = profit[period];
   // 先得出显示串,再统一过「隐藏余额」(#27):两处金额同一个遮挡口径
   const shown = { balance, profit: cents === null ? V2_ME_PENDING : v2SignedUsdCents(cents) };
+  const rebateCents = rewards.rebates[period];
+  const bonusCents = rewards.promos[period];
   const props: ViewProps = {
     name, joinNote, vip, hidden, period,
     balance: v2MaskMoney(shown.balance, hidden),
     profit: v2MaskMoney(shown.profit, hidden),
+    rebate: v2MaskMoney(rebateCents === null ? V2_ME_PENDING : v2UsdCents(rebateCents), hidden),
+    bonus: v2MaskMoney(bonusCents === null ? V2_ME_PENDING : v2UsdCents(bonusCents), hidden),
   };
   return (
     <>
