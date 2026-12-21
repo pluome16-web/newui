@@ -135,7 +135,10 @@ test('asOf 上界真的加在了 lifetime 查询上(不是只改了窗口起点)
   const CAST = "(?:::timestamptz AT TIME ZONE 'UTC')?";
   assert.match(src, new RegExp(`AND j\\."createdAt" < \\$\\{asOf\\}${CAST}`), '账本累计没有时点上界');
   assert.match(src, new RegExp(`FROM bets WHERE t < \\$\\{now\\}${CAST} GROUP BY uid`), '投注活动没有时点上界');
-  assert.match(src, new RegExp(`FROM "BonusGrant"[\\s\\S]{0,200}AND "createdAt" < \\$\\{now\\}${CAST}`), '奖金指标没有时点上界');
+  // 2026-12-20 X3:奖金完成率查询给 BonusGrant 补了别名 `g`(共享行判定 `LOCKED_GRANT_ROWS` 要求别名 g),
+  // 上界写成 `AND g."createdAt" < ${now}`。原判定只认不带别名的 `AND "createdAt"`,上界明明在却红 ——
+  // 那是字面量形状变了,不是上界没了;所以别名写成可选,**上界本身仍然必须在**。
+  assert.match(src, new RegExp(`FROM "BonusGrant"[\\s\\S]{0,200}AND (?:g\\.)?"createdAt" < \\$\\{now\\}${CAST}`), '奖金指标没有时点上界');
   // 余额:Account.balance 是现值,回算必须走 Posting 求和
   assert.doesNotMatch(src, /prisma\.account\.groupBy\(\{ by: \['userId'\][^)]*_sum: \{ balance/, '余额还在读现值 —— 回算时会把今天的余额当成历史余额');
 });
