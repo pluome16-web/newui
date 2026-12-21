@@ -43,3 +43,13 @@
 ## 三绿
 
 `npm run typecheck` EXIT=0(`typecheck.log`)· `npm test` `# tests` 9819 = 基线 9804 + 新增 15;`not ok` 18 条 = 已知 17 条(15 TODO + `paths:` 反方向 2)+ 上面那条 v2Engine(`npm-test.log`)· `npm run docs:check` 见 `docs-check.log`。
+
+## 增量:合入主线 4dc8fc8(含 X13 / X14)之后(指挥官裁定 Q1=B · Q2=A)
+
+- 合并提交:冲突只在 `docs/CHANGELOG.md`(两边都留,X12 在最上)与 `closing-diff-P1.md`(第 16 条取 X12、第 17 条取 X13);`HomeMobile.tsx` / `v2Home` / `v2HandsOnX9` 自动合并。
+- 合并后补一个提交:`test/v2Engine.test.ts`「底栏五个入口」正则改为 `v2NavActive(usePathname()`(勘误行另起);`HomePage.tsx` `HomeWideBackdrop` 过期注释更正;
+  `AuthHomeBehind` 注释改为「X13 起 loading = 整块不画」,`v2AuthCover` ① 加一句「背后首页不画近期获奖块」。
+  证伪 F5:背后首页喂一条获奖数据 → ① 四条红、点名「背后首页画出了…近期获奖块」(`falsify-F5.log`)。
+- 三绿:typecheck EXIT=0(`merge-typecheck.log`)· `npm test` `# tests` 9845 = 基线 9830 + 15,`not ok` 17 条 = 已知 17 条逐字相同(`merge-npm-test.log`)· docs:check EXIT=0(`merge-docs-check.log`)。
+- 实机 375 直开 `/v2/login`(`merge-375-direct-login.png`,`merge-shot.log`):背后首页子块依次 f2 → f23 → f32 访客卡 → f50 → f50 → 下载卡,间距都是 10px,没有获奖块、没有空洞;浮层 / 遮罩 `[0,0,375,812]`,底栏 inert 且「首页」选中。
+  控制台 1 条 404(与上一轮同,首次编译)。夹具 `down` + `check` 全 0(`m-fixture-check.log`);tsconfig 恢复 `cmp` 一致。
