@@ -16,7 +16,7 @@ import type { V2AwardsState } from '@/components/v2/pages/home/awards';
  * 取数只用登录页服务端已经在取的那一份横幅(`loadV2BannerSlides`,与首页、宽屏背后首页同一份;任务卡 X12 第 2 节第 2 项:不新增取数)。
  * 首页手机画面另要的几样:
  * · 公告条:只给已登录玩家(`loadV2HomeNotice`),登录 / 注册页只对未登录开放 → 恒为 null(整条不渲染,与访客首页相同);
- * · 近期获奖:首页是浏览器侧另取的(不是服务端数据),这里不取,走那一块首渲染的空态(`loading`:标题在、轨道空、不出提示句);
+ * · 近期获奖:首页是浏览器侧另取的(不是服务端数据),这里不取,恒为 `loading` —— X13 · D-712(6①B)起取数前 / 空 / 失败都整块不画,背后首页没有获奖块;
  * · 未读数:只在已登录时有 → 0。
  */
 const AWARDS_NOT_FETCHED: V2AwardsState = { kind: 'loading' };

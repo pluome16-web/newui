@@ -370,7 +370,9 @@ test('接线:底栏五个入口与设计稿一致', () => {
   for (const [label, action] of [['首页', 'home'], ['游戏', 'games/slots'], ['充值', 'deposit'], ['优惠', 'offers'], ['我的', 'account']]) {
     assert.match(src, new RegExp(`label: '${label}', action: '${action.replace('/', '\\/')}'`), `底栏缺「${label}」(${action})`);
   }
-  assert.match(src, /v2DockActive\(usePathname\(\)/, '底栏选中态没按地址算');
+  // 勘误(X12 · D-712):底栏改经 v2NavActive(登录 / 注册页背后挂首页),仍按地址算
+  // 原断言 `v2DockActive(usePathname()`;v2NavActive 是名单内 → 首页、其余取 v2DockActive(`pages/auth/homeBehind.ts`)。
+  assert.match(src, /v2NavActive\(usePathname\(\)/, '底栏选中态没按地址算');
 });
 
 test('宽屏兜底样式只在没有 JS 判定时生效(T01b 的无条件那段已删)', () => {

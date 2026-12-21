@@ -67,6 +67,8 @@ for (const mode of ['login', 'register'] as const) {
       assert.match(rest, /<div class="f0 board home-board" data-screen="guest"[^>]*data-auth-behind=""/, `X12-① ${mode}:浮层背后没挂手机首页(访客版 home-board,带 data-auth-behind)`);
       assert.ok(rest.includes('src="/api/games/image/x12-m1"'), `X12-① ${mode}:背后首页的横幅不是页面传进来的那一份(服务端 loadV2BannerSlides)`);
       assert.ok(!cover.includes('home-board'), `X12-① ${mode}:首页画进了浮层里面`);
+      // 背后首页的近期获奖不取数(恒 loading);X13 · D-712(6①B)起没数据整块不画 —— 背后首页不该留一块空的获奖区。
+      assert.ok(!/aria-label="近期获奖"|award-heading/.test(rest), `X12-① ${mode}:背后首页画出了空的近期获奖块`);
     });
   }
 }
