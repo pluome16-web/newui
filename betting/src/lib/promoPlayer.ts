@@ -151,6 +151,8 @@ export interface PlayerPromotion {
     estimatedCents: string;
     periodLabel: string;
   } | null;
+  /** 活动开始时刻(ISO;`spec.window.startsAt`,与 `endsAt` 同源)。没配 = null。/v2 优惠卡的起止日期用(§7 Q11 8①B · D-712)。 */
+  startsAt: string | null;
   endsAt: string | null;
 }
 
@@ -487,6 +489,7 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
       ladderPercents: t.ladderPercents,
     },
     progress,
+    startsAt: spec.window.startsAt ? new Date(spec.window.startsAt).toISOString() : null,
     endsAt: endsAt?.toISOString() ?? null,
   };
 }

@@ -9,7 +9,7 @@ import { HomePage, HomeWideBackdrop } from '../src/components/v2/pages/home/Home
 import { HomeMobile, type HomeMobileProps } from '../src/components/v2/pages/home/HomeMobile';
 import { HomeWide } from '../src/components/v2/pages/home/HomeWide';
 import {
-  AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, fetchAwards, formatMultiplier, toAwardCards, unreadBadgeText, unreadLabel,
+  fetchAwards, formatMultiplier, toAwardCards, unreadBadgeText, unreadLabel,
   type V2AwardsState, type V2FeedItem,
 } from '../src/components/v2/pages/home/awards';
 import { formatUsd } from '../src/lib/money';
@@ -176,7 +176,9 @@ test('分类入口:固定六项、顺序照设计稿,点击走外壳 games/<类>
   for (const member of [null, MEMBER]) {
     const html = mobile({ member });
     const got = [...html.matchAll(/data-action="(games\/[a-z]+)" role="button" tabindex="0" aria-label="([^"]+)"/g)].map((m) => `${m[2]}:${m[1]}`);
-    assert.deepEqual(got, ['彩票:games/lottery', '视讯:games/live', '电子:games/slots', '体育:games/sports', '区块链:games/chain', '捕鱼:games/fish']);
+    // 勘误(§7 Q11 2A · D-712):原钉「区块链:games/chain」(照手机模板原字)。PO 定两宽统一叫「链游」(与大厅、宽屏侧栏一致),
+    // 改期望;「区块链」一处都不许再有由 test/v2ClosingX13.test.ts ① 钉着。
+    assert.deepEqual(got, ['彩票:games/lottery', '视讯:games/live', '电子:games/slots', '体育:games/sports', '链游:games/chain', '捕鱼:games/fish']);
   }
   const wide = renderToStaticMarkup(createElement(HomeWide, { banners: [], awards: { kind: 'loading' } }));
   const tiles = [...wide.matchAll(/data-action="(games\/[a-z]+)" class="pc-tile[^"]*"/g)].map((m) => m[1]);
@@ -222,43 +224,30 @@ test('近期获奖:首渲染只有一份卡;放不下时才接第二份(只给�
   assert.match(src, /aria-hidden=\{copy \|\| undefined\}/);
 });
 
-test('近期获奖:首渲染(取数前)没有任何一句话,空列表与取失败各一句中文', () => {
-  const loading = mobile({ awards: { kind: 'loading' } });
-  assert.ok(!loading.includes(AWARDS_EMPTY_TEXT) && !loading.includes(AWARDS_FAILED_TEXT));
-  assert.match(loading, /class="f43 horizontal awards"/, '取数前获奖块整块没了');
-  const empty: V2AwardsState = { kind: 'ready', cards: [] };
-  assert.ok(mobile({ awards: empty }).includes(`<p class="f48">${AWARDS_EMPTY_TEXT}</p>`));
-  assert.ok(mobile({ awards: { kind: 'failed' } }).includes(`<p class="f48">${AWARDS_FAILED_TEXT}</p>`));
-  const wideEmpty = renderToStaticMarkup(createElement(HomeWide, { banners: [], awards: empty }));
-  assert.ok(wideEmpty.includes(AWARDS_EMPTY_TEXT));
-});
-
-test('近期获奖空态:那句话的样式选择器命中实际 DOM 结构(T08a:修前挂在 .f44 下,home.css 一条都不命中 → 375 下 8px 一字一行竖排)', () => {
-  // home.css 里管获奖区 `.f48` 的规则,按「父级」取出:`.w2 .awards .f46>.f48` → f46;`.w2 .awards>.f48` → awards
-  const css = readFileSync('src/components/v2/pages/home/home.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const rules = [...css.matchAll(/^\.w2 \.awards(?: \.(f\d+))?>\.f48\{([^}]*)\}$/gm)].map((m) => ({ parent: m[1] ?? 'awards', body: m[2] }));
-  const rule = rules.find((r) => r.parent === 'awards');
-  assert.ok(rule, 'home.css 里没有管空态那句话的规则 `.w2 .awards>.f48`');
-  // 28 设计像素 × 手机整页缩放 0.5 = 渲染 14px(≥ 12px 下限);与轨道等宽、单行
-  assert.match(rule.body, /(^|;)font-size:28px(;|$)/, '空态字号不是 28 设计像素(渲染 14px)');
-  assert.match(rule.body, /(^|;)width:100%(;|$)/, '空态没与轨道等宽');
-  assert.match(rule.body, /(^|;)white-space:nowrap(;|$)/, '空态没钉单行');
-  const states: Array<[V2AwardsState, string]> = [[{ kind: 'ready', cards: [] }, AWARDS_EMPTY_TEXT], [{ kind: 'failed' }, AWARDS_FAILED_TEXT]];
-  for (const [awards, text] of states) {
-    const html = mobile({ awards });
-    // 紧挨在 <p class="f48">那句话</p> 前面的开标签 = 它的父级(前面是闭标签说明它不是谁的第一个孩子,也算不命中)
-    const m = html.match(new RegExp(`<([a-z]+) class="([^"]*)"[^>]*><p class="f48">${text}</p>`));
-    assert.ok(m, `空态「${text}」没有作为某个元素的第一个孩子渲染出来,找不到它的父级`);
-    const parent = m[2].split(' ');
-    assert.ok(m[1] === 'div' && parent.includes('awards'),
-      `空态「${text}」的父级是 .${parent.join('.')},不是 home.css 选择器 \`.w2 .awards>.f48\` 要求的轨道 .awards —— 规则不命中,会落回 .f48 的 width:min-content + 16 设计像素(8px 竖排)`);
-    assert.ok(!parent.includes('f44') && !html.includes(`<div class="f44"><p class="f48">${text}`), `空态「${text}」又挂回了卡片行 .f44`);
+// 勘误(§7 Q11 6①B · D-712):下面三条原钉「取数前照画获奖块 · 空列表 / 取失败各一句中文 · 那句话挂在轨道 .awards 下 · 取数前也有暂停钮」
+// (closing-diff-P2 #4、T08a)。PO 定「有数据才出现」:取数前 / 空列表 / 取失败两端都整块不画(标题也不画),那两句话已删。
+// 改钉:三种无数据状态两端都不画;有数据时轨道下没有游离的那句话;暂停钮在有数据时照旧。
+// (`home.css` 里 `.w2 .awards>.f48` 那条规则随之不再命中任何元素,留着未删 —— 它被下方「字号下限」那条逐条钉住,不在 X13 可改范围,已在回报中列出。)
+test('近期获奖:取数前 / 空列表 / 取失败三种无数据状态,手机与宽屏都整块不画(6①B · D-712)', () => {
+  const states: Array<[string, V2AwardsState]> = [['取数前', { kind: 'loading' }], ['空列表', { kind: 'ready', cards: [] }], ['取失败', { kind: 'failed' }]];
+  for (const [name, awards] of states) {
+    const m = mobile({ awards });
+    assert.ok(!m.includes('class="f39"') && !m.includes('近期获奖'), `手机${name}时还画着近期获奖块`);
+    const w = renderToStaticMarkup(createElement(HomeWide, { banners: [], awards }));
+    assert.ok(!w.includes('pc-win-title') && !w.includes('pc-wins') && !w.includes('近期获奖'), `宽屏${name}时还画着近期获奖标题或列表`);
   }
 });
 
-test('近期获奖暂停钮:状态反映在 aria-pressed 与读屏名称上', () => {
-  assert.match(mobile({ awardsPaused: false }), /data-action="toggle-awards" aria-label="暂停近期获奖滚动" aria-pressed="false"/);
-  assert.match(mobile({ awardsPaused: true }), /data-action="toggle-awards" aria-label="继续近期获奖滚动" aria-pressed="true"/);
+test('近期获奖:有数据时轨道 .awards 下只有卡片行,没有游离的那句话(原空态文案已删)', () => {
+  const html = mobile({ awards: { kind: 'ready', cards: toAwardCards(FEED) } });
+  assert.match(html, /<div class="f43 horizontal awards"[^>]*><div class="f44">/, '轨道 .awards 的第一个孩子不是卡片行 .f44');
+  assert.ok(!/暂无近期获奖|近期获奖加载失败/.test(html), '原空态 / 失败文案又出现了');
+});
+
+test('近期获奖暂停钮:状态反映在 aria-pressed 与读屏名称上(有数据时)', () => {
+  const awards: V2AwardsState = { kind: 'ready', cards: toAwardCards(FEED) };
+  assert.match(mobile({ awards, awardsPaused: false }), /data-action="toggle-awards" aria-label="暂停近期获奖滚动" aria-pressed="false"/);
+  assert.match(mobile({ awards, awardsPaused: true }), /data-action="toggle-awards" aria-label="继续近期获奖滚动" aria-pressed="true"/);
 });
 
 // T02c:请求收进 api.ts(`v2BigWinsFeed`),awards.ts 只做展示换算;取数时机不变(useEffect 里,首渲染不取)。

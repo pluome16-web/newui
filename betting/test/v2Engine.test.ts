@@ -129,9 +129,12 @@ test('分派:充值已登录弹「暂未开放」(第二批才做)', () => {
   }
 });
 
-test('分派:充值未登录弹「请先登录」(D-673 ⑥,同一种弹层,不跳页)', () => {
+// 勘误(§7 Q11 二 2-1 · D-706 #20 · D-712):原判定「充值未登录弹『请先登录』(D-673 ⑥,同一种弹层,不跳页)」被 PO 在 D-706 #20 推翻 ——
+// 访客点充值由外壳在公共分派之前直接带去登录(`common/shellActions.ts` 的 `v2GuestDepositHref`,`test/v2HandsOnX9.test.ts` #20 钉着),
+// 公共分派里那一支从 X9 起走不到,X13 删掉。这里改钉:公共分派对访客、已登录给同一句「暂未开放」,不再有「请先登录」。
+test('分派:充值未登录在公共分派里与已登录同一句「暂未开放」(访客去登录由外壳 v2GuestDepositHref 先接,D-706 #20)', () => {
   for (const a of ['deposit', 'wallet-deposit']) {
-    assert.deepEqual(v2ActionTarget(a, false), { kind: 'comingSoon', title: '充值', text: '请先登录' }, `${a} 未登录`);
+    assert.deepEqual(v2ActionTarget(a, false), { kind: 'comingSoon', title: '充值', text: COMING_SOON_TEXT }, `${a} 未登录`);
   }
 });
 

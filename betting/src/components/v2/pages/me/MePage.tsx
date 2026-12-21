@@ -97,7 +97,7 @@ function MeMobile({ name, joinNote, vip, balance, hidden, period, profit }: View
               <div className="f318"><div className="f319">
                 <div className="f320">
                   <p className="f321">钱包余额</p>
-                  <div className="f187" data-action="balance" role="button" tabIndex={0} aria-label={hidden ? '显示钱包余额' : '隐藏钱包余额'} aria-pressed={hidden}>
+                  <div className="f187" data-action="balance" role="button" tabIndex={0} aria-label={hidden ? '显示金额' : '隐藏金额'} aria-pressed={hidden}>
                     <div className="f188"><Img src="02ff7.svg" /></div>
                   </div>
                 </div>
@@ -235,7 +235,7 @@ function MeWide({ name, joinNote, vip, balance, hidden, period, profit }: ViewPr
         <div className="profile-funds">
           <div>
             <div className="profile-label">钱包余额
-              <button type="button" data-action="balance" aria-label={hidden ? '显示钱包余额' : '隐藏钱包余额'} aria-pressed={hidden}>
+              <button type="button" data-action="balance" aria-label={hidden ? '显示金额' : '隐藏金额'} aria-pressed={hidden}>
                 <Img src="02ff7.svg" className="pc-icon" />
                 <svg viewBox="0 0 24 18" width="20" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M1.5 9Q12-6 22.5 9Q12 24 1.5 9Z" /><circle cx="12" cy="9" r="3" /></svg>
               </button>

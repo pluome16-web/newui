@@ -25,8 +25,10 @@ export type V2ActionTarget =
 export function v2ActionTarget(action: string, member: boolean): V2ActionTarget {
   const soon = comingSoonFor(action);
   if (soon) return { kind: 'comingSoon', ...soon };
-  // 充值 / 钱包充值是第二批(PRD §3.1):已登录弹「暂未开放」;未登录先提示登录(D-673 ⑥,沿用同一种弹层)。
-  if (action === 'deposit' || action === 'wallet-deposit') return { kind: 'comingSoon', title: '充值', text: member ? COMING_SOON_TEXT : '请先登录' };
+  // 充值 / 钱包充值是第二批(PRD §3.1):弹「暂未开放」。
+  // 勘误(§7 Q11 二 2-1 · D-712):原先访客这里弹「请先登录」(D-673 ⑥)。D-706 #20 推翻了它 —— 访客点充值由外壳在公共分派之前
+  // 直接带去登录(`common/shellActions.ts` 的 `v2GuestDepositHref`,口径只此一份),这一支从 X9 起走不到,已删。
+  if (action === 'deposit' || action === 'wallet-deposit') return { kind: 'comingSoon', title: '充值', text: COMING_SOON_TEXT };
   if (action === 'home') return { kind: 'href', href: V2_HOME };
   if (action === 'offers') return { kind: 'href', href: `${V2_HOME}/offers` };
   if (action === 'login') return { kind: 'href', href: `${V2_HOME}/login` };

@@ -49,6 +49,30 @@ export function v2OfferEndLabel(endsAt: Date | null): string {
   return endsAt ? `截止 ${v2OfferSgTime(endsAt)}(${V2_OFFER_TZ_NAME})` : V2_OFFER_NO_END;
 }
 
+/** 「2026/04/23」—— 一个时刻在新加坡时区落在哪一天(`v2OfferSgTime` 的日期那一半,切日口径同一份)。 */
+export function v2OfferSgDay(at: Date): string {
+  return v2OfferSgTime(at).slice(0, 10);
+}
+
+/**
+ * 卡片时间行(§7 Q11 8①B · D-712):照设计稿显示**起止日期**「2026/03/23-2026/04/23」(新加坡时区切日,只到日)。
+ * 设计稿每张卡都有起止;活动可能缺一头,按现有写法类推(X13 选定):
+ *   · 有起有止 →「2026/03/23-2026/04/23」;
+ *   · 有起无止 →「2026/03/23-长期有效」(右半用现有「长期有效」那一句);
+ *   · 无起有止 →「截止 2026/04/23 23:59」(**沿用改前写法**:左半没有真实的起点可写,不编「即日起」—— 那会把活动说成今天才开始);
+ *   · 都没有 →「长期有效」。
+ */
+export function v2OfferWindowText(startsAt: Date | null, endsAt: Date | null): string {
+  if (!startsAt) return v2OfferEndText(endsAt);
+  return `${v2OfferSgDay(startsAt)}-${endsAt ? v2OfferSgDay(endsAt) : V2_OFFER_NO_END}`;
+}
+
+/** 时间行的悬停 / 读屏整句:起止精确到分,时区只写在这里(卡面放不下)。 */
+export function v2OfferWindowLabel(startsAt: Date | null, endsAt: Date | null): string {
+  if (!startsAt) return v2OfferEndLabel(endsAt);
+  return `${v2OfferSgTime(startsAt)} 至 ${endsAt ? v2OfferSgTime(endsAt) : V2_OFFER_NO_END}(${V2_OFFER_TZ_NAME})`;
+}
+
 export type V2Countdown = { d: number; h: number; m: number };
 
 /** 剩余毫秒 → 天 / 时 / 分(照设计稿演示脚本 `pcTimeLeft`:不足一分钟按一分钟算,到点后全 0)。 */
@@ -66,6 +90,8 @@ export type V2OfferSource = {
   description: string | null;
   state: PromoState;
   categoryKeys: string[];
+  /** ISO 时刻;即 `spec.window.startsAt`(与 `endsAt` 同源,`PlayerPromotion.startsAt`)。省略 / null = 没配开始时刻。 */
+  startsAt?: string | null;
   /** ISO 时刻;即 `spec.window.endsAt`。报名一直开到它(见 closing-diff-P4)。 */
   endsAt: string | null;
 };
@@ -77,7 +103,9 @@ export type V2OfferCard = {
   description: string | null;
   stateText: string;
   categoryKeys: string[];
+  /** 卡面时间行(8①B 起是起止日期,见 `v2OfferWindowText`;字段名沿用改前)。 */
   endText: string;
+  /** 时间行的悬停 / 读屏整句(含时区,见 `v2OfferWindowLabel`)。 */
   endLabel: string;
   /** 结束时刻(毫秒);没有结束时刻 = null → 不显示倒计时。 */
   endsAtMs: number | null;
@@ -90,14 +118,16 @@ export function v2OfferCards(promos: readonly V2OfferSource[], now: Date): V2Off
     const ends = p.endsAt ? new Date(p.endsAt) : null;
     const endsAtMs = ends && Number.isFinite(ends.getTime()) ? ends.getTime() : null;
     const end = endsAtMs === null ? null : new Date(endsAtMs);
+    const startMs = p.startsAt ? new Date(p.startsAt).getTime() : NaN;
+    const start = Number.isFinite(startMs) ? new Date(startMs) : null; // 坏时刻当没配,不显示 NaN
     return {
       id: p.id,
       name: p.name,
       description: p.description,
       stateText: V2_OFFER_STATE_TEXT[p.state],
       categoryKeys: [...p.categoryKeys],
-      endText: v2OfferEndText(end),
-      endLabel: v2OfferEndLabel(end),
+      endText: v2OfferWindowText(start, end),
+      endLabel: v2OfferWindowLabel(start, end),
       endsAtMs,
       remainingMs: endsAtMs === null ? null : Math.max(0, endsAtMs - now.getTime()),
     };
