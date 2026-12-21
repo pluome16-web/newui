@@ -153,12 +153,16 @@ function PcCountdown({ ms }: { ms: number }) {
   );
 }
 
-/** 宽屏页头(设计稿 `pcTitle`):返回上一页 + 标题;已登录时右侧「退出登录」(与个人中心同一个确认流程)。 */
+/**
+ * 宽屏页头(设计稿 `pcTitle`):返回上一页 + 标题;已登录时右侧「退出登录」(与个人中心同一个确认流程)。
+ * 「‹」:身后有站内页才退,否则回 `/v2` 首页(T09b #19:新标签直接打开时 `history.length` 也是 2,退回去是空白页;
+ * 判定在外壳 `canGoBack` → `common/shellActions.ts` 的 `v2CanGoBack`)。
+ */
 export function V2PcTitle({ title, id }: { title: string; id: string }) {
   const router = useRouter();
-  const { member } = useV2Surfaces();
+  const { member, canGoBack } = useV2Surfaces();
   const back = () => {
-    if (window.history.length > 1) router.back();
+    if (canGoBack()) router.back();
     else router.push(V2_HOME);
   };
   return (
@@ -234,8 +238,10 @@ export function OffersPage({ cards, filters, failed }: { cards: V2OfferCard[]; f
     const key = a.slice('offer-filter/'.length);
     if (filters.some((f) => f.key === key)) setFilter(key);
   });
-  // 详情 / 申请 / 报名:首批只读,去旧优惠页办(PRD §3.1)。
-  useV2Action('offer-detail/', () => router.push(V2_OFFERS_LEGACY_HREF));
+  // 详情 / 申请 / 报名:首批只读,去旧优惠页办(PRD §3.1)。手机卡与宽屏卡同一个动作、同一个处理。
+  // **整页跳转**(T09b #17),不用 `router.push`:旧页在旧外壳里,软跳转不换根布局,旧优惠页会丢掉旧站顶栏 / 底栏
+  // (实机 375 截到过);与大厅进旧游戏页同一做法(`GamesLobby` 的 `window.location.assign`)。
+  useV2Action('offer-detail/', () => window.location.assign(V2_OFFERS_LEGACY_HREF));
   useV2Action('offers-reload', () => router.refresh());
   return (
     <>

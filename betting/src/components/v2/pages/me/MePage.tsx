@@ -6,7 +6,7 @@ import type { CSSProperties } from 'react';
 import { useV2Action, useV2Surfaces, V2Wide } from '@/components/v2/common/V2Surfaces';
 import { v2Wallet } from '@/lib/v2/api';
 import { formatUsdCents } from '@/lib/money';
-import { copyText } from '@/components/ui/clipboard';
+import { V2_AVATAR_FILE, V2_AVATAR_SRC } from '@/components/v2/common/shellActions';
 import { V2PcTitle, useV2ProfileFrame } from '../offers/OffersPage';
 import { useV2Logout } from './useV2Logout';
 import { V2_BALANCE_MASK, V2_ME_PERIODS, v2SignedUsdCents, type V2MeProfit, type V2MeVip } from './meView';
@@ -17,7 +17,7 @@ import { V2_BALANCE_MASK, V2_ME_PERIODS, v2SignedUsdCents, type V2MeProfit, type
  * 服务端页面给:显示名、「加入<站名>的第 N 天」整句(租户时区)、VIP 卡(VIP 中心同一口径;VIP 没开 / 取不到 = null 不画)。
  * 余额:外壳布局取的那一份(`member.balance`,`money.ts` 换算、`$` 前缀);「刷新」走 `v2Wallet` 重取;眼睛只切遮挡。
  * 点击:`recover`(收回额度)与 `info/*`、`wallet-deposit` 由外壳弹「暂未开放」;本页接 `balance` · `refresh` · `period/*` ·
- * `share`(复制本站地址)· `logout`(先确认)。
+ * `logout`(先确认)。分享好友(`share`)由外壳接(T09b #21,与宽屏侧栏同一份,`common/shellActions.ts`)。
  *
  * 数据概览(D-680 选 B):「实际盈亏」三个周期由服务端页面按租户时区窗口取 `memberMoneyTotals(...).netCents` 传进来,
  * 切周期只换显示;「刷新」连同 `router.refresh()` 重取。显示走 `v2SignedUsdCents`(正数 `+$…`、负数 `-$…`),颜色沿用设计稿
@@ -29,8 +29,6 @@ const Img = ({ src, className = 'f6', alt = '' }: { src: string; className?: str
 );
 
 export const V2_ME_PENDING = '—';
-export const V2_SHARE_OK = '已复制本站地址,发给好友即可';
-export const V2_SHARE_FAIL = '复制失败,请手动复制浏览器地址栏里的网址';
 export const V2_REFRESHED = '数据已刷新';
 
 type Period = (typeof V2_ME_PERIODS)[number];
@@ -42,7 +40,6 @@ type ViewProps = {
   balance: string;
   hidden: boolean;
   period: Period;
-  periodTouched: boolean;
   /** 当前周期「实际盈亏」的显示串(取数失败 = 「—」)。 */
   profit: string;
 };
@@ -72,14 +69,14 @@ function VipCard({ vip }: { vip: V2MeVip }) {
   );
 }
 
-function MeMobile({ name, joinNote, vip, balance, hidden, period, periodTouched, profit }: ViewProps) {
+function MeMobile({ name, joinNote, vip, balance, hidden, period, profit }: ViewProps) {
   return (
     <div className="f284 board profile-board" data-screen="me">
       <div className="f285"><Img src="56ec5.svg" /></div>
       <div className="f286 profile-content">
         <div className="f287">
           <div className="f288">
-            <div className="f289"><div className="f290"><img alt="" className="f22" height="107.017" src={asset('b3f65.webp')} width="107.013" draggable={false} decoding="async" /></div></div>
+            <div className="f289"><div className="f290"><img alt="" className="f22" height="107.017" src={V2_AVATAR_SRC} width="107.013" draggable={false} decoding="async" /></div></div>
             <div className="f291 profile-name-block"><p className="f292">{name}</p><p className="f293">{joinNote}</p></div>
           </div>
           {vip ? <VipCard vip={vip} /> : null}
@@ -140,7 +137,7 @@ function MeMobile({ name, joinNote, vip, balance, hidden, period, periodTouched,
             <div className="f335">
               <div className="f336">
                 {V2_ME_PERIODS.map((p) => (
-                  <div key={p} className="f337 period" data-action={`period/${p}`} role="button" tabIndex={0} aria-pressed={periodTouched && p === period}>
+                  <div key={p} className="f337 period" data-action={`period/${p}`} role="button" tabIndex={0} aria-pressed={p === period}>
                     <div className="f338"><p className="f14" style={{ lineHeight: '36.0px' }}>{p}</p></div>
                   </div>
                 ))}
@@ -214,7 +211,7 @@ function MeWide({ name, joinNote, vip, balance, hidden, period, profit }: ViewPr
     <main ref={root} className="pc-profile" aria-labelledby="pc-profile-title">
       <V2PcTitle title="个人中心" id="pc-profile-title" />
       <section className="pc-vip" aria-label="会员信息与 VIP 特权">
-        <div className="profile-id"><Img src="75878.webp" className="" /><div><h2>{name}</h2><p>{joinNote}</p></div></div>
+        <div className="profile-id"><Img src={V2_AVATAR_FILE} className="" /><div><h2>{name}</h2><p>{joinNote}</p></div></div>
         {vip ? (
           <div className="profile-level">
             <div><h2><Img src="3dab0.webp" className="" />VIP特权</h2><button type="button" data-action="info/VIP特权" className="profile-more">查看详情</button></div>
@@ -280,8 +277,8 @@ export function MePage({ name, joinNote, vip, profit }: { name: string; joinNote
   const { member, notice } = useV2Surfaces();
   const [balance, setBalance] = useState<string>(member?.balance ?? V2_ME_PENDING);
   const [hidden, setHidden] = useState(false);
+  // 默认「今日」,两宽同一份(T09b #25:手机原先进页时三个周期都不选中)
   const [period, setPeriod] = useState<Period>('今日');
-  const [periodTouched, setPeriodTouched] = useState(false);
 
   useV2Logout();
   useV2Action('balance', () => setHidden((h) => !h));
@@ -290,7 +287,6 @@ export function MePage({ name, joinNote, vip, profit }: { name: string; joinNote
     const hit = V2_ME_PERIODS.find((x) => x === p);
     if (!hit) return;
     setPeriod(hit);
-    setPeriodTouched(true);
   });
   // 连点只发一次:上一次还没回来时再点直接忽略(实机连点两下曾发两次 GET /api/wallet)。
   const refreshing = useRef(false);
@@ -307,15 +303,9 @@ export function MePage({ name, joinNote, vip, profit }: { name: string; joinNote
       refreshing.current = false;
     }
   });
-  // 分享好友:点击时才取站点地址(首渲染不取浏览器值);只复制 `/v2` 首页地址,不带账号信息。
-  // 写剪贴板走全站唯一出口 `copyText`(http 环境下退回旧路径),成功 / 失败各给一句。
-  useV2Action('share', async () => {
-    const url = `${window.location.origin}/v2`;
-    notice((await copyText(url)) ? V2_SHARE_OK : V2_SHARE_FAIL);
-  });
 
   const cents = profit[period];
-  const props: ViewProps = { name, joinNote, vip, balance, hidden, period, periodTouched, profit: cents === null ? V2_ME_PENDING : v2SignedUsdCents(cents) };
+  const props: ViewProps = { name, joinNote, vip, balance, hidden, period, profit: cents === null ? V2_ME_PENDING : v2SignedUsdCents(cents) };
   return (
     <>
       <MeMobile {...props} />

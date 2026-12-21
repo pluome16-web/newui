@@ -51,7 +51,9 @@
 | `home` · `offers` · `login` · `register` · `games/<类>` | 外壳 | 跳 `/v2`、`/v2/offers`、`/v2/login`、`/v2/register`、`/v2/games/<类>` |
 | `account` | 外壳 | 已登录 `/v2/me`;未登录 `/v2/login?next=%2Fv2%2Fme` |
 | `panel-close` | 外壳 | 关弹层(点遮罩、Esc 同效) |
-| 其余(`search`、`vendor/*`、`offer-detail/*`、`period/*`、`balance`、`share`、`logout` …) | **页面自己** | `useV2Action('search', fn)`;前缀用 `'vendor/'` |
+| `share`(分享好友) | 外壳,**页面不能覆盖**(T09b) | 复制 `location.origin + '/v2'`,提示「已复制本站地址…」;侧栏与「我的」页同一份(`common/shellActions.ts` 的 `v2Share`) |
+| `search`(没有页面接时) | 外壳兜底(T09b) | 进 `/v2/games/slots?search=1`,大厅挂载时自动开搜索面板并摘掉参数;大厅里由大厅自己接、就地开 |
+| 其余(大厅里的 `search`、`vendor/*`、`offer-detail/*`、`period/*`、`balance`、`logout` …) | **页面自己** | `useV2Action('search', fn)`;前缀用 `'vendor/'` |
 | `recover`(收回额度) | **谁都不接** | 等 PO(plan §7 HS2-①)。P4 照模板画出按钮,**不接点击、不隐藏、不补提示** |
 
 页面里需要弹窗、提示条:`const { openPanel, closePanel, notice } = useV2Surfaces()`。
@@ -122,6 +124,8 @@ export default async function V2OffersPage() {
 ## 7. T02 没做、留给谁
 
 - 首页横幅、优惠列表的真实取数实现(P2 / P4,按 `data-map.md`)。
-- `share`(分享好友)、`search`(搜游戏)、`logout`(退出确认)的点击:分别归 P4 / P3 / P4,`useV2Action` 注册。
+- `search`(搜游戏)、`logout`(退出确认)的点击:分别归 P3 / P4,`useV2Action` 注册。`share`(分享好友)T09b 起收归外壳(侧栏在任何页都要能分享)。
+- 宽屏页头「‹」(`V2PcTitle`)按外壳 `canGoBack()` 判:身后没有站内页(新标签直开、从站外进来)回 `/v2`,不 `history.back()`(T09b)。
+- 弹层拖拽条只属于手机底部弹层:宽屏(`#app.pc-app`)在 `shell.css` 一处去掉,弹层内容不各自判(T09b)。
 - 「收回额度」:等 PO。
 - 页脚(牌照 / 合作方 / 版权)与内嵌字体:等 PO(HS2-③)。

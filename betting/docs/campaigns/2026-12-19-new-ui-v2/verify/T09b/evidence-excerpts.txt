@@ -1,0 +1,89 @@
+# T09b 子代理日志末 4 行摘录(L-221;日志本身不入库,工作区删除前摘)
+
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+
+== falsify-F1.log
+# duration_ms 734.418818
+TEST_EXIT=1
+restored+cmp ok
+EXIT=1
+
+== falsify-F2.log
+# duration_ms 980.97093
+TEST_EXIT=1
+restored+cmp ok
+EXIT=1
+
+== falsify-F3.log
+# duration_ms 947.215556
+TEST_EXIT=1
+restored+cmp ok
+EXIT=1
+
+== falsify-F4.log
+# duration_ms 852.089026
+TEST_EXIT=1
+restored+cmp ok
+EXIT=1
+
+== fixture-check.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== fixture-down.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== fixture-up.log
+夹具已建:租户 cmxxfvq5k0000jntqj44dgwj4;操作员 t9b-a@fixture.test
+token 已写入 .tmp-T09b/fixture-out.log(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+
+== guard-prefix-red.log
+# skipped 0
+# todo 0
+# duration_ms 1038.990719
+EXIT=1
+
+== probe-extra-after.log
+21-me-1440 已复制本站地址,发给好友即可
+21-me-375 已复制本站地址,发给好友即可 http://t9b.localhost:3670/v2
+17-old-shell { tabbar: true, topbar: true }
+EXIT=0
+
+== seed-down.log
+seed down: deleted images 2 left 0
+EXIT=0
+
+== seed-up.log
+seed up ok { tenant: 'cmxxfvq5', user: 'cmxxfvr8', rule: 'cmxxfvr9' }
+EXIT=0
+
+== shots-after.log
+{"phase":"after","k":"30-grabber","v":{"content":"none","display":"none","w":"62px","h":"4px"}}
+{"phase":"after","k":"19-history-length","v":2}
+{"phase":"after","k":"19-after-back","v":"http://t9b.localhost:3670/v2"}
+EXIT=0
+
+== shots-before.log
+{"phase":"before","k":"30-grabber","v":{"content":"\"\"","display":"block","w":"62px","h":"4px"}}
+{"phase":"before","k":"19-history-length","v":2}
+{"phase":"before","k":"19-after-back","v":"about:blank"}
+EXIT=0
+
+== test-full.log
+# skipped 2
+# todo 15
+# duration_ms 188714.80562
+EXIT=1
+
+== typecheck.log
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0

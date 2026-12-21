@@ -87,3 +87,8 @@
 .w2 .pc-logo .w2-brand{width:clamp(186px,18.515625cqw,237px);height:clamp(37.9px,3.7727cqw,48.3px);font-size:26px}
 .w2 .pc-dialog-head .w2-brand{width:159px;height:32px;font-size:22px}
 .w2 .f10.w2-brand{font-size:40px}
+
+/* ── 弹窗拖拽条只属于手机底部弹层(T09b #30)──
+   设计稿 `.sheet:before` 是手机底部弹层顶上的拖拽条;宽屏弹层是居中对话框(w2.css `.pc-app #panel .sheet`),不该画。
+   「是不是宽屏弹窗」只按外壳的宽屏判定(`#app.pc-app`,V2Shell 挂)这一处判,弹窗内容(退出确认、暂未开放、搜索 …)不各自判。 */
+.w2 .pc-app #panel .sheet:before{content:none;display:none}

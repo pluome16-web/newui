@@ -367,7 +367,9 @@ test('字号下限:设计稿里渲染不到 12px 的两处(未读数 / 宽屏下
     '.w2 .awards .f46>.f48{width:100%;min-width:0;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.w2 .awards>.f48{display:flex;align-items:center;justify-content:center;width:100%;min-height:237.5px;min-width:0;font-size:28px;white-space:nowrap}',
     '.w2 .pc-feature-rail .pc-download small{font-size:max(12px,3.57cqw)}',
-  ], 'home.css 只许有这几条规则(两处字号下限 + 获奖卡游戏名 + 获奖空态)');
+    '.w2 .pc-hero .pc-slide img{object-fit:cover;object-position:center}',
+    '.w2 #stage>.board.home-board[data-screen]{padding-bottom:calc(32px + var(--dock-space))}',
+  ], 'home.css 只许有这几条规则(两处字号下限 + 获奖卡游戏名 + 获奖空态 + 宽屏横幅等比缩放 / 页底让出底栏(T09b #6 #8))');
   assert.match(readFileSync('src/app/v2/page.tsx', 'utf8'), /^import '@\/components\/v2\/pages\/home\/home\.css';$/m, 'home.css 没被首页引入');
   // 三处元素的结构还在(规则对得上元素)
   const html = mobile({ member: MEMBER, unread: 2 });

@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useV2Surfaces } from '../common/V2Surfaces';
 import { V2Logo } from '../common/V2Brand';
 import { v2DockActive } from '@/lib/v2/actions';
+import { V2_AVATAR_SRC } from '../common/shellActions';
 
 /**
  * 宽屏(≥1024px)骨架:左侧主导航 `.pc-side` + 顶栏 `.pc-head` + 正文挂载点 `.pc-body`。
@@ -91,7 +92,7 @@ export default function PcFrame() {
               <button type="button" className="pc-quick" data-action="info/提款"><Icon name="withdraw" />提款</button>
               <button type="button" className="pc-quick" data-action="info/代理"><Icon name="agency" />代理</button>
               <button type="button" className="pc-account" data-action="account" aria-label="进入个人中心">
-                <span><img draggable={false} src={asset('75878.webp')} alt="" /></span>
+                <span><img draggable={false} src={V2_AVATAR_SRC} alt="" /></span>
                 <span>{member.username}<strong>{member.balance ?? '—'}</strong></span>
               </button>
             </div>
