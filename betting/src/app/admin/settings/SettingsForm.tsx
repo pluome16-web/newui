@@ -180,7 +180,22 @@ export function SettingsForm() {
   // 而那个检查排在 `setTimeout(0)` 上 —— 谁先到不确定,所以这条报错**时有时无**,
   // 机器越忙越容易出现(本机实测 5/5)。值不会丢(store 先存着,Form 挂上时接管),
   // 所以它一直只是一条报错 —— 而一条常驻报错会把这一页上别人的真报错埋掉。
+  //
+  // ── 「换了一份租户」≠「要把表单整份回填」(2026-12-21 T09d)──────────────────
+  // 下面那个 effect 依赖 `tenant`,所以**任何** `setTenant` 都会让它重跑 `setFieldsValue`,
+  // 把品牌名 / 大奖倍率里运营正在改、还没点「保存设置」的值换回服务端旧值,一句提示都没有。
+  // 本页有三个「点了就存」的动作(新版开关、两个 Logo 槽的上传 / 清除),它们存完只需要
+  // 刷新自己那一格的回显,**不许**顺手冲掉别的输入。于是回填改成**显式要求**:
+  //   · `hydrate(t)`        = 换数据 + 要求回填 —— 只给首次加载、「保存设置」成功、转审批后的回读用;
+  //   · `refreshTenant()`   = 静默换数据、不回填、不出骨架屏 —— 给 Logo 上传 / 清除用;
+  //   · 新版开关            = 只 `setV2On`,连 `tenant` 都不换。
+  // 实测(T09d,修前):改品牌名不保存 → 上传方形 Logo → 品牌名被换回旧值。
+  const refillWanted = useRef(false);
   function hydrate(t: Tenant) {
+    refillWanted.current = true;
+    adopt(t);
+  }
+  function adopt(t: Tenant) {
     setTenant(t);
     setV2On(playerUiV2Enabled(t.config)); // 与 /v2 路由守卫同一个读取函数,口径只有一份
   }
@@ -196,6 +211,8 @@ export function SettingsForm() {
   // 所以按环境退回 useEffect —— 与 `vendor/pro-layout-breakpoint` 里的写法同一个形状。
   useIsomorphicLayoutEffect(() => {
     if (!tenant || loading) return;
+    if (!refillWanted.current) return; // 只有 `hydrate` 要过回填才写;即时保存动作换 `tenant` 不触发
+    refillWanted.current = false;
     form.setFieldsValue({
       // 名称已改成只读(直接读 tenant.name),不再进表单值 —— 留着会让
       // 「表单里有这个值」和「它不可提交」并存,下一个人会以为漏了提交。
@@ -224,6 +241,19 @@ export function SettingsForm() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Logo 上传 / 清除之后的回显刷新:不翻 `loading`(否则 `<Card loading>` 换成骨架屏、整张表单卸掉一次),
+  // 也不要求回填 —— 见上面 `hydrate` 那段。
+  async function refreshTenant() {
+    try {
+      const res = await fetch('/api/admin/tenant');
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '加载失败');
+      adopt(json.data);
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : '加载失败');
+    }
+  }
 
   async function toggleV2(on: boolean) {
     setV2Saving(true);
@@ -269,9 +299,10 @@ export function SettingsForm() {
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || '保存失败');
       hydrate(json.data);
-      notifyTenantSave(json.data, '已保存', load);
+      // 传本页的 message 实例:静态 message 会在控制台留一条 antd「Static function can not consume context」(T09d 实机读到)。
+      notifyTenantSave(json.data, '已保存', load, message);
     } catch (e) {
-      notifyTenantSaveError(e);
+      notifyTenantSaveError(e, '保存失败', message);
     } finally {
       setSaving(false);
     }
@@ -337,7 +368,7 @@ export function SettingsForm() {
           label="Logo · 长方形(Web 端)"
           hint="玩家端 Web(桌面)顶栏左上角显示。建议 240×64 透明底 PNG,≤256KB。未设置则显示品牌名文字。"
           url={imgUrl(tenant?.config?.logoWideId)}
-          onChanged={load}
+          onChanged={refreshTenant}
         />
 
         <LogoUpload
@@ -345,7 +376,7 @@ export function SettingsForm() {
           label="Logo · 正方形(移动端)"
           hint="玩家端移动端顶栏左上角显示的方形标记。建议 64×64 透明底 PNG,≤256KB。未设置则显示品牌名首字母方块。"
           url={imgUrl(tenant?.config?.logoMarkId)}
-          onChanged={load}
+          onChanged={refreshTenant}
         />
 
         {/* 【已退役 2026-09-19 PO 拍板】「玩家端配色」三选一(星云 / 炽焰 / 翡翠)与更早的「主题色」取色器。
