@@ -59,6 +59,20 @@ interface FormValues {
 
 const imgUrl = (id?: string) => (id ? `/api/games/image/${id}` : null);
 
+/**
+ * 「启用新版玩家前端」开关下面那句说明(X11 · §7 Q10 = A · D-706 / D-707)。
+ *   · `hiddenHalls`:在 /v2 看不到的平台厅名 —— 服务端按 hallMap 的 `V2_HALL_MAP` 从内置分类表取(`config/page.tsx`),这里不另写;
+ *   · `origin`:本页所在地址。租户后台开在租户自己的域名上(`PLATFORM_ADMIN_HOST` 只把平台后台分出去),
+ *     所以它就是玩家能用的地址;服务端渲染那一刻拿不到(null)时只写通用说法「本站地址 + /v2」。
+ */
+export function playerUiV2Help(hiddenHalls: readonly string[], origin: string | null): string {
+  const address = origin ? `「本站地址 + /v2」进入新版页面(本站即 ${origin}/v2)` : '「本站地址 + /v2」进入新版页面';
+  const hidden = hiddenHalls.length
+    ? `「${hiddenHalls.join('」「')}」分类的游戏在新版里不显示(大厅和搜索都看不到),要在新版露出请到「游戏上架」把游戏改到其它分类。`
+    : '';
+  return `开启后,玩家访问${address};旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。${hidden}切换即时保存。`;
+}
+
 // 两个 logo 槽,**按屏宽分工**(2026-08-31 用户指出文案已过时)。勘误:原文写「侧栏 logo:
 // 展开态宽 logo / 收起态方形标记」—— 那是 2026-07-25 删掉的桌面侧栏留下的说法,现在没有
 // 展开收起这回事,两个槽是**两端各一个**:
@@ -153,7 +167,7 @@ function LogoUpload({ slot, label, hint, url, onChanged }: {
   );
 }
 
-export function SettingsForm() {
+export function SettingsForm({ v2HiddenHalls }: { v2HiddenHalls: readonly string[] }) {
   const { message } = App.useApp();
   const [form] = Form.useForm<FormValues>();
   const [tenant, setTenant] = useState<Tenant | null>(null);
@@ -163,6 +177,9 @@ export function SettingsForm() {
   // 也不在存完后整份回填表单,否则品牌名里还没保存的输入会被服务端旧值盖掉。
   const [v2On, setV2On] = useState(false);
   const [v2Saving, setV2Saving] = useState(false);
+  // 开关说明里的真实 /v2 地址:挂载后才读 `location`(服务端渲染没有它,首帧写通用说法,避免水合不一致)。
+  const [origin, setOrigin] = useState<string | null>(null);
+  useEffect(() => { setOrigin(window.location.origin); }, []);
   // 只读回显。**仍然显示「按这个时区现在是几点」** —— 光看 `UTC+7` 没人能确认这是不是
   // 自己要的那个,而这一项已经不能改了,看错的代价只会更大。
   const tzEffective = tenant?.config?.timezone ?? DEFAULT_TZ_OFFSET_MIN;
@@ -409,7 +426,7 @@ export function SettingsForm() {
             唯一读取方是 `/v2` 的路由布局(关着 → /v2 下任何地址 404)。 */}
         <Form.Item
           label="启用新版玩家前端(/v2)"
-          extra="开启后,玩家可在本站域名下访问 /v2 的新版页面;旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。切换即时保存。"
+          extra={playerUiV2Help(v2HiddenHalls, origin)}
         >
           <Switch
             checked={v2On}

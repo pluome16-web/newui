@@ -7,7 +7,7 @@
 //   · fish-db:设计稿把它画成捕鱼的第二个厅(厂商条 BG / DB 切换)。平台厂商注册表里没有 DB 这家,
 //     也没有「DB 捕鱼」这个厅 → 空厅。fish 对整个「捕鱼」厅,厅内厂商用平台自己的胶囊切。
 //   · chain(链游):设计稿本身就是空态;平台的「加密指数」是指数行情对赌,不是链游 → 不对。
-//   · 平台的「棋牌」「原创」「加密指数」三个厅在设计稿七类里没有位置 → /v2 大厅看不到(写进 closing-diff-P3,待 PO)。
+//   · 平台的「棋牌」「原创」「加密指数」三个厅在设计稿七类里没有位置 → /v2 大厅与搜索都看不到(P3 #1;§7 Q10 = A,D-707)。
 
 import { V2_GAME_CATEGORIES } from '@/lib/v2/actions';
 import { v2LoginHref } from '@/lib/v2/nextPath';
@@ -26,6 +26,62 @@ export const V2_HALL_MAP: Readonly<Record<string, string | null>> = {
 export function v2HallKey(cat: string): string | null {
   if (!V2_GAME_CATEGORIES.includes(cat)) return null;
   return V2_HALL_MAP[cat] ?? null;
+}
+
+// ── /v2 不显示哪些厅(§7 Q10 = A,X11)── 口径只有上面 `V2_HALL_MAP` 这一份,下面三个函数都从它推,不另写名单:
+//   · 露出的厅 = 映射里对上的内置分类 key;其余平台厅(今天是「棋牌」「加密指数」「原创」,以及租户自建分类)/v2 都看不到;
+//   · 大厅:页面服务端按映射查出各分类的厅 id(`hallIds`)→ 只进这些厅;
+//   · 搜索(手机弹层 + 宽屏搜索框):结果只留 `hallIds` 里的厅(`v2OnlyShownHalls`)—— 接口全站搜会带回别的厅,在这里滤掉;
+//   · 后台开关说明:服务端拿内置分类表调 `v2HiddenHalls` 取看不到的那几个厅名。
+
+/** /v2 露出的平台厅(内置分类 key)。 */
+export function v2ShownHallKeys(): ReadonlySet<string> {
+  return new Set(Object.values(V2_HALL_MAP).filter((k): k is string => !!k));
+}
+
+/**
+ * 平台内置分类里在 /v2 看不到的那几个,按传入顺序。内置分类表在 `src/lib/gameCategories.ts`(server-only,
+ * 客户端 import 不了),所以由服务端调用方传进来。
+ */
+export function v2HiddenHalls<T extends { key: string }>(builtins: readonly T[]): T[] {
+  const shown = v2ShownHallKeys();
+  return builtins.filter((c) => !shown.has(c.key));
+}
+
+/**
+ * 搜索结果只留 /v2 大厅看得到的厅里的游戏。`hallIds` = 页面服务端按 `V2_HALL_MAP` 查出的各分类厅 id(大厅用的同一份);
+ * 不在其中的厅(含没有分类的)一律不出现。
+ */
+export function v2OnlyShownHalls<G extends { categoryId: string | null }>(
+  items: readonly G[],
+  hallIds: Readonly<Record<string, string | null>>,
+): G[] {
+  const shown = new Set(Object.values(hallIds).filter((id): id is string => !!id));
+  return items.filter((g) => g.categoryId !== null && shown.has(g.categoryId));
+}
+
+/**
+ * 搜索弹层要显示的结果。`searching` = 关键字够长、走的是全站搜;`groupHall` = 分组胶囊对应的厅 id(「全部」= null)。
+ * 全站搜时分组在取回的结果里按厅筛(closing-diff-P3 #2)。
+ */
+export function v2SearchPanelItems<G extends { categoryId: string | null }>(
+  items: readonly G[],
+  o: { searching: boolean; grouped: boolean; groupHall: string | null; hallIds: Readonly<Record<string, string | null>> },
+): G[] {
+  const shown = v2OnlyShownHalls(items, o.hallIds);
+  return o.searching && o.grouped ? shown.filter((g) => g.categoryId === o.groupHall) : shown;
+}
+
+/**
+ * 宽屏搜索框一次取回的结果(至多 `V2_SEARCH_LIMIT` 条)→ 大厅列表。滤掉看不到的厅之后**总数按滤后算、不再续取**:
+ * 接口的总数与偏移含被滤掉的那些,照它分页会排出空页、续回来的页也没滤。代价同搜索弹层:只在取回的前 120 条里找。
+ */
+export function v2WideSearchPage<G extends { categoryId: string | null }>(
+  page: { items: G[]; total: number; nextOffset: number | null },
+  hallIds: Readonly<Record<string, string | null>>,
+): { items: G[]; total: number; nextOffset: number | null } {
+  const items = v2OnlyShownHalls(page.items, hallIds);
+  return { items, total: items.length, nextOffset: null };
 }
 
 /** 设计稿分类名(`names`)。 */

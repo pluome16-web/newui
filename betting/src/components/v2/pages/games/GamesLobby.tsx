@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useV2Action, useV2Surfaces, V2Wide } from '@/components/v2/common/V2Surfaces';
 import { useV2Carousel } from '@/components/v2/common/useV2Carousel';
 import {
-  V2_CATEGORY_NAMES, V2_LOBBY_TABS, V2_MOBILE_PAGE, V2_WIDE_PAGE,
-  v2CardShape, v2LobbyTab, v2PageWindow, v2PlayLoginHref,
+  V2_CATEGORY_NAMES, V2_LOBBY_TABS, V2_MOBILE_PAGE, V2_SEARCH_LIMIT, V2_WIDE_PAGE,
+  v2CardShape, v2LobbyTab, v2PageWindow, v2PlayLoginHref, v2WideSearchPage,
 } from './hallMap';
 import { v2Browse, type V2BrowsePage, type V2LobbyGame } from './browse';
 import SearchPanel from './SearchPanel';
@@ -160,6 +160,8 @@ export default function GamesLobby({ cat, hall, hallIds, first, chips, failed }:
   const filterKey = `${filter.sub ?? ''}|${filter.q}`;
 
   // 筛选变了(厂商 / 宽屏搜索框):从第 0 条重取。首屏(无筛选)用服务端给的那一页,不重复请求。
+  // 带关键字 = 全站搜(接口忽略厅):一次取搜索上限那么多,经 `v2WideSearchPage` 只留 /v2 大厅看得到的厅
+  // (X11:「原创」「棋牌」「加密指数」等搜不出;口径同搜索弹层,hallMap 的 `V2_HALL_MAP`),总数按滤后算、不再续取。
   const firstRun = useRef(true);
   useEffect(() => {
     if (firstRun.current) { firstRun.current = false; return; }
@@ -169,14 +171,15 @@ export default function GamesLobby({ cat, hall, hallIds, first, chips, failed }:
     if (!hall && !filter.q) { setList({ items: [], total: 0, nextOffset: null }); return; }
     if (!filter.sub && !filter.q) { setList(first); return; }
     setLoading(true);
-    void v2Browse({ hall, sub: filter.sub, q: filter.q || null, limit: V2_MOBILE_PAGE }).then((r) => {
+    void v2Browse({ hall, sub: filter.sub, q: filter.q || null, limit: filter.q ? V2_SEARCH_LIMIT : V2_MOBILE_PAGE }).then((r) => {
       if (mine !== token.current) return;
       setLoading(false);
       if (!r.ok) { notice(r.message); return; }
-      remember(r.data.items);
-      setList(r.data);
+      const next = filter.q ? v2WideSearchPage(r.data, hallIds) : r.data;
+      remember(next.items);
+      setList(next);
     });
-  }, [filter.sub, filter.q, hall, first, notice, remember]);
+  }, [filter.sub, filter.q, hall, hallIds, first, notice, remember]);
 
   // 宽屏搜索框:输入停 250ms 再取;不足 2 个字按厅浏览(与接口口径一致)。
   useEffect(() => {
