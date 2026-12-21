@@ -27,14 +27,14 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
-## 2026-12-21 · 后台「资金托管」「营销预算」两页:保存一块不再冲掉同页别的块没保存的输入(B 档 · 后台页面 · 只改前端回填时机 · X10)
+## 2026-12-21 · 后台「资金托管」「营销预算」两页:保存一块不再冲掉同页别的块没保存的输入;画像奖金健康样本不足写「样本不足」(B 档 · 后台页面 · 只改前端回填时机 · X10)
 
 - **影响**:运营在同一页改了几处、先存其中一处时,其余几处刚输入的值不再被悄悄换回旧值。修前实机复现三处:① 资金托管页任一分区保存成功 → 「最小充值金额」「待归集提醒阈值」(以及「启用网络」勾选)被换回服务端值(实测阈值填 4321 不存、先存最小充值 → 阈值变回空;最小充值填 9 不存、先存阈值 → 变回 7);② 审批闸开着时保存转成审批单 → 另外把「打款方式」「开放提现的网络」也换回(实测点成人工打款、勾一条提现网络都不存 → 调低最小充值转审批 → 两样都被换回);③ 营销预算表两行各填 11.00 / 22.00 只存第一行 → 第二行被清空。修后同样操作,三处都保住。
 - **做法**:资金托管页(`CustodyForm`)五份本地草稿按分区回填:首次加载回填全部;任一保存成功(含转审批后的回读)只回填**被保存那一块**,别的分区只刷新状态与回显、不翻骨架屏。营销预算页(`RewardBudgetForm`)保存某一行后静默重读表格数据,草稿只回填那一行。**每个保存按钮提交的内容一个字节没变**,保存接口、服务端、审批流程、默认值都没动。
 - **两套并存(合入清单第 6 条)**:与 T09d `SettingsForm` / X8 `MailForm` 的修法 —— 共用的一半是「即时动作 / 别的块保存后只静默换展示数据,该回填的只有首次加载与被保存那一块」;刻意不同的一半是那两页是 antd `Form`,用 `refillWanted` 闸住整表写,这两页的草稿是独立 state / 按行的表,按分区 / 按行写,不硬套开关;收敛条件:页面改成 antd `Form` 时改用那两页的写法。两个文件里各有注释说明。
 - **验证**:新守卫 `test/adminDraftRefillScoped.test.ts` 4 条(托管保存壳 · 转审批回读 · 草稿只有 `refillSection` 一个写入口且每个按钮传自己的分区 · 预算行保存),在修前代码上 4 条全红、各点名哪一页哪一块;证伪 F1(托管保存壳加回整页重读 → 守卫红,实机最小充值 9 又被换回 7)· F2(预算行保存后重建全部行草稿 → 守卫红)。实机修前修后截图与原始日志在 `docs/campaigns/2026-12-19-new-ui-v2/verify/X10/`。
-- **未做 / 留给 PO**:玩家画像「奖金健康」三项「无数据」→「样本不足」**没改**:代码里「真没有锁定奖金」与「终态不足 3 笔」本来就是两种状态(按任务卡停下来报,待 PO 定)。
-- **文件**:`src/app/admin/config/CustodyForm.tsx` · `src/app/admin/config/RewardBudgetForm.tsx` · `test/adminDraftRefillScoped.test.ts`(新)· `docs/campaigns/2026-12-19-new-ui-v2/verify/X10/`。
+- **画像(指挥官裁定 A,依据 D-706)**:后台用户 360「奖金健康 · 因子明细」三项,终态不足 3 笔的玩家写「样本不足」(沿用服务层 `formatRaw` 已有那份文案),一笔锁定奖金都没有的仍写「无数据」;轴那一格「数据不足」与判据(`profileMetrics.ts:167-174`)一行不动。新增 `src/app/admin/users/profileFactorText.ts` + `test/profileFactorInsufficientText.test.ts`(2 条,输入走真的 `scoreDimension`),修前跑红、证伪 F3 改回一律「无数据」红;实机两张截图(2 笔终态 → 样本不足 · 零笔 → 无数据)。
+- **文件**:`src/app/admin/config/CustodyForm.tsx` · `src/app/admin/config/RewardBudgetForm.tsx` · `src/app/admin/users/{Profile360Drawer.tsx,profileFactorText.ts(新)}` · `test/adminDraftRefillScoped.test.ts`(新)· `test/profileFactorInsufficientText.test.ts`(新)· `docs/campaigns/2026-12-19-new-ui-v2/verify/X10/`。
 
 ## 2026-12-21 · 新版玩家前端 /v2:外壳与页面细节十条(B 档 · 页面 · T09b)
 
