@@ -359,6 +359,10 @@ test('格式化口径只有一份:首页文件不自己拼 $', () => {
   assert.equal(formatUsd('12345.6'), '$12,345.60');
 });
 
+// 勘误(T10 · D-717):清单里原有一行 `.w2 .awards>.f48{…min-height:237.5px…}`(T08a 的近期获奖空态那句话)已删,样式同批删。
+// 理由 = 守卫退休判据 ①「它断的那条规则已不存在」:X13 按 PO 6①B(D-712)把空态句整块去掉(没数据整块不画),
+// 轨道 `.awards` 的直接子元素只剩卡片行 `.f44`,那条选择器不再命中任何元素;删样式与删这一行是同一件事,拆开会让本条红在正确代码上。
+// `.w2 .awards .f46>.f48`(获奖卡游戏名单行截断)仍在用,照钉不动;断言消息里随之去掉「获奖空态」四字。
 test('字号下限:设计稿里渲染不到 12px 的两处(未读数 / 宽屏下载卡小字)由首页样式抬到 12px(口号那条随口号删除,T09a)', () => {
   const css = readFileSync('src/components/v2/pages/home/home.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = css.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -366,11 +370,10 @@ test('字号下限:设计稿里渲染不到 12px 的两处(未读数 / 宽屏下
     '.w2 .home-board .unread-badge .f138{font-size:24px}',
     '.w2 .awards .f46{display:flex;align-items:center;justify-content:center;padding:0 12px;background-color:#fff}',
     '.w2 .awards .f46>.f48{width:100%;min-width:0;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.w2 .awards>.f48{display:flex;align-items:center;justify-content:center;width:100%;min-height:237.5px;min-width:0;font-size:28px;white-space:nowrap}',
     '.w2 .pc-feature-rail .pc-download small{font-size:max(12px,3.57cqw)}',
     '.w2 .pc-hero .pc-slide img{object-fit:cover;object-position:center}',
     '.w2 #stage>.board.home-board[data-screen]{padding-bottom:calc(32px + var(--dock-space))}',
-  ], 'home.css 只许有这几条规则(两处字号下限 + 获奖卡游戏名 + 获奖空态 + 宽屏横幅等比缩放 / 页底让出底栏(T09b #6 #8))');
+  ], 'home.css 只许有这几条规则(两处字号下限 + 获奖卡游戏名 + 宽屏横幅等比缩放 / 页底让出底栏(T09b #6 #8))');
   assert.match(readFileSync('src/app/v2/page.tsx', 'utf8'), /^import '@\/components\/v2\/pages\/home\/home\.css';$/m, 'home.css 没被首页引入');
   // 三处元素的结构还在(规则对得上元素)
   const html = mobile({ member: MEMBER, unread: 2 });

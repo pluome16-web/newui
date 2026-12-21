@@ -227,6 +227,15 @@
 - 与 `OutboxEvent` 的区别:后者是分布式自托管的**原始全表捕获**(哈希链、复制用);本表是**语义领域事件**(analytics/AI 消费)。两者用途不同
 - 决策:`decisions.md` ADR-18 + 前向兼容护栏
 
+## 18. 新版玩家前端 /v2(2026-12,租户开关 `playerUiV2`)
+> 状态见 `product-architecture.md`(/v2 那一条);设计规则见 `.claude/rules/frontend-aurora.md`「新玩家前端 /v2」节;战役 `docs/campaigns/2026-12-19-new-ui-v2/`(页面写法 `v2-page-pattern.md` · 页面与数据对照 `data-map.md`)。
+- 开关:`src/lib/playerUiV2Config.ts`(纯层:`playerUiV2Enabled` 只认 `=== true`、`isPlayerUiV2Path`;根布局 `isBare` 读后者)· 路由闸 `src/app/v2/gate.ts` `requirePlayerUiV2()`(`/v2` 下每个 layout / page 第一句调,开关关 = 404)· 后台入口 `admin/settings/SettingsForm.tsx`(`/api/admin/tenant` 的 `playerUiV2` 键)
+- 路由:`src/app/v2/`(`layout.tsx` · 首页 `page.tsx` · `(auth)/{login,register}` · `games/`、`games/[cat]` · `offers/` · `me/`);首屏数据走服务端 lib,交互走现有接口,**不新增接口**(D-661)
+- 组件:`src/components/v2/` —— `w2.css`(设计稿转换的全局样式,选择器全在 `.w2` 之下)· `shell/`(外壳 `V2Shell` / 宽屏 `PcFrame` / `shell.css` 撞名护栏)· `common/`(底栏 `Dock`、弹层与登录浮层 `V2Surfaces`、外壳动作 `shellActions.ts`、品牌 `V2Brand`、轮播 `useV2Carousel`)· `pages/{home,games,offers,me,auth}/`(页面级组件、纯层 `*View.ts` / `awards.ts` 等与页面级 css)
+- 浏览器侧公共件 `src/lib/v2/`(都无 IO,`api.ts` 只用 `fetch`,客户端可引):`actions.ts`(设计稿 `data-action` 公共分派表)· `comingSoon.ts`(「暂未开放」唯一映射表)· `api.ts`(现有接口的客户端包装)· `nextPath.ts`(登录后回跳只认 `/v2` 站内路径)· `wide.ts`(手机 / 宽屏断点 1024)· `carousel.ts`(轮播换页)。**这个子目录不在文末自动清单里**(清单只列 `src/lib` 顶层文件),新增文件时在这里补一句
+- 素材:`public/v2/assets/`(设计稿拆出的图,不内联);转换脚本 `scripts/v2-*`
+- 守卫:`test/v2*.test.ts`(作用域 `v2Styles` · 禁 antd `v2Imports` · 素材 `v2Assets` · 外壳与撞名清单 `v2Engine` · 各页面)· `test/playerUiV2Config.test.ts`(开关与每个 layout / page 调闸)
+
 <!-- AUTO:inventory:start -->
 > 本块由 `docs/docs-check.mjs` 自动生成(prebuild 重生成),**请勿手改**;改了 schema/新增 lib 后运行 `npm run docs:sync`。
 
