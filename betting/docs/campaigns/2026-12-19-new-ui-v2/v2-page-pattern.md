@@ -53,7 +53,7 @@
 | `panel-close` | 外壳 | 关弹层(点遮罩、Esc 同效) |
 | `balance`(眼睛「隐藏余额」) | **「我的」页**注册,切的是**外壳**那一份 `useV2Surfaces().balanceHidden`(X9 #27 · D-706) | 同屏所有玩家自己的金额(宽屏顶栏余额、钱包余额、实际盈亏、首页用户卡余额)一起藏 / 一起显,显示一律经 `v2MaskMoney`(`common/shellActions.ts`,遮挡的点只此一份);不持久化,离开「我的」页 / 刷新即恢复显示。新页面要画玩家余额:读 `balanceHidden` 并过 `v2MaskMoney`,不许直接画 `member.balance` |
 | `share`(分享好友) | 外壳,**页面不能覆盖**(T09b) | 复制 `location.origin + '/v2'`,提示「已复制本站地址…」;侧栏与「我的」页同一份(`common/shellActions.ts` 的 `v2Share`) |
-| `award/<游戏码>`(首页近期获奖卡) | **首页**注册(`HomePage`,X13 · D-712 6②B) | 直接进那款游戏,规则与大厅点游戏卡相同:已登录整页跳、访客 `router.push`;地址只有 `awards.ts` 的 `v2AwardHref` 一份,内部就是大厅的 `v2PlayLoginHref`(访客登录后回大厅 `?play=` 由服务端查本租户目录进游戏;已登录经登录页直接回 next,同一条路) |
+| `award/<游戏码>`(首页近期获奖卡) | **首页**注册(`HomePage`,X13 · D-712 6②B) | 直接进那款游戏,规则与大厅点游戏卡相同:已登录整页跳、访客 `router.push`;地址只有 `awards.ts` 的 `v2AwardHref` 一份,内部就是大厅的 `v2PlayLoginHref`(访客登录后回大厅 `?play=` 由服务端查本租户目录进游戏;已登录经登录页直接回 next,同一条路)。获奖块本身**有数据才画**:取数前 / 空列表 / 取失败两端整块不画、标题也不画(6①B,D-706 #7 横幅先例) |
 | `search`(没有页面接时) | 外壳兜底(T09b) | 进 `/v2/games/slots?search=1`,大厅挂载时自动开搜索面板并摘掉参数;大厅里由大厅自己接、就地开 |
 | 其余(大厅里的 `search`、`vendor/*`、`offer-detail/*`、`period/*`、`balance`、`logout` …) | **页面自己** | `useV2Action('search', fn)`;前缀用 `'vendor/'` |
 | `recover`(收回额度) | **谁都不接** | 等 PO(plan §7 HS2-①)。P4 照模板画出按钮,**不接点击、不隐藏、不补提示** |

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { V2Member } from '@/components/v2/common/V2Surfaces';
 import { MobileBanner, type V2BannerSlide } from './HomeBanner';
 import { useAwardsRail } from './useAwardsRail';
-import { AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, unreadBadgeText, unreadLabel, v2AwardAction, type V2AwardsState } from './awards';
+import { unreadBadgeText, unreadLabel, v2AwardAction, type V2AwardsState } from './awards';
 import { V2Logo } from '@/components/v2/common/V2Brand';
 import { V2_AVATAR_FILE, v2MaskMoney } from '@/components/v2/common/shellActions';
 import type { HomeNotice } from '@/lib/homePageSpec';
@@ -73,7 +73,8 @@ function Awards({ awards, paused }: { awards: V2AwardsState; paused: boolean }) 
       </div>
     </div>
   );
-  const message = awards.kind === 'failed' ? AWARDS_FAILED_TEXT : awards.kind === 'ready' && cards.length === 0 ? AWARDS_EMPTY_TEXT : null;
+  // 6①B(D-712):有获奖数据才画这一块(标题也不画);取数前 / 空列表 / 取失败一律整块不画(D-706 #7 横幅先例)。
+  if (cards.length === 0) return null;
   return (
     <div className="f39">
       <div className="f40 award-heading">
@@ -82,8 +83,6 @@ function Awards({ awards, paused }: { awards: V2AwardsState; paused: boolean }) 
         <button className="award-toggle" type="button" data-action="toggle-awards" aria-label={title} aria-pressed={paused} title={title} />
       </div>
       <div ref={rail} className="f43 horizontal awards" role="region" aria-label="近期获奖" tabIndex={0}>
-        {/* 空态 / 取失败那句话直接挂在轨道 .awards 下(不进卡片行 .f44):样式见 home.css `.w2 .awards>.f48`(T08a) */}
-        {message ? <p className="f48">{message}</p> : null}
         <div className="f44">
           {cards.map((a) => card(a, false))}
           {loop ? cards.map((a) => card(a, true)) : null}

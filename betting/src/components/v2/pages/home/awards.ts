@@ -68,9 +68,8 @@ export function v2AwardAction(card: Pick<V2AwardCard, 'code'>): string {
 /** 获奖块的三种状态:还没取到(首渲染)/ 取到了(可能是空列表)/ 取失败。 */
 export type V2AwardsState = { kind: 'loading' } | { kind: 'ready'; cards: V2AwardCard[] } | { kind: 'failed' };
 
-/** 空列表与取失败时显示的那句话(首渲染不显示任何一句)。 */
-export const AWARDS_EMPTY_TEXT = '暂无近期获奖';
-export const AWARDS_FAILED_TEXT = '近期获奖加载失败,请稍后再试';
+// 勘误(§7 Q11 6①B · D-712):原先空列表 / 取失败各显示一句(「暂无近期获奖」「近期获奖加载失败,请稍后再试」,closing-diff-P2 #4)。
+// PO 定「有数据才出现」,两端取数前 / 空列表 / 取失败都整块不画,那两句话随之删除(`failed` 状态仍保留,只是不画)。
 
 /** 浏览器侧取一次近期大奖(api.ts `v2BigWinsFeed`)。失败不重试、不抛,返回 `failed`。 */
 export async function fetchAwards(): Promise<V2AwardsState> {

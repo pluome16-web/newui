@@ -11,6 +11,8 @@ import { HomeMobile, type HomeMobileProps } from '../src/components/v2/pages/hom
 import { HomeWide } from '../src/components/v2/pages/home/HomeWide';
 import { toAwardCards, type V2FeedItem } from '../src/components/v2/pages/home/awards';
 import { MePage } from '../src/components/v2/pages/me/MePage';
+import { OffersPage } from '../src/components/v2/pages/offers/OffersPage';
+import { v2OfferCards, type V2OfferSource } from '../src/components/v2/pages/offers/offersView';
 import { playerUiV2Help } from '../src/app/admin/settings/SettingsForm';
 import { v2ActionTarget } from '../src/lib/v2/actions';
 import { COMING_SOON_TEXT } from '../src/lib/v2/comingSoon';
@@ -19,7 +21,7 @@ import { regionFrom } from './sliceAt';
 
 // X13 · /v2 收尾杂项(§7 Q11 · D-712;任务卡 docs/campaigns/2026-12-19-new-ui-v2/task-X13-v2收尾杂项.md)。
 // 编号对应卡第 2 节「新测试」①–⑧,报错文案以「①」…「⑧」开头。每项各自断言,不合并成一条全文件正则(纪律 ②⁷)。
-// ② 6①B(近期获奖无数据整块不画)与 ⑤ 8①B(优惠卡起止日期)本单**停下来报**、未落地,这两项的测试不在本文件(见 verify/X13/summary.md)。
+// ② 6①B 与 ⑤ 8①B 首轮停下报,指挥官裁 A 后补上(同一分支第二个提交)。
 // X13 新加的 `v2AwardHref` 用**动态导入**取:修前它不存在时只让 ③ 各自红,不把整份文件一起炸掉。
 
 (globalThis as { React?: typeof React }).React = React;
@@ -76,6 +78,38 @@ test('① 2A 手机首页小入口(games/chain)读出来与显示出来都是「
   }
 });
 
+// ── ② 6①B 近期获奖没数据整块不画(手机、宽屏各自一条;有数据时各自一条不退化)──────────
+
+const EMPTY = { kind: 'ready' as const, cards: [] };
+const wideHome = (awards: HomeMobileProps['awards']) => renderToStaticMarkup(createElement(HomeWide, { banners: [], awards }));
+
+test('② 6①B 手机首页:租户没有获奖记录时整块不画(标题也不画)', () => {
+  for (const member of [null, MEMBER]) {
+    const html = mobile({ member, awards: EMPTY });
+    assert.ok(!html.includes('class="f39"'), `② 手机首页(${member ? '已登录' : '访客'})没有获奖记录时还画着获奖块 .f39`);
+    assert.ok(!html.includes('近期获奖'), `② 手机首页(${member ? '已登录' : '访客'})没有获奖记录时还写着「近期获奖」`);
+  }
+});
+
+test('② 6①B 宽屏首页:租户没有获奖记录时整块不画(标题也不画)', () => {
+  const html = wideHome(EMPTY);
+  assert.ok(!html.includes('pc-win-title'), '② 宽屏首页没有获奖记录时还画着标题 .pc-win-title');
+  assert.ok(!html.includes('pc-wins'), '② 宽屏首页没有获奖记录时还画着列表 .pc-wins');
+  assert.match(html, /class="pc-tiles"/, '② 前提:宽屏首页的大厅卡还在');
+});
+
+test('② 6①B 手机首页:有获奖数据时照画(标题 + 卡片),不退化', () => {
+  const html = mobile({ awards: { kind: 'ready', cards: toAwardCards(FEED) } });
+  assert.match(html, /<div class="f39">[\s\S]*?<p class="f42"[^>]*>近期获奖<\/p>/, '② 手机首页有获奖数据时没画获奖块或标题');
+  assert.match(html, /class="f45"/, '② 手机首页有获奖数据时没画获奖卡');
+});
+
+test('② 6①B 宽屏首页:有获奖数据时照画(标题 + 列表),不退化', () => {
+  const html = wideHome({ kind: 'ready', cards: toAwardCards(FEED) });
+  assert.match(html, /<h2 class="pc-win-title">[^<]*<img[^>]*>近期获奖<\/h2>/, '② 宽屏首页有获奖数据时没画标题');
+  assert.match(html, /<section class="pc-wins" aria-label="近期获奖">[\s\S]*?class="pc-win"/, '② 宽屏首页有获奖数据时没画列表');
+});
+
 // ── ③ 6②B 点获奖卡:直接进那款游戏,规则与大厅点游戏卡相同 ──────────────────
 
 test('③ 6②B 接线:获奖卡地址出自大厅点游戏卡同一个函数 v2PlayLoginHref(不另拼地址)', () => {
@@ -122,6 +156,48 @@ test('④ 7①A 开关说明写明「自建分类」里的游戏新版同样不�
   for (const halls of [['棋牌', '加密指数', '原创'], []]) {
     assert.ok(playerUiV2Help(halls, null).includes('自建分类'), `④ 开关说明(厅名 ${halls.length} 个)没提租户「自建分类」里的游戏`);
   }
+});
+
+// ── ⑤ 8①B 优惠卡起止日期 ───────────────────────────────────────────────
+
+// 起:2026-12-01 16:30Z = 新加坡 12/02 00:30(UTC 日期是 12/01 —— 切日按新加坡才对得上);止:2026-12-31 17:30Z = 新加坡 2027/01/01 01:30
+const OFFER: V2OfferSource = { id: 'o1', name: '首存加赠', description: null, state: 'running', categoryKeys: [], startsAt: '2026-12-01T16:30:00.000Z', endsAt: '2026-12-31T17:30:00.000Z' };
+const OFFER_NOW = new Date('2026-12-21T00:00:00Z');
+
+test('⑤ 8①B 优惠卡(展示口径):有起有止 → 起止两个日期「YYYY/MM/DD-YYYY/MM/DD」,按新加坡时区切日;时区只在悬停 / 读屏', () => {
+  const [c] = v2OfferCards([OFFER], OFFER_NOW);
+  assert.equal(c.endText, '2026/12/02-2027/01/01', `⑤ 卡面时间行不是起止两个日期(新加坡切日):${c.endText}`);
+  assert.ok(!c.endText.includes('新加坡'), '⑤ 卡面上写了时区(应只在悬停 / 读屏)');
+  assert.equal(c.endLabel, '2026/12/02 00:30 至 2027/01/01 01:30(新加坡时间)', `⑤ 悬停 / 读屏整句不对:${c.endLabel}`);
+  assert.ok(c.remainingMs !== null && c.remainingMs > 0, '⑤ 有截止的活动没有倒计时');
+});
+
+test('⑤ 8①B 优惠卡(缺一头的写法):有起无止 / 无起有止 / 都没有', () => {
+  const at = (p: Partial<V2OfferSource>) => v2OfferCards([{ ...OFFER, ...p }], OFFER_NOW)[0].endText;
+  assert.equal(at({ endsAt: null }), '2026/12/02-长期有效', '⑤ 有起无止的写法不对');
+  assert.equal(at({ startsAt: null }), '截止 2027/01/01 01:30', '⑤ 无起有止应沿用改前「截止」写法');
+  assert.equal(at({ startsAt: null, endsAt: null }), '长期有效', '⑤ 都没有时不是「长期有效」');
+  assert.equal(at({ startsAt: '不是时刻' }), '截止 2027/01/01 01:30', '⑤ 坏的开始时刻没当成「没配」');
+});
+
+test('⑤ 8①B 手机优惠卡渲染出起止两个日期 + 倒计时', () => {
+  const cards = v2OfferCards([OFFER], OFFER_NOW);
+  const html = inShell(createElement(OffersPage, { cards, filters: [{ key: 'all', label: '全部活动' }], failed: false }));
+  assert.match(html, /<p class="f376">2026\/12\/02-2027\/01\/01<\/p>/, '⑤ 手机优惠卡没渲染出起止两个日期');
+  assert.match(html, /title="2026\/12\/02 00:30 至 2027\/01\/01 01:30\(新加坡时间\)"/, '⑤ 手机优惠卡悬停提示没带起止与时区');
+  assert.match(html, /role="timer" aria-label="剩余 \d+ 天/, '⑤ 手机优惠卡没有倒计时');
+});
+
+test('⑤ 8①B 宽屏优惠卡时间行用同一份 endText / endLabel', () => {
+  const wide = regionFrom(code(read(OFFERS)), 'function OffersWide', 'export function OffersPage', '⑤ OffersWide');
+  assert.match(wide, /<span title=\{c\.endLabel\}><Img src="9738c\.svg" className="pc-icon" \/>\{c\.endText\}<\/span>/, '⑤ 宽屏优惠卡时间行没用卡片那份起止');
+});
+
+test('⑤ 8①B 接线:开始时刻来自玩家活动读侧 PlayerPromotion.startsAt(与 endsAt 同源 spec.window),页面原样喂给 v2OfferCards', () => {
+  const lib = code(read('src/lib/promoPlayer.ts'));
+  assert.match(lib, /startsAt: string \| null;\s+endsAt: string \| null;\s+\}/, '⑤ PlayerPromotion 类型里没有 startsAt');
+  assert.match(lib, /startsAt: spec\.window\.startsAt \? new Date\(spec\.window\.startsAt\)\.toISOString\(\) : null,\s+endsAt: endsAt\?\.toISOString\(\) \?\? null,/, '⑤ PlayerPromotion.startsAt 没从 spec.window.startsAt 填');
+  assert.match(code(read('src/app/v2/offers/page.tsx')), /const cards = v2OfferCards\(promos, now\);/, '⑤ 优惠页没把读侧活动原样喂给 v2OfferCards');
 });
 
 // ── ⑥ 2-1 删「请先登录」死分支 ─────────────────────────────────────────────
