@@ -1,0 +1,7 @@
+# X20 指挥官合入核验(2026-12-21)
+分支 cmdr/X20 提交 28ddd44 + a360349(基点 e1ad0d3);删 public/v2/assets 121 个(228 → 107),改 scripts/v2-assets.mjs、test/v2Assets.test.ts,src 0 改动,0 个 .log / tsconfig。
+读 diff:EXCLUDE 按来源 12 组登记 121 个;KEEP_UNREFERENCED 11 个充值页素材(D-673 ⑥ 留到最后做,拿不准就留);KNOWN_DUPLICATES 清空(23f1b 留、7482f 删,目录里已无重复,原守卫要求「每对仍重复」会恒红);「算不算引用」只一份口径(isReferenced / referencedNames,测试 import)。w2.css 无 url() 引用素材。
+三绿(在 PR #4 分支头 2cb51ac 之上合并后,指挥官重跑):typecheck EXIT=0;npm test EXIT=0,# tests 9915(= 9910 + 5)· fail 0,not ok 与已知 15 条逐字相同;docs:check EXIT=0。
+指挥官证伪(与执行方 F1 / F2a–c / F3 不同):删首页在用的 235da.webp → fail 1,「反方向:/v2 源码里写明的素材名都在 public/v2/assets 里」点名 235da.webp;cp -p 新鲜备份恢复、cmp 一致、工作树干净。
+实机(执行方):375 / 1440 × 13 页,素材请求 882、404 为 0、页面报错 0;截图看过 1440 电子大厅,图片正常。
+执行方说明的未覆盖:按 ${id}.svg 拼名的单词型名字(lottery / slots)被误删时测试抓不到,只有实机 404 能发现。
