@@ -9,7 +9,7 @@ import { useV2Carousel } from '@/components/v2/common/useV2Carousel';
  * 图与去处来自服务端:旧首页同一取法 `loadHomePage().banners`(`getEnabledBanners` → `bannerSlides`),
  * **整图、不叠字**(D-670 ③ M1)。设计稿横幅上的「SPORTS / 体育赛事」两行字是素材字段,本平台的横幅没有,不画。
  * 去处照旧首页(`BannerCarousel` 的 `ImageSlide`):有链接 → `next/link`(站内站外同一种写法,不另开窗口);
- * 没配链接(`#`)→ 整图不可点。租户一张横幅都没有 → 整块不渲染(旧首页同样做法)。
+ * 没配链接(`#`)→ 整图不可点。租户一张横幅都没有 → 整块不渲染(旧首页同样做法;宽屏同样,X9 #7 · D-706)。
  * 轮播交互用外壳公共件 `useV2Carousel`,不另写计时器。
  */
 export type V2BannerSlide = { href: string; mobile: string; desk: string };
@@ -44,10 +44,14 @@ export function MobileBanner({ slides }: { slides: V2BannerSlide[] }) {
   );
 }
 
-/** 宽屏版(设计稿 `pcHero()`):没有横幅时留一个空框,保住 `.pc-feature` 两栏的版面。 */
+/**
+ * 宽屏版(设计稿 `pcHero()`)。**一条横幅都没有 → 不渲染**(X9 #7 · D-706,以后台 Banner 页「一条都没有时不显示」为准;
+ * 推翻 D-670 P2 #11「宽屏留一个空框保住两栏版面」—— PO 实机看到的是首页左上一块约 790×290 的空框)。
+ * 版面怎么收拢由 `HomeWide` 管(右侧两张卡改成同一行,见那里的 `NO_BANNER`)。
+ */
 export function WideHero({ slides }: { slides: V2BannerSlide[] }) {
   const c = useV2Carousel(slides.length);
-  if (slides.length === 0) return <div className="pc-hero" aria-hidden="true" />;
+  if (slides.length === 0) return null;
   return (
     <div className="pc-hero" aria-label="精选活动" aria-roledescription="轮播图" {...c.rootProps}>
       {slides.map((s, j) => {

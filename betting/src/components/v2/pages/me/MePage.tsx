@@ -1,21 +1,23 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { useV2Action, useV2Surfaces, V2Wide } from '@/components/v2/common/V2Surfaces';
 import { v2Wallet } from '@/lib/v2/api';
 import { formatUsdCents } from '@/lib/money';
-import { V2_AVATAR_FILE, V2_AVATAR_SRC } from '@/components/v2/common/shellActions';
+import { V2_AVATAR_FILE, V2_AVATAR_SRC, v2MaskMoney } from '@/components/v2/common/shellActions';
 import { V2PcTitle, useV2ProfileFrame } from '../offers/OffersPage';
 import { useV2Logout } from './useV2Logout';
-import { V2_BALANCE_MASK, V2_ME_PERIODS, v2SignedUsdCents, type V2MeProfit, type V2MeVip } from './meView';
+import { V2_ME_PERIODS, v2SignedUsdCents, type V2MeProfit, type V2MeVip } from './meView';
 
 /**
  * /v2 个人中心(P4;设计稿 `templates/view-me.html` + 宽屏演示脚本 `pcProfile()`)。类名照模板原样,`data-n` 已删。
  *
  * 服务端页面给:显示名、「加入<站名>的第 N 天」整句(租户时区)、VIP 卡(VIP 中心同一口径;VIP 没开 / 取不到 = null 不画)。
  * 余额:外壳布局取的那一份(`member.balance`,`money.ts` 换算、`$` 前缀);「刷新」走 `v2Wallet` 重取;眼睛只切遮挡。
+ * 遮挡(#27,X9 · D-706):眼睛切的是**外壳**那一份 `balanceHidden`,同屏所有金额(钱包余额、实际盈亏,宽屏还有顶栏余额)一起藏 / 一起显,
+ * 显示一律经 `v2MaskMoney`;离开本页即恢复显示、刷新也恢复(沿用改前:状态原在本页、不持久化)。
  * 点击:`recover`(收回额度)与 `info/*`、`wallet-deposit` 由外壳弹「暂未开放」;本页接 `balance` · `refresh` · `period/*` ·
  * `logout`(先确认)。分享好友(`share`)由外壳接(T09b #21,与宽屏侧栏同一份,`common/shellActions.ts`)。
  *
@@ -37,10 +39,11 @@ type ViewProps = {
   name: string;
   joinNote: string;
   vip: V2MeVip | null;
+  /** 钱包余额显示串(已按遮挡处理)。 */
   balance: string;
   hidden: boolean;
   period: Period;
-  /** 当前周期「实际盈亏」的显示串(取数失败 = 「—」)。 */
+  /** 当前周期「实际盈亏」的显示串(取数失败 = 「—」;已按遮挡处理)。 */
   profit: string;
 };
 
@@ -98,7 +101,7 @@ function MeMobile({ name, joinNote, vip, balance, hidden, period, profit }: View
                     <div className="f188"><Img src="02ff7.svg" /></div>
                   </div>
                 </div>
-                <p className="f322">{hidden ? V2_BALANCE_MASK : balance}</p>
+                <p className="f322">{balance}</p>
               </div></div>
               <div className="f323">
                 <div className="f94">
@@ -239,7 +242,7 @@ function MeWide({ name, joinNote, vip, balance, hidden, period, profit }: ViewPr
             </div>
             <div className="profile-cash">
               {/* 设计稿这里叠一张画着演示金额的图(`profile-amount.svg`),真金额只做读屏文字 —— 图不搬,直接显示真金额 */}
-              <output><span>{hidden ? V2_BALANCE_MASK : balance}</span></output>
+              <output><span>{balance}</span></output>
               <button type="button" data-action="recover"><Img src="5451c.svg" className="pc-icon" />收回额度</button>
             </div>
           </div>
@@ -274,14 +277,15 @@ function MeWide({ name, joinNote, vip, balance, hidden, period, profit }: ViewPr
 
 export function MePage({ name, joinNote, vip, profit }: { name: string; joinNote: string; vip: V2MeVip | null; profit: V2MeProfit }) {
   const router = useRouter();
-  const { member, notice } = useV2Surfaces();
+  const { member, notice, balanceHidden: hidden, setBalanceHidden: setHidden } = useV2Surfaces();
   const [balance, setBalance] = useState<string>(member?.balance ?? V2_ME_PENDING);
-  const [hidden, setHidden] = useState(false);
   // 默认「今日」,两宽同一份(T09b #25:手机原先进页时三个周期都不选中)
   const [period, setPeriod] = useState<Period>('今日');
 
   useV2Logout();
   useV2Action('balance', () => setHidden((h) => !h));
+  // 离开本页恢复显示(改前遮挡状态在本页、随页面卸载丢掉;收归外壳后照旧,不把「藏着」带到别的页)
+  useEffect(() => () => setHidden(false), [setHidden]);
   useV2Action('period/', (a) => {
     const p = a.slice('period/'.length);
     const hit = V2_ME_PERIODS.find((x) => x === p);
@@ -305,7 +309,13 @@ export function MePage({ name, joinNote, vip, profit }: { name: string; joinNote
   });
 
   const cents = profit[period];
-  const props: ViewProps = { name, joinNote, vip, balance, hidden, period, profit: cents === null ? V2_ME_PENDING : v2SignedUsdCents(cents) };
+  // 先得出显示串,再统一过「隐藏余额」(#27):两处金额同一个遮挡口径
+  const shown = { balance, profit: cents === null ? V2_ME_PENDING : v2SignedUsdCents(cents) };
+  const props: ViewProps = {
+    name, joinNote, vip, hidden, period,
+    balance: v2MaskMoney(shown.balance, hidden),
+    profit: v2MaskMoney(shown.profit, hidden),
+  };
   return (
     <>
       <MeMobile {...props} />

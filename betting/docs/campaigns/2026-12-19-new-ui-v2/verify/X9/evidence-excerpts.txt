@@ -1,0 +1,80 @@
+# 摘自代理工作树 /home/user/wt/X9/betting/docs/campaigns/2026-12-19-new-ui-v2/verify/X9 的 .log(.log 不入库),每份末 4 行
+== falsify-F1.log
+# duration_ms 2241.354741
+RUN_EXIT=1
+CMP_OK
+EXIT=0
+== falsify-F2.log
+# duration_ms 2360.300846
+RUN_EXIT=1
+CMP_OK
+EXIT=0
+== falsify-F3.log
+# duration_ms 1754.899502
+RUN_EXIT=1
+CMP_OK
+EXIT=0
+== falsify-F4.log
+# duration_ms 2588.580192
+RUN_EXIT=1
+CMP_OK
+EXIT=0
+== final-docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+== final-test.log
+# skipped 2
+# todo 15
+# duration_ms 166069.269873
+EXIT=1
+== final-typecheck.log
+[重活闸] 「typecheck」排队中:前面是「单测」(merge-X10/betting,pid 25402,已跑 151s)。已等 153s,最长等 420s。
+[重活闸] 「typecheck」排队中:前面是「单测」(merge-X10/betting,pid 25402,已跑 182s)。已等 185s,最长等 420s。
+[重活闸] 等了 199s,轮到「typecheck」开跑。
+EXIT=0
+== fixture-check-x9-.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-check-x9b-.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-down-x9-.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-down-x9b-.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-up-x9-.log
+夹具已建:租户 cmxxhr0qn0000aeeukh7d03mr;操作员 x9-a@fixture.test
+token 已写入 .tmp-X9/fx-x9-.json(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+== fixture-up-x9b-.log
+夹具已建:租户 cmxxhr20m0000eknvggj6nk1a;操作员 x9b-a@fixture.test
+token 已写入 .tmp-X9/fx-x9b-.json(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+== guard-prefix-red.log
+# duration_ms 2571.108591
+RUN_EXIT=1
+CMP_BAD=0
+EXIT=0
+== seed-down.log
+x9- sessions=3 domains=1
+x9b- sessions=0 domains=1
+EXIT=0
+== seed-up.log
+seed up ok x9-:cmxxhr0qn0000aeeukh7d03mr x9b-:cmxxhr20m0000eknvggj6nk1a
+EXIT=0
+== shots-after.log
+#32 x9b 访客 1440 /v2/login → /v2/login 「庚午对照站」
+#32 x9b 访客 1440 /v2/register → /v2/register 「庚午对照站」
+console errors 2 ["http://x9.localhost:3760/v2 :: Failed to load resource: the server responded with a status of 404 (Not Found)","http://x9b.localhost:3760/v2 :: Failed to load resource: the server responded with a status of 404 (Not Found)"]
+EXIT=0
+== shots-before.log
+#32 x9b 访客 1440 /v2/login → /v2/login 「登录」
+#32 x9b 访客 1440 /v2/register → /v2/register 「注册」
+console errors 2 ["http://x9.localhost:3760/v2 :: Failed to load resource: the server responded with a status of 404 (Not Found)","http://x9b.localhost:3760/v2 :: Failed to load resource: the server responded with a status of 404 (Not Found)"]
+EXIT=0

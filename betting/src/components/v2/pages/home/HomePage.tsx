@@ -29,7 +29,7 @@ function useAwards(enabled: boolean): V2AwardsState {
 }
 
 export function HomePage({ banners, notice }: { banners: V2BannerSlide[]; notice: V2HomeNotice | null }) {
-  const { member } = useV2Surfaces();
+  const { member, balanceHidden } = useV2Surfaces();
   const loggedIn = member !== null;
   const awards = useAwards(true);
   const [awardsPaused, setAwardsPaused] = useState(false);
@@ -46,7 +46,7 @@ export function HomePage({ banners, notice }: { banners: V2BannerSlide[]; notice
 
   return (
     <>
-      <HomeMobile member={member} banners={banners} awards={awards} awardsPaused={awardsPaused} unread={unread} notice={notice} />
+      <HomeMobile member={member} banners={banners} awards={awards} awardsPaused={awardsPaused} unread={unread} notice={notice} moneyHidden={balanceHidden} />
       <V2Wide>
         <HomeWide banners={banners} awards={awards} />
       </V2Wide>

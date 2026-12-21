@@ -63,9 +63,6 @@ export function v2MeVip(a: {
   };
 }
 
-/** 余额遮挡时显示的点(设计稿 `balanceHidden ? '••••••'`)。 */
-export const V2_BALANCE_MASK = '••••••';
-
 /** 数据概览三个周期(设计稿按钮文字原样)。 */
 export const V2_ME_PERIODS = ['今日', '近3天', '近7天'] as const;
 

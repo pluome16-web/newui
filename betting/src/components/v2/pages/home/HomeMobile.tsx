@@ -6,7 +6,7 @@ import { MobileBanner, type V2BannerSlide } from './HomeBanner';
 import { useAwardsRail } from './useAwardsRail';
 import { AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, unreadBadgeText, unreadLabel, type V2AwardsState } from './awards';
 import { V2Logo } from '@/components/v2/common/V2Brand';
-import { V2_AVATAR_FILE } from '@/components/v2/common/shellActions';
+import { V2_AVATAR_FILE, v2MaskMoney } from '@/components/v2/common/shellActions';
 import type { HomeNotice } from '@/lib/homePageSpec';
 
 /** 首页公告条要的那一条公告(与旧首页 `HomeData.notice` 同一形状)。 */
@@ -17,7 +17,7 @@ export type V2HomeNotice = HomeNotice;
  *
  * **访客 / 已登录二选一只看 `member`**(外壳布局在服务端取的会话,只认本域名租户;与顶栏同一份,不另判一次)。
  * 没有搬的(写进 closing-diff-P2.md):模板顶上那条假手机状态栏里的图(`f3`,「9:41 / 信号 / 电量」;框留着)· 已登录卡上写死的 `VIP0` 角标 ·
- * APP 下载卡的示意二维码(F7)· 页脚性质的「合作伙伴」条(D-674 ②,首批不做)· 模板末尾的底栏(外壳 `Dock` 画)。
+ * APP 下载卡的示意二维码(F7;X9 #33 起连二维码那块空白方框也不画)· 页脚性质的「合作伙伴」条(D-674 ②,首批不做)· 模板末尾的底栏(外壳 `Dock` 画)。
  */
 const asset = (f: string) => `/v2/assets/${f}`;
 const Img = ({ src, className = 'f6', alt = '' }: { src: string; className?: string; alt?: string }) => (
@@ -33,6 +33,8 @@ export type HomeMobileProps = {
   unread: number;
   /** 本租户最新公告(服务端取,访客恒为 null);null = 公告条整条不渲染。 */
   notice: V2HomeNotice | null;
+  /** 外壳「隐藏余额」开着吗(#27,X9;`useV2Surfaces().balanceHidden`)。省略 = 不遮。 */
+  moneyHidden?: boolean;
 };
 
 /**
@@ -139,8 +141,8 @@ function Download({ loggedIn }: { loggedIn: boolean }) {
       <div className="f67 download-art" style={{ backgroundImage: 'linear-gradient(120.39686364324459deg, rgb(10, 186, 181) 0.74111%, rgb(41, 121, 124) 97.908%)' }}>
         <div className="f68"><div className="f69"><div className="f70"><div className="f71" style={{ maskImage: `url("${asset('7bb7c.webp')}")` }} /></div></div></div>
         {loggedIn ? null : dl}
-        {/* 二维码:设计稿是示意图(F7),没有真实下载地址前框留着、不放图 */}
-        <div className="f75"><div className="f76"><div className="f77" /></div></div>
+        {/* 二维码位(`f75>f76>f77`):设计稿是示意图(F7),没有真实下载地址 → 整块不画(X9 #33 · D-706:原先留的空白方框像缺图)。
+            它是绝对定位,拿掉不挪动卡里别的东西;将来有真实二维码时按设计稿类名放回 */}
         <div className="f79"><div className="f80"><Img src="ed3ec.svg" className="f22" /></div></div>
         <div className="f81"><div className="f82" style={{ maskImage: `url("${asset('24b82.svg')}")` }}><Img src="f55e8.webp" className="f12" /></div></div>
         <div className="f83"><div className="f84"><Img src="f55e8.webp" className="f85" /></div></div>
@@ -167,7 +169,7 @@ function GuestPanel() {
   );
 }
 
-function MemberPanel({ member }: { member: NonNullable<V2Member> }) {
+function MemberPanel({ member, moneyHidden }: { member: NonNullable<V2Member>; moneyHidden: boolean }) {
   return (
     <div className="f139">
       <div className="f140" data-action="account" role="button" tabIndex={0} aria-label="查看个人中心">
@@ -179,7 +181,7 @@ function MemberPanel({ member }: { member: NonNullable<V2Member> }) {
         </div>
         <div className="f150">
           <div className="f151"><p className="f14" style={{ lineHeight: '34.0px' }}>{member.username}</p></div>
-          <div className="f152"><p className="f14" style={{ lineHeight: '32.0px' }}>{member.balance ?? '—'}</p></div>
+          <div className="f152"><p className="f14" style={{ lineHeight: '32.0px' }}>{v2MaskMoney(member.balance ?? '—', moneyHidden)}</p></div>
         </div>
       </div>
       <div className="f153">
@@ -214,7 +216,7 @@ function MessageEntry({ unread }: { unread: number }) {
   );
 }
 
-export function HomeMobile({ member, banners, awards, awardsPaused, unread, notice }: HomeMobileProps) {
+export function HomeMobile({ member, banners, awards, awardsPaused, unread, notice, moneyHidden = false }: HomeMobileProps) {
   const loggedIn = member !== null;
   return (
     <div className={`${loggedIn ? 'f129' : 'f0'} board home-board`} data-screen={loggedIn ? 'home' : 'guest'}>
@@ -234,7 +236,7 @@ export function HomeMobile({ member, banners, awards, awardsPaused, unread, noti
           <MobileBanner slides={banners} />
           {notice ? <Notice notice={notice} /> : null}
         </div>
-        {member ? <MemberPanel member={member} /> : <GuestPanel />}
+        {member ? <MemberPanel member={member} moneyHidden={moneyHidden} /> : <GuestPanel />}
         <Awards awards={awards} paused={awardsPaused} />
         <Categories />
         <Download loggedIn={loggedIn} />

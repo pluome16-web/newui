@@ -47,10 +47,11 @@
 | 动作 | 谁处理 | 行为 |
 |---|---|---|
 | `info/<名称>`(18 种,`src/lib/v2/comingSoon.ts`) | 外壳,**页面不能覆盖** | 弹层:标题 = 名称,正文「暂未开放」,按钮「知道了」 |
-| `deposit` / `wallet-deposit` | 外壳 | 同上,标题「充值」(第二批才做,PRD §3.1) |
+| `deposit` / `wallet-deposit` | 外壳 | 已登录:同上,标题「充值」(第二批才做,PRD §3.1);**访客**:与 `account` 同口径,直接跳 `/v2/login?next=<当前页>`,登录后回原处(X9 #20 · D-706,`common/shellActions.ts` 的 `v2GuestDepositHref`,在分派第一步判) |
 | `home` · `offers` · `login` · `register` · `games/<类>` | 外壳 | 跳 `/v2`、`/v2/offers`、`/v2/login`、`/v2/register`、`/v2/games/<类>` |
 | `account` | 外壳 | 已登录 `/v2/me`;未登录 `/v2/login?next=%2Fv2%2Fme` |
 | `panel-close` | 外壳 | 关弹层(点遮罩、Esc 同效) |
+| `balance`(眼睛「隐藏余额」) | **「我的」页**注册,切的是**外壳**那一份 `useV2Surfaces().balanceHidden`(X9 #27 · D-706) | 同屏所有玩家自己的金额(宽屏顶栏余额、钱包余额、实际盈亏、首页用户卡余额)一起藏 / 一起显,显示一律经 `v2MaskMoney`(`common/shellActions.ts`,遮挡的点只此一份);不持久化,离开「我的」页 / 刷新即恢复显示。新页面要画玩家余额:读 `balanceHidden` 并过 `v2MaskMoney`,不许直接画 `member.balance` |
 | `share`(分享好友) | 外壳,**页面不能覆盖**(T09b) | 复制 `location.origin + '/v2'`,提示「已复制本站地址…」;侧栏与「我的」页同一份(`common/shellActions.ts` 的 `v2Share`) |
 | `search`(没有页面接时) | 外壳兜底(T09b) | 进 `/v2/games/slots?search=1`,大厅挂载时自动开搜索面板并摘掉参数;大厅里由大厅自己接、就地开 |
 | 其余(大厅里的 `search`、`vendor/*`、`offer-detail/*`、`period/*`、`balance`、`logout` …) | **页面自己** | `useV2Action('search', fn)`;前缀用 `'vendor/'` |
@@ -126,6 +127,7 @@ export default async function V2OffersPage() {
 - 首页横幅、优惠列表的真实取数实现(P2 / P4,按 `data-map.md`)。
 - `search`(搜游戏)、`logout`(退出确认)的点击:分别归 P3 / P4,`useV2Action` 注册。`share`(分享好友)T09b 起收归外壳(侧栏在任何页都要能分享)。
 - 宽屏页头「‹」(`V2PcTitle`)按外壳 `canGoBack()` 判:身后没有站内页(新标签直开、从站外进来)回 `/v2`,不 `history.back()`(T09b)。
+- 浏览器标签页标题(X9 #32 · D-706):`/v2` 下的 `page.tsx` / `layout.tsx` **不写** `metadata` / `generateMetadata`,一律沿用根布局的 `playerSiteMeta(本租户品牌名)`(首页 / 大厅原来就是这样);`test/v2HandsOnX9.test.ts`「#32」逐个文件钉。
 - 弹层拖拽条只属于手机底部弹层:宽屏(`#app.pc-app`)在 `shell.css` 一处去掉,弹层内容不各自判(T09b)。
 - 「收回额度」:等 PO。
 - 页脚(牌照 / 合作方 / 版权)与内嵌字体:等 PO(HS2-③)。

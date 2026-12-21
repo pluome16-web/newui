@@ -10,7 +10,7 @@ import { OffersPage } from '@/components/v2/pages/offers/OffersPage';
 import '@/components/v2/pages/offers/offers.css';
 
 export const dynamic = 'force-dynamic'; // 个人态(已参与 / 可报名)跟会话走
-export const metadata = { title: '优惠' };
+// 不写 metadata:标签页标题沿用根布局 `generateMetadata` → `playerSiteMeta(本租户品牌名)`(X9 #32 · D-706,与首页 / 大厅同一份)。
 
 // /v2 优惠页(P4;设计稿 offers 视图 + 宽屏 `pcOffers()`)。第一句调开关闸(理由见 `../gate.ts`)。
 //

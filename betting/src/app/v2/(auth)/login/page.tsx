@@ -9,7 +9,7 @@ import { loadV2BannerSlides } from '@/components/v2/pages/home/homeBanners';
 import '@/components/v2/pages/home/home.css';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '登录' };
+// 不写 metadata:标签页标题沿用根布局 `generateMetadata` → `playerSiteMeta(本租户品牌名)`(X9 #32 · D-706,与首页 / 大厅同一份)。
 
 // /v2 登录页(P1)。已登录 → 服务端直接回 `?next=`(过 safeV2Next,只认 /v2 开头);未登录 → 登录表单。
 // 宽屏时背后是首页宽屏视图(T02c,设计稿 `pcAuth()`;横幅与首页同一份取数),手机不渲染它。

@@ -158,12 +158,16 @@ test('横幅:整图、点击去处用横幅自己的链接;没配链接(#)不可
   assert.ok(!single.includes('banner-dot'), '只有一张还画了圆点');
 });
 
-test('横幅(宽屏):桌面图;没有横幅时留空框保住两栏版面', () => {
+// 勘误(X9 · D-706,走查 #7):原判定「没有横幅时宽屏留一个空框保住两栏版面」(D-670 P2 #11)被 PO 推翻 ——
+// 实机上是首页左上一块约 790×290 的空框,与后台 Banner 页「一条都没有时不显示」打架。改为**不画横幅框**,
+// 右侧两张卡改成同一行等比铺满(收拢样式的断言在 test/v2HandsOnX9.test.ts「#7」两条)。
+test('横幅(宽屏):桌面图;没有横幅时不画横幅框(D-706 推翻「留空框」)', () => {
   const html = renderToStaticMarkup(createElement(HomeWide, { banners: [{ href: 'https://example.com/x', mobile: '/m', desk: '/d1' }], awards: { kind: 'loading' } }));
   assert.match(html, /<a class="pc-slide"[^>]*href="https:\/\/example.com\/x"/);
   assert.ok(html.includes('src="/d1"'));
   const empty = renderToStaticMarkup(createElement(HomeWide, { banners: [], awards: { kind: 'loading' } }));
-  assert.match(empty, /<div class="pc-hero" aria-hidden="true"><\/div>/);
+  assert.ok(!empty.includes('pc-hero'), '#7 没有横幅时宽屏首页还留着横幅空框(D-706:一条都没有时不显示)');
+  assert.match(empty, /<div class="pc-feature-rail"[^>]*>[\s\S]*?class="pc-promo"[\s\S]*?class="pc-download"/, '#7 拿掉横幅框时把右侧两张卡也带走了');
 });
 
 // ── 六个分类入口 ───────────────────────────────────────────────────────────
@@ -376,7 +380,10 @@ test('字号下限:设计稿里渲染不到 12px 的两处(未读数 / 宽屏下
   assert.ok(!html.includes('class="f13"'), '顶栏口号(设计稿那家的品牌)又渲染了');
   assert.match(html, /<div class="f136 unread-badge">[\s\S]*?<p class="f138"[^>]*>2<\/p>/);
   const wide = renderToStaticMarkup(createElement(HomeWide, { banners: [], awards: { kind: 'loading' } }));
-  assert.match(wide, /<div class="pc-feature-rail">[\s\S]*?<button type="button" class="pc-download"[^>]*><strong>APP下载<\/strong><small>/);
+  // 勘误(X9 #7 · D-706):原写 `<div class="pc-feature-rail">`(右栏开标签不许带任何属性)。它要钉的是「`.pc-feature-rail … .pc-download small`
+  // 这条字号规则对得上元素」—— 与右栏标签上有没有属性无关;没有横幅时右栏带一段收拢用的行内样式(两张卡改同一行),规则照样命中,
+  // 原写法在这里红是红错了。只放开右栏开标签的属性,结构要求(右栏里的下载卡、标题、小字)不变。
+  assert.match(wide, /<div class="pc-feature-rail"[^>]*>[\s\S]*?<button type="button" class="pc-download"[^>]*><strong>APP下载<\/strong><small>/);
 });
 
 // ── 公告条(T09a,走查第 10 条:原来写死「欢迎光临W国际……」)──────────────────────
