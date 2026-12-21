@@ -14,6 +14,7 @@
 
 删除走的是生成脚本本身:改 `scripts/v2-assets.mjs` 的 `EXCLUDE` 后重跑
 `npm run v2:assets -- --src .tmp-X20/design-source`(`v2-assets-run.log`:排除 141 = 原 20 + 新 121;落地 107 个;本次写 0 · 删 121 —— 其余 107 个字节没变)。
+样式管线 `scripts/v2-styles.mjs` 也读这张排除表(设计稿样式引用了被排除的素材会直接报错):重跑到 `.tmp-X20/w2-regen.css`,`v2-styles-run.log` EXIT=0,与入库的 `src/components/v2/w2.css` `cmp` 逐字节一致 —— 新排除的 121 个没有一个被设计稿样式引用。
 
 ## 2. 清单怎么算的(自己重算,与验收那 129 个逐项对比)
 
