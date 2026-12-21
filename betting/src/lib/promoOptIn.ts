@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from './prisma';
 import { DomainError } from './domainError';
-import { parseRuleSpec } from './promoRules';
+import { parseRuleSpec, windowEnded } from './promoRules';
 import { requiresOptIn } from './promoOptInSpec';
 import type { Prisma, PrismaClient } from '@prisma/client';
 
@@ -132,8 +132,37 @@ export async function enroll(
 }
 
 /**
+ * 玩家自己报名前的核对(无 IO):这条活动此刻能不能报名。`null` = 能;否则是**给玩家看的**拒绝原因。
+ *
+ * 抽成纯函数是为了让守卫能喂 `parseRuleSpec` 解析过的真实配置与真实时刻跑断言,
+ * 而不是 grep 源码(纪律 ②ˣ)。取数(按租户查规则)仍在 `enrollSelf` 里。
+ */
+export function enrollSelfRefusal(rule: { status: string; spec: unknown }, now: Date): string | null {
+  // ② **必须是生效中的活动**。给草稿 / 已暂停 / 已结束的活动报名没有任何意义,
+  //    而它会在报名表里留下一行看起来「已参与」的假象,玩家页据此显示「已参与」。
+  if (rule.status !== 'ACTIVE') return '活动当前不可参与';
+
+  // ③ **这条活动真的要求报名**。不要求报名的活动本来就自动命中,给它造一行报名记录
+  //    是纯噪音;更糟的是运营以后把 `optIn` 加上时,这批人会凭一个当时毫无含义的
+  //    时间戳被当成「早就报过名」。
+  const parsed = parseRuleSpec(rule.spec);
+  if (!parsed.ok || !requiresOptIn(parsed.spec)) {
+    return '这个活动不需要参与,符合条件会自动发放';
+  }
+
+  // ④ **报名窗口没结束**(2026-12-21,X14 · PO D-712)。「结束」= 停止报名(PO D-673 ⑤)。
+  //    没有任何进程会把过期活动自动改成 ENDED,所以时间到了之后 `status` 往往还是 ACTIVE ——
+  //    第②道拦不住,玩家页早已把卡片下线,而直接打接口仍能报上名。
+  //    ⚠️ **判定只许这一份**:复用玩家页下线卡片的 `windowEnded`(`promoRules.ts`)(绝对时刻比较,与时区无关),
+  //    不在这里另写一句比较 —— 两边各写一句的形态是页面说结束了、接口说还开着。
+  //    截止核对在落库之前:截止后已报过名的人再点同样拒绝,与运营点「结束」后再点同一处理;不动已有报名行。
+  if (windowEnded(parsed.spec, now)) return '活动已结束,不能再参与';
+  return null;
+}
+
+/**
  * 玩家自己报名:`tenantId` / `userId` 都来自会话,**不信任何传参**(隔离铁律)。
- * 传进来的只有 `ruleId`,而它要经下面三道核对才算数。
+ * 传进来的只有 `ruleId`,而它要经下面几道核对才算数。
  */
 export async function enrollSelf(a: {
   tenantId: string;
@@ -148,17 +177,9 @@ export async function enrollSelf(a: {
   });
   if (!rule) throw new PromoOptInError('活动不存在');
 
-  // ② **必须是生效中的活动**。给草稿 / 已暂停 / 已结束的活动报名没有任何意义,
-  //    而它会在报名表里留下一行看起来「已参与」的假象,玩家页据此显示「已参与」。
-  if (rule.status !== 'ACTIVE') throw new PromoOptInError('活动当前不可参与');
+  const now = new Date();
+  const refusal = enrollSelfRefusal(rule, now);
+  if (refusal) throw new PromoOptInError(refusal);
 
-  // ③ **这条活动真的要求报名**。不要求报名的活动本来就自动命中,给它造一行报名记录
-  //    是纯噪音;更糟的是运营以后把 `optIn` 加上时,这批人会凭一个当时毫无含义的
-  //    时间戳被当成「早就报过名」。
-  const parsed = parseRuleSpec(rule.spec);
-  if (!parsed.ok || !requiresOptIn(parsed.spec)) {
-    throw new PromoOptInError('这个活动不需要参与,符合条件会自动发放');
-  }
-
-  return enroll(prisma, a);
+  return enroll(prisma, { ...a, at: now });
 }

@@ -2,7 +2,7 @@ import { inSchedule } from './promoDailyWindow';
 import 'server-only';
 import type { PromoRule } from '@prisma/client';
 import { prisma } from './prisma';
-import { parseRuleSpec, amountFor, gamesFromConditions, ACCOUNT_TRIGGER_EVENTS, type RuleSpec, type TriggerEvent } from './promoRules';
+import { parseRuleSpec, amountFor, gamesFromConditions, ACCOUNT_TRIGGER_EVENTS, windowEnded, type RuleSpec, type TriggerEvent } from './promoRules';
 import { MECHANICS, windowKeyOf } from './promoProgress';
 import { netLossByUser, netDepositByUser } from './cashback';
 import { periodStartUtc, type LimitPeriod } from './promoLimitPeriods';
@@ -234,19 +234,9 @@ function specTerms(spec: RuleSpec) {
   return { percent, maxBonusCents, cash: true, tiers, ladderPercents, wageringMultiplier: null, expiryDays: null };
 }
 
-/** 时间窗是否已过。
- *
- *  **这是「已结束」的第二个来源,也是更常见的那个**:没有任何进程会把过期的规则自动
- *  改成 ENDED,所以时间到了之后它的 `status` 往往还是 ACTIVE。只按状态筛会让"上周就
- *  该下架的活动"继续挂在玩家页上 —— 而它此刻连钱都不发了(执行器按 window 判,不按
- *  status)。**展示面与发放面必须同一个判据。**
- *
- *  第一个来源(运营显式点「结束」)由查询的 `status: 'ACTIVE'` 负责,不在这里重复判 ——
- *  写成两处都判会让两边都拆得掉却仍然绿,那种"守卫"只是注释(见 change-discipline ②′)。 */
-function windowEnded(spec: RuleSpec, now: Date): boolean {
-  const endsAt = spec.window.endsAt ? new Date(spec.window.endsAt) : null;
-  return endsAt != null && endsAt < now;
-}
+/* 时间窗是否已过 → `windowEnded`,定义在 `promoRules.ts`(2026-12-21 X14 原样搬过去,行为未改):
+ * 报名接口 `promoOptIn` 也要用这一份,而 `promoOptIn` 被本文件引用 —— 留在这里会成环(实测环会让
+ * deposits 一族模块初始化顺序错乱、整文件测试加载失败)。说明见那边的注释。 */
 
 /**
  * 触发事件 → 玩家要做的那个动作。**这是「去充值」还是「去下注」的唯一判据**,
