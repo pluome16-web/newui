@@ -1,12 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../src/lib/prisma';
-import { contentHashOf, parseRuleSpec } from '../src/lib/promoRules';
-import { previousPeriodTz } from '../src/lib/cashbackPeriods';
+import { contentHashOf, parseRuleSpec, windowEnded, windowNotStarted } from '../src/lib/promoRules';
+import { previousPeriodTz, tenantDayKey } from '../src/lib/cashbackPeriods';
 import {
   selfApplyQuote, applySelf, submitApplicationApproval, executeApprovedApplication,
 } from '../src/lib/promoApplications';
+import { applicationWindowRefusal } from '../src/lib/promoApplicationExec';
+import { regionFrom, fnBody } from './sliceAt';
 
 // 申请制活动(周期结算 + 玩家申请 + 运营审批)的**时间窗闸**守卫(2026-12-21,战役 new-ui-v2 X17 · PO D-716 Q13=A)。
 //
@@ -23,25 +27,14 @@ import {
 //   · 窗口**内**:入口必须**碰到陷阱**(= 闸放行了,继续往下走)—— 在陷阱之前就被拒 = 闸把正常的也拦了。
 // 两个方向各一条,四个入口各一条(纪律 ②⁷:一条断言盖多个落点,少一个照样绿)。
 //
-// ── 状态:窗口外那一半在当前代码上是红的(第一段只复现、不改产品代码)──────────────
-// 按任务卡,本段提交时窗口外四条以 `{ todo }` 形式进全量,且**不执行断言**(否则全量多出 `not ok … # TODO`)。
-// **第二段(PRD 批后改代码)转绿**:删掉下面 `PENDING_STAGE2` 那一行(或改成 null),四条即按普通测试跑。
-// 证明它们此刻确实是红的:`X17_WINDOW_GUARD=run npx tsx --test test/promoApplicationWindow.test.ts`
-// (该开关让四条去掉 todo、真跑断言;日志见 verify/X17/guard-red.log)。
-//
-// ── 刻意不在这里判的(等 PO 在 PRD §-1 选)──────────────────────────────────
-// 「此刻已过截止、但被申请的那一期在窗口内」「截止前已提交、截止后才批」「积木台把结束日存成 23:59:59.999,
-// 最后一期的周期终点比截止晚 1ms」—— 这三种在两种口径下结论不同,夹具一律避开:
-// 窗口外用例 = 此刻已过截止 **且** 被申请的那一期整期在截止之后;窗口内用例 = 截止在 30 天后。
-// 口径定了之后在第二段补(下方三条 `test.todo` 占位)。
-
-const PENDING_STAGE2: string | null = '第二段转绿:X17 PRD(docs/prd/2026-12-21-promo-application-window.md)批后改代码';
-const RUN_RED = process.env.X17_WINDOW_GUARD === 'run';
-/** 窗口外那一半:第二段之前以 todo 登记、不执行;`X17_WINDOW_GUARD=run` 时按普通测试跑(用来证明它是红的)。 */
-function stage2(name: string, fn: () => Promise<void>) {
-  if (PENDING_STAGE2 && !RUN_RED) test(name, { todo: PENDING_STAGE2 }, () => {});
-  else test(name, fn);
-}
+// ── 第二段(X17b,PRD 已批 D-724)──────────────────────────────────────────────
+// 第一段把窗口外四条挂成 todo(当时红,日志 verify/X17/guard-red.log);第二段改代码后转成普通测试
+// (改代码前在新基线上复跑仍是四条红,verify/X17b/guard-before-red.log)。
+// 口径按 PO 答复:「过期」按**被申请的那一期**判 —— T = 那一期的终点,`windowEnded(spec, T) ||
+// windowNotStarted(spec, T)` 即不在窗口内,与定时结算(`promoSweepExecutor` 的 `asOf = batch.end`)逐字同一句
+// (Q3a = B);截止前提交、截止后才批的,看那一期在不在窗口内,与何时批无关(Q3c);开始前那一侧也判(Q1(b));
+// 周期键反解不出 → 拒(Q5 fail-closed)。原三条 todo 改成了 ⑥⑦⑧ 的真测试,另加 ⑨ 对拍、⑩ fail-closed、⑪ 源码守卫。
+// ①–④ 的夹具(截止在 30 天前,被申请的那一期整期在截止之后)在任何口径下都该拒,保持不动。
 
 // ── 夹具 ────────────────────────────────────────────────────────────────────
 const TENANT = 't-x17';
@@ -56,10 +49,10 @@ class PastGate extends Error {
   constructor(readonly where: string) { super(`越过时间窗闸,走到了 ${where}`); }
 }
 
-function sweepSpec(endsAt: string | null) {
+function sweepSpec(endsAt: string | null, startsAt: string = new Date(Date.now() - 120 * DAY).toISOString()) {
   const spec = {
     trigger: { kind: 'sweep', population: 'netLoss', period: 'DAILY' },
-    window: { startsAt: new Date(Date.now() - 120 * DAY).toISOString(), endsAt },
+    window: { startsAt, endsAt },
     conditions: [],
     actions: [{ type: 'creditCash', amount: { kind: 'percentOf', of: 'event.usdCents', percent: 10, capCents: '1000000' }, params: {} }],
     limits: {},
@@ -77,16 +70,16 @@ const EXPIRED = () => new Date(Date.now() - 30 * DAY).toISOString();
 /** 窗口内:截止在 30 天后 —— 两种口径都该放。 */
 const OPEN = () => new Date(Date.now() + 30 * DAY).toISOString();
 
-function ruleRow(endsAt: string) {
-  const { raw } = sweepSpec(endsAt);
+function ruleRow(endsAt: string, startsAt?: string) {
+  const { raw } = sweepSpec(endsAt, startsAt);
   return {
     id: RULE, tenantId: TENANT, spec: raw, triggerKind: 'SWEEP', status: 'ACTIVE', version: 1,
     contentHash: contentHashOf(raw), displayName: 'X17 守卫夹具', sourceCampaignId: null, priority: 100,
   };
 }
 
-function applicationRow(status: 'PENDING' | 'SUBMITTED') {
-  const { key } = previousPeriodTz('DAILY', new Date(), TZ);
+function applicationRow(status: 'PENDING' | 'SUBMITTED', periodKey?: string) {
+  const key = periodKey ?? previousPeriodTz('DAILY', new Date(), TZ).key;
   return {
     id: APP, tenantId: TENANT, userId: USER, ruleId: RULE, origin: 'PLAYER', status,
     sourceRef: `${key}:${USER}`, periodKey: key, amountCents: 10_000n, basisCents: 100_000n,
@@ -176,7 +169,7 @@ async function run(rule: ReturnType<typeof ruleRow> | null, app: ReturnType<type
 }
 
 const show = (o: Outcome) => JSON.stringify(o, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
-/** 拒绝文案要让人看得懂是「活动结束了」—— 具体措辞 PO 在 PRD §-1 第 3d 问定,这里只钉「说得出是结束 / 截止」。 */
+/** 拒绝文案要让人看得懂是「活动结束了」—— 确切措辞(PO 3d = A)在 ⑥⑦ 逐字钉,这里只钉「说得出是结束 / 截止」。 */
 const ENDED = /结束|截止/;
 
 // ── 四个入口 × 两个方向 ─────────────────────────────────────────────────────
@@ -188,7 +181,7 @@ const apply = () => applySelf({ tenantId: TENANT, userId: USER, ruleId: RULE });
 const submit = () => submitApplicationApproval({ tenantId: TENANT, applicationId: APP, operatorId: 'op-1', operatorLabel: 'op1@x17' });
 const exec = () => executeApprovedApplication({ tenantId: TENANT, applicationId: APP, amountCents: 10_000n });
 
-stage2('① 过期后报价必须不给钱:selfApplyQuote 在算钱之前就判出「活动已结束」', async () => {
+test('① 过期后报价必须不给钱:selfApplyQuote 在算钱之前就判出「活动已结束」', async () => {
   const o = await run(ruleRow(EXPIRED()), null, quote(EXPIRED()));
   assert.notEqual(o.kind, 'pastGate', `过期后报价仍放行:selfApplyQuote 越过时间窗走到了算钱那一步(${show(o)})`);
   if (o.kind === 'returned') {
@@ -200,19 +193,19 @@ stage2('① 过期后报价必须不给钱:selfApplyQuote 在算钱之前就判�
   }
 });
 
-stage2('② 过期后玩家申请必须被拒:applySelf 不许落申请单', async () => {
+test('② 过期后玩家申请必须被拒:applySelf 不许落申请单', async () => {
   const o = await run(ruleRow(EXPIRED()), null, apply);
   assert.equal(o.kind, 'refused', `过期后申请仍放行:applySelf 没有按时间窗拒绝(${show(o)})`);
   assert.match((o as { message: string }).message, ENDED, `过期后申请的拒绝原因没说「结束 / 截止」:${show(o)}`);
 });
 
-stage2('③ 过期后运营提交审批必须被拒:submitApplicationApproval 不许把这笔送进审批闸', async () => {
+test('③ 过期后运营提交审批必须被拒:submitApplicationApproval 不许把这笔送进审批闸', async () => {
   const o = await run(ruleRow(EXPIRED()), applicationRow('PENDING'), submit);
   assert.equal(o.kind, 'refused', `过期后提交审批仍放行:submitApplicationApproval 没有按时间窗拒绝(${show(o)})`);
   assert.match((o as { message: string }).message, ENDED, `过期后提交审批的拒绝原因没说「结束 / 截止」:${show(o)}`);
 });
 
-stage2('④ 过期后审批执行必须不发钱:executeApprovedApplication 在发放之前按时间窗拒绝', async () => {
+test('④ 过期后审批执行必须不发钱:executeApprovedApplication 在发放之前按时间窗拒绝', async () => {
   const o = await run(ruleRow(EXPIRED()), applicationRow('SUBMITTED'), exec);
   assert.equal(o.kind, 'refused', `过期后审批执行仍放行:executeApprovedApplication 没有按时间窗拒绝,会走到发钱(${show(o)})`);
   assert.match((o as { message: string }).message, ENDED, `过期后审批执行的拒绝原因没说「结束 / 截止」:${show(o)}`);
@@ -250,7 +243,181 @@ test('⑤ 替身自证:别的租户查不到活动 / 申请单(承重入参是 i
   assert.deepEqual(c, { kind: 'refused', message: '申请不存在' });
 });
 
-// 口径待 PO 定(PRD §-1 第 3a / 3c / 3b 问),第二段按选定口径补断言。
-test.todo('⑥ 待 PO 定口径(3a):此刻已过截止、被申请的那一期整期在窗口内(玩家迟来申请最后一期)');
-test.todo('⑦ 待 PO 定口径(3c):截止前已提交审批、截止后才批准执行');
-test.todo('⑧ 待 PO 定口径(3b):积木台结束日 = 23:59:59.999,最后一期的周期终点比截止晚 1ms');
+// ── 口径用例(PO D-724)──────────────────────────────────────────────────────────
+// 夹具日期一律从**同一个周期对象**派生(截止 = 那一期终点 ± 1ms 之类),互相之间的约束不随日历漂
+// (change-discipline「时钟 = 此刻」:从 Date.now() 派生两个有约束的日期,要问月末 / 周末还成不成立)。
+const PLAYER_ENDED = '活动已结束,不能再申请';
+const PLAYER_NOT_STARTED = '活动尚未开始,不能申请';
+const iso = (d: Date) => d.toISOString();
+const plus = (d: Date, ms: number) => new Date(d.getTime() + ms);
+const opEnded = (endsAt: string, key: string) =>
+  `活动已于 ${tenantDayKey(new Date(endsAt), TZ)} 结束,这一期(${key.slice(2)})不在活动时间内,不发放`;
+const opNotStarted = (startsAt: string, key: string) =>
+  `活动于 ${tenantDayKey(new Date(startsAt), TZ)} 开始,这一期(${key.slice(2)})在活动开始之前,不在活动时间内,不发放`;
+/** 一段整期在过去的「那一期」(10 天前那天)—— 提交审批 / 审批执行用它的键,此刻必然已过它的终点。 */
+const pastPeriod = () => previousPeriodTz('DAILY', new Date(Date.now() - 10 * DAY), TZ);
+/** 报价:显式喂「此刻」—— 报价按 `now` 取上一期,所以「此刻」与「那一期」能被同时钉死。 */
+const quoteAt = (now: Date, endsAt: string, startsAt?: string) => () => {
+  const { spec } = sweepSpec(endsAt, startsAt);
+  return selfApplyQuote({ tenantId: TENANT, userId: USER, rule: { id: RULE }, spec, now });
+};
+
+test('⑥ 口径 3a = B:此刻已过截止、被申请的那一期整期在窗口内 → 报价照常放行;截止早 1ms → 拒(按那一期判,不按此刻)', async () => {
+  const p = previousPeriodTz('DAILY', new Date(), TZ); // 「昨天」那一期
+  const now = plus(p.end, 3_600_000);                    // 租户时区的今天 01:00
+  assert.equal(previousPeriodTz('DAILY', now, TZ).key, p.key, '夹具自检:报价在这一刻算的必须是这一期');
+  const endsAt = iso(p.end);                             // 截止 = 那一期终点(截止那一毫秒算期内)
+  assert.ok(new Date(endsAt) < now, '夹具自检:此刻必须已过截止');
+  const inside = await run(ruleRow(endsAt), null, quoteAt(now, endsAt));
+  assert.equal(inside.kind, 'pastGate', `此刻已过截止、但那一期在窗口内 —— 报价被拦了(口径成了「按此刻」,与定时结算不一致):${show(inside)}`);
+
+  const endsAtEarly = iso(plus(p.end, -1));
+  const outside = await run(ruleRow(endsAtEarly), null, quoteAt(now, endsAtEarly));
+  assert.equal(outside.kind, 'returned', `那一期终点晚于截止 1ms 仍放行:${show(outside)}`);
+  const q = (outside as { value: { amountCents: bigint; blockReason: string | null } }).value;
+  assert.equal(q.amountCents, 0n);
+  assert.equal(q.blockReason, PLAYER_ENDED, `玩家文案不是 PO 定的那句(Q3d = A):${show(outside)}`);
+});
+
+test('⑦ 口径 3c(随 3a = B):截止后才批 —— 那一期在窗口内就照发,不在就拒;提交审批同一条线', async () => {
+  const p = pastPeriod();
+  const endsAt = iso(p.end); // 截止 = 那一期终点:那一期在窗口内,而此刻(批准这一刻)早已过截止
+  assert.ok(new Date(endsAt) < new Date(), '夹具自检:批准这一刻必须已过截止');
+  const e1 = await run(ruleRow(endsAt), applicationRow('SUBMITTED', p.key), exec);
+  assert.equal(e1.kind, 'pastGate', `截止前那一期、截止后才批 → 应照发(走到风控复查),却被拦了:${show(e1)}`);
+  const s1 = await run(ruleRow(endsAt), applicationRow('PENDING', p.key), submit);
+  assert.equal(s1.kind, 'pastGate', `截止前那一期、截止后才提交审批 → 应放行,却被拦了:${show(s1)}`);
+  assert.match((s1 as { where: string }).where, /^approvalRequest\./);
+
+  const endsAtEarly = iso(plus(p.end, -1));
+  const e2 = await run(ruleRow(endsAtEarly), applicationRow('SUBMITTED', p.key), exec);
+  assert.deepEqual(e2, { kind: 'refused', message: opEnded(endsAtEarly, p.key) }, `那一期终点晚于截止,审批执行没按运营文案拒:${show(e2)}`);
+  const s2 = await run(ruleRow(endsAtEarly), applicationRow('PENDING', p.key), submit);
+  assert.deepEqual(s2, { kind: 'refused', message: opEnded(endsAtEarly, p.key) }, `那一期终点晚于截止,提交审批没按运营文案拒:${show(s2)}`);
+});
+
+test('⑧ 口径 3b(本单不动):积木台结束日 = 23:59:59.999 → 最后一期两条路都不发;截止 / 起点 ±1ms 边界', async () => {
+  const p = pastPeriod();
+  // 积木台存法:结束日那天 23:59:59.999(租户时区)= 那一期终点前 1ms。
+  const builderEnd = iso(plus(p.end, -1));
+  assert.equal(tenantDayKey(new Date(builderEnd), TZ), p.key.slice(2), '夹具自检:积木台结束日就是这一期那天');
+  const { spec } = sweepSpec(builderEnd);
+  assert.equal(windowEnded(spec, p.end), true, '定时结算那一侧(asOf = 那一期终点)对最后一期也是「已结束」—— 两条路结论一致');
+  const e = await run(ruleRow(builderEnd), applicationRow('SUBMITTED', p.key), exec);
+  assert.equal(e.kind, 'refused', `积木台最后一期,审批执行放行了 —— 与定时结算不一致:${show(e)}`);
+
+  // 结束一侧:endsAt == T 算期内,早 1ms 算期外(与 windowEnded 同方向,上面 ⑦ 已各跑一次);
+  // 开始一侧:startsAt == T 算期内(`startsAt > T` 才算未开始),晚 1ms 算期外。
+  const open = OPEN();
+  const atT = await run(ruleRow(open, iso(p.end)), applicationRow('SUBMITTED', p.key), exec);
+  assert.equal(atT.kind, 'pastGate', `起点 == 那一期终点应算期内:${show(atT)}`);
+  const late = iso(plus(p.end, 1));
+  const afterT = await run(ruleRow(open, late), applicationRow('SUBMITTED', p.key), exec);
+  assert.deepEqual(afterT, { kind: 'refused', message: opNotStarted(late, p.key) }, `起点晚于那一期终点 1ms,审批执行没按运营文案拒:${show(afterT)}`);
+  const subAfter = await run(ruleRow(open, late), applicationRow('PENDING', p.key), submit);
+  assert.deepEqual(subAfter, { kind: 'refused', message: opNotStarted(late, p.key) }, `起点晚于那一期终点 1ms,提交审批没拒:${show(subAfter)}`);
+
+  // 开始前那一侧的报价:活动今天 00:30 才开始,玩家 01:00 来申请「昨天」那一期 → 拒,给玩家文案。
+  const y = previousPeriodTz('DAILY', new Date(), TZ);
+  const now = plus(y.end, 3_600_000);
+  const q = await run(ruleRow(open, iso(plus(y.end, 1_800_000))), null, quoteAt(now, open, iso(plus(y.end, 1_800_000))));
+  assert.equal(q.kind, 'returned', `开始前那一期报价仍放行:${show(q)}`);
+  const v = (q as { value: { amountCents: bigint; blockReason: string | null } }).value;
+  assert.equal(v.amountCents, 0n);
+  assert.equal(v.blockReason, PLAYER_NOT_STARTED, `开始前那一期报价的玩家文案不对:${show(q)}`);
+});
+
+test('⑨ 对拍:申请这条路(周期键反解)与定时结算(那一期终点)逐期结论一致 —— 一串截止 × 一串周期 × 三种时区', () => {
+  let inside = 0; let outside = 0;
+  for (const tz of [480, 0, -300]) {
+    for (const period of ['DAILY', 'WEEKLY', 'MONTHLY'] as const) {
+      for (const anchor of ['2026-12-21T10:00:00Z', '2027-01-02T03:00:00Z', '2026-03-01T20:00:00Z']) {
+        const p = previousPeriodTz(period, new Date(anchor), tz);
+        for (const dEnd of [-DAY, -1, 0, 1, DAY]) {
+          for (const dStart of [-DAY, 0, 1]) {
+            const { spec } = sweepSpec(iso(plus(p.end, dEnd)), iso(plus(p.end, dStart)));
+            const sweepSkips = windowNotStarted(spec, p.end) || windowEnded(spec, p.end); // 定时结算那一句(asOf = 那一期终点)
+            const refusal = applicationWindowRefusal(spec, p.key, tz);
+            assert.equal(refusal === null, !sweepSkips,
+              `两条路结论不一致:${period} ${p.key} tz=${tz} endsAt=终点${dEnd >= 0 ? '+' : ''}${dEnd}ms startsAt=终点+${dStart}ms → 定时结算${sweepSkips ? '跳过' : '发'}、申请${refusal ?? '放行'}`);
+            if (refusal === null) inside += 1; else outside += 1;
+          }
+        }
+      }
+    }
+  }
+  // 区分度前置(change-discipline「前置断言 = 夹具足够」):两种结论都要真的出现过。
+  assert.ok(inside > 20 && outside > 20, `对拍夹具没有区分度:期内 ${inside} · 期外 ${outside}`);
+});
+
+test('⑩ fail-closed(Q5):周期键反解不出 → 提交审批与审批执行都拒,并写明原因', async () => {
+  const bad = 'D:2026-02-30';
+  const reason = /无法识别/;
+  const e = await run(ruleRow(OPEN()), applicationRow('SUBMITTED', bad), exec);
+  assert.equal(e.kind, 'refused', `认不出的周期键,审批执行放行了:${show(e)}`);
+  assert.match((e as { message: string }).message, reason);
+  const s2 = await run(ruleRow(OPEN()), applicationRow('PENDING', bad), submit);
+  assert.equal(s2.kind, 'refused', `认不出的周期键,提交审批放行了:${show(s2)}`);
+  assert.match((s2 as { message: string }).message, reason);
+});
+
+// ── 源码守卫(②′ / ②ᵃ:按函数定位、滤注释;负向断言的片段取不到就炸)─────────────────
+const ROOT = join(__dirname, '..');
+const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
+/** 先滤掉注释行 —— 注释里写着要守的那个名字,不滤的话断言恒真(纪律 ②′)。 */
+const code = (src: string) => src.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+const WINDOW_FIELD = /\b(?:endsAt|startsAt)\b/;
+/** 一行里既有 endsAt / startsAt、又有比较号(去掉箭头 `=>` 之后)= 字面比较。 */
+const literalCompares = (src: string) =>
+  src.split('\n').filter((l) => WINDOW_FIELD.test(l) && /[<>]/.test(l.replace(/=>/g, '')));
+
+test('⑪ 源码守卫:四个入口与定时结算都调同一对函数(windowEnded / windowNotStarted),不出现 endsAt / startsAt 字面比较', () => {
+  const apps = code(read('src/lib/promoApplications.ts'));
+  const exec = code(read('src/lib/promoApplicationExec.ts'));
+  const sweep = code(read('src/lib/promoSweepExecutor.ts'));
+  for (const [file, src] of [['promoApplications', apps], ['promoApplicationExec', exec], ['promoSweepExecutor', sweep]] as const) {
+    assert.match(src, /import \{[^}]*\bwindowEnded\b[^}]*\bwindowNotStarted\b[^}]*\} from '\.\/promoRules'/,
+      `${file} 没有从 promoRules 引 windowEnded / windowNotStarted —— 时间窗判定不是同一份`);
+    assert.deepEqual(literalCompares(src), [], `${file} 里出现了 endsAt / startsAt 的字面比较 —— 时间窗判定只许调 promoRules 那一对函数`);
+  }
+  // 文件头那条 import 环规矩:执行这一半不许 import 审批闸。
+  assert.doesNotMatch(exec, /from '\.\/(approvals|approvalActions)'/, 'promoApplicationExec 引了 approvals / approvalActions —— 与审批闸成环');
+
+  const quote = fnBody(apps, 'selfApplyQuote', '报价');
+  assert.match(quote, /windowEnded\(a\.spec, end\)/, 'selfApplyQuote 没有按那一期终点调 windowEnded(a.spec, end)');
+  assert.match(quote, /windowNotStarted\(a\.spec, end\)/, 'selfApplyQuote 没有按那一期终点调 windowNotStarted(a.spec, end)');
+  const money = quote.search(/net(Loss|Deposit)ByUser\(/);
+  assert.ok(money > 0 && quote.indexOf('windowEnded(a.spec, end)') < money, 'selfApplyQuote 的时间窗判定不在算钱(取净亏 / 净存)之前');
+
+  const self = fnBody(apps, 'applySelf', '玩家申请');
+  assert.match(self, /await selfApplyQuote\(/, 'applySelf 没有经报价');
+  assert.match(self, /if \(quote\.blockReason\) throw new PromoApplicationError\(quote\.blockReason\)/, 'applySelf 没有把报价的拒绝原因抛出去');
+
+  const submit = fnBody(apps, 'submitApplicationApproval', '提交审批');
+  assert.match(submit, /applicationWindowRefusal\(parsed\.spec, row\.periodKey, /, 'submitApplicationApproval 没有调 applicationWindowRefusal');
+  assert.ok(submit.indexOf('applicationWindowRefusal(') < submit.indexOf('requireApproval('),
+    'submitApplicationApproval 的时间窗判定不在 requireApproval 之前 —— 会先占一次审批');
+
+  const ex = fnBody(exec, 'executeApprovedApplication', '审批执行');
+  assert.match(ex, /applicationWindowRefusal\(spec, row\.periodKey, offsetMin\)/, 'executeApprovedApplication 没有调 applicationWindowRefusal');
+  const gate = ex.indexOf('applicationWindowRefusal(');
+  assert.ok(gate < ex.indexOf('materializedRiskBands(') && gate < ex.indexOf('grantSweepAward('),
+    'executeApprovedApplication 的时间窗判定不在风控复查 / 发放之前');
+
+  const helper = regionFrom(exec, 'export function applicationWindowRefusal(', '\n}\n', '申请单时间窗判定');
+  assert.match(helper, /periodBoundsOfKey\(periodKey, tzOffsetMin\)/, 'applicationWindowRefusal 没有经 cashbackPeriods 反解周期键');
+  assert.match(helper, /windowEnded\(spec, bounds\.end\)/, 'applicationWindowRefusal 没有按那一期终点调 windowEnded');
+  assert.match(helper, /windowNotStarted\(spec, bounds\.end\)/, 'applicationWindowRefusal 没有按那一期终点调 windowNotStarted');
+
+  const sweepRun = fnBody(sweep, 'runSweepExecutorForTenant', '定时结算');
+  assert.match(sweepRun, /const asOf = batch\.end;/, '定时结算的 asOf 不再是那一期终点');
+  assert.match(sweepRun, /if \(windowNotStarted\(spec, asOf\) \|\| windowEnded\(spec, asOf\)\) continue;/,
+    'runSweepExecutorForTenant 没有调 windowNotStarted(spec, asOf) || windowEnded(spec, asOf) —— 定时结算与申请这条路不再是同一句');
+
+  for (const [name, body] of [
+    ['selfApplyQuote', quote], ['applySelf', self], ['submitApplicationApproval', submit],
+    ['executeApprovedApplication', ex], ['runSweepExecutorForTenant', sweepRun],
+  ] as const) {
+    assert.doesNotMatch(body, WINDOW_FIELD, `${name} 里出现了 endsAt / startsAt —— 时间窗判定只许调 promoRules 那一对函数,不许另写一份`);
+  }
+});

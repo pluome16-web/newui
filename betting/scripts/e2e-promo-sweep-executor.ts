@@ -18,6 +18,9 @@ import { previousPeriodTz } from '../src/lib/cashbackPeriods';
 const FIXTURE_TZ = 480;
 import { netLossPopulation } from '../src/lib/cashback';
 import { runSweepExecutorForTenant, emptySweepExecSummary } from '../src/lib/promoSweepExecutor';
+import { applySelf, submitApplicationApproval, ensureApplication } from '../src/lib/promoApplications';
+import { approveRequest, requireApproval } from '../src/lib/approvals';
+import { purgeTenants, countTenantRows } from './e2eCleanup';
 import { assertTestDb } from './assertTestDb';
 
 // 只许连测试库(betting_test)。档位与理由:scripts/dbScriptScopes.ts
@@ -76,6 +79,65 @@ async function fixture(tag: string, live: boolean, cash: boolean, budgetCents: b
   await prisma.rewardBudget.upsert({ where: { tenantId_scopeKey_currency: { tenantId: t.id, scopeKey: `promo:${rule.id}`, currency: 'USD' } }, create: { tenantId: t.id, scopeKey: `promo:${rule.id}`, currency: 'USD', budgetCents, grantedCents: 0n }, update: { budgetCents } });
   return { t, loser, camp, rule };
 }
+
+// ── ⑦ 申请制时间窗(X17b · PRD `2026-12-21-promo-application-window.md`)的夹具 ────────────────
+// 一个租户、两名玩家(「昨天」各净亏 50000)、两名租户超管(提交人 / 批准人,审批闸禁自批)、四条申请制规则
+// (DAILY 净亏返现 10%,`review.selfApply`),唯一差别是时间窗:
+//   IN   窗口内(截止 30 天后)
+//   EDGE 截止 = 「昨天」那一期的终点(此刻已过截止,但那一期在窗口内 —— PO Q3a = B 照发)
+//   OUT  窗口外(截止 3 天前,「昨天」那一期整期在截止之后)
+//   PRE  开始前(明天才开始)
+const appTenants: string[] = [];
+const APP_TZ = 480; // 夹具租户不配时区 → reportTzOf 回落 480(与上面 FIXTURE_TZ 同理)
+const appSpec = (window: { startsAt: string | null; endsAt: string | null }) => ({
+  trigger: { kind: 'sweep', population: 'netLoss', period: 'DAILY' },
+  window,
+  conditions: [],
+  actions: [{ type: 'creditCash', amount: { kind: 'percentOf', of: 'event.usdCents', percent: 10, capCents: '1000000' }, params: {} }],
+  limits: {},
+  budgetRef: { kind: 'rule', mode: 'strict' },
+  review: { selfApply: true },
+});
+
+async function appWindowFixture(now: Date) {
+  const tag = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  const t = await prisma.tenant.create({ data: { slug: `swx-appwin-${tag}`, name: 'AppWindow', config: {} } });
+  appTenants.push(t.id);
+  const y = previousPeriodTz('DAILY', now, APP_TZ); // 「昨天」那一期 —— 报价按 now 算的就是它
+  const inYesterday = new Date(y.start.getTime() + 12 * 3_600_000);
+  const players = [];
+  for (const n of ['p1', 'p2']) {
+    const u = await prisma.user.create({ data: { tenantId: t.id, username: `aw-${n}-${t.id.slice(-8)}`, passwordHash: 'x'.repeat(60) } });
+    await prisma.gameRound.create({ data: { tenantId: t.id, userId: u.id, game: 'dice', currency: 'USD', betAmount: 60_000n, payoutAmount: 10_000n, serverSeed: 's', serverSeedHash: 'h', clientSeed: 'c', nonce: 1, result: {}, createdAt: inYesterday } });
+    players.push(u);
+  }
+  const mkOp = (n: string) => prisma.operator.create({
+    data: { tenantId: t.id, email: `aw-${n}-${tag}@x.local`, passwordHash: 'x', isSuper: true, status: 'ACTIVE' },
+  });
+  const submitter = await mkOp('sub');
+  const approver = await mkOp('apr');
+  const DAY = 86_400_000;
+  const windows = {
+    IN: { startsAt: new Date(now.getTime() - 60 * DAY).toISOString(), endsAt: new Date(now.getTime() + 30 * DAY).toISOString() },
+    EDGE: { startsAt: new Date(now.getTime() - 60 * DAY).toISOString(), endsAt: y.end.toISOString() },
+    OUT: { startsAt: new Date(now.getTime() - 60 * DAY).toISOString(), endsAt: new Date(now.getTime() - 3 * DAY).toISOString() },
+    PRE: { startsAt: new Date(now.getTime() + DAY).toISOString(), endsAt: new Date(now.getTime() + 30 * DAY).toISOString() },
+  } as const;
+  const rules = {} as Record<keyof typeof windows, { id: string; version: number; contentHash: string }>;
+  for (const [k, w] of Object.entries(windows) as [keyof typeof windows, { startsAt: string; endsAt: string }][]) {
+    const spec = appSpec(w);
+    const r = await prisma.promoRule.create({ data: { tenantId: t.id, spec, triggerKind: 'SWEEP', version: 1, contentHash: contentHashOf(spec), source: 'MIGRATION', status: 'ACTIVE', priority: 100, minEventVersion: 1, displayName: `申请制-${k}`, visible: true } });
+    await prisma.rewardBudget.create({ data: { tenantId: t.id, scopeKey: `promo:${r.id}`, currency: 'USD', budgetCents: null, grantedCents: 0n } });
+    rules[k] = { id: r.id, version: r.version, contentHash: r.contentHash };
+  }
+  return { t, y, players, submitter, approver, rules, windows };
+}
+
+const who = (op: { id: string; email: string }) => ({ operatorId: op.id, operatorLabel: op.email });
+async function refusal(fn: () => Promise<unknown>): Promise<string | null> {
+  try { await fn(); return null; } catch (e) { return e instanceof Error ? e.message : String(e); }
+}
+const dayOf = (iso: string) => new Date(new Date(iso).getTime() + APP_TZ * 60_000).toISOString().slice(0, 10);
 
 async function main() {
   try {
@@ -173,9 +235,111 @@ async function main() {
     assert.ok(swxSrc.includes('applyMinBasis(batch.candidates'), 'sweep 执行器的人群门槛必须走 applyMinBasis(单一实现)');
     ok('**minBasisCents 人群门槛**:低于不发 · 等于放行(边界=旧路径语义)· 单一实现');
 
+    // ── ⑦ 申请制时间窗(X17b):四个入口按「被申请的那一期」判,与定时结算同一句 ─────────────
+    // 走真实链路 applySelf → submitApplicationApproval → approveRequest(→ executeApprovedApplication)。
+    const aw = await appWindowFixture(now);
+    const [p1, p2] = aw.players;
+    const grantsOf = (ruleId: string) => prisma.rewardGrant.count({ where: { tenantId: aw.t.id, ruleId } });
+    const appOf = (ruleId: string, userId: string) => prisma.promoApplication.findFirstOrThrow({
+      where: { tenantId: aw.t.id, ruleId, userId }, orderBy: { createdAt: 'desc' },
+    });
+
+    // ⑦-a 窗口内 / 截止 = 那一期终点:申请 → 提交 → 批准 → 真发,金额逐分 = 10% 净亏
+    for (const k of ['IN', 'EDGE'] as const) {
+      const r = await applySelf({ tenantId: aw.t.id, userId: p1.id, ruleId: aw.rules[k].id });
+      assert.equal(r.created, true, `${k}:窗口内申请应落单`);
+      assert.equal(r.amountCents, 5_000n, `${k}:净亏 50000 × 10% = 5000(与改前逐分相同)`);
+      const sub = await submitApplicationApproval({ tenantId: aw.t.id, applicationId: r.applicationId, ...who(aw.submitter) });
+      assert.equal(sub.requiredCount, 1, `${k}:提交审批照常受理`);
+      const app = await appOf(aw.rules[k].id, p1.id);
+      assert.equal(app.status, 'SUBMITTED');
+      const dec = await approveRequest({ tenantId: aw.t.id, requestId: app.approvalRequestId!, ...who(aw.approver) });
+      assert.equal(dec.status, 'APPROVED', `${k}:批准执行应发放:${JSON.stringify(dec)}`);
+      assert.equal(await grantsOf(aw.rules[k].id), 1, `${k}:一笔 RewardGrant`);
+      assert.equal((await appOf(aw.rules[k].id, p1.id)).status, 'APPROVED');
+    }
+    assert.ok(new Date(aw.windows.EDGE.endsAt) < now, '夹具自检:EDGE 此刻已过截止(按「此刻」判就会拒 —— 这里放行证明口径是「那一期」)');
+    ok('申请制 · 窗口内 + 截止恰为那一期终点:申请 → 提交 → 批准 → 发放 5000(口径 = 被申请的那一期,截止那一毫秒算期内)');
+
+    // ⑦-b 窗口外 / 开始前:玩家申请被拒,且不落申请单
+    for (const [k, text] of [['OUT', '活动已结束,不能再申请'], ['PRE', '活动尚未开始,不能申请']] as const) {
+      const msg = await refusal(() => applySelf({ tenantId: aw.t.id, userId: p1.id, ruleId: aw.rules[k].id }));
+      assert.equal(msg, text, `${k}:玩家申请应被拒并给玩家文案`);
+      assert.equal(await prisma.promoApplication.count({ where: { tenantId: aw.t.id, ruleId: aw.rules[k].id } }), 0, `${k}:被拒的申请不许落单`);
+    }
+    ok('申请制 · 窗口外 / 开始前:玩家申请被拒(「活动已结束,不能再申请」/「活动尚未开始,不能申请」),零申请单');
+
+    // ⑦-c 存量在途(修复前已建的单):提交审批被拒、申请单仍 PENDING;已提交的执行失败、零发放、原因写回两处
+    const periodKey = aw.y.key;
+    const opText = {
+      OUT: `活动已于 ${dayOf(aw.windows.OUT.endsAt)} 结束,这一期(${periodKey.slice(2)})不在活动时间内,不发放`,
+      PRE: `活动于 ${dayOf(aw.windows.PRE.startsAt)} 开始,这一期(${periodKey.slice(2)})在活动开始之前,不在活动时间内,不发放`,
+    };
+    for (const k of ['OUT', 'PRE'] as const) {
+      // PENDING 存量:提交审批被拒
+      const pend = await ensureApplication({
+        tenantId: aw.t.id, rule: aw.rules[k], userId: p2.id, origin: 'PLAYER',
+        sourceRef: `${periodKey}:${p2.id}`, periodKey, amountCents: 5_000n, basisCents: 50_000n,
+      });
+      const subMsg = await refusal(() => submitApplicationApproval({ tenantId: aw.t.id, applicationId: pend.id, ...who(aw.submitter) }));
+      assert.equal(subMsg, opText[k], `${k}:提交审批应被拒并给运营文案`);
+      assert.equal((await appOf(aw.rules[k].id, p2.id)).status, 'PENDING', `${k}:提交被拒后申请单仍 PENDING`);
+      assert.equal(await prisma.approvalRequest.count({ where: { tenantId: aw.t.id, targetId: pend.id } }), 0, `${k}:没有送进审批闸`);
+
+      // SUBMITTED 存量(修复前已提交的单:照修复前的 submitApplicationApproval 那两步落库)→ 批准 → 执行失败
+      const sub = await ensureApplication({
+        tenantId: aw.t.id, rule: aw.rules[k], userId: p1.id, origin: 'PLAYER',
+        sourceRef: `${periodKey}:${p1.id}`, periodKey, amountCents: 5_000n, basisCents: 50_000n,
+      });
+      const req = await requireApproval({
+        tenantId: aw.t.id, actionKey: 'promo.applicationApprove', targetId: sub.id, targetFingerprint: aw.rules[k].contentHash,
+        payload: { applicationId: sub.id, ruleName: `申请制-${k}`, username: p1.username, periodKey, amountCents: '5000' },
+        ...who(aw.submitter),
+      });
+      assert.ok(req, '前置:审批闸受理');
+      await prisma.promoApplication.updateMany({ where: { id: sub.id, status: 'PENDING' }, data: { status: 'SUBMITTED', approvalRequestId: req!.id } });
+      const dec = await approveRequest({ tenantId: aw.t.id, requestId: req!.id, ...who(aw.approver) });
+      assert.equal(dec.status, 'FAILED', `${k}:审批执行应失败:${JSON.stringify(dec)}`);
+      assert.equal((dec as { failReason?: string }).failReason, opText[k], `${k}:审批单失败原因应为运营文案`);
+      const app = await appOf(aw.rules[k].id, p1.id);
+      assert.equal(app.status, 'FAILED', `${k}:申请单落 FAILED`);
+      assert.equal(app.failReason, opText[k], `${k}:申请单失败原因 = 运营文案`);
+      const ar = await prisma.approvalRequest.findFirstOrThrow({ where: { tenantId: aw.t.id, id: req!.id } });
+      assert.equal(ar.status, 'FAILED');
+      assert.equal(await grantsOf(aw.rules[k].id), 0, `${k}:零 RewardGrant`);
+    }
+    // 资金:整租户只有 IN / EDGE 两笔 5000,分录相抵;p2 一分没拿
+    const sum = await prisma.posting.aggregate({ where: { journalEntry: { tenantId: aw.t.id } }, _sum: { amount: true } });
+    assert.equal(sum._sum.amount ?? 0n, 0n, '分录借贷相抵');
+    const bal = async (userId: string) => (await prisma.account.findFirst({ where: { tenantId: aw.t.id, type: 'USER', userId, currency: 'USD' } }))?.balance ?? 0n;
+    assert.equal(await bal(p1.id), 10_000n, 'p1 只拿到窗口内两笔(IN + EDGE)');
+    assert.equal(await bal(p2.id), 0n, 'p2 零入账');
+    ok('申请制 · 存量在途:窗口外 / 开始前提交审批被拒(单仍 PENDING、零审批单);已提交的执行失败(申请单 + 审批单 FAILED、原因 = 运营文案、零发放、分录相抵)');
+
+    // ⑦-d 对拍:同一租户跑定时结算 —— 它对 OUT / PRE 整条跳过、对 IN / EDGE 照常(代建申请单),与申请这条路结论一致
+    const before = await prisma.promoApplication.count({ where: { tenantId: aw.t.id, origin: 'SYSTEM' } });
+    assert.equal(before, 0, '前置:还没有系统代建的单');
+    const sw = emptySweepExecSummary();
+    await runSweepExecutorForTenant(aw.t.id, now, sw);
+    const sysOf = (ruleId: string) => prisma.promoApplication.count({ where: { tenantId: aw.t.id, ruleId, origin: 'SYSTEM' } });
+    assert.equal(await sysOf(aw.rules.OUT.id), 0, '定时结算对窗口外那条不代建');
+    assert.equal(await sysOf(aw.rules.PRE.id), 0, '定时结算对开始前那条不代建');
+    assert.ok((await sysOf(aw.rules.IN.id)) >= 1, `定时结算对窗口内那条照常代建:${JSON.stringify(sw)}`);
+    assert.ok((await sysOf(aw.rules.EDGE.id)) >= 1, `定时结算对截止 = 那一期终点那条照常代建(与申请这条路同一句):${JSON.stringify(sw)}`);
+    assert.equal(sw.granted, 0, '要审核的规则定时结算不直接发钱');
+    ok('申请制 · 对拍:定时结算与申请这条路对四条规则的结论一致(IN / EDGE 在窗口内,OUT / PRE 不在)');
+
     console.log(`\n✅ L3 SWEEP 发放执行器 E2E 通过(${passed} 组断言)\n`);
   } finally {
     for (const id of created) await cleanup(id);
+    // ⑦ 的夹具租户:按租户整删并回查(收尾挂在「跑完」上,断言失败也走这里)
+    if (appTenants.length > 0) {
+      await purgeTenants(appTenants);
+      const left = (await countTenantRows(appTenants)).filter((r) => r.count > 0);
+      const tenantsLeft = await prisma.tenant.count({ where: { id: { in: appTenants } } });
+      console.log(`  ⑦ 夹具清理回查:残留表 ${left.length} 张 · 租户行 ${tenantsLeft}`);
+      if (left.length > 0 || tenantsLeft > 0) throw new Error(`⑦ 夹具残留:${JSON.stringify(left)} · 租户行 ${tenantsLeft}`);
+    }
   }
 }
 

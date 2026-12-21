@@ -728,6 +728,7 @@ COMPLETED / EXPIRED 根本进不来 —— 改配置动不了它们的状态与�
 runPromoSweepExecutor  ← 调度器 job `promo-sweep-settle` 每 1h 遍历 ACTIVE 租户
   对每条 ACTIVE 的 SWEEP 规则:
     按 spec.trigger.population 取 provider(netLoss / netDeposit),取上一**完整**周期窗口(见下「周期边界」)
+    时间窗:windowNotStarted(spec, 那一期终点) || windowEnded(spec, 那一期终点) → 整条跳过(不计数)
       → 各用户净亏 = Σ(bet−payout) [GameRound + ProviderTransaction + LotteryBet]
                      − 同期**已领取**返水 − 同期**已发放且未作废**的活动奖金
         三方那一源的 bet/payout 口径见「三方流水的净额口径」一节(providerTxnNet 单一定义)
@@ -815,6 +816,34 @@ runPromoSweepExecutor  ← 调度器 job `promo-sweep-settle` 每 1h 遍历 ACTI
 
 (历史注脚:口径升级时的一次性过渡闸 `SystemState['cashback:weekly:{campaignId}']` 已随
 legacy `settleCashback` 一起删除 —— L3 的锚天生就是自然周键,没有旧滚动键要防。)
+
+### 申请制(玩家申请 + 运营审批)的时间窗闸(2026-12-21,X17b · PRD `2026-12-21-promo-application-window.md`)
+
+申请制 = 周期结算规则带 `review.selfApply`:玩家点「申请领取」落申请单 → 运营点「批准发放」进统一审批闸 →
+另一人批准后由 `promoApplicationExec.executeApprovedApplication` 经 `grantSweepAward` 发钱。
+**过了活动结束时间,状态往往仍是「生效中」**(没有进程会到点改 ENDED),所以这条路上**四个入口都按时间窗判**,
+口径与上面定时结算那一句**逐字相同**(PO D-724):
+
+```
+「这一期在不在活动时间内」= !windowEnded(spec, T) && !windowNotStarted(spec, T)    (promoRules.ts,唯一一对)
+  T = 被申请的那一期的终点(不是「此刻」):截止那一毫秒算期内;截止前提交、截止后才批的,看那一期在不在窗口内
+  报价 selfApplyQuote        T = previousPeriodTz 现成的 end;判在算钱之前;不在 → 金额 0 + 玩家文案
+  玩家申请 applySelf          经报价抛出,不落申请单
+  运营提交审批 submitApplicationApproval   T 由申请单 periodKey 反解(cashbackPeriods.periodBoundsOfKey);
+                              在 requireApproval 之前判;不在 → 报错给运营,申请单仍 PENDING、不建审批单
+  审批执行 executeApprovedApplication       同上反解;在风控复查 / 发放之前判;不在 → 抛错 →
+                              approvalActions 的 failApplication 写回:申请单 FAILED + 审批单 FAILED + 通知提交人,零发放、零分录
+  反解不出周期键 → 按「不在」拒(fail-closed),原因写明「周期无法识别」
+```
+
+- 文案:玩家「活动已结束,不能再申请」/「活动尚未开始,不能申请」;运营「活动已于 {结束日,租户时区} 结束,
+  这一期({周期})不在活动时间内,不发放」/「活动于 {开始日} 开始,这一期({周期})在活动开始之前,不在活动时间内,不发放」。
+- 提交审批与审批执行共用 `promoApplicationExec.applicationWindowRefusal`(该文件不许 import 审批闸,import 环规矩)。
+- **不追回**修复前已按截止之后的周期发出去的钱;在途单**不做一次性处理**(上线后提交被拒 / 执行失败并写回原因,
+  或运营拒绝 / 7 天惰性作废兜底)。生产存量量级用 `docs/campaigns/2026-12-19-new-ui-v2/verify/X17/prod-check.sql` 只读核查。
+- 已知同口径后果(PRD Q3b,另开单):积木台把结束日存成当天 23:59:59.999,跨截止的最后一期两条路都不发。
+- 守卫:`test/promoApplicationWindow.test.ts`(四入口 × 两方向 · 口径 ⑥⑦⑧ · 对拍 · fail-closed · 源码守卫)·
+  `test/cashbackPeriods.test.ts`(反解往返)· `scripts/e2e-promo-sweep-executor.ts` ⑦(真库,走真实申请 → 提交 → 批准)。
 
 ## 推广返佣(计提 → 领取 → 里程碑)
 
