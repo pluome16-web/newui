@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { V2_SEARCH_GROUPS, V2_SEARCH_LIMIT, V2_CATEGORY_NAMES } from './hallMap';
+import { V2_SEARCH_GROUPS, V2_SEARCH_LIMIT, V2_CATEGORY_NAMES, v2SearchPanelItems } from './hallMap';
 import { v2Browse, type V2LobbyGame } from './browse';
 import { v2NoCoverBackground } from './noCover';
 import { maskedName } from './maskText';
@@ -13,6 +13,8 @@ import { maskedName } from './maskText';
 // 取数走大厅接口(`src/lib/v2/api.ts` 的 `v2GamesBrowse`,经 `./browse` 的 `v2Browse`):
 //   · 关键字 ≥ 2 字 → `q=`,**全站搜**(平台口径,2026-08-14 拍板;接口此时忽略厅),分组胶囊在取回的结果里按分类筛;
 //   · 关键字 < 2 字 → 按厅浏览:「全部」= 全部游戏,其余 = 该分组对应的平台厅(对不上的分组没有结果)。
+// 两种取法回来的结果都经 `v2SearchPanelItems` 只留 /v2 大厅看得到的厅(X11:「原创」「棋牌」「加密指数」等搜不出,
+// 口径是 hallMap 的 `V2_HALL_MAP`,`hallIds` 是大厅页服务端按它查出的那一份)。
 
 const SEARCH_MIN = 2;
 
@@ -45,12 +47,13 @@ export default function SearchPanel({ hallIds, remember }: {
       const r = await v2Browse(searching ? { q, limit: V2_SEARCH_LIMIT } : { hall: groupHall, limit: V2_SEARCH_LIMIT });
       if (mine !== token.current) return;
       if (!r.ok) { setError(r.message); setItems([]); return; }
-      remember(r.data.items);
+      const shown = v2SearchPanelItems(r.data.items, { searching, grouped: !!groupCat, groupHall, hallIds });
+      remember(shown);
       setError('');
-      setItems(searching && groupCat ? r.data.items.filter((g) => g.categoryId !== null && g.categoryId === groupHall) : r.data.items);
+      setItems(shown);
     }, searching ? 250 : 0);
     return () => clearTimeout(t);
-  }, [q, groupCat, groupHall, remember]);
+  }, [q, groupCat, groupHall, hallIds, remember]);
 
   const catOfHall = new Map(Object.entries(hallIds).filter(([c, id]) => id && c !== 'fish-db').map(([c, id]) => [id as string, c]));
   const groupName = (g: V2LobbyGame) => {
