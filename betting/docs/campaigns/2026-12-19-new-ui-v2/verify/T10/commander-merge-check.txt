@@ -1,0 +1,7 @@
+指挥官合入核验 · T10 收口(2026-12-21)
+合并:cmdr/T10(3e12e12,基点 663a2d5)→ 合并提交于 04ae917 之上;无冲突。
+规则原文逐字核对(指挥官独立脚本):frontend-aurora.md 与 CLAUDE.md 的全部新增行逐行在 closing-decisions.md 里原样出现,唯一不同的一行是第 9 题 A 补句「…,根布局继承来的 Google 字体除外。」(PO 批的就是加这一句);CLAUDE.md 198 行。
+三绿(合并树):typecheck EXIT=0 · test # tests 9863 # fail 0 # todo 22 EXIT=0 · docs:check EXIT=0;not ok 15 条 = 已知 15 条 `# TODO PO 2026-09-24` 逐字相同(两条「反方向」已转绿)。
+指挥官证伪(与执行方 F1 删 components 那行不同):删 paths 里 `src/app/v2/**` → contextBudget 只红「反方向:玩家端文件都被 frontend-aurora 覆盖」,点名 src/app/v2/(auth)/login/page.tsx 等;cp -p 备份恢复后 cmp 一致。
+孤儿样式:home.css 只删 `.w2 .awards>.f48`,`.f46>.f48` 仍在;v2Home 字号下限清单同删一行并写勘误(守卫退休判据 ①)。截图 1440-awards-home 已看。
+执行方报的两处过期注释(closing-diff-P1 #9「近期获奖走空态」、playerUiV2Config.ts 头部「唯一读取方」)进 X18 之后的小补丁或任务池,不挡收口。

@@ -61,6 +61,7 @@
 | `checkinSchedule` | 签到 7 天金额 | `checkin.ts#checkinSchedule` |
 | `risk`(每场景 `enabled`/阈值) | 风控规则(处置办法按场景固定) | `risk.ts#riskRules` |
 | `withdrawal`(`autoApprove`/`requirePaymentPassword`/`minUsd`/`maxUsd`/`feePercent`/`feeFixedUsd`/`dailyMaxUsd`/`dailyMaxCount`) | 提现规则 | `withdrawals.ts#withdrawalConfig` |
+| `playerUiV2` | 新版玩家前端 `/v2` 开关(2026-12,PRD `2026-12-19-new-ui-v2-integration` §3.4):布尔,**未配 = 关**,只认 `=== true`(字符串 `"true"`、`1`、缺键一律关);关着时 `/v2` 下任何地址 404。后台「系统配置 → 站点基础」开关写入(`/api/admin/tenant` zod `z.boolean().optional()`) | `playerUiV2Config.ts#playerUiV2Enabled`(路由闸 `src/app/v2/gate.ts` 与后台开关回显同一个) |
 
 ## 充值
 | 模型 | 用途 | 关键字段 |

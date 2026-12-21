@@ -7,9 +7,6 @@
    字 28 设计像素(渲染 14px),长名一行截断、不换行撑高 */
 .w2 .awards .f46{display:flex;align-items:center;justify-content:center;padding:0 12px;background-color:#fff}
 .w2 .awards .f46>.f48{width:100%;min-width:0;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 近期获奖空态 / 取失败那句话(T08a):挂在轨道 .awards 正下方,与轨道等宽、单行、上下左右居中(高同轨道 `.w2 .board .awards` 的 min-height 237.5),字同卡片游戏名 28 设计像素(渲染 14px)。
-   修前它在卡片行 .f44 里,哪条规则都不命中,落回 `.f48` 的 width:min-content + 16 设计像素 → 8px 一字一行竖排(verify/T08 A10 ①) */
-.w2 .awards>.f48{display:flex;align-items:center;justify-content:center;width:100%;min-height:237.5px;min-width:0;font-size:28px;white-space:nowrap}
 /* 宽屏 APP 下载卡小字:设计稿 3.57cqw,1440 下 11.37px → 兜到 12px(同外壳 `.pc-promo span` 的做法) */
 .w2 .pc-feature-rail .pc-download small{font-size:max(12px,3.57cqw)}
 /* 宽屏横幅等比缩放(T09b #6):设计稿 `.pc-slide img` 只给宽高、没写 object-fit(默认 fill),租户 2560×600 的图塞进 788×280 的框被横向压扁。

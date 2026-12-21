@@ -27,6 +27,14 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
+## 2026-12-21 · 新版玩家前端 /v2 首批收口:设计规则写明 /v2 是例外区 · 收口小结 · 任务池七项 · 删一条走不到的首页样式(B 档 · T1 · 文档 / 规则 · T10)
+
+- **影响**:玩家看不到任何变化(首页删掉的那条样式 X13 起已不命中任何元素)。对之后的开发会话:在 `src/app/v2/`、`src/components/v2/` 里干活时会自动读到玩家端设计规则,规则里写明 /v2 是例外区(按设计稿手写 CSS、选择器在 `.w2` 之下、不套 Aurora 的令牌 / Tailwind / 图标 / 弹窗条款),不会去把它「纠正」回 Aurora;`CLAUDE.md` 两处玩家端禁令补上 /v2 例外分句。PO 答 §7 Q11 全部按推荐(D-712),规则五处原文 PO 已过目、逐字照搬(含 9A「根布局继承来的 Google 字体除外」)。
+- **做法**:`.claude/rules/frontend-aurora.md` 头部 `paths:` 加两行、第 30 行加一句、「营销小游戏」节后新增「新玩家前端 /v2」节;`CLAUDE.md` 第 113、129 行各改一行(总行数仍 198)。首页 `home.css` 删 `.w2 .awards>.f48`(原近期获奖空态那句话的样式,D-717),`test/v2Home.test.ts`「字号下限」逐条清单同批删那一行并写勘误(守卫退休判据 ①);`.w2 .awards .f46>.f48`(获奖卡游戏名单行截断)未动。
+- **文档**:新建战役 `closing-summary.md`(D1–D7 与叫法 · Google 字体 · 「我的」VIP 礼金两边口径不同已知情接受 · 2-10 / 2-11 · 本战役已合任务与台账号)· `roadmap.md` 新增「新版玩家前端 /v2 · 首批收口遗留」七项 · `handover-deployment.md` 提交检查钩子「目前没装 + 装上后 worktree 内失效 + 修法」· `product-architecture.md` 新增 /v2 一条(首批收口)· `modules.md` 新增第 18 节(含 `src/lib/v2/` 子目录)· `data-model.md` 租户配置表补 `playerUiV2` 一行(原表里没有,已与 `playerUiV2Config.ts` 核对)。`closing-diff-P1.md` 第 9、17 条核对:已由 X12 / X13 更正过,未改。
+- **验证**:`test/contextBudget.test.ts` 改前两条「反方向」红并点名 /v2 两目录,改后 54/54 绿;证伪 F1(删 `paths:` 里 `src/components/v2/**`)只红 components 那条并点名 `src/components/v2/…`,字节级备份恢复后 `cmp` 一致。实机 `next dev -p 3850` · betting_test · 夹具 `t10fx-`:无获奖 / 有获奖各 375 与 1440 截图,无获奖时整块不画、无空洞,获奖卡游戏名单行省略照旧(注入长名实测截断为一行),页面脚本报错为空。物证在战役目录 `verify/T10/`。
+- **文件**:`.claude/rules/frontend-aurora.md` · `CLAUDE.md` · `src/components/v2/pages/home/home.css` · `test/v2Home.test.ts` · `docs/{roadmap,handover-deployment,product-architecture,modules,data-model,CHANGELOG}.md` · 战役目录 `closing-summary.md`(新)· `verify/T10/`。
+
 ## 2026-12-21 · 旧活动页 /promotions 的截止日期改按新加坡时间,与 /v2 优惠页对得上(B 档 · T1 · 战役外小单 · X15)
 
 - **影响**:PO 答 §7 Q11 8② 选 A(D-712)。旧活动页卡片上「截止 YYYY/MM/DD」原来按 UTC 切日 —— 活动结束时刻落在新加坡时间每天 0–8 点(UTC 16:00–24:00)时,旧页比 /v2 早一天(closing-diff-P4 #5)。现在两页按同一个新加坡日期显示:例如结束于 UTC 12/22 17:30(新加坡 12/23 01:30)的活动,两页都写 12/23。卡面写法不变(只到日、不写时区),判定、布局、倒计时都没动。

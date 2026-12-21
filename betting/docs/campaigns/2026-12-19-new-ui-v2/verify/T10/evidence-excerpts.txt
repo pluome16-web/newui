@@ -1,0 +1,85 @@
+== 01-contextBudget-before.log
+# skipped 0
+# todo 0
+# duration_ms 792.527577
+EXIT=1
+== 02-contextBudget-after.log
+# skipped 0
+# todo 0
+# duration_ms 683.901306
+EXIT=0
+== 03-F1-falsify.log
+# skipped 0
+# todo 0
+# duration_ms 619.250245
+EXIT=1
+== 04-v2Home-v2Styles.log
+# skipped 0
+# todo 0
+# duration_ms 4258.397882
+EXIT=0
+== 05-P1-9-17-check.log
+86:export function v2GuestDepositHref(action: string, member: boolean, here: string): string | null {
+$ grep -n 请先登录 src/lib/v2/actions.ts
+29:  // 勘误(§7 Q11 二 2-1 · D-712):原先访客这里弹「请先登录」
+EXIT=0
+== 10-fixture-up.log
+夹具已建:租户 cmxxpxn9n0000svcj4qxylmi6;操作员 t10fx-a@fixture.test
+token 已写入 .tmp-T10/fixture-out.log(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+== 11-seed-up.log
+up ok
+EXIT=0
+== 12-live-noawards.log
+  "screenshot": "1440-noawards-home.png"
+ }
+}
+EXIT=0
+== 13-live-noawards-r2.log
+  "screenshot": "1440-noawards-home.png"
+ }
+}
+EXIT=0
+== 14-seed-awards.log
+awards ok
+EXIT=0
+== 15-live-awards.log
+  "screenshot": "1440-awards-home.png"
+ }
+}
+EXIT=0
+== 16-live-ellipsis.log
+{"beforeH":16,"afterH":18,"sw":756,"cw":138,"truncated":true,"cardW":81,"cellRight":89,"cardRight":95,"pageerrors":[]}
+EXIT=0
+== 17-fixture-down.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== 18-fixture-check.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== 20-typecheck.log
+[重活闸] 「typecheck」排队中:前面是「单测」(X16/betting,pid 3552,已跑 164s)。已等 62s,最长等 420s。
+[重活闸] 「typecheck」排队中:前面是「单测」(X16/betting,pid 3552,已跑 195s)。已等 93s,最长等 420s。
+[重活闸] 等了 112s,轮到「typecheck」开跑。
+EXIT=0
+== 21-test-run1.log
+# skipped 2
+# todo 22
+# duration_ms 197303.302508
+EXIT=1
+== 21-test.log
+# skipped 2
+# todo 22
+# duration_ms 216338.466952
+EXIT=0
+== 22-docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 632 lib)。
+EXIT=0
+== 23-test-notok.log
+租户关签到:「签到」整项消失,其余顺序不变 # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+租户关 VIP:「VIP」整项消失,「返水」仍在(返水开关与 VIP 已解耦) # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+两个都关:只剩活动 · 返水 · 奖金 # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+EXIT=0
