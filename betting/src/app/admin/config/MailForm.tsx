@@ -1,7 +1,7 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIsomorphicLayoutEffect } from '@/components/admin/isomorphicLayoutEffect';
-import { Alert, Button, Card, Form, Input, InputNumber, Space, Switch, Typography, message } from 'antd';
+import { Alert, App, Button, Card, Form, Input, InputNumber, Space, Switch, Typography } from 'antd';
 
 // 邮件服务(SMTP)配置。租户自己配,平台不提供默认。
 //
@@ -18,6 +18,9 @@ interface View {
 }
 
 export function MailForm() {
+  // 提示走本页 `App.useApp()` 的 message:静态 `message` 读不到主题上下文,每次弹提示控制台都留一条
+  // antd「Static function can not consume context」(X8 实机读到;与 T09d 在 SettingsForm 的同一处理)。
+  const { message } = App.useApp();
   const [form] = Form.useForm();
   const [view, setView] = useState<View | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,19 +28,47 @@ export function MailForm() {
   const [testing, setTesting] = useState(false);
   const [testTo, setTestTo] = useState('');
 
+  // ── 「换了一份 view」≠「要把表单整份回填」(2026-12-21 X8,与 T09d 的 SettingsForm 同一写法)──
+  // 下面那个回填 effect 依赖 `view`,所以**任何** `setView` 都会让它重跑 `setFieldsValue`。
+  // 修前「发送自检邮件」成功后调的是 `load()`:翻 `loading`(整张卡换成骨架屏)→ 换 `view` → 回填,
+  // 把服务器地址 / 发件人邮箱 / 显示名里运营正在改、还没点「保存」的值换回服务端旧值,一句提示都没有。
+  // 自检之后真正要刷新的只是卡片上的状态(最近 24h 发信失败数、是否已开通),不是表单。
+  // 于是回填改成**显式要求**:
+  //   · `hydrate(v)`     = 换数据 + 要求回填 —— 只给首次加载、「保存」成功后的回读用(都经 `load`);
+  //   · `refreshView()`  = 静默换数据、不回填、不出骨架屏 —— 给自检成功后刷新卡片状态用。
+  // 实测(X8,修前):改三个字段不保存 → 自检成功 → 三个字段全被换回旧值;自检失败那条路径
+  // 在 `!j.ok` 处提前 return、不重读,本来就不冲掉(修后保持不变)。
+  const refillWanted = useRef(false);
+  const hydrate = useCallback((v: View) => {
+    refillWanted.current = true;
+    setView(v);
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
+    try {
+      const r = await fetch('/api/admin/mail').then((x) => x.json());
+      if (!r.ok) throw new Error(r.error);
+      hydrate(r.data);
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : '加载失败');
+    } finally {
+      setLoading(false);
+    }
+  }, [hydrate, message]);
+  useEffect(() => { load(); }, [load]);
+
+  // 自检之后的卡片状态刷新:不翻 `loading`(否则 `<Card loading>` 换成骨架屏、整张表单卸掉一次),
+  // 也不要求回填 —— 见上面 `hydrate` 那段。
+  async function refreshView() {
     try {
       const r = await fetch('/api/admin/mail').then((x) => x.json());
       if (!r.ok) throw new Error(r.error);
       setView(r.data);
     } catch (e) {
       message.error(e instanceof Error ? e.message : '加载失败');
-    } finally {
-      setLoading(false);
     }
-  }, []);
-  useEffect(() => { load(); }, [load]);
+  }
 
   // 回填等 `<Form>` 真的挂上之后再做,理由与写法见 `useIsomorphicLayoutEffect` 的文件头:
   // 上面那张 `<Card loading>` 在加载期渲染骨架屏,在那时候 `setFieldsValue` 会在控制台
@@ -47,6 +78,8 @@ export function MailForm() {
   // 同页的「站点基础」是同一个病,那一处是每次打开 `/admin/config` 都会报。
   useIsomorphicLayoutEffect(() => {
     if (!view || loading) return;
+    if (!refillWanted.current) return; // 只有 `hydrate` 要过回填才写;自检后的 `refreshView` 换 `view` 不触发
+    refillWanted.current = false;
     form.setFieldsValue({
       host: view.host, port: view.port || 587, secure: view.secure,
       from: view.from, fromName: view.fromName,
@@ -83,7 +116,7 @@ export function MailForm() {
       const j = await res.json();
       if (!j.ok) { message.error(j.error ?? '发送失败'); return; }
       message.success(j.data.message);
-      await load();
+      await refreshView();
     } finally {
       setTesting(false);
     }
