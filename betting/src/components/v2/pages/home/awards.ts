@@ -7,6 +7,7 @@
 
 import { formatUsd } from '@/lib/money';
 import { v2BigWinsFeed, type V2FeedItem } from '@/lib/v2/api';
+import { v2PlayLoginHref } from '@/components/v2/pages/games/hallMap';
 
 /** 接口 `feed` 数组里本页用得到的字段(形状定义在 api.ts,这里转出,原有 import 不变)。 */
 export type { V2FeedItem };
@@ -14,6 +15,8 @@ export type { V2FeedItem };
 /** 一张获奖卡要显示的东西 —— 全是展示串,组件不再拼符号。 */
 export type V2AwardCard = {
   id: string;
+  /** 游戏码(接口 `gameCode`,自研游戏的 code):点卡进这款游戏用(6②B · D-712)。 */
+  code: string;
   game: string;
   player: string;
   /** 获奖金额(派彩),`$` 与千分位由 `money.ts` 出。 */
@@ -34,12 +37,32 @@ export function formatMultiplier(m: number): string {
 export function toAwardCards(feed: readonly V2FeedItem[]): V2AwardCard[] {
   return feed.map((f) => ({
     id: f.id,
+    code: f.gameCode,
     game: f.game,
     player: f.player,
     amount: formatUsd(f.payout),
     bet: formatUsd(f.bet),
     multiplier: formatMultiplier(f.multiplier),
   }));
+}
+
+// ── 点获奖卡(§7 Q11 6②B · D-712)────────────────────────────────────────────
+// 直接进那款游戏,规则与大厅点游戏卡相同:访客先去登录、登录后回来进游戏;已登录直接进。
+// **地址只有大厅那一份** `v2PlayLoginHref`(`/v2/login?next=/v2/games/<类>?play=<code>`),不另拼:
+//   · 访客:登录页登录成功后回 `next` → 大厅服务端按 `?play=` 只在本租户目录里查这款(`v2PlayHref`)→ 重定向到目录给的 `href`;
+//   · 已登录:登录页服务端见已登录直接回 `next`(`(auth)/login/page.tsx`)→ 同上进游戏。首页没有目录(接口只给游戏码),
+//     拿不到大厅已登录时用的那份 `href`,所以两种身份都走这一条;查不到 / 维护中 → 照常停在下面这个大厅(与大厅回跳同一兜底)。
+/** 回跳落在哪个大厅:获奖只收自研游戏,`/v2` 七类里没有自研厅;取改前点卡去的「电子」,查不到这款时停在这里。 */
+export const V2_AWARD_HALL = 'slots';
+
+/** 点获奖卡去哪(访客、已登录同一个地址,见上)。 */
+export function v2AwardHref(code: string): string {
+  return v2PlayLoginHref(V2_AWARD_HALL, code);
+}
+
+/** 获奖卡的 `data-action`:`award/<游戏码>`(首页 `HomePage` 注册处理;外壳公共分派不认它 → 交给页面)。 */
+export function v2AwardAction(card: Pick<V2AwardCard, 'code'>): string {
+  return `award/${encodeURIComponent(card.code)}`;
 }
 
 /** 获奖块的三种状态:还没取到(首渲染)/ 取到了(可能是空列表)/ 取失败。 */

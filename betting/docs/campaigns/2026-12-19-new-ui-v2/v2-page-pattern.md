@@ -47,12 +47,13 @@
 | 动作 | 谁处理 | 行为 |
 |---|---|---|
 | `info/<名称>`(18 种,`src/lib/v2/comingSoon.ts`) | 外壳,**页面不能覆盖** | 弹层:标题 = 名称,正文「暂未开放」,按钮「知道了」 |
-| `deposit` / `wallet-deposit` | 外壳 | 已登录:同上,标题「充值」(第二批才做,PRD §3.1);**访客**:与 `account` 同口径,直接跳 `/v2/login?next=<当前页>`,登录后回原处(X9 #20 · D-706,`common/shellActions.ts` 的 `v2GuestDepositHref`,在分派第一步判) |
+| `deposit` / `wallet-deposit` | 外壳 | 已登录:同上,标题「充值」(第二批才做,PRD §3.1);**访客**:与 `account` 同口径,直接跳 `/v2/login?next=<当前页>`,登录后回原处(X9 #20 · D-706,`common/shellActions.ts` 的 `v2GuestDepositHref`,在分派第一步判)。公共分派 `src/lib/v2/actions.ts` 里原先访客弹「请先登录」那一支已删(X13 · D-712,§7 Q11 二 2-1),访客充值口径只此一份 |
 | `home` · `offers` · `login` · `register` · `games/<类>` | 外壳 | 跳 `/v2`、`/v2/offers`、`/v2/login`、`/v2/register`、`/v2/games/<类>` |
 | `account` | 外壳 | 已登录 `/v2/me`;未登录 `/v2/login?next=%2Fv2%2Fme` |
 | `panel-close` | 外壳 | 关弹层(点遮罩、Esc 同效) |
 | `balance`(眼睛「隐藏余额」) | **「我的」页**注册,切的是**外壳**那一份 `useV2Surfaces().balanceHidden`(X9 #27 · D-706) | 同屏所有玩家自己的金额(宽屏顶栏余额、钱包余额、实际盈亏、首页用户卡余额)一起藏 / 一起显,显示一律经 `v2MaskMoney`(`common/shellActions.ts`,遮挡的点只此一份);不持久化,离开「我的」页 / 刷新即恢复显示。新页面要画玩家余额:读 `balanceHidden` 并过 `v2MaskMoney`,不许直接画 `member.balance` |
 | `share`(分享好友) | 外壳,**页面不能覆盖**(T09b) | 复制 `location.origin + '/v2'`,提示「已复制本站地址…」;侧栏与「我的」页同一份(`common/shellActions.ts` 的 `v2Share`) |
+| `award/<游戏码>`(首页近期获奖卡) | **首页**注册(`HomePage`,X13 · D-712 6②B) | 直接进那款游戏,规则与大厅点游戏卡相同:已登录整页跳、访客 `router.push`;地址只有 `awards.ts` 的 `v2AwardHref` 一份,内部就是大厅的 `v2PlayLoginHref`(访客登录后回大厅 `?play=` 由服务端查本租户目录进游戏;已登录经登录页直接回 next,同一条路) |
 | `search`(没有页面接时) | 外壳兜底(T09b) | 进 `/v2/games/slots?search=1`,大厅挂载时自动开搜索面板并摘掉参数;大厅里由大厅自己接、就地开 |
 | 其余(大厅里的 `search`、`vendor/*`、`offer-detail/*`、`period/*`、`balance`、`logout` …) | **页面自己** | `useV2Action('search', fn)`;前缀用 `'vendor/'` |
 | `recover`(收回额度) | **谁都不接** | 等 PO(plan §7 HS2-①)。P4 照模板画出按钮,**不接点击、不隐藏、不补提示** |

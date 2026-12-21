@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { V2Member } from '@/components/v2/common/V2Surfaces';
 import { MobileBanner, type V2BannerSlide } from './HomeBanner';
 import { useAwardsRail } from './useAwardsRail';
-import { AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, unreadBadgeText, unreadLabel, type V2AwardsState } from './awards';
+import { AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, unreadBadgeText, unreadLabel, v2AwardAction, type V2AwardsState } from './awards';
 import { V2Logo } from '@/components/v2/common/V2Brand';
 import { V2_AVATAR_FILE, v2MaskMoney } from '@/components/v2/common/shellActions';
 import type { HomeNotice } from '@/lib/homePageSpec';
@@ -63,8 +63,8 @@ function Awards({ awards, paused }: { awards: V2AwardsState; paused: boolean }) 
   useAwardsRail(rail, paused || !loop, cards.length);
   const title = `${paused ? '继续' : '暂停'}近期获奖滚动`;
   const card = (a: (typeof cards)[number], copy: boolean) => (
-    <div key={`${copy ? 'c' : 'o'}${a.id}`} className="f45" data-action="games/slots" role="button" tabIndex={copy ? -1 : 0}
-      aria-label={copy ? undefined : `查看获奖游戏 ${a.game}`} aria-hidden={copy || undefined}>
+    <div key={`${copy ? 'c' : 'o'}${a.id}`} className="f45" data-action={v2AwardAction(a)} role="button" tabIndex={copy ? -1 : 0}
+      aria-label={copy ? undefined : `进入获奖游戏 ${a.game}`} aria-hidden={copy || undefined}>
       {/* 缩略图位:接口不给游戏图,放游戏名(指挥官裁定取 C;扩不扩接口给图待收口,见 closing-diff-P2.md 第 1 条) */}
       <div className="f46"><p className="f48">{a.game}</p></div>
       <div className="f47">
@@ -121,7 +121,7 @@ function Categories() {
       <div className="f50">
         {small('games/slots', '电子', 'f62', '616a0.webp')}
         {small('games/sports', '体育', 'f64', 'a5f7e.webp')}
-        {small('games/chain', '区块链', 'f62', '235da.webp')}
+        {small('games/chain', '链游', 'f62', '235da.webp')}
         {small('games/fish', '捕鱼', 'f65', '868b5.webp')}
       </div>
     </>

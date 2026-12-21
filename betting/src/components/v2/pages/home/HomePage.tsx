@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useV2Action, useV2Surfaces, V2Wide } from '@/components/v2/common/V2Surfaces';
 import { v2Notifications } from '@/lib/v2/api';
 import { HomeMobile, type V2HomeNotice } from './HomeMobile';
 import { HomeWide } from './HomeWide';
 import type { V2BannerSlide } from './HomeBanner';
-import { fetchAwards, type V2AwardsState } from './awards';
+import { fetchAwards, v2AwardHref, type V2AwardsState } from './awards';
 
 /**
  * /v2 首页(P2)。服务端页面给横幅与公告条(T09a,只给已登录玩家);登录态取外壳布局的 `member`(服务端取的会话,只认本域名租户)——
@@ -29,6 +30,7 @@ function useAwards(enabled: boolean): V2AwardsState {
 }
 
 export function HomePage({ banners, notice }: { banners: V2BannerSlide[]; notice: V2HomeNotice | null }) {
+  const router = useRouter();
   const { member, balanceHidden } = useV2Surfaces();
   const loggedIn = member !== null;
   const awards = useAwards(true);
@@ -36,6 +38,16 @@ export function HomePage({ banners, notice }: { banners: V2BannerSlide[]; notice
   const [unread, setUnread] = useState(0);
 
   useV2Action('toggle-awards', () => setAwardsPaused((p) => !p));
+  // 点获奖卡(6②B · D-712):进那款游戏。已登录整页跳、访客 router.push —— 与大厅点游戏卡(`GamesLobby` 的 `game/`)同一分法;
+  // 地址只有 `v2AwardHref` 一份(内部就是大厅的 `v2PlayLoginHref`)。
+  useV2Action('award/', (action) => {
+    let code = '';
+    try { code = decodeURIComponent(action.slice('award/'.length)); } catch { return; }
+    if (!code) return;
+    const href = v2AwardHref(code);
+    if (member) window.location.assign(href);
+    else router.push(href);
+  });
 
   useEffect(() => {
     if (!loggedIn) { setUnread(0); return; }

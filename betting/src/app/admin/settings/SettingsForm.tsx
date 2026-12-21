@@ -67,10 +67,13 @@ const imgUrl = (id?: string) => (id ? `/api/games/image/${id}` : null);
  */
 export function playerUiV2Help(hiddenHalls: readonly string[], origin: string | null): string {
   const address = origin ? `「本站地址 + /v2」进入新版页面(本站即 ${origin}/v2)` : '「本站地址 + /v2」进入新版页面';
-  const hidden = hiddenHalls.length
-    ? `「${hiddenHalls.join('」「')}」分类的游戏在新版里不显示(大厅和搜索都看不到),要在新版露出请到「游戏上架」把游戏改到其它分类。`
-    : '';
-  return `开启后,玩家访问${address};旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。${hidden}切换即时保存。`;
+  // 没有分类 / 租户自建分类那半句(§7 Q11 7①A · D-712):同一套规则(只露 `V2_HALL_MAP` 对上的厅)也会让这两种游戏看不到(D-708 偏差 1),
+  // 与厅名无关,所以厅名列表为空时也写。
+  const named = hiddenHalls.length ? `「${hiddenHalls.join('」「')}」分类的游戏在新版里不显示(大厅和搜索都看不到);` : '';
+  const others = hiddenHalls.length
+    ? '没有分类、或放在租户自建分类里的游戏,新版同样不显示。'
+    : '没有分类、或放在租户自建分类里的游戏在新版里不显示(大厅和搜索都看不到)。';
+  return `开启后,玩家访问${address};旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。${named}${others}要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。`;
 }
 
 // 两个 logo 槽,**按屏宽分工**(2026-08-31 用户指出文案已过时)。勘误:原文写「侧栏 logo:

@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from 'react';
 import { WideHero, type V2BannerSlide } from './HomeBanner';
-import { AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, type V2AwardCard, type V2AwardsState } from './awards';
+import { AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, v2AwardAction, type V2AwardCard, type V2AwardsState } from './awards';
 
 /**
  * 首页宽屏正文(≥1024px)。设计稿没有模板,由演示脚本 `pcHome()` 拼出(`pc-h5.html`):
@@ -41,7 +41,7 @@ const NO_BANNER: Record<'feature' | 'rail' | 'promo' | 'download', CSSProperties
 
 function Win({ a, copy }: { a: V2AwardCard; copy: boolean }) {
   return (
-    <button type="button" className="pc-win" data-action="games/slots" tabIndex={copy ? -1 : undefined} aria-label={`查看获奖游戏 ${a.game}`}>
+    <button type="button" className="pc-win" data-action={v2AwardAction(a)} tabIndex={copy ? -1 : undefined} aria-label={`进入获奖游戏 ${a.game}`}>
       <span><span>{a.game}<small>{a.amount}</small></span></span>
       <span>投注金额<b>{a.bet}</b></span>
       <span>倍数<b>{a.multiplier}</b></span>

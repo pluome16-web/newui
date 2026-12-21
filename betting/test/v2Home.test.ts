@@ -176,7 +176,9 @@ test('分类入口:固定六项、顺序照设计稿,点击走外壳 games/<类>
   for (const member of [null, MEMBER]) {
     const html = mobile({ member });
     const got = [...html.matchAll(/data-action="(games\/[a-z]+)" role="button" tabindex="0" aria-label="([^"]+)"/g)].map((m) => `${m[2]}:${m[1]}`);
-    assert.deepEqual(got, ['彩票:games/lottery', '视讯:games/live', '电子:games/slots', '体育:games/sports', '区块链:games/chain', '捕鱼:games/fish']);
+    // 勘误(§7 Q11 2A · D-712):原钉「区块链:games/chain」(照手机模板原字)。PO 定两宽统一叫「链游」(与大厅、宽屏侧栏一致),
+    // 改期望;「区块链」一处都不许再有由 test/v2ClosingX13.test.ts ① 钉着。
+    assert.deepEqual(got, ['彩票:games/lottery', '视讯:games/live', '电子:games/slots', '体育:games/sports', '链游:games/chain', '捕鱼:games/fish']);
   }
   const wide = renderToStaticMarkup(createElement(HomeWide, { banners: [], awards: { kind: 'loading' } }));
   const tiles = [...wide.matchAll(/data-action="(games\/[a-z]+)" class="pc-tile[^"]*"/g)].map((m) => m[1]);
