@@ -1,0 +1,12 @@
+X6 指挥官合入核验(协议 §8.3 · T1)· 2026-12-21
+分支 cmdr/X6 @ a0119c9,基点 8dc9510(merge-base EXIT=0);合并到 721c236 之上(已含 X7 / X8)
+触碰面:test-rewards.mjs · test-http.mjs · e2e-reason-required-http / lottery-draw-list / lottery-history / promo-siblings / rebate-detail-feed · CHANGELOG · verify/X6/summary.md;src/ 零改动;.log 入库 0
+CHANGELOG 与 X7 同位冲突:机械合并保留两条
+读 diff(三处重点):
+ ① ALLOW_TESTNET_DEPOSITS 只展开进两处 `next start` 实例的 spawn env;grep 本单触碰面,只出现在两个聚合器 + CHANGELOG / summary 的说明里,不在 .env* / 交接文档 / 部署配置
+ ② 整期冲正:删的是旧的「空原因拒 / 给原因成功」两段,换成「带原因发 reverse 必须 400、期次与注单不动、零条冲正审计」反向断言;符合守卫退休条款 ①(功能已下线,出处 changelog 2026-09-21--09-28.md:1046)
+ ⑤ 返水明细:断言未改,只把写死的 2026-07 日期换成相对此刻的锚日
+合并树:typecheck EXIT=0;npm test # tests 9755,not ok 17 条与已知清单逐条相同;docs:check EXIT=0
+指挥官证伪(与子代理 F4 不同):锚日往前 95 天 → 仍绿(按夹具设计,承重的两条 slots 日结仍在 90 天首批内,不是空转);往前 125 天(slots 日结移出首批)→ 红在「筛 slots 时 dayTotals 只含 slots 的钱 / 两条日结 / 合计 9000+7500」三条;字节级备份恢复 cmp 一致
+降级如实写:全量回归聚合(需生产构建 + 一次性库)指挥官未在合并树上复跑,采信子代理 full-aggregate(191 步 ✓189,❌ 为 D05〈X7 当时未合〉与单测已知 2 条);合并树上 D05 已由 X7 核验时跑绿
+遗留:#5 失败文案不含「测试网」(断言只比 status,改前即如此;改需动卡外脚本)→ 不阻塞

@@ -9,7 +9,7 @@
 // 最早一期 L-0001 与三期很早的待办 L-0002/3/4 都不在里面)。
 //
 // 这里钉修后的两个方向:
-//   ① 够得着:翻页翻到最早一期、冲正真的点得下去、开奖管理拿到全部待办、期号搜索搜得到并查得出注单;
+//   ① 够得着:翻页翻到最早一期、开奖管理拿到全部待办、期号搜索搜得到并查得出注单(原「冲正真的点得下去」随整期冲正 2026-09-22 下线改为「发了必须被拒」,见 ⑤);
 //   ② 不串:逐页取完不重不漏(含创建时间完全相同的五期)、切每页条数结果一致、实时聚合口径不变。
 // 夹具与修前复现共用 `lotteryDrawListFixture.ts`(测量工具在修前修后不许换)。
 // 收尾挂在「建出来」那一刻(`trackTenant`),正常跑完与异常两条出口都由 `runE2E` 清。
@@ -124,15 +124,17 @@ async function main() {
   assert.ok(bets.json!.data!.items.every((b) => b.drawId === fx.earliest.id));
   ok(`注单页:空词只给最新 20 期(共 ${DRAW_LIST_FIXTURE_TOTAL});搜「${fx.earliest.issue}」第一项就是最早一期,选中后查出 ${earliestBets.length} 注`);
 
-  // ── ⑤ 冲正照常:最早一期真的冲得下去 ───────────────────────────────────
+  // ── ⑤ 整期冲正已下线:最早一期发 reverse 必须被拒、状态不变 ────────────────
+  // 原来这一段断「冲正照常:最早一期真的冲得下去(200 → 已冲正)」。整期冲正已于 2026-09-22 整体下线
+  //(`docs/changelog/2026-09-21--09-28.md:1046`),路由 action 枚举里已没有 `reverse`,原断言按守卫退休条款 ① 删除。
+  // 反向断言:带着正当原因发也必须 400,最早一期在库里与最后一页上都仍是「已开奖」。
   assert.equal(earliestRow.status, 'SETTLED', `前置断言:最早一期应是已开奖,实为 ${earliestRow.status}`);
-  // 原因必填(战役「风控与审计整改」T19):整期冲正是不可撤销的资金动作,不带原因接口直接 400。
-  // 这里带一句运营真会写的话 —— 空串 / 纯空白被拒那一半由 `e2e-reason-required-http.ts` 钉着,本脚本只管「冲得下去」。
-  const rev = await call<{ reversedBets: number }>(`/api/admin/lottery/draws/${fx.earliest.id}`, 'POST', { action: 'reverse', reason: '开奖号码录错,整期回收重结' });
-  assert.equal(rev.status, 200, `冲正最早一期应 200,实为 ${rev.status}(${rev.json?.error ?? ''})`);
+  const rev = await call<unknown>(`/api/admin/lottery/draws/${fx.earliest.id}`, 'POST', { action: 'reverse', reason: '开奖号码录错,整期回收重结' });
+  assert.equal(rev.status, 400, `已下线的整期冲正(action:'reverse')必须被拒成 400,实为 ${rev.status}(${rev.json?.error ?? ''})`);
+  assert.equal((await prisma.lotteryDraw.findUniqueOrThrow({ where: { id: fx.earliest.id } })).status, 'SETTLED', '已下线的整期冲正动了最早一期的状态');
   const lastPage = await getPage(7, 20);
-  assert.equal(lastPage.draws.find((d) => d.id === fx.earliest.id)?.status, 'REVERSED', '冲正后翻到最后一页,最早一期没变成「已冲正」');
-  ok(`冲正:最早一期 ${fx.earliest.issue} 冲正成功(${rev.json?.data?.reversedBets} 注),最后一页上状态变「已冲正」`);
+  assert.equal(lastPage.draws.find((d) => d.id === fx.earliest.id)?.status, 'SETTLED', '最后一页上最早一期不再是「已开奖」');
+  ok(`整期冲正已下线:最早一期 ${fx.earliest.issue} 发 reverse → 400(${rev.json?.error ?? ''}),库里与最后一页上仍是「已开奖」`);
 
   // ── ⑥ 配置 view 不碰期次;认不出的 view 被拒 ─────────────────────────────
   const cfg = await call<Record<string, unknown>>('/api/admin/lottery?view=config');
