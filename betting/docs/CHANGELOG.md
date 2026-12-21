@@ -27,6 +27,13 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
+## 2026-12-21 · 后台两处逐笔记录不再列出周期结算现金的占位行(B 档 / 接口 · 后台列表 · X4)
+
+- **影响**:**后台两处逐笔记录不再列出周期结算现金的占位行;这类现金请在交易记录里看。** 两处 = 「营销活动 → 数据」下钻抽屉里的「锁定奖金逐笔记录」与营销管理下的独立页「奖金发放记录」(PO D-693 Q5 A · D-696 Q8 A)。此前亏损返现 / 救援金 / 累计存款阶梯每发一笔现金,两处列表都多出一条「已转入」的奖金(金额 = 现金额):抽屉上方锁定总览 0 笔、下面列表却有 1 条,与抽屉脚注「现金发放不产生奖金行」矛盾。修后列表与页脚「共 N 条」同步少掉这些行;按规则名搜也搜不到它们。旧 Campaign 时代没有 `ruleId` 的 `sourceType='cashback'` 行照常列出(不补存量)。不动钱、不动写入侧;**玩家奖金中心历史与 AI 客服奖金查询不动**(Q5 A)。
+- **做法**:判别与报表同一条(D-688 / X2):`src/lib/promoGrantSql.ts` 在 `LOCKED_GRANT_ROWS`(SQL 片段,口径源)旁新增等价的 Prisma 写法 `LOCKED_GRANT_WHERE`,注释写明两套并存的理由与靠哪条测试保持一致;列表接口 `src/app/api/admin/bonus-grants/route.ts` 的共享 `where` 用 `AND` 并上它(列表、总数、搜索同一个 `where`)。撤销接口 `[id]` 不改:按 id 打到占位行会被现有状态闸以「已结算」拒绝(`verify/X4/readers.md` 第 3 项)。
+- **验证**:新 HTTP E2E `scripts/e2e-admin-bonus-list-placeholder.ts`(经 `runSweepExecutorForTenant` 真发:下钻 / 独立页都不含占位行且总数 = 条数 · 普通锁定奖金、`sourceType` 为空的锁定奖金、旧时代那行都在 · 搜「亏损返现」只出旧时代那行、按现金档规则名搜不出占位行 · 未登录 401 / 无权限 403 / 别的租户看不到 · 两种写法六组合真值表一致),接进 `test-rewards.mjs` 的 HTTP 段;修前跑红 3 条(①②④′),修后两遍全绿;证伪 F1(总数不带片段)/ F2(漏 ruleId 为空)/ F3(漏 sourceType 为空)各红在自己的断言上。守卫 `test/adminBonusListPlaceholder.test.ts`。实机:两页修前修后截图在 `docs/campaigns/2026-12-19-new-ui-v2/verify/X4/`。抽屉脚注已核,修后与列表一致,不改。
+- **文件**:`src/lib/promoGrantSql.ts` · `src/app/api/admin/bonus-grants/route.ts` · `test/adminBonusListPlaceholder.test.ts` · `scripts/e2e-admin-bonus-list-placeholder.ts` · `scripts/dbScriptScopes.ts` · `scripts/test-rewards.mjs`。`docs/flows.md` 已核:没有「发放记录含现金返现」之类说法,不改。
+
 ## 2026-12-20 · 活动数据下钻 / 活动 ROI:周期结算发出的现金只计一次(B 档 / 服务 · 后台报表 · X2)
 
 - **影响**:**报表里周期结算现金类活动(亏损返现、救援金、累计存款阶梯的现金档)的花费会变小,回到实际值。** 此前同一笔现金在「活动数据」下钻与「活动 ROI」里锁定侧、现金侧各记一次:一笔 $35 的现金返现,这条活动显示「名义发放 $35 · 实际成本 $35 · 现金发放 $35」,按「实际成本 + 现金」算的花费是 $70、排序也按 $70。修后锁定侧为 0、只剩现金 $35;ROI 概览的「名义发放」「实际成本」「发放笔数 / 已完成」与「每日奖金发放」趋势同步变小。不动钱、不动玩家页。
