@@ -1,0 +1,11 @@
+X3 指挥官核验(协议 §8.3 · T1)· 2026-12-21
+分支 cmdr/X3 = 8df1da7,基点 dd0bf03(是祖先);入库 .log 0。偏离接受:dbScriptScopes 两行(同 X2 / X4)· 改了卡外的 test/featureStore.test.ts —— 原「asOf 上界」守卫只认无别名写法,补别名 g 后上界仍在却红,属「红错了修守卫」(②ᵈ),守卫注释写明了原判定为何错;指挥官证伪 B 确认改后仍会红(见下)。
+读 diff:完成率与复充两条查询都带共享判别 LOCKED_GRANT_ROWS(引自 promoGrantSql,不自写);营销依赖度不动。
+合并:主树 635f1f2 + X3;CHANGELOG(与 T09a/X4 同位)与 dbScriptScopes(与 X4 同处追加)冲突,指挥官机械合并保留两边。
+合并树:typecheck EXIT=0 · npm test # tests 9747(9741+6)# fail 2,not ok 与已知 17 条逐条相同 · docs:check EXIT=0 · 新 E2E(服务层,betting_test)两遍 EXIT=0,夹具回查残留 0。
+指挥官证伪(与子代理 F1–F4 不同,各自新备份、恢复后 cmp 一致):
+ A) 复充查询的 ${LOCKED_GRANT_ROWS} 换成手写的等价 SQL 判别 → 红「画像从共享文件引用行判定(口径只许一份)」与「复充查询:带 LOCKED_GRANT_ROWS」2 条;
+ B) 删掉完成率查询的 createdAt 时点上界 → featureStore 守卫红「奖金指标没有时点上界」。
+看图:before-profile360 奖金健康 · 完成率 75%(贡献 30 分);after-profile360 三项「无数据」—— 该玩家普通锁定奖金只有 2 笔,低于「≥3 笔终态」门槛,应为数据不足;界面写成「无数据」而非「样本不足」是改动前就有的渲染(子代理已列),进 PO 实机清单。
+行为变了的调用方:后台用户 360(profile360.ts:53)· 每日物化价值档 / 快照与分布预览(profileRefresh.ts:58 / :179,仅当租户把这两项配进价值轴)。已存快照不回算(卡定)。
+结论:合入。

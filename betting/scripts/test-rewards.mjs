@@ -328,6 +328,8 @@ const steps = [
   // 下一期净亏各只扣一次 · sourceType 为空 / 已打完码的锁定奖金仍扣 · 人工调额与作废不扣 · 下一期真结算实发正确
   ['亏损返现只扣一次 E2E', 'npx', ['tsx', 'scripts/e2e-cashback-single-deduct.ts']],
   ['活动报表现金只计一次 E2E', 'npx', ['tsx', 'scripts/e2e-promo-report-single-count.ts']],
+  // 画像奖金指标排除现金占位行(X3):周期结算现金的占位 BonusGrant 不进奖金完成率 / 小样本门槛 / 复充分母
+  ['画像奖金指标排除现金占位行 E2E', 'npx', ['tsx', 'scripts/e2e-profile-cashback-placeholder.ts']],
   ['nonce 防重放 E2E', 'npx', ['tsx', 'scripts/e2e-nonce-replay.ts']],
   ['调度器拆分 E2E', 'npx', ['tsx', 'scripts/e2e-scheduler-split.ts']],
   ['缓存失效 E2E', 'npx', ['tsx', 'scripts/e2e-cache-invalidation.ts']],

@@ -1,0 +1,107 @@
+# X3 物证摘录(指挥官按 L-221 从子代理 verify/X3/*.log 摘每份末 4 行;.log 不入库)
+
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+
+== e2e-prefix.log
+画像奖金指标排除现金占位行 E2E:3 条失败
+
+回查:租户 e2e-x3-1797849145451-250340(2 个)残留 0 张表有行、租户行 0 条
+EXIT=1
+
+== e2e-run1.log
+画像奖金指标排除现金占位行 E2E:全部通过
+
+回查:租户 e2e-x3-1797850635883-921216(2 个)残留 0 张表有行、租户行 0 条
+EXIT=0
+
+== e2e-run2.log
+画像奖金指标排除现金占位行 E2E:全部通过
+
+回查:租户 e2e-x3-1797850638716-884769(2 个)残留 0 张表有行、租户行 0 条
+EXIT=0
+
+== falsify-F1-e2e.log
+画像奖金指标排除现金占位行 E2E:2 条失败
+
+回查:租户 e2e-x3-1797849159216-391546(2 个)残留 0 张表有行、租户行 0 条
+EXIT=1
+
+== falsify-F1-guard.log
+# skipped 0
+# todo 0
+# duration_ms 409.681378
+EXIT=1
+
+== falsify-F2-e2e.log
+画像奖金指标排除现金占位行 E2E:1 条失败
+
+回查:租户 e2e-x3-1797849197861-97998(2 个)残留 0 张表有行、租户行 0 条
+EXIT=1
+
+== falsify-F2-guard.log
+# skipped 0
+# todo 0
+# duration_ms 395.42563
+EXIT=1
+
+== falsify-F3-e2e.log
+画像奖金指标排除现金占位行 E2E:3 条失败
+
+回查:租户 e2e-x3-1797849216427-1813(2 个)残留 0 张表有行、租户行 0 条
+EXIT=1
+
+== falsify-F3-guard.log
+# skipped 0
+# todo 0
+# duration_ms 360.668308
+EXIT=1
+
+== falsify-F4-upperbound-guard.log
+# skipped 0
+# todo 0
+# duration_ms 579.642686
+EXIT=1
+
+== featureStore-after-fix.log
+# skipped 0
+# todo 0
+# duration_ms 465.627301
+EXIT=0
+
+== live-after.log
+100
+
+wrote .tmp-X3/after-raw.png
+EXIT=0
+
+== live-before.log
+奖金依赖度
+100.0% · 达成 0% · 贡献 0 分(权重 30)
+wrote .tmp-X3/before-raw.png
+EXIT=0
+
+== live-fixture-down.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== npm-test.log
+# skipped 2
+# todo 15
+# duration_ms 170288.28804
+EXIT=1
+
+== rawsql-scan.log
+── src/lib/systemBalanceRollup.ts
+    23  write $executeRaw        refreshed   [已登记 · scheduled-sweep]
+        UPDATE "Account" a SET balance = COALESCE((SELECT SUM(p.amount) FROM "Posting" p WHERE p."accountId" = a.id), 0), "updatedAt" = now() WHERE a."userId" IS NULL
+EXIT=0
+
+== typecheck.log
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0
