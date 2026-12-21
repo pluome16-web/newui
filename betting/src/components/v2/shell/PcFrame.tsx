@@ -4,12 +4,13 @@ import { usePathname } from 'next/navigation';
 import { useV2Surfaces } from '../common/V2Surfaces';
 import { V2Logo } from '../common/V2Brand';
 import { v2DockActive } from '@/lib/v2/actions';
-import { V2_AVATAR_SRC } from '../common/shellActions';
+import { V2_AVATAR_SRC, v2MaskMoney } from '../common/shellActions';
 
 /**
  * 宽屏(≥1024px)骨架:左侧主导航 `.pc-side` + 顶栏 `.pc-head` + 正文挂载点 `.pc-body`。
  * 结构与类名照搬设计稿演示脚本的 `pcSide()` / `pcHeader()`(`pc-h5.html` 演示脚本);
  * 演示数据(写死的用户名、余额、VIP 等级)不搬,用户名与余额来自服务端会话(布局传入)。
+ * 顶栏余额跟外壳「隐藏余额」走(#27,X9:`balanceHidden` + `v2MaskMoney`,与「我的」页钱包同一份)。
  * 页面的宽屏正文用 `V2Wide` 放进 `.pc-body`;页脚(牌照 / 合作方 / 版权)等 PO 定(HS2-③),这里不放。
  */
 
@@ -51,7 +52,7 @@ export function sideState(pathname: string): { primary: 'home' | 'games' | null;
 }
 
 export default function PcFrame() {
-  const { member, setPcBodyEl } = useV2Surfaces();
+  const { member, setPcBodyEl, balanceHidden } = useV2Surfaces();
   const { primary, section } = sideState(usePathname() ?? '');
   return (
     <div className="pc-frame">
@@ -93,7 +94,7 @@ export default function PcFrame() {
               <button type="button" className="pc-quick" data-action="info/代理"><Icon name="agency" />代理</button>
               <button type="button" className="pc-account" data-action="account" aria-label="进入个人中心">
                 <span><img draggable={false} src={V2_AVATAR_SRC} alt="" /></span>
-                <span>{member.username}<strong>{member.balance ?? '—'}</strong></span>
+                <span>{member.username}<strong>{v2MaskMoney(member.balance ?? '—', balanceHidden)}</strong></span>
               </button>
             </div>
           ) : (

@@ -1,12 +1,12 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import { v2ActionTarget } from '@/lib/v2/actions';
 import { copyText } from '@/components/ui/clipboard';
-import { v2CanGoBack, v2Share, v2ShellAction } from './shellActions';
+import { v2CanGoBack, v2GuestDepositHref, v2Share, v2ShellAction } from './shellActions';
 
 /**
  * /v2 的公共交互件(T02;D-660:只由 T02 写,页面单要改就停下回报)。
@@ -25,6 +25,11 @@ import { v2CanGoBack, v2Share, v2ShellAction } from './shellActions';
  *   ④ `panel-close` 关弹层。其余不认识的动作什么都不做。
  *
  * 另记站内前进步数(T09b #19):页头「‹」用 `canGoBack()` 判「退回上一页」还是「回首页」(口径在 `v2CanGoBack`)。
+ *
+ * X9(D-706):
+ *   ⓪ 访客点充值(#20)排在最前:与「我的」同口径,直接去 `/v2/login?next=<当前页>`(`v2GuestDepositHref`),不再弹「请先登录」;
+ *   · 「隐藏余额」(#27)的状态只在这里一份(`balanceHidden`):眼睛在「我的」页切它,同屏每一处金额(宽屏顶栏余额、钱包余额、
+ *     实际盈亏、首页用户卡余额)都读它、经 `v2MaskMoney` 显示。不落 localStorage —— 刷新即恢复显示(沿用改前行为)。
  */
 
 export type V2Member = {
@@ -54,6 +59,9 @@ type SurfacesApi = {
   setPcBodyEl: (el: HTMLElement | null) => void;
   /** 身后有没有站内页(点击时才算;没有 = 页头「‹」回 `/v2` 首页,T09b #19)。 */
   canGoBack: () => boolean;
+  /** 「隐藏余额」开着吗(#27,X9):同屏所有金额一起藏 / 一起显,只此一份;不持久化(刷新即 false)。 */
+  balanceHidden: boolean;
+  setBalanceHidden: Dispatch<SetStateAction<boolean>>;
 };
 
 const SurfacesContext = createContext<SurfacesApi | null>(null);
@@ -86,6 +94,7 @@ export function V2SurfacesProvider({ member, wide, children }: { member: V2Membe
   const [panel, setPanel] = useState<V2PanelSpec | null>(null);
   const [toast, setToast] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
+  const [balanceHidden, setBalanceHidden] = useState(false);
   const [panelEl, setPanelEl] = useState<HTMLElement | null>(null);
   const [authEl, setAuthEl] = useState<HTMLElement | null>(null);
   const [pcBodyEl, setPcBodyEl] = useState<HTMLElement | null>(null);
@@ -141,6 +150,8 @@ export function V2SurfacesProvider({ member, wide, children }: { member: V2Membe
   }, []);
 
   const dispatch = useCallback((action: string, el: HTMLElement) => {
+    const guestDeposit = v2GuestDepositHref(action, member !== null, `${window.location.pathname}${window.location.search}`);
+    if (guestDeposit) { router.push(guestDeposit); return; }
     const target = v2ActionTarget(action, member !== null);
     if (target.kind === 'comingSoon') {
       openPanel({
@@ -221,7 +232,8 @@ export function V2SurfacesProvider({ member, wide, children }: { member: V2Membe
 
   const api = useMemo<SurfacesApi>(() => ({
     member, wide, notice, openPanel, closePanel, registerAction, authEl, setAuthOpen, pcBodyEl, setPcBodyEl, canGoBack,
-  }), [member, wide, notice, openPanel, closePanel, registerAction, authEl, pcBodyEl, canGoBack]);
+    balanceHidden, setBalanceHidden,
+  }), [member, wide, notice, openPanel, closePanel, registerAction, authEl, pcBodyEl, canGoBack, balanceHidden]);
 
   return (
     <SurfacesContext.Provider value={api}>

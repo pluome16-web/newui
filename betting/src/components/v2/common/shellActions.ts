@@ -4,6 +4,11 @@
 //   · 搜游戏(#15):不在大厅里点「搜索游戏」→ 进大厅并自动打开搜索面板;
 //   · 返回(#19):没有站内历史时回 `/v2` 首页,不 `history.back()` 到站外 / 空白页;
 //   · 分享(#21):复制 `location.origin + '/v2'` 并提示,侧栏与「我的」页同一份(外壳接 `share`,页面不再各写一份)。
+// X9(D-706,走查 #20 #27)再加两件:
+//   · 访客点充值(#20):与「我的」同口径 —— 直接去登录,登录后回到点的那一页;
+//   · 隐藏余额(#27):遮挡与否只看外壳一份状态(`V2Surfaces` 的 `balanceHidden`),同屏每一处金额都经 `v2MaskMoney` 显示。
+
+import { v2LoginHref } from '@/lib/v2/nextPath';
 
 /** 玩家头像素材(#9)。取宽屏那份(顶栏 / 个人中心宽屏一直用它);设计稿手机「我的」页那张(`b3f65.webp`)不再用。 */
 export const V2_AVATAR_FILE = '75878.webp';
@@ -66,4 +71,32 @@ export function v2CanGoBack(o: { depth: number; referrer: string; origin: string
   } catch {
     return false;
   }
+}
+
+// ── 访客点充值(#20,X9)───────────────────────────────────────────────────
+
+/** 充值入口的动作名(底栏 / 首页用户卡 `deposit`,「我的」钱包 `wallet-deposit`)。 */
+const DEPOSIT_ACTIONS: readonly string[] = ['deposit', 'wallet-deposit'];
+
+/**
+ * 访客点充值去哪(D-706 #20,依据验收 A6):与底栏「我的」同口径 —— 不弹「请先登录」,直接去 `/v2/login?next=<点的那一页>`,
+ * 登录成功回到原处(`next` 由登录页过 `safeV2Next`,这里也先过一遍 `v2LoginHref`)。`here` = 点击时的 `pathname + search`。
+ * 不是充值动作、或已登录 → null(已登录照旧由公共分派弹「暂未开放」)。
+ */
+export function v2GuestDepositHref(action: string, member: boolean, here: string): string | null {
+  if (member || !DEPOSIT_ACTIONS.includes(action)) return null;
+  return v2LoginHref(here);
+}
+
+// ── 隐藏余额(#27,X9)─────────────────────────────────────────────────────
+
+/** 余额遮挡时显示的点(设计稿 `balanceHidden ? '••••••'`)。原在 `pages/me/meView.ts`,X9 收归外壳(遮挡口径只此一份)。 */
+export const V2_BALANCE_MASK = '••••••';
+
+/**
+ * 玩家自己的金额怎么显示(#27):`hidden`(外壳的 `balanceHidden`)为真 → 一律 `V2_BALANCE_MASK`,否则原样。
+ * 同屏每一处金额(宽屏顶栏余额、钱包余额、实际盈亏、手机首页用户卡余额)都经这里,不各写一份三元。
+ */
+export function v2MaskMoney(text: string, hidden: boolean): string {
+  return hidden ? V2_BALANCE_MASK : text;
 }

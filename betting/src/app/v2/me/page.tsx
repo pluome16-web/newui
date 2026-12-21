@@ -12,7 +12,7 @@ import { MePage } from '@/components/v2/pages/me/MePage';
 import '@/components/v2/pages/me/me.css';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '我的' };
+// 不写 metadata:标签页标题沿用根布局 `generateMetadata` → `playerSiteMeta(本租户品牌名)`(X9 #32 · D-706,与首页 / 大厅同一份)。
 
 const ME = '/v2/me';
 

@@ -27,6 +27,15 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
+## 2026-12-21 · 新版玩家前端 /v2:收口前 PO 实机清单判「不接受」的玩家端七处(B 档 · 页面 · X9)
+
+- **影响**:PO 实机清单(HS4,D-706)判「不接受」的 /v2 玩家端七处修完,玩家可见。宽屏首页在租户一条横幅都没配时不再留一块约 790×290 的空框,右侧「优惠活动」「APP下载」两张卡改成同一行等比铺满(推翻 D-670 P2 #11「留空框」);宽屏首页标题与手机统一叫「近期获奖」;手机访客点底栏「充值」不再只弹「请先登录」,而是与「我的」一样直接去登录,登录后回到点的那一页;手机直接打开 `/v2/login`、`/v2/register` 不再是上半屏整块灰遮罩(遮罩不画,卡片上方露出页面底色,关闭用卡片右上角「×」);「我的」页点眼睛「隐藏余额」时同屏所有金额一起藏(宽屏右上角余额、钱包余额、实际盈亏),再点一起显,离开页面或刷新即恢复显示(沿用改前,不记住);所有 /v2 页浏览器标签统一显示本租户品牌名(与首页 / 大厅同一份,原来优惠 / 我的 / 登录 / 注册只写「优惠」「登录」等);手机首页「APP 下载」卡不再画那块像缺二维码的空白方框。不动钱、不动接口、不动 `src/lib/`。
+- **做法**:外壳 `common/shellActions.ts` 加两份口径 —— `v2GuestDepositHref`(访客点 `deposit` / `wallet-deposit` → `/v2/login?next=<当前页>`,外壳分派第一步判)、`v2MaskMoney` + `V2_BALANCE_MASK`(遮挡的点从 `me/meView.ts` 挪来);`V2Surfaces` 持有唯一一份 `balanceHidden`,「我的」页的眼睛切它,宽屏顶栏、钱包余额、实际盈亏、首页用户卡余额都经 `v2MaskMoney` 显示;`HomeBanner` 宽屏没有横幅返回 null,`HomeWide` 在这种状态下用行内样式把右栏两张卡改成一行(列宽 209:103 = 两卡高度反比、每张卡自己当尺寸容器,卡内 `cqw` 跟卡宽走 → 等比放大不变形);`AuthMobile` 去掉 `f163 auth-shade`;`HomeMobile` 去掉 `f75>f76>f77` 二维码位;四个页面删掉自己的 `metadata`,标题沿用根布局 `playerSiteMeta(本租户品牌名)`。
+- **两套并存(合入清单第 6 条)**:有一处。访客充值的口径现在在外壳 `v2GuestDepositHref`;`src/lib/v2/actions.ts` 里 `v2ActionTarget('deposit', false)` 那一支(弹「请先登录」)仍在但走不到 —— 卡里不许碰 `src/lib/`。共用口径 = 外壳那份;刻意不同 = 无;收敛 = 允许改 `src/lib/v2/actions.ts` 时删那一支并改 `test/v2Engine.test.ts` 对应期望(回报 ③ 已问)。「隐藏余额」由「我的」页一份本地状态收成外壳一份,没有新增并存。
+- **验证**:新测试 `test/v2HandsOnX9.test.ts` 14 条(七处各至少一条,报错以「#编号」开头),修前在派单提交 `ac07488` 的代码上 10 条红、各点名编号,另 4 条是「有横幅不变 / 默认不藏 / 根布局前提」类不退化断言,修前修后都绿;证伪 F1(顶栏余额不跟隐藏)/ F2(优惠页写回标题)/ F3(没横幅又画空框)/ F4(二维码框画回去)各只红对应那条(F3 另带红 `v2Home` 那条)。改了两条既有守卫:`v2Home`「没有横幅时留空框」按 D-706 改期望;`v2Home` 字号下限那条里右栏开标签 `<div class="pc-feature-rail">` 放开属性(没有横幅时它带收拢样式,规则照样命中,原写法红错了,守卫注释写明)。三绿:`# tests` 9770 + 14 = 9784,红只有已知 17 条。实机 375 / 1440 修前修后截图与读数在 `docs/campaigns/2026-12-19-new-ui-v2/verify/X9/`。
+- **未做 / 留给 PO**:#22 取的是「不出遮罩」;设计稿做法(手机登录也做成盖在首页上的浮层、盖住底栏)要改 D-678 ① 钉住的守卫,回报 ③ 已问;`v2ActionTarget` 的访客充值旧分支见上。数同类只列不改,见 `verify/X9/readers.md`。
+- **文件**:`src/components/v2/common/{shellActions.ts,V2Surfaces.tsx}` · `src/components/v2/shell/PcFrame.tsx` · `src/components/v2/pages/home/{HomeBanner,HomeWide,HomeMobile,HomePage}.tsx` · `home/useAwardsRail.ts`(注释)· `src/components/v2/pages/me/{MePage.tsx,meView.ts}` · `src/components/v2/pages/auth/AuthMobile.tsx` · `src/app/v2/{offers,me}/page.tsx` · `src/app/v2/(auth)/{login,register}/page.tsx` · `test/v2HandsOnX9.test.ts`(新)· `test/v2Home.test.ts` · `v2-page-pattern.md` §2 / §7。
+
 ## 2026-12-21 · 新版玩家前端 /v2:外壳与页面细节十条(B 档 · 页面 · T09b)
 
 - **影响**:走查(T09)筛出的十处「明显坏了 / 两宽不一致」修完,玩家可见。宽屏首页横幅不再被横向压扁(等比铺满,超出部分裁掉,同手机端);手机首页有横幅时最底下「APP下载」的「下载」按钮露在底栏之上、点得到;同一玩家在手机首页、手机「我的」、宽屏顶栏、宽屏「我的」头像是同一张;手机游戏大厅顶上不再画假手机状态栏「9:41 / 信号 / 电池」(框留着,同其他页);宽屏在首页 / 我的 / 优惠页点侧栏「搜索游戏」会进入游戏大厅并自动打开搜索面板;点优惠卡整页跳旧优惠页 `/promotions`(旧页带上旧站顶栏 / 底栏);新标签直接打开宽屏优惠页 / 我的,点「‹」回 /v2 首页而不是离站到空白页;任何页点侧栏「分享好友」都复制本站 /v2 地址并提示「已复制」;手机「我的 · 数据概览」进页默认选中「今日」;宽屏弹窗顶上不再有手机底部弹层的拖拽条。不动钱、不动接口。

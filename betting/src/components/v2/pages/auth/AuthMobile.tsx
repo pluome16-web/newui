@@ -14,7 +14,10 @@ import { V2Logo } from '@/components/v2/common/V2Brand';
  * (差异与理由逐条在 `docs/campaigns/2026-12-19-new-ui-v2/closing-diff-P1.md`):
  * · 底板:高度 = 一屏减底栏(底栏 124 设计像素),内容超高时随内容长高、整页可滚(设计稿在 `#auth-layer` 里靠 sheet 自身滚动);
  * · 底卡:在底板里按文档流贴底(设计稿是绝对定位贴底);有补出的输入行(两步验证、注册验证码)时高度随内容;
- * · 出错提示:居中、可换行(接口原文长短不一,设计稿那句固定文案是左 239 定宽)。
+ * · 出错提示:居中、可换行(接口原文长短不一,设计稿那句固定文案是左 239 定宽);
+ * · 遮罩(X9 #22 · D-706):设计稿那层灰遮罩(`f163 auth-shade`)**不画**。设计稿里它盖在「上一页」上;这里登录卡在 `#stage`,
+ *   遮罩后面没有页面,直开 `/v2/login` 上半屏是一整块灰,底栏还在它上面可点(PO 实机清单 #22)。卡片上方露出页面底色,
+ *   底栏照常在卡片下方;关闭走卡片右上角的「×」(`close-auth`)。宽屏(`AuthPc`,在 `#auth-layer`、背后挂首页)不受影响。
  * 设计稿没有、接口必需的三处 —— 两步验证输入、注册验证码、邀请码可改 —— 用同类输入行类名(`f183 field-row` · `f184 field-label` · `entry`)拼。
  */
 
@@ -167,7 +170,6 @@ export default function AuthMobile({ ui, onEnter, onClose }: {
 
   return (
     <div className="f162 board auth-board" data-screen={screen} style={BOARD_STYLE}>
-      <div className="f163 auth-shade" data-action="close-auth" />
       <div className="f164 auth-sheet" style={sheetStyle} role="dialog" aria-modal="true" aria-label={login ? '登录' : '注册'} tabIndex={-1}>
         <Heading />
         <Tabs login={login} />
