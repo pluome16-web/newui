@@ -1,0 +1,8 @@
+X7 指挥官合入核验(协议 §8.3 · T1)· 2026-12-21
+分支 cmdr/X7 @ ae23655,基点 8dc9510(merge-base EXIT=0);与 X8 同一合并树
+触碰面:fiatRecon.ts · fiatReconSpec.ts · test/fiatReconRoundClock.test.ts · e2e-fiat-recon-d05.ts(只改 newFiatQueryBudget 调用形)· flows-recon.md · CHANGELOG · verify/X7/;.log 入库 0
+回补核实(指挥官独立读):reconBackfill.ts:272 传 { now }(心跳此刻)与 day(被回补那天)两个参数,与子代理结论一致 —— 回补今天不静默跳过查单,不是真缺陷
+读 diff:预算记真实起点 Date.now();超时只按真实耗时判;now / startedAt 的轮转、归属、结论行用法未变
+合并树:typecheck EXIT=0;npm test 9755 只红已知 17;D05 E2E 在合并树上跑 61 ✓ / 0 ✗ EXIT=0
+指挥官证伪(与子代理不同):在 runD05ForTenantChannel 建完预算后把 realStartedAtMs 改写成注入时刻 → D05 E2E ⑧e / ⑧f / ⑧i 红(原文与修前同);**新源码守卫不红**(它只钉判超时那一行的入参,钉不住别处改写预算起点)—— 该形态由 D05 E2E 兜住,记为已知盲区,不退回
+附带(子代理代码推导,未实测):同一次心跳里排在前面的任务累计跑满 40 分钟时,修前定时轮与回补也会整轮不查单;本单改动后该情形一并消失

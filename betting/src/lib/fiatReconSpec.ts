@@ -28,6 +28,16 @@ export const FIAT_RECON_MAX_CONSECUTIVE_FAILURES = 5;
 /** 一轮复核的墙钟上限:到点不再发新查单(调度租约 60 分钟,轮询优先占闸时复核可能排很久)。 */
 export const FIAT_RECON_ROUND_DEADLINE_MS = 40 * 60 * 1000;
 
+/**
+ * 这一轮还能不能继续发查单:**只按真实耗时判**(建议单 ⑥ · X7)。入参两个时刻都必须是真实墙钟
+ * (`Date.now()`),**不许**传调用方注入的业务时刻 `now` —— 后者决定查哪些窗口、按哪天归属,可以是过去;
+ * 拿它起算截止,注入过去时刻的一轮会在第一张单就「到点」,一张不查也不报错(X5 分诊 §3)。
+ * 真实耗时 < 上限 → 继续;≥ 上限 → 停(与原先 `Date.now() >= deadlineAt` 同一个边界)。
+ */
+export function fiatRoundWithinTimeLimit(realStartedAtMs: number, realNowMs: number, limitMs = FIAT_RECON_ROUND_DEADLINE_MS): boolean {
+  return realNowMs - realStartedAtMs < limitMs;
+}
+
 /** 本维度复核建的差错单 dedupeKey 前缀。**与存量补建(T36)的 `D05:<细类>:order:` 刻意不同**,
  *  自愈按这个前缀区分来源(存量补建单的「对方有我方无」是二次到账,含义不同,不许一起自愈)。 */
 export const D05_RECHECK_DEDUPE_PREFIX = 'D05:recheck:';

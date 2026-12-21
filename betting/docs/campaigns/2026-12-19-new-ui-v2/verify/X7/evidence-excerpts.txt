@@ -1,0 +1,61 @@
+# X7 子代理日志末 4 行摘录(L-221;日志本身不入库,工作区删除前摘)
+
+== backfill-after.log
+✓ 收尾:夹具租户本身也删干净了 — 0
+
+全部通过
+EXIT=0
+
+== backfill-before.log
+✓ 收尾:夹具租户本身也删干净了 — 0
+
+全部通过
+EXIT=0
+
+== d05-after-1.log
+✓ 收尾 按删除计划逐表回查(全部带 tenantId 的表 + 松引用孤儿)为 0 — []
+
+✅ 全部断言通过
+EXIT=0
+
+== d05-after-2.log
+✓ 收尾 按删除计划逐表回查(全部带 tenantId 的表 + 松引用孤儿)为 0 — []
+
+✅ 全部断言通过
+EXIT=0
+
+== d05-before.log
+real	1m14.230s
+user	0m8.840s
+sys	0m1.462s
+EXIT=1
+
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+
+== f1.log
+✓ 收尾 八张表回查为 0 — {"exceptions":0,"runs":0,"observations":0,"breaks":0,"orders":0,"journals":0,"notifi
+✓ 收尾 按删除计划逐表回查(全部带 tenantId 的表 + 松引用孤儿)为 0 — []
+RESTORED cmp=0 src/lib/fiatRecon.ts
+EXIT=0
+
+== f2.log
+# pass 3
+# fail 2
+RESTORED cmp=0 src/lib/fiatReconSpec.ts
+EXIT=0
+
+== test.log
+# skipped 2
+# todo 15
+# duration_ms 192959.214581
+EXIT=1
+
+== typecheck.log
+[重活闸] 「typecheck」排队中:前面是「typecheck」(X8/betting,pid 8813,已跑 23s)。已等 0s,最长等 420s。
+[重活闸] 「typecheck」排队中:前面是「typecheck」(X8/betting,pid 8813,已跑 53s)。已等 31s,最长等 420s。
+[重活闸] 等了 52s,轮到「typecheck」开跑。
+EXIT=0

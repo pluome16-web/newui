@@ -329,16 +329,16 @@ async function main() {
     }
     const nowRot = new Date();
     const logMark1 = stub.log.length;
-    const b1 = newFiatQueryBudget(nowRot, 2);
+    const b1 = newFiatQueryBudget(2);
     const rb1 = await runD05ForTenantChannel(tenantA, CH, W6b, 'RECHECK_T1', { now: nowRot, budget: b1 });
     const round1 = stub.log.slice(logMark1).map((l) => l.orderNo);
     check('⑥d 预算 2:本轮只查 2 张,覆盖率 < 100%,原因写明覆盖率', round1.length === 2 && rb1.coveragePercent < 100 && /覆盖 \d+%/.test(rb1.unresolvableReason ?? ''), `${round1.length} · ${rb1.coveragePercent}% · ${rb1.unresolvableReason}`);
     const logMark2 = stub.log.length;
-    const rb2 = await runD05ForTenantChannel(tenantA, CH, W6b, 'RECHECK_T1', { now: nowRot, budget: newFiatQueryBudget(nowRot, 2) });
+    const rb2 = await runD05ForTenantChannel(tenantA, CH, W6b, 'RECHECK_T1', { now: nowRot, budget: newFiatQueryBudget(2) });
     const round2 = stub.log.slice(logMark2).map((l) => l.orderNo);
     check('⑥e 第二轮查的单号集合与第一轮不重叠(从没查过的接着查)', round2.length === 2 && round2.every((x) => !round1.includes(x)), `${j(round1)} vs ${j(round2)}`);
     const logMark3 = stub.log.length;
-    const rb3 = await runD05ForTenantChannel(tenantA, CH, W6b, 'RECHECK_T1', { now: nowRot, budget: newFiatQueryBudget(nowRot, 2) });
+    const rb3 = await runD05ForTenantChannel(tenantA, CH, W6b, 'RECHECK_T1', { now: nowRot, budget: newFiatQueryBudget(2) });
     const round3 = stub.log.slice(logMark3).map((l) => l.orderNo);
     check('⑥f 第三轮查最后 1 张,三轮合起来恰好覆盖 5 张,窗口完成', round3.length === 1 && new Set([...round1, ...round2, ...round3]).size === 5 && rb3.status === 'complete' && rb3.coveragePercent === 100, `${j(round3)} · ${rb3.status}`);
     check('⑥g 三轮合起来的单号就是这 5 张', [...round1, ...round2, ...round3].every((x) => budgetOrders.includes(x)));
@@ -354,13 +354,14 @@ async function main() {
       stub.fail.add(o.id);
       starve.push(o.id);
     }
-    // 起点取「现在」而不是整点:每轮 40 分钟截止按真实时钟判,整点已过去 40 分钟以上时第一轮一开跑就超时。
+    // 起点取「现在」而不是整点(X7 前的写法:当时截止按注入时刻起算、超时按真实时钟判,整点已过去 40 分钟以上时
+    // 第一轮一开跑就超时;X7 起截止只按真实耗时,这里取哪个时刻都不再影响超时)。
     const hour0 = new Date();
     const starveSeen: string[] = [];
     for (let h = 0; h < 3; h++) {
       const nowH = new Date(hour0.getTime() + h * 3_600_000);
       const mark = stub.log.length;
-      await runD05ForTenantChannel(tenantA, CH, W6c, 'RECHECK_T1', { now: nowH, budget: newFiatQueryBudget(nowH, 1) });
+      await runD05ForTenantChannel(tenantA, CH, W6c, 'RECHECK_T1', { now: nowH, budget: newFiatQueryBudget(1) });
       starveSeen.push(...stub.log.slice(mark).map((l) => l.orderNo));
     }
     check('⑥h 排在前面的单一直查不通时,连续三轮(每轮 1 次)轮到三张不同的单,不被饿死', starveSeen.length === 3 && new Set(starveSeen).size === 3 && starveSeen.every((x) => starve.includes(x)), j(starveSeen));
