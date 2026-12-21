@@ -23,6 +23,7 @@ interface CustodyView {
   evm: FamilyView; tron: FamilyView; enabled: string[]; liveNetworks: string[]; catalog: CatalogItem[];
   rpc?: Record<string, RpcStatus>; tronApiKeySet?: boolean; minDepositUsd?: number;
   minDepositUsdRaw?: number | null; minDepositUsdDefault?: number;
+  sweepAlertUsdRaw?: number | null; sweepAlertUsdDefault?: number;
   /** 第三方独立取数 key 的三态(T7b):`tenantSet` 本租户是否存过值;`origin` 此刻真正解析出的来源,
    *  `null` = 两边都没有(回落同源)。**不回显任何字符**。 */
   tronScanApiKeySet?: boolean; tronScanApiKeyOrigin?: 'tenant' | 'platform' | null;
@@ -38,6 +39,10 @@ interface CustodyView {
 }
 
 type PayoutMode = WithdrawalConfig['payoutMode'];
+
+/** 本页有本地草稿的五个分区(X10)。说明见组件里 `refillSection` 上方。 */
+type DraftSection = 'chains' | 'mindep' | 'sweep' | 'payoutMode' | 'payoutNets';
+const ALL_SECTIONS: readonly DraftSection[] = ['chains', 'mindep', 'sweep', 'payoutMode', 'payoutNets'];
 
 const FAMILY_LABEL: Record<Family, string> = { EVM: 'EVM(Ethereum / Arbitrum / Arb Sepolia 共用地址)', TRON: 'Tron(TRC20)' };
 
@@ -77,6 +82,40 @@ export function CustodyForm() {
   const [treasuryEvm, setTreasuryEvm] = useState('');
   const [treasuryTron, setTreasuryTron] = useState('');
 
+  // ── 草稿按分区回填(X10,2026-12-21)───────────────────────────────────────────
+  // 这一页有五份「勾了 / 改了、还没点那一块的保存」的本地草稿,各属一个分区:
+  //   启用网络 `enabled`(充值 · 保存启用网络)· 最小充值 `minDep` · 待归集阈值 `sweepAlert`
+  //   · 打款方式 `payoutMode` · 开放提现网络 `payoutNets`。
+  // 修前 `put` 在**任一**分区保存成功后无条件用响应覆盖前三份,转审批时又 `load()` 把五份全换回
+  // 服务端值 —— 运营在 A 块改了没存、先去存 B 块,A 块的输入被悄悄换回旧值(X10 修前实机复现三处)。
+  // 现在:首次加载回填全部;**保存某一块成功(含转审批后的回读)只回填那一块自己的草稿**。
+  //
+  // 与 T09d `SettingsForm` / X8 `MailForm` 的关系(合入清单第 6 条):
+  //  · **相同的一半**:即时动作 / 别的块保存成功后只静默换 `view`(状态、回显、就绪条),不翻骨架屏、
+  //    不整页回填;「该回填的」只有首次加载与被保存的那一块自己。
+  //  · **刻意不同的一半**:那两页是 antd `Form`,回填是一次 `setFieldsValue` 整表写,所以用
+  //    `refillWanted` 开关闸住「要不要整表写」;这一页的草稿是**五个独立的 useState**,没有「整表」可闸,
+  //    闸住就等于连被保存那一块也不回显了。所以按分区拆:`refillSection(分区, 数据)` 只写那一块。
+  //  · 收敛条件:这一页若改成 antd `Form`,改用那两页的 `refillWanted` 写法。
+  //
+  // ⚠️ 只改**回填时机**,不改保存内容:每个保存按钮提交的仍是它自己那份草稿,一个字节没变;
+  // 默认值仍只来自服务端(`minDepositUsdDefault` / `sweepAlertUsdDefault` 是占位提示,不是草稿,照旧随响应刷新)。
+  const refillSection = useCallback((section: DraftSection, data: CustodyView) => {
+    switch (section) {
+      case 'chains': setEnabled(data.enabled ?? []); break;
+      case 'mindep': setMinDep(data.minDepositUsdRaw ?? null); break;
+      case 'sweep': setSweepAlert(data.sweepAlertUsdRaw ?? null); break;
+      case 'payoutMode': setPayoutMode(data.payoutMode ?? null); break;
+      case 'payoutNets': setPayoutNets(data.payoutNetworks ?? []); break;
+    }
+  }, []);
+
+  /** 服务端回显里不是草稿的占位默认值。随任何一次响应刷新都不会冲掉运营的输入(`setView` 照旧由各调用处无条件写)。 */
+  const applyDefaults = useCallback((data: CustodyView) => {
+    setMinDepDefault(data.minDepositUsdDefault ?? 1);
+    setSweepAlertDefault(data.sweepAlertUsdDefault ?? 1000);
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -84,39 +123,50 @@ export function CustodyForm() {
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || '加载失败');
       setView(json.data);
-      setEnabled(json.data.enabled ?? []);
-      setPayoutNets(json.data.payoutNetworks ?? []);
-      setPayoutMode(json.data.payoutMode ?? null);
-      setMinDep(json.data.minDepositUsdRaw ?? null);
-      setMinDepDefault(json.data.minDepositUsdDefault ?? 1);
-      setSweepAlert(json.data.sweepAlertUsdRaw ?? null);
-      setSweepAlertDefault(json.data.sweepAlertUsdDefault ?? 1000);
+      applyDefaults(json.data);
+      for (const s of ALL_SECTIONS) refillSection(s, json.data);
     } catch (e) {
       message.error(e instanceof Error ? e.message : '加载失败');
     } finally {
       setLoading(false);
     }
-  }, [message]);
+  }, [message, applyDefaults, refillSection]);
 
   useEffect(() => { load(); }, [load]);
 
-  async function put(body: Record<string, unknown>, okMsg: string, tag: string) {
+  /**
+   * 转审批后的回读(`notifyTenantSave` 的 reload 参数):静默重读服务端,**只回填被保存那一块**。
+   * 不翻 `loading`(否则三个 Tab 换成骨架屏),不碰别的分区的草稿。
+   */
+  async function refreshSection(own: DraftSection | null) {
+    try {
+      const res = await fetch('/api/admin/custody');
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '加载失败');
+      setView(json.data);
+      applyDefaults(json.data);
+      if (own) refillSection(own, json.data);
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : '加载失败');
+    }
+  }
+
+  /** @param own 这个保存按钮属于哪个有草稿的分区;xpub / RPC / key / 密钥 / 国库这类保存后由调用方自己清空输入框的传 null。 */
+  async function put(body: Record<string, unknown>, okMsg: string, tag: string, own: DraftSection | null = null) {
     setBusy(tag);
     try {
       const res = await fetch('/api/admin/custody', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || '操作失败');
       setView(json.data);
-      setEnabled(json.data.enabled ?? []);
-      setMinDep(json.data.minDepositUsdRaw ?? null);
-      setMinDepDefault(json.data.minDepositUsdDefault ?? 1);
-      setSweepAlert(json.data.sweepAlertUsdRaw ?? null);
-      setSweepAlertDefault(json.data.sweepAlertUsdDefault ?? 1000);
+      applyDefaults(json.data);
+      if (own) refillSection(own, json.data);
       // 国库地址 / 出款密钥 / 最小充值 / 出款模式这四个动作会动资金闸 —— 闸开着时放松的那几项
       // 被还原成旧值、转成一张审批单,这里必须说清「已生效 X / 哪几项在等谁批 / 批准前仍是旧值」
       // 并回读服务端的值(共用 `notifyTenantSave`,T13b 定的那一份;别在这一页另写解读代码)。
+      // 回读只回填被保存的那一块(X10):别的分区里运营改了没存的草稿不许被换回。
       // 其余动作的响应里没有 `pendingApproval`,它会原样用这一页平时的成功文案。
-      notifyTenantSave(json.data, okMsg, load, message);
+      notifyTenantSave(json.data, okMsg, () => { void refreshSection(own); }, message);
       setPending((json.data?.pendingApproval ?? null) !== null);
       return true;
     } catch (e) {
@@ -221,7 +271,7 @@ export function CustodyForm() {
     // 静默关闭的成因恰恰是本地状态与服务端不一致,拿本地跟本地比等于没比。
     const willDisable = (view?.enabled ?? []).filter((n) => !enabled.includes(n));
     if (willDisable.length === 0) {
-      await put(body, '已保存启用网络与展示币种', 'chains');
+      await put(body, '已保存启用网络与展示币种', 'chains', 'chains');
       return;
     }
     const names = willDisable.map((n) => catalog.find((c) => c.network === n)?.label ?? n);
@@ -244,7 +294,7 @@ export function CustodyForm() {
           </Paragraph>
         </div>
       ),
-      onOk: () => put(body, '已保存启用网络与展示币种', 'chains'),
+      onOk: () => put(body, '已保存启用网络与展示币种', 'chains', 'chains'),
     });
   }
 
@@ -306,7 +356,7 @@ export function CustodyForm() {
           <InputNumber min={0} max={1_000_000} step={1} value={minDep}
             onChange={(v) => setMinDep(v == null ? null : Number(v))}
             style={{ width: 200 }} addonAfter="USD" placeholder={`留空=平台默认 $${minDepDefault.toLocaleString()}`} />
-          <Button type="primary" loading={busy === 'mindep'} onClick={() => put({ action: 'setMinDeposit', usd: minDep }, '已保存最小充值金额', 'mindep')}>保存</Button>
+          <Button type="primary" loading={busy === 'mindep'} onClick={() => put({ action: 'setMinDeposit', usd: minDep }, '已保存最小充值金额', 'mindep', 'mindep')}>保存</Button>
         </Space>
         <div style={{ marginTop: 6 }}>
           <Text type="secondary" style={{ fontSize: 12 }}>
@@ -524,7 +574,7 @@ export function CustodyForm() {
           : <>不运行签名器。提现放行后进「待打款」,由你在<b>提现审核</b>页用自有钱包打币,再回填交易哈希。适合量小。选了这项后:服务状况页不再要求签名器在线;若有签名器仍在轮询,平台会<b>拒绝给它派单</b>(否则它和你可能各打一次)。</>}
       </Paragraph>
       <Button type="primary" loading={busy === 'payoutMode'} disabled={payoutMode === null}
-        onClick={() => put({ action: 'setPayoutMode', mode: payoutMode }, '已保存打款方式', 'payoutMode')}>
+        onClick={() => put({ action: 'setPayoutMode', mode: payoutMode }, '已保存打款方式', 'payoutMode', 'payoutMode')}>
         保存打款方式
       </Button>
 
@@ -575,7 +625,7 @@ export function CustodyForm() {
       </Space>
       <div style={{ marginTop: 14 }}>
         <Button type="primary" loading={busy === 'payoutNets'}
-          onClick={() => put({ action: 'setPayoutNetworks', networks: payoutNets }, '已保存开放提现的网络', 'payoutNets')}>
+          onClick={() => put({ action: 'setPayoutNetworks', networks: payoutNets }, '已保存开放提现的网络', 'payoutNets', 'payoutNets')}>
           保存
         </Button>
       </div>
@@ -765,7 +815,7 @@ export function CustodyForm() {
                 <InputNumber min={0} max={100_000_000} step={100} value={sweepAlert}
                   onChange={(v) => setSweepAlert(v == null ? null : Number(v))}
                   style={{ width: 220 }} addonAfter="USD" placeholder={`留空=平台默认 $${sweepAlertDefault.toLocaleString()}`} />
-                <Button type="primary" loading={busy === 'sweep-alert'} onClick={() => put({ action: 'setSweepAlert', usd: sweepAlert }, '已保存待归集提醒阈值', 'sweep-alert')}>保存</Button>
+                <Button type="primary" loading={busy === 'sweep-alert'} onClick={() => put({ action: 'setSweepAlert', usd: sweepAlert }, '已保存待归集提醒阈值', 'sweep-alert', 'sweep')}>保存</Button>
               </Space>
               <div style={{ marginTop: 6 }}>
                 <Text type="secondary" style={{ fontSize: 12 }}>
