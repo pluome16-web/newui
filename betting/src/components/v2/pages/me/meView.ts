@@ -2,6 +2,7 @@
 
 import { tzWindowStartUtc } from '@/lib/reportWindow';
 import { formatUsdCents } from '@/lib/money';
+import type { RewardColumn, RewardColumnTotals } from '@/lib/playerRewardColumnsSpec';
 
 /** 一个时刻在给定时区偏移下的日期键 `YYYY-MM-DD`(纯算术,不碰本地时区 API;同 `statsDateKey` / `rebateDateKey` 的算法)。 */
 function dayKey(at: Date, offsetMin: number): string {
@@ -91,4 +92,33 @@ export function v2SignedUsdCents(cents: string): string {
   let n: bigint;
   try { n = BigInt(cents); } catch { return cents; }
   return n > 0n ? `+${formatUsdCents(n)}` : formatUsdCents(n);
+}
+
+/**
+ * 数据概览后两列「返水返佣」「彩金优惠」三个周期的数(PRD `2026-12-21-v2-me-two-columns`;D-712 / D-715):
+ * 最小单位整数串;`null` = 取数失败,该格显示「—」(不编数、不显示 0)。口径在 `src/lib/playerRewardColumnsSpec.ts`,
+ * 服务端读函数 `playerRewardCredits` 一次取齐两列三期。
+ */
+export type V2MeRewards = Readonly<Record<RewardColumn, V2MeProfit>>;
+
+/** 取数失败(或调用方没给):两列六格全是「—」。 */
+export const V2_ME_REWARDS_FAILED: V2MeRewards = {
+  rebates: { 今日: null, 近3天: null, 近7天: null },
+  promos: { 今日: null, 近3天: null, 近7天: null },
+};
+
+/** 读函数的结果(BigInt)→ 传给浏览器的整数串(BigInt 过不了服务端组件到客户端组件的边界)。 */
+export function v2MeRewards(t: RewardColumnTotals<V2MePeriod>): V2MeRewards {
+  const col = (c: RewardColumn) => Object.fromEntries(V2_ME_PERIODS.map((p) => [p, t[c][p].toString()])) as Record<V2MePeriod, string>;
+  return { rebates: col('rebates'), promos: col('promos') };
+}
+
+/**
+ * 两列的显示:金额走 `money.ts`(`formatUsdCents`),**不加正号**(PRD §3.6:设计稿演示值不带号;这两列正常 ≥ 0,
+ * 与「实际盈亏」的 `+$` 刻意不同)。零 = 「$0.00」;「—」只表示取数失败,由调用方按 `null` 给。
+ */
+export function v2UsdCents(cents: string): string {
+  let n: bigint;
+  try { n = BigInt(cents); } catch { return cents; }
+  return formatUsdCents(n);
 }
