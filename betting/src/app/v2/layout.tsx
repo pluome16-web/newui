@@ -24,7 +24,9 @@ async function currentMember(): Promise<V2Member> {
   } catch (e) {
     console.error('[playerUiV2] 外壳读余额失败,顶栏显示占位', e);
   }
-  return { username: user.username, balance };
+  // 外壳拿 `username` 只做显示(首页用户卡、宽屏顶栏):给玩家自己的写法 `displayName`,空了回落登录键
+  // —— 与 `/v2/me`、旧站会员布局同一取法(X19:原来给的是注册时转小写的登录键,首页与顶栏显示成小写)。
+  return { username: user.displayName || user.username, balance };
 }
 
 /**
