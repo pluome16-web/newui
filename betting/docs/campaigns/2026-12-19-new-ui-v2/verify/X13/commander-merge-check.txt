@@ -1,0 +1,7 @@
+指挥官合入核验 · X13(2026-12-21)
+合并:cmdr/X13(8d24625 + 84fbca7,基点 1f44993)→ 合并提交于 4deb8ae 之上;CHANGELOG 一处冲突,两条都留,X13 在上。
+promoPlayer.ts:与 X14(windowEnded 搬到 promoRules)自动合并,无冲突;startsAt 两行在位。
+三绿(合并树):typecheck EXIT=0 · test # tests 9830(= 9808 + 22)# fail 2 # todo 15 · docs:check EXIT=0;not ok 与已知 17 条逐字相同(SAME_17)。
+指挥官证伪(与执行方 F1/F3 不同):把 v2OfferSgDay 改成按 UTC 切日 → v2ClosingX13 红 3 条,点名「⑤ 8①B … 按新加坡时区切日」「⑤ 手机优惠卡没渲染出起止两个日期」;cp -p 备份恢复后 cmp 一致。
+守卫改期望:v2HandsOnX9 #11、v2Home 获奖空态三条、v2Engine 充值访客一条,均带「勘误」并指向 D-712 / D-706 #20 —— 是 PO 决定推翻原判定,不是为变绿改措辞(②ᵈ 已核)。
+截图:r2-375-offers-dates(起止日期 + 无起点沿用「截止」)、r2-1440-guest-noawards-home(无获奖块无空洞)已看。

@@ -83,6 +83,16 @@
  * - **接受的边界**:某个 worktree 里有人正在做证伪、临时把一个号改大(REVIEW 里真做过 `D-01 → D-901`),
  *   取号会被顶高。方向是「留空号」不是「撞号」,无害;stderr 会印出最大号出自哪一处,顶高了看得出来。
  *
+ * ── 仓库形状不再写死(L-213,战役「新玩家前端 /v2 接入」T00)──────────────
+ * 原实现按「项目根 = git 仓库根、主分支叫 master」写死。在「git 根在上一层、项目在子目录 `betting/`、
+ * 只有 `main`」的仓库里:默认调用**拒绝出号**(`master` 不存在);换个 ref 调用则 `git show <ref>:docs/…`
+ * 路径少了前缀,**静默读到 0 份**,出 `D-01` 这种必撞的号;worktree 扫描同理(`git ls-files` 在仓库根跑,
+ * 路径带前缀,一份都匹配不上 `SCOPE`)。现在:
+ * - 已提交来源的 ref **自动取**(`committedRefOf`):① 本地有 `master` 用它 → ② `origin/HEAD` 指向的默认分支
+ *   (本地同名分支优先,否则用远端跟踪分支)→ ③ 本地 `main`;都取不到 → `unreadable`,拒绝出号。
+ * - 路径一律补上项目相对仓库根的前缀(`git rev-parse --show-prefix`),已提交来源与各 worktree 同一份前缀。
+ * - **已提交来源读到 0 份 plan 也拒绝出号**:扫描面塌了与读不到是同一件事,不许当成「一个号都没有」。
+ *
  * 用法:
  *   node scripts/scan-campaign-ledger.mjs          # 摘要 + 逐条重号(两维)
  *   node scripts/scan-campaign-ledger.mjs --json   # 机器可读
@@ -90,11 +100,13 @@
  *   node scripts/scan-campaign-ledger.mjs --next D # 取号:下一个裁决号(stdout 只印号,出处印在 stderr)
  *   node scripts/scan-campaign-ledger.mjs --next L # 取号:下一个教训号
  *   node scripts/scan-campaign-ledger.mjs --next   # 两个一起印(扫描面同上)
+ *   node scripts/scan-campaign-ledger.mjs --next D --root <项目目录>  # 测试用:对指定项目目录取号
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { repoShape } from './repo-shape.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -373,20 +385,55 @@ export function parseWorktreeList(out) {
   return list;
 }
 
+/** 已提交来源 ref 的取用优先级(人读的说法,报错与 stderr 用)。 */
+export const COMMITTED_REF_ORDER = 'master → origin/HEAD 指向的默认分支 → main';
+
+/**
+ * 已提交来源用哪个 ref:① 本地 `master` → ② `origin/HEAD` 指向的默认分支(本地同名分支优先,
+ * 没有就用远端跟踪分支本身)→ ③ 本地 `main`。都取不到返回 null(调用方据此拒绝出号)。
+ * 只认能解析成提交的 ref:`git init -b main` 后一次都没提交过的 `main` 不算。
+ */
+export function committedRefOf(root = ROOT) {
+  const ok = (ref) => {
+    try {
+      execFileSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], {
+        cwd: root, env: gitEnv(), stdio: ['ignore', 'ignore', 'ignore'],
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (ok('refs/heads/master')) return 'master';
+  let originHead = '';
+  try {
+    originHead = execFileSync('git', ['symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD'], {
+      cwd: root, encoding: 'utf8', env: gitEnv(), stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch { /* 没设 origin/HEAD:往下一档 */ }
+  if (originHead.startsWith('refs/remotes/origin/')) {
+    const name = originHead.slice('refs/remotes/origin/'.length);
+    if (ok(`refs/heads/${name}`)) return name;
+    if (ok(originHead)) return `origin/${name}`;
+  }
+  if (ok('refs/heads/main')) return 'main';
+  return null;
+}
+
 const firstLineOf = (e) =>
   String(e?.stderr || e?.message || e).split('\n').map((l) => l.trim()).find(Boolean) ?? String(e);
 
 /**
  * 取号 · 收集来源(CLI 与集成测试共用;判定在上面的纯函数里)。
  *
- * 三处:① `<ref>`(默认 master)上已提交的 · ② 主树工作区 · ③ `git worktree list` 列出的每个 worktree 工作区。
+ * 三处:① `<ref>`(不传则按 `committedRefOf` 自动取)上已提交的 · ② 主树工作区 · ③ `git worktree list` 列出的每个 worktree 工作区。
  * ②③ 读磁盘上的文件,扫描面与守卫同一口径(已跟踪含未提交改动 ∪ 未跟踪但未被忽略)。
  * 从任何一棵 worktree 里调都一样:`git worktree list` 在哪棵树里跑都列出全部。
  *
  * **读不到就说出来,不许静默少扫**:目录已不存在的 worktree 里没东西可读 → `skipped`;
- * 目录还在却读不了、或取不到 `<ref>` → `unreadable`,CLI 据此拒绝出号。
+ * 目录还在却读不了、取不到 `<ref>`、或 `<ref>` 上读到 0 份 plan → `unreadable`,CLI 据此拒绝出号。
  */
-export function collectLedgerSources(root = ROOT, { ref = 'master' } = {}) {
+export function collectLedgerSources(root = ROOT, { ref } = {}) {
   const git = (cwd, args) => execFileSync('git', ['-c', 'core.quotepath=false', ...args], {
     cwd, encoding: 'utf8', env: gitEnv(), maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -394,12 +441,37 @@ export function collectLedgerSources(root = ROOT, { ref = 'master' } = {}) {
   const skipped = [];
   const unreadable = [];
 
-  const committed = `${ref}(已提交)`;
+  // 项目相对仓库根的前缀(如 `betting/`;项目就在仓库根时为空串)。已提交来源与各 worktree 都按它找项目目录。
+  // 取法收敛到 `repo-shape.mjs`(T00d):同一份 `--show-prefix` + 归一,环境用本文件剥过 GIT_* 的那份(与下面的 git 命令一致)。
+  let prefix = '';
   try {
-    const names = git(root, ['ls-tree', '-r', '-z', '--name-only', ref]).split('\0').filter((f) => f && SCOPE.test(f));
-    for (const f of names) sources.push({ file: f, text: git(root, ['show', `${ref}:${f}`]), origin: committed });
+    prefix = repoShape(root, { env: gitEnv() }).prefix;
   } catch (e) {
-    unreadable.push({ where: committed, why: firstLineOf(e) });
+    unreadable.push({ where: 'git rev-parse --show-prefix', why: firstLineOf(e) });
+  }
+
+  const useRef = ref ?? committedRefOf(root);
+  const committed = useRef ? `${useRef}(已提交)` : `已提交来源(${COMMITTED_REF_ORDER})`;
+  if (!useRef) {
+    unreadable.push({ where: committed, why: `${COMMITTED_REF_ORDER} 一个都取不到` });
+  } else {
+    try {
+      // `--full-tree`:在项目子目录里跑 ls-tree 默认只列当前目录、且路径相对当前目录;要的是仓库根起的全名,再按前缀切。
+      const names = git(root, ['ls-tree', '-r', '-z', '--full-tree', '--name-only', useRef])
+        .split('\0')
+        .filter((f) => f && f.startsWith(prefix) && SCOPE.test(f.slice(prefix.length)));
+      for (const f of names) {
+        sources.push({ file: f.slice(prefix.length), text: git(root, ['show', `${useRef}:${f}`]), origin: committed });
+      }
+      if (names.length === 0) {
+        unreadable.push({
+          where: committed,
+          why: `读到 0 份 plan(在 ${useRef} 的 ${prefix || '仓库根'}docs/campaigns/*/plan.md 下)—— 扫描面塌了,不许当成一个号都没有`,
+        });
+      }
+    } catch (e) {
+      unreadable.push({ where: committed, why: firstLineOf(e) });
+    }
   }
 
   let worktrees = [];
@@ -412,9 +484,12 @@ export function collectLedgerSources(root = ROOT, { ref = 'master' } = {}) {
     const where = i === 0 ? `主树工作区 ${w.path}` : `worktree ${w.path}`;
     if (w.bare) { skipped.push({ where, why: 'bare 仓库,没有工作区' }); return; }
     if (!existsSync(w.path)) { skipped.push({ where, why: '目录已不存在(可 git worktree prune)' }); return; }
+    const proj = join(w.path, prefix);
+    if (!existsSync(proj)) { unreadable.push({ where, why: `项目子目录 ${prefix} 不存在` }); return; }
     try {
-      for (const f of scopeFiles(SCOPE, w.path)) {
-        sources.push({ file: f, text: readFileSync(join(w.path, f), 'utf8'), origin: where });
+      // 在项目子目录里跑 `git ls-files`,输出就是相对项目的路径,与 SCOPE 同一口径。
+      for (const f of scopeFiles(SCOPE, proj)) {
+        sources.push({ file: f, text: readFileSync(join(proj, f), 'utf8'), origin: where });
       }
     } catch (e) {
       unreadable.push({ where, why: firstLineOf(e) });
@@ -523,13 +598,13 @@ export function formatStaleExempt(stale) {
  * `--next D` / `--next L`:stdout 只印那一个号(可直接 `$(…)` 取用),扫描面与出处印在 stderr。
  * 不带参数的 `--next` 两个一起印,扫描面相同。返回退出码。
  */
-function runNext(arg) {
+function runNext(arg, root = ROOT) {
   const want = arg && !arg.startsWith('--') ? arg.toUpperCase() : null;
   if (want && want !== 'D' && want !== 'L') {
     console.error(`--next 只认 D 或 L,收到:${arg}`);
     return 2;
   }
-  const { sources, skipped, unreadable } = collectLedgerSources();
+  const { sources, skipped, unreadable } = collectLedgerSources(root);
   for (const s of skipped) console.error(`  跳过 ${s.where}(${s.why})`);
   if (unreadable.length) {
     console.error('有来源读不到,拒绝出号 —— 少扫一份就可能取到别人已占的号(L-71):');
@@ -539,7 +614,8 @@ function runNext(arg) {
   const occ = occurrencesFromSources(sources);
   console.error(
     `取号扫描面:${sources.length} 份 plan.md,来自 ${new Set(sources.map((s) => s.origin)).size} 处`
-    + '(master 已提交 + 主树工作区 + 各 worktree 工作区)',
+    + `(${[...new Set(sources.map((s) => s.origin).filter((o) => o.endsWith('(已提交)')))].join('、') || '已提交来源'}`
+    + ' + 主树工作区 + 各 worktree 工作区)',
   );
   for (const p of want ? [want] : ['D', 'L']) {
     const top = maxOccurrence(p, occ);
@@ -550,7 +626,9 @@ function runNext(arg) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--next')) {
-  process.exitCode = runNext(process.argv[process.argv.indexOf('--next') + 1]);
+  // `--root <项目目录>`:只给测试用(拿构造的仓库形状跑真 CLI,断退出码与 stdout);日常不传,= 本脚本所在项目。
+  const ri = process.argv.indexOf('--root');
+  process.exitCode = runNext(process.argv[process.argv.indexOf('--next') + 1], ri > 0 ? process.argv[ri + 1] : ROOT);
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = scanCampaignLedgers();
   if (process.argv.includes('--json')) {

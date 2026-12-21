@@ -7,6 +7,7 @@ import {
   channelKeyOf, classifyAcquisition, isMature, suspectCaptureStopped, touchDataTrustworthy,
 } from './acquisitionSpec';
 import { CASH_PRIMITIVE } from './promoGrantSql';
+import { LOCKED_GRANT_ROWS } from './promoGrantSql';
 import { completionBps, costRateBps } from './promoStatsSpec';
 import { ACCOUNT_CURRENCY } from './money';
 
@@ -269,6 +270,8 @@ export async function playerValue(tenantId: string) {
 //   驱动打码 wagering = Σ wageringProgressCents(奖金撬动的有效流水)
 //   成本率 = converted/granted;完成率 = COMPLETED/grants;杠杆 = wagering/converted(前端算,展示比率)
 // campaignId 为 null 的发放(推广里程碑/VIP 等非活动奖金)归入「非活动发放」一行。
+// 周期结算现金档的**占位** BonusGrant(sourceType='cashback')不进上面任何一项:那笔是现金,
+// 只在现金列记一次(`LOCKED_GRANT_ROWS`,2026-12-20 X2;此前它在名义发放 / 实际成本里又出现一次,花费显示成 2 倍)。
 const TRIGGER_LABEL: Record<string, string> = { MANUAL: '手动发放', DEPOSIT: '充值赠送', CASHBACK: '亏损返现' };
 /** L3 规则的触发档 → 运营语言。与旧 `Campaign.trigger` 分开:两者枚举名不同、
  *  含义一一对应,合成一张表会在加档时悄悄错位。 */
@@ -301,6 +304,8 @@ export async function campaignRoi(tenantId: string, days: number) {
     LEFT JOIN "Campaign" c ON c.id = g."campaignId" AND c."tenantId" = ${tenantId}
     LEFT JOIN "PromoRule" r ON r.id = g."ruleId" AND r."tenantId" = ${tenantId}
     WHERE g."tenantId" = ${tenantId} AND g."createdAt" >= ${since}::timestamptz AT TIME ZONE 'UTC' AND g.currency = ${CUR}
+      -- 周期结算现金档的占位行不是锁定奖金:那笔钱由下面的现金查询记一次(X2,见 promoGrantSql 的 LOCKED_GRANT_ROWS)
+      AND ${LOCKED_GRANT_ROWS}
     -- ── 分组维度(2026-07-25 加 ruleId)────────────────────────────────────────
     -- ruleId 排在第一位:双轨退役后原生规则的 grant campaignId 全是 null,此前它们
     -- 塌成一行「规则发放(未关联活动)」—— 运营配了 5 条活动,报表只能告诉他这 5 条
@@ -390,6 +395,8 @@ export async function campaignRoi(tenantId: string, days: number) {
   }
 
   // 概览(计数/金额可加;去重玩家单独查,避免跨活动重复计数)。
+  // 去重人数**刻意不带** `LOCKED_GRANT_ROWS`:它数的是人不是钱,占位行的玩家只数一次、不会重复计;
+  // 带上反而把「只领过周期结算现金」的玩家从「覆盖玩家」里漏掉(X2 数同类表 `verify/X2/readers.md`)。
   const [uniq] = await prisma.$queryRaw<Array<{ n: number }>>`
     SELECT COUNT(DISTINCT "userId")::int AS n FROM "BonusGrant"
     WHERE "tenantId" = ${tenantId} AND "createdAt" >= ${since}::timestamptz AT TIME ZONE 'UTC' AND currency = ${CUR}`;
@@ -425,10 +432,13 @@ export async function campaignRoi(tenantId: string, days: number) {
   })).sort((a, b) => (a.convertedCents + a.cashCents < b.convertedCents + b.cashCents ? 1 : -1));
 
   // 按发放日趋势:名义奖金发放额(投放节奏,精确按发放日 —— 兑付发生在完成日,不在此归集)。
+  // 与上方明细同一个行判定(`LOCKED_GRANT_ROWS`):趋势合计必须等于概览的「名义发放」,
+  // 少带它的话现金返现会以名义发放的身份出现在这条线上(X2)。
   const daily = await prisma.$queryRaw<Array<{ day: string; granted: bigint }>>`
-    SELECT to_char("createdAt" + (${tz} * INTERVAL '1 minute'), 'YYYY-MM-DD') AS day, COALESCE(SUM("amountCents"), 0)::bigint AS granted
-    FROM "BonusGrant"
-    WHERE "tenantId" = ${tenantId} AND "createdAt" >= ${since}::timestamptz AT TIME ZONE 'UTC' AND currency = ${CUR}
+    SELECT to_char(g."createdAt" + (${tz} * INTERVAL '1 minute'), 'YYYY-MM-DD') AS day, COALESCE(SUM(g."amountCents"), 0)::bigint AS granted
+    FROM "BonusGrant" g
+    WHERE g."tenantId" = ${tenantId} AND g."createdAt" >= ${since}::timestamptz AT TIME ZONE 'UTC' AND g.currency = ${CUR}
+      AND ${LOCKED_GRANT_ROWS}
     GROUP BY 1 ORDER BY 1`;
   const trend = daily.map((d) => ({ date: d.day, grantedCents: d.granted }));
 

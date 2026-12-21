@@ -1297,6 +1297,13 @@ chmod +x scripts/commit-msg-checks.mjs
 逃生口 `SKIP_IMPORT_CHECK=1 git commit …` —— 脚本**自己**往提交说明里追加 `[skip-import-check]`。
 手动跑一次确认它在:`npm run check:imports`(暂存区里没有代码文件时它直接跳过)。
 
+#### 现状:钩子目前没装;装上以后,在 worktree 里会失效(2026-12-21,战役 new-ui-v2 T10 收口;PO 答第 10 题 = A,D-712)
+
+- **今天没装**:本仓库 `.git/hooks/` 里只有 git 自带的 `*.sample`,也没设 `core.hooksPath` —— 上面两道检查**今天根本不跑**,没有坏处,也没有信号(回到纯靠纪律)。
+- **装上以后在 worktree 里会失效**(战役 new-ui-v2 T00d 发现,台账 D-671 ②):子代理在 `git worktree` 隔离工作区里提交时,git 调起 `commit-msg` 钩子会带上**绝对路径**的 `GIT_DIR`。两道检查用 `scripts/repo-shape.mjs` 求「项目相对 git 根的前缀」时,这个变量让前缀求成空,于是在子目录仓库(项目在 `betting/`)里把每次提交都判成「CHANGELOG 不在本次提交里 / 没有暂存代码文件」→ **恒放过**(只打一句「跳过」,退出码 0)。
+- **修法(已写好、没做)**:钩子入口调用两道检查时,**去掉 `GIT_DIR` / `GIT_WORK_TREE`、保留 `GIT_INDEX_FILE`**(暂存区仍要读钩子那次提交的索引);再加一条**用真 `git commit` 在 worktree 里跑通**的端到端测试(现有测试是直接调脚本,碰不到钩子环境变量)。出处:`docs/campaigns/2026-12-19-new-ui-v2/closing-decisions.md` 第 10 题 · `plan.md` D-671 · T00d 物证 `verify/T00d/`。
+- **排期**:PO 定登进 `docs/roadmap.md` 任务池(「新版玩家前端 /v2 · 首批收口遗留」一节),**等真要装钩子时一起修** —— 不装钩子就不修(不预先造设施)。装钩子的那一次,上面的安装命令与这条修法要同批做,否则 worktree 里的提交被静默放过。
+
 ### ⚠️ 返水与打码改按场馆定价:切换**之前**必须先物化一次(2026-09-07 战役 T06 返水 / 2026-09-08 T11 打码)
 
 **这一步漏了的形态是「配过返水的租户一分不发、打码比例全部跳回 100%,而后台每一页都正常」。**
@@ -1582,6 +1589,7 @@ cd <项目目录> && set -a && . ./.env && set +a && PG="${DATABASE_URL%%\?*}" \
 | `test:rewards` | 开发 | E2E 聚合器(**只跑 `betting_test`**)。2026-09-24 起发布流水线不跑它,**推 master 前本地必跑**(ADR-54) |
 | `test:http` | 开发·手动 | 只跑 HTTP 层 E2E(**只跑 `betting_test`**,需要最新构建);`test:rewards` 不带 `SKIP_HTTP=1` 时已含这部分 |
 | `docs:sync` / `docs:check` / `features` / `prebuild` | 开发 | 文档防漂;`prebuild` 由 `build` 自动触发,不用手动跑 |
+| `v2:assets` / `v2:styles` | 开发 · 生成工具 | **仅设计稿更新时由开发重跑,运维无需执行**(2026-12-18,战役「新玩家前端 /v2 接入」T01b)。`v2:assets` 把设计稿单文件里内嵌的素材拆到 `public/v2/assets/`(排除表见脚本头部);`v2:styles` 把设计稿样式转成 `.w2` 作用域的 `src/components/v2/w2.css`。产物都已入库,构建与发布不跑它们;两者幂等,`--src <原件目录>` 指定设计稿位置。守卫 `test/v2Styles.test.ts` · `test/v2Assets.test.ts` |
 | `check:changelog` | 开发(**每台机器装一次 git 钩子**) | 共享文档提交完整性检查(教训 L-04)。平时由 `commit-msg` 钩子自动跑,这个脚本入口是给"想手动确认它在不在"用的。**怎么装见 §3**,没装 = 不跑 = 零信号 |
 | `check:imports` | 开发(**同一个 git 钩子,装一次两道都在**) | 暂存文件的 import 必须能在索引里解析(教训 L-16):拦「新增文件没 `git add`、本地全绿、干净 checkout 必红」。平时由 `commit-msg` 钩子(统一入口 `scripts/commit-msg-checks.mjs`)自动跑,这个脚本入口是给手动确认用的。**怎么装见 §3** |
 | `prebuild` 里的 `gen-build-info` | 随构建自动跑 | 把当次提交号写进 `.build-info.json`,`/api/health` 读它回报版本。**运维确认发布是否生效就靠它**:`curl <地址>/api/health` 看 `commit`。返回 `unknown` = 没走 `npm run deploy`/`npm run build`;带 `-dirty` = 服务器上有人直接改过文件 |

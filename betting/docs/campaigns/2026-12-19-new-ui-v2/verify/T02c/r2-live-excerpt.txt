@@ -1,0 +1,10 @@
+优惠 .pc-head: 设计稿 y=21 h=60 mb=20px pb=0px | /v2 y=21 h=60 mb=20px pb=0px
+优惠 .pc-page-heading: 设计稿 y=101 h=36 mb=0px pb=0px | /v2 y=101 h=36 mb=0px pb=0px
+优惠 .pc-frame: 设计稿 y=0 h=881 mb=0px pb=30px | /v2 y=0 h=881 mb=0px pb=30px
+优惠 .pc-frame 类:设计稿=pc-frame pc-profile-frame /v2=pc-frame pc-profile-frame
+[截图] /home/user/wt/T02c/betting/.tmp-T02c/verify/r2-pair-1440-offers.jpg(左 设计稿,右 /v2)
+login: 侧栏选中 设计稿=["首页"] /v2=["首页"];.pc-frame 类 /v2=pc-frame
+[截图] /home/user/wt/T02c/betting/.tmp-T02c/verify/r2-pair-1440-login.jpg(左 设计稿,右 /v2)
+register: 侧栏选中 设计稿=["首页"] /v2=["首页"];.pc-frame 类 /v2=pc-frame
+375 /v2/login 底栏选中=[]
+控制台错误(除 404)0 条

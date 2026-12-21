@@ -110,7 +110,7 @@ Next.js 14 App Router + TypeScript(前后端一体)· PostgreSQL + Prisma(ORM)·
 **Do NOT introduce unless explicitly requested:**
 - 浮点/`number` 参与金额运算 —— 金额一律 **BigInt 最小单位**(见 `src/lib/money.ts`)
 - 玩家端引入 antd 或任何组件库 —— 玩家端只用 Tailwind + `--au-*` 令牌(antd 仅限后台)
-- CSS-in-JS / styled-components —— 全站 Tailwind(**例外**:营销小游戏游戏页 `src/app/minigames/[code]/**`、`src/components/minigames/**` 保留原设计的手写 CSS,选择器必须在根类之下,见 ADR-53)
+- CSS-in-JS / styled-components —— 全站 Tailwind(**例外**:营销小游戏游戏页 `src/app/minigames/[code]/**`、`src/components/minigames/**` 保留原设计的手写 CSS,选择器必须在根类之下,见 ADR-53;新玩家前端 `src/app/v2/**`、`src/components/v2/**` 用设计稿转换的手写 CSS,选择器必须在 `.w2` 之下,见 frontend-aurora「新玩家前端 /v2」节)
 - Redux / 其他状态管理库 —— 现有 React 状态足够(framer-motion / three 仅限营销小游戏目录,同上 ADR)
 - 绕过 `tenantId` 的查询 —— 所有授权后数据必须租户作用域
 - 同时运行 `next dev` 与 `next start` —— 二者共用 `.next`,会互相破坏构建
@@ -126,7 +126,7 @@ Next.js 14 App Router + TypeScript(前后端一体)· PostgreSQL + Prisma(ORM)·
 - 隔离:授权后查询必须带租户作用域 —— 认证路由用 `user.tenantId`,平台监管用 `adminScope`(见 rule)
 - 账本:余额变动**只能**经 `postJournal`,每条分录 postings 借贷相抵(sum = 0);冲正用 `allowNegative`
 - API:响应用 `src/lib/api.ts` 的 BigInt 安全序列化,不要直接 `JSON.stringify` 含 BigInt 的对象
-- 玩家端:颜色用 `--au-*` 令牌(不写裸十六进制;例外:营销小游戏游戏页,见 ADR-53);图标用 `src/components/ui/icons.tsx`;弹窗用 `ui/Modal`(createPortal)
+- 玩家端:颜色用 `--au-*` 令牌(不写裸十六进制;例外:营销小游戏游戏页,见 ADR-53;新玩家前端 `/v2`,见 frontend-aurora「新玩家前端 /v2」节);图标用 `src/components/ui/icons.tsx`;弹窗用 `ui/Modal`(createPortal)
 - TypeScript:named export 优先(路由文件除外);禁止 `any`,用泛型/接口/zod 推断
 - 注释只在意图不明显时写;不留注释掉的代码或 `console.log`
 

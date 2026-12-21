@@ -19,6 +19,8 @@ paths:
   - "src/components/lobby/**"
   - "src/components/games/**"
   - "src/components/minigames/**"
+  - "src/app/v2/**"
+  - "src/components/v2/**"
   - "src/components/ui/**"
   - "src/components/wallet/**"
   - "src/components/account/**"
@@ -27,7 +29,7 @@ paths:
 ---
 # Rule · 玩家端设计系统(Aurora Glass)
 
-> 适用于 `src/app/*`(非 admin)与 `src/components/*` 玩家端 UI。后台用 antd,不适用本规则。
+> 适用于 `src/app/*`(非 admin)与 `src/components/*` 玩家端 UI。后台用 antd,不适用本规则。新版玩家前端 `/v2` 是例外区,只按文末「新玩家前端 /v2」一节。
 > **2026-07 起玩家端设计系统 = Aurora Glass(液态玻璃 · 昼夜双模式)**,完整规范见 `docs/design-system.md`(唯一事实源)。
 > **玩家端已于 2026-07-10 全量迁移完毕**(零旧 Nova 令牌/组件类)。`globals.css` 顶部保留的旧 Nova 令牌块仅供 `play/pp` iframe 外壳与 `MockPPGame`(demo 基建)消费,**新代码一律禁止使用**。
 
@@ -420,6 +422,19 @@ paths:
   framer-motion / three 只许在例外目录 import。游戏内弹层走 `ui/Modal` 时,内容外面**再包一层根类**(portal 挂在 body)。守卫 `test/minigameFrontend.test.ts`。
 - **只在浏览器渲染**(`next/dynamic` + `ssr:false`):原设计首渲染就读 localStorage / matchMedia,还要 WebGL 与音频。
 - 所有屏宽都是居中的手机宽度竖条(PO 定);`/minigames/<code>` 在 `gameRoutes.isBettingPath` 里算沉浸页。
+
+## 新玩家前端 /v2(2026-12 起的例外;PRD `docs/prd/2026-12-19-new-ui-v2-integration.md`)
+
+租户开关 `playerUiV2` 打开后的新版玩家端,按设计稿原件还原。范围写死:`src/app/v2/**` 与 `src/components/v2/**`(素材在 `public/v2/assets/`);
+旧玩家端其余页面仍是 Aurora,**不在**例外内。本节之外的 Aurora 条款(`--au-*` 令牌、Tailwind、`ui/icons.tsx`、`ui/Modal`)对 /v2 不适用。
+
+- **允许**:设计稿转换来的手写 CSS(生成的 `w2.css`、外壳 `shell.css`、页面级 css)· 设计稿写死的颜色与中文字体栈 · 设计稿素材图(拆成文件,不内联)。
+- **不允许**:antd 或任何组件库(`test/v2Imports.test.ts`)· 玩家可见字号 <12px · 组件里自拼 `$`(金额一律经 `money.ts`)·
+  设计稿里的演示账号、演示外链、别家品牌字样进产出 · 引用外部资源(字体 / 脚本 / 图片外链),根布局继承来的 Google 字体除外。
+- **作用域**:每条选择器以根类 `.w2` 开头(`@media` 内部同样);`@keyframes` 名带 `w2-` 前缀(关键帧是全局的,撞名静默覆盖)—— `test/v2Styles.test.ts`。
+  旧站同名全局类漏进 `.w2` 时,在 `shell.css` 加护栏拨回,撞名清单见 `test/v2Engine.test.ts`。
+- **路由**:`src/app/v2/**` 下每个 layout / page 第一句 `await requirePlayerUiV2()`(开关关 = 404)。
+- **一套代码两种宽度**:<1024px 手机版、≥1024px 宽屏版;输入框渲染 16px(PO D-673 ⑨)。功能安排以新设计稿为准(PO D-673 ⑦)。
 
 ## 首页(2026-09-20 亚洲版首页起;PRD `docs/prd/2026-09-20-asia-home.md`,设计稿 `docs/prototypes/2026-09-20-asia-home.html`)
 

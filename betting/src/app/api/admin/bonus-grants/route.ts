@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { parseFundsPage } from '@/lib/fundsListSpec';
 import { bonusSourceName, matchedSourceBuckets, UNLABELLED_SOURCE_TYPES } from '@/lib/bonusGrantSource';
 import { jsonOk, jsonError, handleError } from '@/lib/api';
+import { LOCKED_GRANT_WHERE } from '@/lib/promoGrantSql';
 
 // Bonus grants for this tenant (发放记录), enriched with username + campaign name.
 // Tenant-scoped via tenantFilter.
@@ -93,7 +94,10 @@ export async function GET(req: Request) {
     }
 
     // **筛选面只写一次**,列表与总数共用 —— 各写一遍会出现「页脚说 328 笔,翻到底只有 300」。
-    const where = { ...tenantFilter, ...(ruleId ? { ruleId } : {}), ...statusWhere, ...qWhere };
+    // 周期结算现金档的占位行(`sourceType='cashback'` 且 `ruleId` 非空)不是锁定奖金,两处逐笔记录都不列
+    // (X4 · PO Q5 A / Q8 A;那笔钱在交易记录里看)。判别与报表同一条:`LOCKED_GRANT_WHERE` 是
+    // `LOCKED_GRANT_ROWS` 的查询构造器写法。用 `AND` 并进来,不展开 —— 搜索的 `qWhere` 也占着 `OR` 键。
+    const where = { ...tenantFilter, ...(ruleId ? { ruleId } : {}), ...statusWhere, ...qWhere, AND: [LOCKED_GRANT_WHERE] };
     const [grants, total] = await Promise.all([
       prisma.bonusGrant.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take }),
       prisma.bonusGrant.count({ where }),

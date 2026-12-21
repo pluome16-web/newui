@@ -1,0 +1,94 @@
+/* /v2 外壳的手写补充样式(不是生成物;生成物是 ../w2.css,勿手改)。
+   每条选择器同样必须以 .w2 开头(守卫 test/v2Styles.test.ts)。本文件在 w2.css 之后引入,同权重时后者胜。 */
+
+/* 设计稿里 html/body 是整个视口;.w2 代替了它们,所以由它撑满视口(w2.css 里 html,body 的 height:100% 在这里没有可依附的父高)。 */
+.w2{height:100vh;height:100dvh}
+
+/* ── 手机 / 宽屏切换(≥1024px,PRD §2 目标②)──
+   正式判定在 JS(V2Shell:matchMedia 监听 change,只看宽度),判定落地后根上挂 data-w2-wide,
+   #app 挂设计稿的 .pc-app(样式在 w2.css,来源设计稿第 3 块)。
+   下面两段**只在没有 JS 判定时生效**(服务端直出、水合前、禁用脚本):按同一个断点先把外观摆对,
+   免得宽屏首屏闪一下手机画面。T01b 留下的「≥1024px 无条件强制宽屏」那段已由此替换(T02)。 */
+@media (max-width:1023.98px){
+  .w2:not([data-w2-wide]) #pc{display:none}
+}
+@media (min-width:1024px){
+  .w2:not([data-w2-wide]) #app{width:100vw;max-width:none;height:100vh;height:100dvh;background:#f4f8f9;box-shadow:none;--pc-paper:#f4f8f9;--accent:#0abab5}
+  .w2:not([data-w2-wide]) #app :is(#scroller,#dock){display:none}
+}
+
+/* ── 旧站全局样式撞名护栏(T02 修)──
+   根布局 src/app/layout.tsx 无条件引入旧电脑端样式(src/styles/pc/*.css,≥1024px 生效),其中几条是**不带祖先的裸类名**,
+   恰好与设计稿类名同名,会落到 .w2 里:
+   - game.css `.pc-side`(旧游戏页右侧投注栏):width:300px、深色底 var(--bg1)、right/bottom:18px、z-index:8 ……
+     → 侧栏撑到 20→320px 压住 logo、整列黑底把「游戏 / 个人中心」标题吃掉(设计稿 1440:20→272px、透明)。
+   - shell.css `.pc-logo`(旧顶栏 logo):display:flex、gap:12px、margin-right:6px、flex:none。
+   这里把旧规则写进 .w2 的每个属性按设计稿原件的计算值拨回(.w2 .x 权重 0,2,0 高于旧的 0,1,0,与引入顺序无关)。
+   清单由 test/v2Engine.test.ts「旧站撞名」那条钉住:旧样式再出现与设计稿同名的裸类名,测试就红。 */
+.w2 .pc-side{right:auto;bottom:auto;width:auto;min-height:auto;z-index:auto;border-left:0 solid currentColor;background:none;transition:all 0s ease 0s}
+.w2 .pc-logo{display:block;align-items:normal;gap:normal;margin-right:0;flex:0 1 auto}
+/* T02c 补两条:
+   - hall.css `.pc-empty`(旧大厅空厅态):display:flex、flex-direction:column、align-items:center、border:1px dashed var(--line2) ……
+     → 大厅宽屏空态(设计稿 `pcResults()` 的 `.pc-empty`)变成纵向 flex,按钮失去「块级 + margin:auto 居中」的排法。
+     实机 1440 全属性比对(设计稿原件 vs /v2 同视口)差三项:display / flex-direction / align-items;border 因 .w2 里
+     没有 --line2 此刻算不出值(实测与设计稿同为 0 solid),仍按设计稿计算值(0 solid currentColor)一并拨回,免得哪天变量有了值冒出虚线框。
+     padding / 圆角 / 底色 / 居中文字 w2.css 的 `.w2 .pc-empty` 已按设计稿写,不重复。
+   - shell.css `.pc-wallet`(旧顶栏余额胶囊)与 `.pc-wallet b`:display:flex、高 38px、描边、gap、b 的字号 / 等宽数字 ……
+     → 宽屏「我的钱包」卡 241→40px、内容挤成一行(P4 实测,D-680 ②)。护栏原在 me.css,T02c 挪到这里;
+     撞名扫描补上「/v2 TSX 实际写到的类」后它在清单里(设计稿没给 `.pc-wallet` 写规则,只扫 w2.css 时看不到)。
+     其余属性(背景 / 圆角 / 内边距)由 `.w2 .pc-profile section` 给,这里只拨旧的。 */
+.w2 .pc-empty{display:block;flex-direction:row;align-items:normal;border:0 solid currentColor}
+.w2 .pc-wallet{display:block;height:auto;border:0;gap:normal;align-items:normal}
+.w2 .pc-wallet b{font-size:inherit;font-variant-numeric:normal;letter-spacing:normal;color:inherit}
+
+/* ── 旧站全局基础样式拨回(T02b 修)──
+   与上面的撞名不同:这里是旧站给**元素**(html / img / button / input)设的基础样式,来源是 src/app/globals.css 的
+   `@tailwind base`(Tailwind 3.4 preflight),对整站生效,/v2 也逃不掉:
+   - `html{line-height:1.5;tab-size:4;-webkit-tap-highlight-color:transparent}` → 三项都是继承属性,经 body 流进 .w2,
+     整棵树行高变 24px(14px 字处 21px)、制表宽 4、点按无高亮;设计稿是 normal / 8 / 浏览器默认 rgba(0,0,0,.18)。
+     在 .w2 上直接声明即截断继承(声明值恒胜继承值,与权重、引入顺序都无关)。
+   - `img,svg,video,…{vertical-align:middle}` `img,video{max-width:100%}` → 设计稿 baseline / none(不拨回时宽屏 logo、
+     图标、手机页里绝对定位的装饰图会被压窄、移位;设计稿宽屏优惠页有一处内联 svg 也受影响)。
+   - `button,…{-webkit-appearance:button}` → 设计稿 auto。
+   - `button,input,…{padding:0}` → 文本框失去浏览器默认内边距(设计稿 1px 2px);`[type=search]{appearance:textfield;outline-offset:-2px}`
+     → 设计稿 auto / 0。
+   元素级拨回写成 `.w2 <元素>`(权重 0,1,1):高于旧的元素选择器(0,0,1 / [type=search] 0,1,0),与引入顺序无关;
+   又**低于**设计稿自己的类规则(`.w2 .x` 0,2,0 起,如 `.w2 .title-ink{vertical-align:top}` `.w2 .sheet .cover{max-width:100%}`),
+   设计稿逐类写的值照样胜出 —— 写成两个类会反过来盖掉它们。
+   每条关键声明由 test/v2Engine.test.ts「旧站基础样式」逐条钉住。量具与差异清单见 docs/campaigns/2026-12-19-new-ui-v2/verify/T02b/。
+   未拨回:globals.css 手机段 `input…{font-size:16px !important}`(防 iOS 聚焦放大)—— 与设计稿字号冲突,待定,不在外壳里。 */
+.w2{line-height:normal;tab-size:8;-webkit-tap-highlight-color:rgba(0,0,0,.18)}
+.w2 img{max-width:none;vertical-align:baseline}
+.w2 svg{vertical-align:baseline}
+.w2 button{-webkit-appearance:auto;appearance:auto}
+.w2 input{padding:revert}
+.w2 input[type=search]{-webkit-appearance:auto;appearance:auto;outline-offset:0}
+/* 输入框字号(P1 · D-673 ⑨,PO 选 B:手机输入框**渲染** 16px,防 iPhone 聚焦放大)—— 上文「未拨回 … 待定」那一项由此定案。
+   手机整页按 750 设计宽缩放(375 宽 zoom 0.5),所以写 32px;要压过旧站 globals.css 手机段
+   `input:not(…)×5,select,textarea{font-size:16px !important}`(input 那条权重 0,5,1,!important),
+   input 选择器照抄那五个 :not() 再加 .w2(0,6,1)、同样 !important(select / textarea 0,1,1 已高于旧的 0,0,1)。
+   宽屏不缩放,同一组选择器写 16px。测试 test/v2Engine.test.ts「输入框字号」钉着这两条。 */
+.w2 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),.w2 select,.w2 textarea{font-size:32px!important}
+@media (min-width:1024px){.w2 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),.w2 select,.w2 textarea{font-size:16px!important}}
+
+/* 字号下限(frontend-aurora:玩家可见文字最小 12px)。设计稿 `.pc-promo span` 是 4.51cqw,随侧栏列宽(clamp 225–310px)
+   落在 10.1–14.0px;1440 宽(列 252px)渲染 11.37px、1024 宽 10.1px。兜到 12px,列宽 ≥266px(视口 ≥1520)时与设计稿一致。 */
+.w2 .pc-promo span{font-size:max(12px,4.51cqw)}
+
+/* ── 本租户 logo / 品牌名(T09a,走查第 10 条)──
+   组件 `V2Logo`(common/V2Brand.tsx)在四处 logo 位画:宽版 logo · 方版 + 品牌名 · 只有品牌名。盒子大小沿用设计稿 logo 的位置:
+   宽屏顶栏 `.pc-logo` 宽同设计稿(w2.css `.pc-logo img` 的 clamp)、高按设计稿 logo 319×65 的比例折算;宽屏登录弹窗头 159×32;
+   手机两处是设计稿的 `.f10`(318.889×64.444 设计像素,整页 0.5 缩放后 160×32)。租户的图等比放进盒子、靠左,不拉伸。
+   品牌名文字用设计稿顶栏口号的字体与设计稿主色 `--teal`(.w2 根上声明的设计变量),不写裸色值;长名一行省略号截断。 */
+.w2 .w2-brand{display:flex;align-items:center;gap:.25em;min-width:0;overflow:hidden}
+.w2 .w2-brand>.w2-brand-img{width:auto;max-width:100%;height:100%;object-fit:contain;object-position:left center}
+.w2 .w2-brand>.w2-brand-mark{width:auto;height:100%;aspect-ratio:1/1;flex:none;object-fit:contain}
+.w2 .w2-brand-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Alimama ShuHeiTi,PingFang SC,Microsoft YaHei,sans-serif;font-weight:700;line-height:1.2;color:var(--teal)}
+.w2 .pc-logo .w2-brand{width:clamp(186px,18.515625cqw,237px);height:clamp(37.9px,3.7727cqw,48.3px);font-size:26px}
+.w2 .pc-dialog-head .w2-brand{width:159px;height:32px;font-size:22px}
+.w2 .f10.w2-brand{font-size:40px}
+
+/* ── 弹窗拖拽条只属于手机底部弹层(T09b #30)──
+   设计稿 `.sheet:before` 是手机底部弹层顶上的拖拽条;宽屏弹层是居中对话框(w2.css `.pc-app #panel .sheet`),不该画。
+   「是不是宽屏弹窗」只按外壳的宽屏判定(`#app.pc-app`,V2Shell 挂)这一处判,弹窗内容(退出确认、暂未开放、搜索 …)不各自判。 */
+.w2 .pc-app #panel .sheet:before{content:none;display:none}

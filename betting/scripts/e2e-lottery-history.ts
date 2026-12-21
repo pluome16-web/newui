@@ -326,7 +326,13 @@ async function main() {
   // ⑦ 只读账号(只有审核权):看得到列表,写接口全部被拒
   const readerList = await asReader<{ rows: ListRow[]; total: number }>('/api/admin/lottery/history?page=1&pageSize=20');
   assert.equal(readerList.status, 200, `只读账号应看得到列表,实为 ${readerList.status}`);
-  assert.equal(readerList.json?.data?.total, 8);
+  // 列表总数 = 导入行数 + 本租户已结算正式期次数:后台列表 2026-09-26 起是「已结算正式期次 ∪ 导入历史」
+  //(PO 选「合并列表」,`src/lib/lotteryHistory.ts` listHistoryDraws · `docs/product-architecture.md` 六合彩历史开奖那行)。
+  // 原来这里写死 8(只数导入表),漏了上面 `mkRealDraw` 造的那一期已结算 —— 两项都从库里现数,夹具再加期不用回来改。
+  const settledReal = await prisma.lotteryDraw.count({ where: { tenantId: tid, lotteryCode: 'hk6', status: 'SETTLED' } });
+  assert.ok(settledReal > 0, '前置断言:夹具里应至少有一期已结算正式期次,否则测不到「合并」');
+  assert.equal(readerList.json?.data?.total, (await historyCount()) + settledReal,
+    `只读账号看到的列表总数应 = 导入 ${await historyCount()} 行 + 已结算正式期次 ${settledReal} 期`);
   const anyId = readerList.json!.data!.rows[0].id;
   for (const [what, r] of [
     ['预览', await asReader('/api/admin/lottery/history', 'POST', { action: 'preview', text: '27/009 2027-03-09 1 2 3 4 5 6 7' })],

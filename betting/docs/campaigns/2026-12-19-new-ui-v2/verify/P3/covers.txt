@@ -1,0 +1,5 @@
+A egame dice kind=inhouse imageUrl=null pcImageUrl=null emoji=🎲
+A egame coinflip kind=inhouse imageUrl=null pcImageUrl=null emoji=🪙
+A live limbo kind=inhouse imageUrl=null pcImageUrl=null emoji=🚀
+B egame plinko kind=inhouse imageUrl=null pcImageUrl=null emoji=🔻
+EXIT=0

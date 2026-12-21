@@ -37,7 +37,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, appendFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { CHANGELOG, SLICE_DIR } from './changelog-slice.mjs';
+import { PROJECT_DIR, repoShape, toProjectPaths } from './repo-shape.mjs';
 
 export { CHANGELOG };
 
@@ -126,19 +128,28 @@ export function missingFromCommit(cited, changedFiles, exists) {
   return cited.filter((p) => !changed.has(p) && exists(p));
 }
 
+// ── 仓库形状(L-217,2026-12-19 T00d;与 `staged-imports-resolve.mjs` 的 L-215 同一个病、同一份取法)──────
+// ⚠️ **原来的取法在「项目在 git 子目录」的仓库里是错的,别改回去。** 原来:git 命令跟着 `process.cwd()` 跑,
+// `git diff --cached --name-only` 出的是**相对 git 根**的路径(`betting/docs/CHANGELOG.md`),`isChangelogFile`
+// 按**项目根**比(`docs/CHANGELOG.md`)永远判不中 —— 子目录仓库里每一次提交都被判「CHANGELOG 不在本次提交里,跳过」,
+// 退出码 0,与「通过」分不出来(临时仓实测:CHANGELOG 引用了存在却没暂存的 `src/lib/a.ts`,子目录形状退出码 0、
+// 项目在根的对照仓退出码 1);`existsSync(p)` 按 cwd 解析,钩子从 git 根启动时也落在错的目录。
+// 现在:git 命令一律在 `PROJECT_DIR` 里跑(pathspec `-- docs/CHANGELOG.md` 因此按项目解析),暂存路径用
+// `toProjectPaths` 去前缀,存在性按 `PROJECT_DIR` 解析。项目在 git 根时前缀为空串,行为与原来逐字节相同。
 function git(args) {
-  return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  return execFileSync('git', args, { cwd: PROJECT_DIR, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 }
 
 export function check() {
-  const changedFiles = git(['diff', '--cached', '--name-only']).split('\n').map((s) => s.trim()).filter(Boolean);
+  const prefix = repoShape(PROJECT_DIR).prefix;
+  const changedFiles = toProjectPaths(prefix, git(['diff', '--cached', '--name-only']).split('\n').map((s) => s.trim()).filter(Boolean));
   if (!changedFiles.some(isChangelogFile)) return { ok: true, skipped: 'CHANGELOG(含分片)不在本次提交里', missing: [] };
 
   // `--no-renames`:分片改名(止日期变了)要以「整份删 + 整份加」出现,才能被 netAddedLines 相抵;
   // 让 git 按改名折叠的话,取决于相似度阈值,结果不稳定。
   const diff = git(['diff', '--cached', '--no-renames', '-U0', '--', CHANGELOG, SLICE_DIR]);
   const cited = citedPaths(netAddedLines(diff).join('\n'));
-  const missing = missingFromCommit(cited, changedFiles, (p) => existsSync(p));
+  const missing = missingFromCommit(cited, changedFiles, (p) => existsSync(path.join(PROJECT_DIR, p)));
   return { ok: missing.length === 0, cited, missing, changedFiles };
 }
 

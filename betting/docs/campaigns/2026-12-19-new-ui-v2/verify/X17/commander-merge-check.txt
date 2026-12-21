@@ -1,0 +1,5 @@
+指挥官合入核验 · X17 第一段(2026-12-21)
+合并:cmdr/X17(919abc9,基点 4deb8ae)→ 合并提交于 d9d7f7e(X12 合入后)之上;无冲突。产品代码零改动:合并差异在 src/ prisma/ 下为空。
+三绿(合并树):typecheck EXIT=0 · test # tests 9857(= 9845 + 12)# fail 2 # todo 22(15 + 本单 7 条 todo)· docs:check EXIT=0;not ok 与已知 17 条逐字相同(SAME_17)。
+指挥官独立复核:① 入口清单 —— 自己 grep `promoApplication.(create|update|upsert)`、`ensureApplication`、`executeApprovedApplication` 全部写入点,均在 summary 12 项表内,无遗漏;② 在合并树上 X17_WINDOW_GUARD=run 跑守卫:窗口外 4 条全红(报价 / 申请 / 提交审批 / 审批执行各点名一处),窗口内 5 条绿 —— 证明产品代码当前确有缺陷、守卫两向都断;③ 定时结算判期终点 `promoSweepExecutor.ts:116-119` 与 PRD §0 引文一致。
+PRD 草稿 `docs/prd/2026-12-21-promo-application-window.md` 送 PO(§7 Q14),批了才派第二段。

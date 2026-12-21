@@ -1,0 +1,13 @@
+95d94
+<   ['单测', 'npm', ['test']],
+886c885
+<     if (!run(name, cmd, args)) process.exit(1);
+---
+>     if (!run(name, cmd, args)) { (globalThis.__kgFailed ||= []).push(name); }
+934c933
+<         if (!run(name, 'npx', ['tsx', script], { BASE_URL, PAYMENT_WEBHOOK_SECRET: MOCK_FIAT_HTTP_SECRET })) { failed = true; break; }
+---
+>         if (!run(name, 'npx', ['tsx', script], { BASE_URL, PAYMENT_WEBHOOK_SECRET: MOCK_FIAT_HTTP_SECRET })) { failed = true; (globalThis.__kgFailed ||= []).push(name); }
+945a945,946
+> 
+> process.on('exit', () => { const f = globalThis.__kgFailed || []; console.log('KEEPGOING_FAILED ' + f.length + ' ' + JSON.stringify(f)); if (f.length) process.exitCode = 1; });

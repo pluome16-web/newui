@@ -1,0 +1,107 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import { useV2Surfaces } from '../common/V2Surfaces';
+import { V2Logo } from '../common/V2Brand';
+import { v2NavActive } from '@/components/v2/pages/auth/homeBehind';
+import { V2_AVATAR_SRC, v2MaskMoney } from '../common/shellActions';
+
+/**
+ * 宽屏(≥1024px)骨架:左侧主导航 `.pc-side` + 顶栏 `.pc-head` + 正文挂载点 `.pc-body`。
+ * 结构与类名照搬设计稿演示脚本的 `pcSide()` / `pcHeader()`(`pc-h5.html` 演示脚本);
+ * 演示数据(写死的用户名、余额、VIP 等级)不搬,用户名与余额来自服务端会话(布局传入)。
+ * 顶栏余额跟外壳「隐藏余额」走(#27,X9:`balanceHidden` + `v2MaskMoney`,与「我的」页钱包同一份)。
+ * 页面的宽屏正文用 `V2Wide` 放进 `.pc-body`;页脚(牌照 / 合作方 / 版权)等 PO 定(HS2-③),这里不放。
+ */
+
+const NAMES: Record<string, string> = { lottery: '彩票', slots: '电子', live: '视讯', sports: '体育', fish: '捕鱼', chain: '链游' };
+/** 分类顺序以 PC/H5 版为准(design-diff D1b)。 */
+const SECTIONS = ['lottery', 'slots', 'live', 'sports', 'fish', 'chain'] as const;
+const ACCOUNT_ITEMS: ReadonlyArray<[string, string, string]> = [
+  ['tg', 'TG小程序', 'info/TG小程序'],
+  ['share', '分享好友', 'share'],
+  ['security', '安全中心', 'info/安全中心'],
+  ['app', 'APP下载', 'info/APP下载'],
+  ['learn', '新手教程', 'info/新手教程'],
+];
+
+const asset = (file: string) => `/v2/assets/${file}`;
+const Icon = ({ name }: { name: string }) => <img draggable={false} className="pc-icon" src={asset(`${name}.svg`)} alt="" />;
+const MenuIcon = ({ id }: { id: string }) => (
+  <span aria-hidden="true" className="pc-icon" style={{ ['--menu-icon' as string]: `url('${asset(`${id}.svg`)}')` }} />
+);
+
+/**
+ * 当前地址在侧栏里对应哪一项。「首页 / 游戏」那一级与手机底栏同一份判定(`v2NavActive`,D-670 ④),
+ * 分类那一级由侧栏自己细分(fish-db 归在捕鱼下)。
+ *
+ * 勘误(X12 · D-712):原判定「`/v2/login` `/v2/register` 侧栏选中首页、底栏不选中」(D-682,本文件自留一份 `WIDE_HOME_BEHIND`)
+ * 被 PO 推翻 —— 那条「刻意不同」的理由是手机登录卡放在 `#stage`、背后是空白(D-678 ①);PO 答 §7 Q11 5①B 后手机也盖在首页上,
+ * 两边都该选中「首页」。按原注释写好的收敛条件,名单并成一份放进 `pages/auth/homeBehind.ts`,底栏与侧栏都经 `v2NavActive` 读。
+ * (没并进 `@/lib/v2/actions` 的 `v2DockActive`:X12 不许碰 `src/lib/`;`v2DockActive` 仍是「按地址认页面」那一份。)
+ */
+export function sideState(pathname: string): { primary: 'home' | 'games' | null; section: string | null } {
+  const dock = v2NavActive(pathname);
+  const primary = dock === 'home' || dock === 'games' ? dock : null;
+  const m = primary === 'games' ? /^\/v2\/games\/([^/?#]+)/.exec(pathname) : null;
+  return { primary, section: m ? (m[1] === 'fish-db' ? 'fish' : m[1]) : null };
+}
+
+export default function PcFrame() {
+  const { member, setPcBodyEl, balanceHidden } = useV2Surfaces();
+  const { primary, section } = sideState(usePathname() ?? '');
+  return (
+    <div className="pc-frame">
+      <nav className="pc-side" aria-label="主导航">
+        <div className="pc-primary">
+          <button type="button" data-action="home" aria-current={primary === 'home' ? 'page' : undefined}><Icon name="home" />首页</button>
+          <button type="button" data-action="games/slots" aria-current={primary === 'games' ? 'page' : undefined}><Icon name="games" />游戏</button>
+        </div>
+        <button type="button" className="pc-find" data-action="search"><Icon name="find" />搜索游戏</button>
+        <button type="button" className="pc-promo" data-action="offers">
+          <strong>优惠活动</strong><span>查看最新活动与奖励</span>
+          <img draggable={false} src={asset('gift.webp')} alt="" />
+        </button>
+        <h2>游戏</h2>
+        <div className="pc-menu">
+          {SECTIONS.map((id) => (
+            <button type="button" key={id} data-action={`games/${id}`} aria-current={section === id ? 'page' : undefined}>
+              <MenuIcon id={id} />{NAMES[id]}<i />
+            </button>
+          ))}
+        </div>
+        <h2><button type="button" data-action="account">个人中心</button></h2>
+        <div className="pc-menu">
+          {ACCOUNT_ITEMS.map(([id, name, action]) => (
+            <button type="button" key={id} data-action={action}><MenuIcon id={id} />{name}<i /></button>
+          ))}
+        </div>
+      </nav>
+      <div className="pc-main">
+        <header className="pc-head">
+          <button type="button" data-action="home" className="pc-logo">
+            {/* 本租户 logo / 品牌名(T09a;设计稿这里是那家站点的宽 logo 素材,不用) */}
+            <V2Logo />
+          </button>
+          {member ? (
+            <div className="pc-user">
+              <button type="button" className="pc-quick" data-action="deposit"><Icon name="recharge" />充值</button>
+              <button type="button" className="pc-quick" data-action="info/提款"><Icon name="withdraw" />提款</button>
+              <button type="button" className="pc-quick" data-action="info/代理"><Icon name="agency" />代理</button>
+              <button type="button" className="pc-account" data-action="account" aria-label="进入个人中心">
+                <span><img draggable={false} src={V2_AVATAR_SRC} alt="" /></span>
+                <span>{member.username}<strong>{v2MaskMoney(member.balance ?? '—', balanceHidden)}</strong></span>
+              </button>
+            </div>
+          ) : (
+            <div className="pc-enter">
+              <button type="button" data-action="login">登录</button>
+              <button type="button" className="pc-gloss" data-action="register">注册</button>
+            </div>
+          )}
+        </header>
+        <div className="pc-body" ref={setPcBodyEl} />
+      </div>
+    </div>
+  );
+}

@@ -84,9 +84,22 @@ export async function netLossByUser(
     }),
     // 扣减②b:活动发出的**锁定奖金**,只算**未作废**的 —— EXPIRED(到期没打完被没收)
     // 与 CANCELLED(运营撤销)那两档玩家一分钱没拿到,扣了就是凭空把他的亏损算小。
+    //
+    // ⚠️ **排除 `sourceType='cashback'` 的占位行**(X1,PRD `2026-12-19-cashback-double-deduct` 修法 A)。
+    // 周期结算类活动的**现金档**在同一事务里写两行:`RewardGrant`(`creditCash.grant`,上面 ②a 已扣)
+    // + 一条占位 `BonusGrant`(`COMPLETED`、`ruleId` 非空、`sourceType='cashback'`,
+    // 写入点 `promoGrantCore.ts` `grantSweepAward` 末尾,它是 #231 的跨路径幂等锚)。不排除的话
+    // 同一笔现金在下一期净亏里被 ②a、②b 各扣一次 → 下一期返现 / 救援金少发(实测 7% × 3500 = 245)。
+    // 这两处是**一对**:改占位行的形态(`sourceType` / `status` / `ruleId`)必须回来看这里,反之亦然。
+    // 写法必须**对空值安全**:`{ not: 'cashback' }` 单独写会生成 `<> 'cashback'`,把 `sourceType`
+    // 为空的真锁定奖金也排除掉(那些该扣)。守卫 `test/netLossDeduction.test.ts` ④′ 钉着这两个分支,
+    // 以及「任何 `grantLockedBonus(` 调用点都不许传 `sourceType: 'cashback'`」这个标记前提。
     prisma.bonusGrant.groupBy({
       by: ['userId'],
-      where: { tenantId, ...userScope, createdAt: { gte: start, lt: end }, currency: CUR, ruleId: { not: null }, status: { in: ['ACTIVE', 'COMPLETED'] } },
+      where: {
+        tenantId, ...userScope, createdAt: { gte: start, lt: end }, currency: CUR, ruleId: { not: null }, status: { in: ['ACTIVE', 'COMPLETED'] },
+        OR: [{ sourceType: null }, { sourceType: { not: 'cashback' } }],
+      },
       _sum: { amountCents: true },
     }),
   ]);

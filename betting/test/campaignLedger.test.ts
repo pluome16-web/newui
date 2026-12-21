@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -17,6 +17,7 @@ import {
   nextIdFromSources,
   occurrencesFromSources,
   parseWorktreeList,
+  committedRefOf,
   scanCampaignLedgers,
   scanSource,
   scopeFiles,
@@ -626,15 +627,125 @@ test('D-118 · 取号收集器:master 已提交 / 主树未提交 / 另一个 wo
   }
 });
 
-test('D-118 · 取号收集器:取不到 master 就进 unreadable(CLI 据此拒绝出号),不许静默少扫', () => {
+// 原判定「where 必须以 master 开头」改了:已提交来源的 ref 现在按 master → origin/HEAD → main 自动取(L-213),
+// 「没有 master」不再等于「取不到」。这条守的那件事不变 —— **一个已提交 ref 都取不到就必须报出来** ——
+// 用一次提交都没有的仓库(`main` 是未出生分支,解析不成提交)来造「都取不到」。
+test('D-118 · 取号收集器:一个已提交 ref 都取不到就进 unreadable(CLI 据此拒绝出号),不许静默少扫', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ledger-next-noref-'));
   try {
     const env = { ...process.env };
     for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_PREFIX']) delete env[k];
     execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir, env, stdio: 'pipe' });
     const got = collectLedgerSources(dir) as Collected;
-    assert.equal(got.unreadable.length, 1, '没有 master 这个 ref 时必须报出来,而不是当成「master 上一个号都没有」');
-    assert.match(got.unreadable[0].where, /^master/);
+    assert.equal(got.unreadable.length, 1, '没有任何可用的已提交 ref 时必须报出来,而不是当成「一个号都没有」');
+    assert.match(got.unreadable[0].where, /^已提交来源/);
+    assert.match(got.unreadable[0].why, /一个都取不到/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ══ L-213 · 仓库形状不写死:项目在子目录、没有 master 分支 ══════════════════════════
+// 本仓库实形:git 根在上一层、项目在 `betting/`、主分支叫 `main`。旧实现在这里默认拒绝出号,
+// 换个 ref 又静默读到 0 份、出 `D-01`。fixture 用构造的仓库(不拿真实仓库当唯一样本),
+// 并且跑**真 CLI**(`--root` 指到 fixture)断退出码与 stdout —— 「不印号」是 CLI 的行为,纯函数断不到。
+
+const SCANNER = join(dirname(new URL(import.meta.url).pathname), '..', 'scripts', 'scan-campaign-ledger.mjs');
+const cleanGitEnv = () => {
+  const env = { ...process.env };
+  for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_PREFIX']) delete env[k];
+  return env;
+};
+const gitIn = (cwd: string, ...args: string[]) => execFileSync('git', [
+  '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null',
+  ...args,
+], { cwd, env: cleanGitEnv(), encoding: 'utf8', stdio: 'pipe' });
+const putFile = (root: string, rel: string, text: string) => {
+  mkdirSync(dirname(join(root, rel)), { recursive: true });
+  writeFileSync(join(root, rel), text);
+};
+/** 跑真 CLI:返回退出码、stdout、stderr(不抛)。 */
+const runCli = (args: string[]) => {
+  const r = spawnSync(process.execPath, [SCANNER, ...args], { env: cleanGitEnv(), encoding: 'utf8' });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+};
+
+test('L-213 · 项目在子目录、没有 master:已提交的 D-05 要读到,出号 D-06(真 CLI)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ledger-subdir-'));
+  try {
+    const repo = join(dir, 'repo');
+    const proj = join(repo, 'proj');
+    mkdirSync(proj, { recursive: true });
+    gitIn(repo, 'init', '-q', '-b', 'main');
+    putFile(proj, CAMP_A, planOf(['| **D-05** | 已提交在 main、项目子目录里 |', '| L-02 | 同上 |']));
+    gitIn(repo, 'add', '.');
+    gitIn(repo, 'commit', '-q', '-m', 'ledger in subdir on main');
+    // 那份 plan 已提交,工作区里也有同一份(已跟踪)——「工作区扫描」单独也能出 D-06,
+    // 所以要断已提交来源真的读到了,就得按 origin 看,不能只看号。
+    const got = collectLedgerSources(proj) as Collected;
+    assert.deepEqual(got.unreadable, [], `不该有读不到的来源:${JSON.stringify(got.unreadable)}`);
+    const committedIds = (occurrencesFromSources(got.sources.filter((s) => (s.origin ?? '').startsWith('main(已提交)'))) as Hit[])
+      .map((o) => o.id).sort();
+    assert.deepEqual(committedIds, ['D-05', 'L-02'], '已提交来源(自动取到 main)必须读到子目录里的那份 plan —— 路径要补前缀');
+    assert.ok(got.sources.some((s) => (s.origin ?? '').startsWith('主树工作区')), '主树工作区扫描也要在子目录里找到 plan');
+
+    const d = runCli(['--next', 'D', '--root', proj]);
+    assert.equal(d.code, 0, `CLI 应出号,stderr:${d.err}`);
+    assert.equal(d.out.trim(), 'D-06');
+    assert.match(d.err, /main\(已提交\)/, 'stderr 要说出已提交来源用的是哪个 ref');
+    const l = runCli(['--next', 'L', '--root', proj]);
+    assert.equal(l.out.trim(), 'L-03');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('L-213 · 同一形状下已提交来源读到 0 份 plan → 拒绝出号(非 0 退出、不印号),报错点名「读到 0 份」', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ledger-subdir-zero-'));
+  try {
+    const repo = join(dir, 'repo');
+    const proj = join(repo, 'proj');
+    mkdirSync(proj, { recursive: true });
+    gitIn(repo, 'init', '-q', '-b', 'main');
+    putFile(proj, 'README.md', 'x\n');
+    gitIn(repo, 'add', '.');
+    gitIn(repo, 'commit', '-q', '-m', 'no ledger committed');
+    // 工作区里有一份未提交的 plan:只看工作区会出 D-08 —— 正是「已提交那一半塌了却照样出号」的形状。
+    putFile(proj, CAMP_A, planOf(['| **D-07** | 只在工作区、未提交 |']));
+
+    const got = collectLedgerSources(proj) as Collected;
+    assert.equal(got.unreadable.length, 1, `已提交来源读到 0 份必须进 unreadable:${JSON.stringify(got.unreadable)}`);
+    assert.match(got.unreadable[0].where, /^main\(已提交\)/);
+    assert.match(got.unreadable[0].why, /读到 0 份/);
+
+    const r = runCli(['--next', 'D', '--root', proj]);
+    assert.notEqual(r.code, 0, '扫描面塌了必须非 0 退出');
+    assert.equal(r.out, '', `不许印号,实际 stdout:${JSON.stringify(r.out)}`);
+    assert.match(r.err, /读到 0 份/, '报错要点名「读到 0 份」这一项');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('L-213 · 已提交 ref 的优先级:master → origin/HEAD 指向的默认分支 → main', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ledger-refpick-'));
+  try {
+    const up = join(dir, 'up');
+    mkdirSync(up);
+    gitIn(up, 'init', '-q', '-b', 'trunk');
+    gitIn(up, 'commit', '-q', '--allow-empty', '-m', 'root');
+    const clone = join(dir, 'clone');
+    gitIn(dir, 'clone', '-q', up, clone);
+    // 克隆后:本地 trunk、origin/HEAD → origin/trunk。再造一个本地 main,优先级要选 trunk 而不是 main。
+    gitIn(clone, 'branch', 'main');
+    assert.equal(committedRefOf(clone), 'trunk', 'origin/HEAD 指向的默认分支优先于 main');
+    gitIn(clone, 'branch', '-q', '-m', 'trunk', 'other');
+    gitIn(clone, 'switch', '-q', 'main');
+    assert.equal(committedRefOf(clone), 'origin/trunk', '本地没有同名分支时用远端跟踪分支本身');
+    gitIn(clone, 'remote', 'set-head', 'origin', '-d');
+    assert.equal(committedRefOf(clone), 'main', '没有 origin/HEAD 时退到 main');
+    gitIn(clone, 'branch', 'master');
+    assert.equal(committedRefOf(clone), 'master', '有 master 永远先用 master');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

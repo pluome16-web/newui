@@ -54,6 +54,7 @@ const BODY_KEY_TO_CONFIG: Record<string, string[]> = {
   checkinSchedule: ['checkinSchedule'],
   checkinEnabled: ['checkinEnabled'],
   minigames: ['minigames.luckywheel', 'minigames.chohan'],
+  playerUiV2: ['playerUiV2'],
   risk: RISK_LEAF_PATHS as string[],
   withdrawal: [
     'withdrawal.autoApprove', 'withdrawal.requirePaymentPassword', 'withdrawal.minUsd', 'withdrawal.maxUsd', 'withdrawal.feePercent',

@@ -1,0 +1,10 @@
+T09d 指挥官核验(协议 §8.3 · T1)· 2026-12-21
+分支 cmdr/T09d = c95ec2d,基点 f61884d(是祖先);触碰面 3 个文件 + 7 张图(SettingsForm.tsx · test/settingsFormInstantSave.test.ts · verify/T09d/summary.md),入库 .log 0;tsconfig.json 未入库。
+合并树(主树 705ddc3 + T09d):typecheck EXIT=0 · npm test # tests 9721(9717+4)# fail 2,not ok 清单与已知 17 条逐条相同(SAME_17)· docs:check EXIT=0。
+指挥官读 diff:整表回填改为显式要求(hydrate 置标记,adopt 不置;回填 effect 先判标记再写),Logo 两槽 onChanged 改 refreshTenant(静默换数据、不翻 loading、不回填),开关路径只回读 setV2On。逻辑成立。
+指挥官证伪(与子代理 F1a/F1b/F1c 不同):把 refreshTenant 里的 adopt(json.data) 改成 hydrate(json.data) → 只红「③ refreshTenant:只换数据,不要求回填、不翻 loading」1 条,恢复后 cmp 一致。
+看图:before-1440-logo-upload 品牌名被换回「旧品牌-logo-before」;after-1440-logo-upload 保住「新品牌-logo-after-未保存」。后台实机三项(子代理读数):卡宽 1174、scrollWidth=clientWidth 无横滚、开关行高 101 与相邻行一致;控制台修前 1 条 antd 静态 message 告警、修后 0。
+走查 #2 原现象(切开关冲掉品牌名)用真实键入未复现,子代理推断为走查脚本只改 DOM 值未派发 input 事件 —— 走查原始脚本已随工作区删除,无法核对。处理:开关路径由守卫 ① 钉住(F1b 注入 hydrate 后实机复现被冲掉),#2 另进 PO 实机清单请亲手复验一次。
+数同类留项:MailForm「发送测试邮件」成功后 await load() 会冲掉邮件表单未保存修改(读源码推断,未实机)→ 进 §7 Q9 同批(范围是 PO 的)。
+自曝(子代理):一次把夹具会话 token 原文打进自己的工具输出(未入提交 / 日志 / 留档,会话已删、回查 0)。
+结论:合入。

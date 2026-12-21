@@ -211,6 +211,14 @@ parse 后形状变化、内容指纹跟着漂,而默认开更糟:线上所有在
 `@@unique(tenantId, ruleId, userId)` 让重复点是幂等的。也正因为它不写 `RewardGrant`,
 `limits.total.users`(按 distinct userId 数)的口径不变 —— **报名不占名额**。
 
+**报名接口的核对**(`POST /api/promotions/enroll` → `enrollSelf` → 纯层 `enrollSelfRefusal`,按顺序):
+规则属于本租户 · `status === 'ACTIVE'` · 这条活动要求报名 · **报名窗口没结束**(2026-12-21 X14 补)。
+「结束」= 停止报名(PO D-673 ⑤),判定**复用玩家页下线卡片的那一份** `promoRules.windowEnded`(原在 `promoPlayer.ts`,X14 原样搬出以免成环)
+(`endsAt < 此刻` 才算结束,绝对时刻比较、与时区无关;截止那一毫秒仍能报,与发放侧 `endsAt < occurredAt`
+才跳过同一口径)。补它的原因:没有任何进程会把过期活动自动改成 ENDED,而第二道只看状态 ——
+玩家页早已下线的活动,直接打接口仍能报上名。拒绝文案「活动已结束,不能再参与」;
+截止后**已报过名的人再点也拒**(不走幂等返回 200,与运营点「结束」后再点同一处理),已有报名行不动。
+
 **四条发放路径各判一次**(判据单源纯层 `promoOptInSpec`,方向一律收紧):
 
 | 路径 | 判据 | 为什么是这个判据 |

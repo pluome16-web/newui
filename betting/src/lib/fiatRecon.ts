@@ -16,7 +16,7 @@ import {
 } from './fiatChannelAdapter';
 import { SGPAY_FIAT_QUERY } from './fiatAdapters/sgpayQuery';
 import {
-  FIAT_RECON_QUERY_BUDGET_PER_ROUND, FIAT_RECON_MAX_CONSECUTIVE_FAILURES, FIAT_RECON_ROUND_DEADLINE_MS,
+  FIAT_RECON_QUERY_BUDGET_PER_ROUND, FIAT_RECON_MAX_CONSECUTIVE_FAILURES, fiatRoundWithinTimeLimit,
   judgeFiatOrder, providerNoCollisions, dueRecheckWindows, fiatWindowBounds, pickQueryBatch, roundRotation,
   coveragePercent, d05RecheckDedupeKey, d05RunDimension, fiatObservationDimension, fiatObservationFactKey,
   fiatObservationFactKeyPrefix, type FiatRecheckTrigger, type FiatJudgeOutcome, type FiatReconKind,
@@ -63,18 +63,23 @@ function queryOf(channel: string): FiatChannelQuery | null {
   return FIAT_CHANNEL_QUERIES.find((q) => q.channel === channel) ?? null;
 }
 
-/** 一整轮(一次 sweep)共用的查单预算与截止时刻。E2E 可以传更小的预算。 */
+/** 一整轮(一次 sweep)共用的查单预算与真实起点。E2E 可以传更小的预算。 */
 export interface FiatQueryBudget {
   remaining: number;
-  deadlineAt: number;
+  /**
+   * 这一轮的**真实**起点(`Date.now()`,毫秒)。时限只按真实耗时判({@link fiatRoundWithinTimeLimit}),
+   * 与调用方注入的业务时刻 `now` 无关 —— `now` 可以是过去(E2E / 回补),拿它起算会让整轮静默不查单(X7)。
+   */
+  realStartedAtMs: number;
   /** 每个 (租户, 通道) 连续失败次数(见 `FIAT_RECON_MAX_CONSECUTIVE_FAILURES`)。 */
   consecutiveFailures: Map<string, number>;
   /** 本轮真正发出去的查单(按单 id),E2E 用它断言轮转。 */
   queriedOrderIds: string[];
 }
 
-export function newFiatQueryBudget(now: Date, budget = FIAT_RECON_QUERY_BUDGET_PER_ROUND): FiatQueryBudget {
-  return { remaining: budget, deadlineAt: now.getTime() + FIAT_RECON_ROUND_DEADLINE_MS, consecutiveFailures: new Map(), queriedOrderIds: [] };
+/** 新开一轮的预算。时钟 = 真实墙钟(只管「这一轮跑了多久」);不收业务时刻 `now`,免得再被拿去起算截止。 */
+export function newFiatQueryBudget(budget = FIAT_RECON_QUERY_BUDGET_PER_ROUND): FiatQueryBudget {
+  return { remaining: budget, realStartedAtMs: Date.now(), consecutiveFailures: new Map(), queriedOrderIds: [] };
 }
 
 export interface FiatReconRunResult {
@@ -360,7 +365,7 @@ export async function runD05ForTenantChannel(
   const query = queryOf(channel);
   if (!adapter || !query) throw new FiatReconError(`法币通道「${channel}」没有接入对账适配器`);
   const startedAt = opts.now ?? new Date();
-  const budget = opts.budget ?? newFiatQueryBudget(startedAt);
+  const budget = opts.budget ?? newFiatQueryBudget();
   const opsAlertFn = opts.opsAlertFn ?? fireAlert;
   const dimension = d05RunDimension(channel);
   const failKey = `${tenant.id}:${channel}`;
@@ -383,7 +388,9 @@ export async function runD05ForTenantChannel(
   for (const o of needQuery) notQueriedReason.set(o.id, '本轮查单预算用尽,下一轮接着查');
   for (const o of picked) {
     if (budget.remaining <= 0) break;
-    if (Date.now() >= budget.deadlineAt) { notQueriedReason.set(o.id, '本轮复核到达时间上限,下一轮接着查'); continue; }
+    // 两个时钟各管各的:`startedAt`(业务时刻,可注入、可以是过去)管轮转起点与结论行的开始时刻,不参与超时;
+    // 是否超时只看真实耗时(`budget.realStartedAtMs` 到此刻的 `Date.now()`)。
+    if (!fiatRoundWithinTimeLimit(budget.realStartedAtMs, Date.now())) { notQueriedReason.set(o.id, '本轮复核到达时间上限,下一轮接着查'); continue; }
     if ((budget.consecutiveFailures.get(failKey) ?? 0) >= FIAT_RECON_MAX_CONSECUTIVE_FAILURES) {
       notQueriedReason.set(o.id, `对方查单连续失败 ${FIAT_RECON_MAX_CONSECUTIVE_FAILURES} 次,本轮停查该通道`);
       continue;
@@ -599,7 +606,7 @@ export async function runFiatReconSweep(
 ): Promise<FiatReconSweepSummary> {
   const entries: FiatReconSweepEntry[] = [];
   const fail = failureNoter();
-  const budget = newFiatQueryBudget(now, opts.budget ?? FIAT_RECON_QUERY_BUDGET_PER_ROUND);
+  const budget = newFiatQueryBudget(opts.budget ?? FIAT_RECON_QUERY_BUDGET_PER_ROUND);
   let pendingQueries = 0;
   const tenantsRaw = await prisma.tenant.findMany({
     where: { status: 'ACTIVE', ...(opts.onlyTenantIds ? { id: { in: opts.onlyTenantIds } } : {}) },

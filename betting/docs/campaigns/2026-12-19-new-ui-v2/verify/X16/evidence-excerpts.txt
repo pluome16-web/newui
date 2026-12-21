@@ -1,0 +1,93 @@
+== bench-query-cost.log
+  Buffers: shared hit=16
+Planning Time: 0.408 ms
+Execution Time: 45.718 ms
+EXIT=0
+== falsify-F1-tenant.log
+恢复:cp -p .tmp-X16/playerRewardCredits.ts.F1.bak.log src/lib/playerRewardCredits.ts
+cmp 一致:已恢复
+(下一行 EXIT= 为被测运行的退出码;证伪期望非 0)
+EXIT=1
+== falsify-F2-bonus-convert.log
+恢复:cp -p .tmp-X16/playerRewardCredits.ts.F2.bak.log src/lib/playerRewardCredits.ts
+cmp 一致:已恢复
+(下一行 EXIT= 为被测运行的退出码;证伪期望非 0)
+EXIT=1
+== falsify-F3-rebate-reasons.log
+恢复:cp -p .tmp-X16/ledgerCategorySpec.ts.F3.bak.log src/lib/ledgerCategorySpec.ts
+cmp 一致:已恢复
+(下一行 EXIT= 为被测运行的退出码;证伪期望非 0)
+EXIT=1
+== falsify-F3b-at-time-zone.log
+恢复:cp -p .tmp-X16/playerRewardCredits.ts.F3b.bak.log src/lib/playerRewardCredits.ts
+cmp 一致:已恢复
+(下一行 EXIT= 为被测运行的退出码;证伪期望非 0)
+EXIT=1
+== final-docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 633 lib)。
+EXIT=0
+== final-e2e-v2-me-columns.log
+  ✓ ④ 时区日界(会话 Asia/Kuala_Lumpur):+480 / 0 / −300 三种偏移,本地 23:59:59 不进今日、00:00:00 进今日;近 3 天左界同理
+  夹具已清理:本轮 5 个租户已删,按前缀 x16-me- 回查残留 0
+✅ /v2 我的两列 E2E 通过(21 组断言)
+EXIT=0
+== final-test-notok.log
+标签全开:恰好七项,顺序为 活动 · 签到 · 返水 · VIP · 奖金 · 幸运转盘 · 猜单双(D-8;两款小游戏 2026-09-19 加) # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+租户关 VIP:「VIP」整项消失,「返水」仍在(返水开关与 VIP 已解耦) # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+租户关签到:「签到」整项消失,其余顺序不变 # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+EXIT=0
+== final-test.log
+# skipped 2
+# todo 15
+# duration_ms 253590.52143
+EXIT=1
+== final-typecheck.log
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0
+== final-unit-new.log
+# skipped 0
+# todo 0
+# duration_ms 929.364431
+EXIT=0
+== live-fixture-up.log
+夹具已建:租户 cmxxpra8500003h20if3gxsmv;操作员 x16lv-a@fixture.test
+token 已写入 .tmp-X16/fixture-token.log(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+== live-me.log
+  | 2026-12-20 04:14 推广佣金到账 +$4.00 $6.00 $10.00 x16lv:re…6.381Z 已完成 —
+  | 2026-12-17 04:14 VIP 礼金 +$6.00 $0.00 $6.00 x16lv:vi…6.391Z 已完成 —
+实机断言全过
+EXIT=0
+== live-seed-up.log
+补种完成:租户 cmxxpra8500003h20if3gxsmv · 域名 x16lv.localhost · 玩家 x16lvplayer(cmxxprbq80004n80wuo275mmo)· 返水领取 2500 分 · 签到 $3.00 · 回拨入账 2 笔 · 会话 token 写入 .tmp-X16/player-token.log(不打印)
+EXIT=0
+== live-teardown.log
+EXIT=0
+token 原值扫描:45 个文件,命中 0 处
+token 文件已删
+EXIT=0
+== pre-module-red.log
+# skipped 0
+# todo 0
+# duration_ms 598.350192
+EXIT=1
+== v2Me-after-expect-change.log
+# skipped 0
+# todo 0
+# duration_ms 947.100048
+EXIT=0
+== v2Me-before-expect-change.log
+# skipped 0
+# todo 0
+# duration_ms 870.954547
+EXIT=1
+== x16db-drop.log
+删后回查 select datname from pg_database where datname like 'betting%':
+betting
+betting_test
+EXIT=0

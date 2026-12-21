@@ -110,7 +110,7 @@ const httpSteps = [
   // 资金类审计与业务同一事务的路由层(2026-09-19 T17):被拒 / 转审批的留痕、成功审计经入账函数落库(解绑邮箱 / 结算导入逐行审计两段已随功能下线删除)——
   // 注入点是进程内变量,HTTP 注入不到,所以「写失败回滚」在服务层那条 E2E 里;这里验路由接线与状态码 / 文案不变。
   ['资金类审计同事务 HTTP E2E', 'scripts/e2e-audit-same-tx-http.ts'],
-  ['原因必填 HTTP E2E(整期冲正 / 标记打款失败 / 撤销奖金)', 'scripts/e2e-reason-required-http.ts'],
+  ['原因必填 HTTP E2E(标记打款失败 / 撤销奖金;已下线的整期冲正须被拒)', 'scripts/e2e-reason-required-http.ts'],
   // 人工入账统一入口(2026-09-19 战役「风控与审计整改」T11,PRD §3.1):确认到账(法币 / 加密)· 结算导入 · 手工补记 · 向 SGPay 反查五种来源各自的闸,
   // 走真实路由 —— 上限(没配 = $1,000)/ 原因必填 / 链上哈希全平台只入一次(含跨租户、含批准后执行时的锁内再查)/ 状态闸 /
   // 审批闸(提交后余额不动、批准时上限读那一刻的配置、旧 payload 仍可执行)/ manual_credit 标记 / 一批里被拒的行只跳过那一行。
@@ -240,6 +240,14 @@ const TRUSTED_PROXY_ON = { TRUSTED_PROXY: '1' };
 
 const MOCK_FIAT_HTTP_SECRET = 'e2e-mock-fiat-http-secret';
 const MOCK_FIAT_OFF_ENV = { ENABLE_MOCK_FIAT: '', PAYMENT_WEBHOOK_SECRET: MOCK_FIAT_HTTP_SECRET };
+// 测试实例**放行测试网**(2026-12-21 X6,X5 分诊 `docs/campaigns/2026-12-19-new-ui-v2/verify/X5/triage.md` §5/6/9/10/11):
+// 实例是 `next start` 起的,运行时 `NODE_ENV=production`;生产运行时测试网(Arb Sepolia / NILE)一律不准入账
+//(`src/lib/networks.ts` isProductionRuntime / isNetworkAllowed)。而 HTTP E2E 造的充值 / 认领 / 回补全用测试网
+//(真链的币不该出现在测试里),脚本注释写的假设就是「非生产、测试网放行」。作者机器的 `.env` 里有这一项所以一直绿,
+// 换到一台 `.env` 没有它的机器就成片红在「这条链在当前环境不允许入账(测试网的币不入生产账)」上。
+// **只进测试实例的进程环境**:不写 `.env` / `.env.example` / 部署配置 / 交接文档 —— 这个开关在生产是资损级的
+//(真站点开了它,测试网的币就能记成真余额)。HTTP 脚本那一侧是 tsx 跑的、本来就不是 production,不需要也不注入。
+const TESTNET_DEPOSITS_ON = { ALLOW_TESTNET_DEPOSITS: '1' };
 
 function run(name, cmd, args, extraEnv = {}) {
   const t = Date.now();
@@ -334,7 +342,7 @@ async function main() {
       process.exit(1);
     }
     const srv = spawn('npx', ['next', 'start', '-p', String(PORT)], {
-      cwd: root, env: { ...process.env, DATABASE_URL: TEST_URL, PORT: String(PORT), ...ADMIN_HOST_OFF, ...MOCK_FIAT_OFF_ENV, ...TRUSTED_PROXY_ON },
+      cwd: root, env: { ...process.env, DATABASE_URL: TEST_URL, PORT: String(PORT), ...ADMIN_HOST_OFF, ...MOCK_FIAT_OFF_ENV, ...TESTNET_DEPOSITS_ON, ...TRUSTED_PROXY_ON },
       stdio: ['ignore', 'pipe', 'pipe'], detached: true,
     });
     // 起不来的原因(EADDRINUSE / 构建损坏)原来被 stdio:'ignore' 吞掉了,留着备查。

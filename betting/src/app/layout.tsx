@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { headers, cookies } from 'next/headers';
 import { isAdminSurface } from '@/lib/adminSides';
+import { isPlayerUiV2Path } from '@/lib/playerUiV2Config';
 import './globals.css';
 // 电脑端(≥1024px)NFGG PC 原型样式,每份整份包在 min-width:1024px 里,手机读不到(PRD 2026-09-23-pc-nfgg-desktop)。
 import '@/styles/pc/base.css';
@@ -76,8 +77,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // 两侧后台(`/admin` 租户 · `/platform` 平台)与三方游戏 iframe(`/play/*`)
   // 是独立外壳,不渲染玩家 chrome。漏掉任一侧的表现是**那个后台被套上极光背景、
   // 顶栏三行、底部 Tab** —— typecheck 与单测全绿,只有打开浏览器才看得见。
+  // 新版玩家前端 `/v2` 自带外壳(PRD 2026-12-19-new-ui-v2-integration §11 E),判据是「等于 /v2 或以 /v2/ 开头」,不误伤 `/v2x`。
   const pathname = headers().get('x-pathname') ?? '';
-  const isBare = isAdminSurface(pathname) || pathname.startsWith('/play');
+  const isBare = isAdminSurface(pathname) || pathname.startsWith('/play') || isPlayerUiV2Path(pathname);
 
   if (isBare) {
     return (

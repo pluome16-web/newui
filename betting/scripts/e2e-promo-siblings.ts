@@ -81,6 +81,45 @@ const evOf = (tenantId: string, userId: string, orderId: string): DispatchEvent 
   payload: { orderId, usdCents: '20000', depositIndex: 1 },
 });
 
+/**
+ * 从去注释后的第 `li` 行里那个 `vipXp:` 起,取**到这一格结束为止**的源码:括号深度回到 0 时遇到的 `,`,
+ * 或闭合外层对象的那个括号。字符串与行尾 `//` 注释里的括号不算。`branches` 是值里深度 0 处的每个对象字面量
+ *(三元的每个分支各一个)。扫不到结尾返回 null —— 调用方当场红,不许静默放行。
+ */
+function vipXpCellAt(lines: string[], li: number): { cell: string; branches: string[] } | null {
+  const src = lines.slice(li).join('\n');
+  const keyAt = src.search(/vipXp\s*:/);
+  let i = src.indexOf(':', keyAt) + 1;
+  let depth = 0;
+  let quote = '';
+  let objStart = -1;
+  const branches: string[] = [];
+  const flat = (t: string) => t.replace(/\s+/g, ' ').trim();
+  for (; i < src.length; i++) {
+    const c = src[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = '';
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === '/' && src[i + 1] === '/') { const nl = src.indexOf('\n', i); if (nl < 0) break; i = nl; continue; }
+    if (c === '(' || c === '[' || c === '{') {
+      if (c === '{' && depth === 0) objStart = i;
+      depth++;
+      continue;
+    }
+    if (c === ')' || c === ']' || c === '}') {
+      if (depth === 0) return { cell: flat(src.slice(keyAt, i)), branches };   // 闭合了外层对象:这一格是最后一格
+      depth--;
+      if (c === '}' && depth === 0 && objStart >= 0) { branches.push(flat(src.slice(objStart, i + 1))); objStart = -1; }
+      continue;
+    }
+    if (c === ',' && depth === 0) return { cell: flat(src.slice(keyAt, i)), branches };
+  }
+  return null;
+}
+
 async function main() {
   try {
     // ── ① perUser 竞态:两笔充值并发,限 1 次的规则只能发 1 笔(#223)────────────
@@ -291,25 +330,38 @@ async function main() {
       void body;
       assert.ok(!/xpBps/.test(body),
         `${rel} 自己解析了 xpBps —— 那个旋钮已被 PRD D-3 取消,再读它就是两套口径在打架`);
-      // 手写换算的形态是「vipXp 那一格里出现乘除法」。判据取**那一格所在的那一行**,
+      // 手写换算的形态是「vipXp 那一格里出现乘除法」。判据取**那一格本身**(从 `vipXp:` 起到这一格结束),
       // 不用跨行正则 —— 跨行会把相邻无关代码卷进来,而漏判是静默的。
+      //
+      // 窗口原来是「从这一行起固定 3 行」。2026-10-11 elitehubz 退款那一格加了 `pushVoid ?` 一层,
+      // 两层三元折成 5 行、`vipXpDelta(` 在第 4 行,3 行窗口看不到,于是红在一段正确的代码上
+      //(X5 分诊 `docs/campaigns/2026-12-19-new-ui-v2/verify/X5/triage.md` §1)。
+      // 不改成「固定 4 行」:那只是把同一个坑挪远一行,下一次多折一层照样红;而且固定窗口对**一行写完**的格
+      // 反而太宽 —— 会把下一格(返佣 / 返水)卷进来。所以按括号深度取到这一格结束为止(深度回到 0 的那个逗号,
+      // 或闭合外层对象的那个括号),一行写完的格就只看那一行,折成几行的就看到它最后一行。
+      // 判据也随之收紧到**每个分支**:三元里每一个对象字面量要么自己是 `{ skip: … }`,要么经这个门 ——
+      // 原来整窗里「有一处 vipXpDelta」就放行,一个分支经门、另一个分支手写的形态是看不出来的。
       for (const [li, l0] of lines.entries()) {
         if (!/vipXp\s*:/.test(l0)) continue;
-        // 三元写法把值折成三行(elitehubz 就是),所以判据取**这一格的三行窗口**;
-        // 只看首行的话它会红在一段完全正确的代码上 —— 红在对的代码上比不扫更糟。
-        const line = lines.slice(li, li + 3).join(' ');
-        // ⚠️ 放行「显式跳过」时,判据必须钉**这一格自己**是 skip,不能在整个窗口里
-        // 找 `skip:` —— 相邻那几格(返佣/返水)常常正好是 skip,那会把本格一起放行:
-        // 证伪时把 `pendingRounds` 的经验换成手写公式,守卫**照样全绿**(当场撞到)。
-        if (/vipXp\s*:\s*\{\s*skip\s*:/.test(line)) continue;
-        if (/vipXpDelta\(|xpForBet\(/.test(line)) continue;      // 就地调,最常见
+        const cellAt = vipXpCellAt(lines, li);
+        assert.ok(cellAt, `${rel} 第 ${li + 1} 行(去注释后)起的 vipXp 那一格扫不出结尾 —— 守卫读不懂这段写法,别让它静默放行`);
+        const { cell, branches } = cellAt;
         // 存进变量再用也正当(自研引擎就是 `const xpDelta = vipXpDelta(…)`),
         // 但那个变量**必须真的是这个门算出来的** —— 只放行「叫得出名字」的话,
         // 把它换成任意表达式照样绿,而那正是要抓的形态。
-        const m = line.match(/(?:increment|deltaCents)\s*:\s*([A-Za-z_$][\w$]*)\s*[,}]/);
-        const from = m ? new RegExp(`\\b${m[1]}\\s*=\\s*(await\\s+)?(vipXpDelta|xpForBet)\\(`).test(body) : false;
-        assert.ok(from,
-          `${rel} 的 vipXp 那一格没经 vipXpDelta:${line.trim().slice(0, 90)} —— 手写一份换算,冲正就会退多或退少`);
+        const viaGate = (t: string) => {
+          if (/vipXpDelta\(|xpForBet\(/.test(t)) return true;      // 就地调,最常见
+          const m = t.match(/(?:increment|deltaCents)\s*:\s*([A-Za-z_$][\w$]*)\s*[,}]/);
+          return m ? new RegExp(`\\b${m[1]}\\s*=\\s*(await\\s+)?(vipXpDelta|xpForBet)\\(`).test(body) : false;
+        };
+        // ⚠️ 放行「显式跳过」时,判据必须钉**这个分支自己**是 skip,不能在整个窗口里
+        // 找 `skip:` —— 相邻那几格(返佣/返水)常常正好是 skip,那会把本格一起放行:
+        // 证伪时把 `pendingRounds` 的经验换成手写公式,守卫**照样全绿**(当场撞到)。
+        for (const part of branches.length > 0 ? branches : [cell]) {
+          if (/^\{\s*skip\s*:/.test(part)) continue;
+          assert.ok(viaGate(part),
+            `${rel} 的 vipXp 那一格没经 vipXpDelta:${cell.slice(0, 160)} —— 分支 ${part.slice(0, 80)} 手写一份换算,冲正就会退多或退少`);
+        }
       }
       xpCalls += calls.length;
     }

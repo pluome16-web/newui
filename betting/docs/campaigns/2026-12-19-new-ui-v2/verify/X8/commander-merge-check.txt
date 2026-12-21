@@ -1,0 +1,9 @@
+X8 指挥官合入核验(协议 §8.3 · T1)· 2026-12-21
+分支 cmdr/X8 @ acd095c,基点 8dc9510(merge-base EXIT=0);合并树 = 8dc9510 + X8 + X7(两单触碰面不相交,同树一次验)
+触碰面:MailForm.tsx · test/mailFormTestSend.test.ts · verify/X8/(readers.md + 7 png);.log 入库 0
+读 diff:自检成功改调 refreshView(只 setView,不翻 loading、不回填);回填 effect 先判 refillWanted;hydrate 只经 load。静态 message 换 App.useApp()(卡外,理由:修前修后都有 antd 静态函数告警,T09d 同处理)—— 接受。
+合并树:typecheck EXIT=0;npm test # tests 9755(9747 + X8 3 + X7 5),not ok 17 条与已知清单逐条相同;docs:check EXIT=0
+指挥官证伪(与子代理不同):refreshView 里 setView 改成 hydrate(即自检后仍要求整表回填)→ 守卫 ② ③ 红,文案点名「refreshView 没有用 setView 换数据」;字节级备份恢复 cmp 一致
+看图:before-ok-2(自检成功后三项被换回 smtp.example.com / saved-x8@)vs after-ok-2(保住 smtp-unsaved / unsaved-x8@ / 未保存的改动X8,失败数刷新为 4)
+降级如实写:成功响应为 CDP 伪造(测试实例无可用 SMTP);指挥官没有另起实例复跑实机
+数同类(只列未改):CustodyForm 两处 · RewardBudgetForm 一处同形 → 进收口 T10 / PO 清单,是否另开单由 PO 定

@@ -77,24 +77,12 @@ const D146 = 'D-146 冻结物证(测试原始输出),不搬不删不改';
 /**
  * 当前在册 —— **只许删,不许加**(断言「棘轮」)。每条写清为什么在册。
  * 什么时候删:断言「自清洁」会红着告诉你(文件没了,或掉到 300 KiB 以下)。
+ *
+ * 2026-12-19(战役 new-ui-v2 T00c)按「自清洁」删去注单编号战役 T08 的 4 份 `.log`(冻结快照里仍在,
+ * 快照不动):它们在原开发机上是 `git add -f` 强行跟踪的,仓库导入本机时 `*.log` 被忽略、一份都没带过来,
+ * 在本仓库里不存在。判据(白名单只许减、在册必须仍超标)一个字没动。
  */
 const ALLOWLIST: readonly { path: string; why: string }[] = [
-  {
-    path: 'docs/campaigns/2026-09-08-注单编号与状态/verify/task-08/物证/合入后-npm-test.log',
-    why: `${D146};注单编号战役 T08 合入验证,\`.log\` 本被忽略、当时用 git add -f 强行加入`,
-  },
-  {
-    path: 'docs/campaigns/2026-09-08-注单编号与状态/verify/task-08/物证/合入后-npm-test-master基线-dc57633.log',
-    why: `${D146};注单编号战役 T08 合入验证的 master 基线,同上 -f 加入`,
-  },
-  {
-    path: 'docs/campaigns/2026-09-08-注单编号与状态/verify/task-08/物证/npm-test-T08.log',
-    why: `${D146};注单编号战役 T08 自验,同上 -f 加入`,
-  },
-  {
-    path: 'docs/campaigns/2026-09-08-注单编号与状态/verify/task-08/物证/npm-test-master基线-8bde663.log',
-    why: `${D146};注单编号战役 T08 自验的 master 基线,同上 -f 加入`,
-  },
   {
     path: 'docs/reviews/evidence-2026-09-10-按形态扫全仓/npm-test.txt',
     why: `${D146};引用方 REVIEW-按形态扫全仓-2026-09-10 · INPUT-2026-09-09-按形态扫全仓 · reviews/README`,

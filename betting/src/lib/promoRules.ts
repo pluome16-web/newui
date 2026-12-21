@@ -889,6 +889,25 @@ export const RuleSpecSchema = z.object({
 
 export type RuleSpec = z.infer<typeof RuleSpecSchema>;
 
+/** 时间窗是否已过。
+ *
+ *  **这是「已结束」的第二个来源,也是更常见的那个**:没有任何进程会把过期的规则自动
+ *  改成 ENDED,所以时间到了之后它的 `status` 往往还是 ACTIVE。只按状态筛会让"上周就
+ *  该下架的活动"继续挂在玩家页上 —— 而它此刻连钱都不发了(执行器按 window 判,不按
+ *  status)。**展示面与发放面必须同一个判据。**
+ *
+ *  第一个来源(运营显式点「结束」)由查询的 `status: 'ACTIVE'` 负责,不在这里重复判 ——
+ *  写成两处都判会让两边都拆得掉却仍然绿,那种"守卫"只是注释(见 change-discipline ②′)。
+ *
+ *  ⚠️ 2026-12-21(X14)从 `promoPlayer.ts` 原样搬到这里,行为一字未改:玩家页下线卡片
+ *  (`listPlayerPromotions`)与报名接口拒绝报名(`promoOptIn.enrollSelfRefusal`)共用这一份 ——
+ *  两边各写一句的形态是页面说结束了、接口说还开着。不留在 `promoPlayer.ts` 是因为
+ *  `promoOptIn` → `promoPlayer` → `promoOptIn` 成环,实测让 deposits 一族模块初始化失败。 */
+export function windowEnded(spec: RuleSpec, now: Date): boolean {
+  const endsAt = spec.window.endsAt ? new Date(spec.window.endsAt) : null;
+  return endsAt != null && endsAt < now;
+}
+
 // ── 预算引用解析:两个引擎的**唯一**入口(2c C1 / plan §12 P0-2)────────────
 /** spec 声明的预算档 → 可交给 rewardBudget 的具体 BudgetRef。
  *

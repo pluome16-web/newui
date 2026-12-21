@@ -125,6 +125,9 @@ const schema = z.object({
   // (`minigameConfig.minigameEnabled`)。键清单写死两款 —— `.strict()` 让一个拼错的游戏码当场 400,
   // 而不是被 zod 默认剥掉、运营以为开了而玩家那边还是关的。
   minigames: z.object({ luckywheel: z.boolean().optional(), chohan: z.boolean().optional() }).strict().optional(),
+  // 新版玩家前端 /v2 的租户开关(PRD `2026-12-19-new-ui-v2-integration` §3.4):未配 = 关(`playerUiV2Config.playerUiV2Enabled`)。
+  // 这一行不能省:zod 默认剥掉未声明的键,少了它运营在后台点开、界面显示已开,而 /v2 照旧 404。
+  playerUiV2: z.boolean().optional(),
   // 风控规则(每场景:开关 + 阈值;处置办法由场景固定 — 投注类通知运营、提现类转人工审核)
   risk: z
     .object({
@@ -399,6 +402,7 @@ export async function PUT(req: Request) {
     if (d.checkinEnabled !== undefined) cfg.checkinEnabled = d.checkinEnabled;
     // 小游戏:按键覆盖(只开 / 关一款时不动另一款)。
     if (d.minigames !== undefined) cfg.minigames = { ...((cfg.minigames as Record<string, unknown>) ?? {}), ...d.minigames };
+    if (d.playerUiV2 !== undefined) cfg.playerUiV2 = d.playerUiV2;
     if (d.depositMinUsd !== undefined || d.depositManualCreditMaxUsd !== undefined) {
       const dep = { ...((cfg.deposit as Record<string, unknown>) ?? {}) };
       if (d.depositMinUsd !== undefined) {

@@ -1,0 +1,17 @@
+## F3 备份 → 数据概览窗口改成按 UTC 切日 → 跑 → 恢复 → cmp
+备份:cp -p src/components/v2/pages/me/meView.ts .tmp-P4/F3-meView.ts.bak.log
+拆:窗口切日偏移乘 0(= 按 UTC 切日)
+86c86
+<   return { gte: tzWindowStartUtc(now, V2_ME_PERIOD_DAYS[period], offsetMin), lt: now };
+---
+>   return { gte: tzWindowStartUtc(now, V2_ME_PERIOD_DAYS[period], 0 * offsetMin), lt: now };
+测试退出码=1
+not ok 10 - 数据概览窗口:按租户时区切日 —— 租户已过零点、UTC 还没过时,「今日」从租户今天 0 点起,不是 UTC 0 点
+    「今日」窗口没有按租户时区切日(按 UTC 切会从 12-19T00:00Z 起)
+not ok 11 - 数据概览窗口:近 3 天 / 近 7 天 = 含今天往回数 3 / 7 个租户自然日的 0 点起
+    近 3 天应从租户 12-18 00:00 起
+# pass 16
+# fail 2
+恢复:cp -p .tmp-P4/F3-meView.ts.bak.log src/components/v2/pages/me/meView.ts
+cmp 一致
+EXIT=0

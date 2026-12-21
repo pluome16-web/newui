@@ -1,0 +1,3 @@
+建库命令:CREATE DATABASE betting_test_x16 → EXIT=0
+结构复制:pg_dump --schema-only betting_test | psql betting_test_x16 → EXIT=0
+betting_test_x16|124

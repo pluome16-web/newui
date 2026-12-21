@@ -1,6 +1,9 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, appendFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { SHAPES, CLEAN_ENV, gitIn, makeScratch, makeShapeRepo, writeProject } from './repoShapeFixture';
 import {
   addedLines, netAddedLines, isChangelogFile, citedPaths, missingFromCommit, CODE_PREFIXES, SKIP_ENV, SKIP_MARK, CHANGELOG,
 } from '../scripts/changelog-completeness.mjs';
@@ -112,3 +115,47 @@ test('⑧ 切片之后:分片也算 CHANGELOG;搬运的行相抵,真正新写的
 });
 
 // ⑦「怎么装写进了交接文档」已并进 test/handover.test.ts G1-02 / G1-03(2026-09-11 T09)。
+
+// ── 端到端:两种仓库形状(L-217,2026-12-19 T00d)────────────────────────────────────────────
+// 防的形态:脚本把 `git diff --cached --name-only` 的输出(相对 **git 根**,`betting/docs/CHANGELOG.md`)
+// 当成项目相对路径,`isChangelogFile` 永远判不中 → 子目录仓库里每次提交都「跳过」,退出码 0,与「通过」分不出来。
+// 改前实测(物证 `.tmp-T00d/before-sub.log`,不入库):子目录形状下引用了存在却没暂存的文件,两种 cwd 都退出码 0。
+// 每种形状各两条(拒 · 过),不合并;拒的那条两种 cwd 都跑 ——
+// `npm run check:changelog` 在项目目录启动,commit-msg 钩子由 git 在 git 根启动。
+
+const SHAPE_SCRATCH = makeScratch('changelog-shape');
+after(() => rmSync(SHAPE_SCRATCH, { recursive: true, force: true }));
+const SHAPE_SCRIPTS = ['changelog-completeness.mjs', 'changelog-slice.mjs', 'repo-shape.mjs'];
+const SHAPE_FILES = { 'src/lib/a.ts': 'export const a = 1;\n', 'docs/CHANGELOG.md': '# CHANGELOG\n' };
+
+function runCheck(repo: { proj: string }, cwd: string) {
+  return spawnSync(process.execPath, [join(repo.proj, 'scripts', 'changelog-completeness.mjs')], { cwd, encoding: 'utf8', env: CLEAN_ENV });
+}
+
+for (const [label, sub] of SHAPES) {
+  test(`⑨ 形状 · ${label}:CHANGELOG 引用了存在却没暂存的 src/lib/a.ts → 拒并点名(项目目录与 git 根两种 cwd)`, () => {
+    const repo = makeShapeRepo(SHAPE_SCRATCH, `reject-${sub ? 'sub' : 'root'}`, sub, SHAPE_SCRIPTS, SHAPE_FILES);
+    appendFileSync(join(repo.proj, 'docs/CHANGELOG.md'), '\n## 新条目\n改了 `src/lib/a.ts`\n');
+    gitIn(repo.top, 'add', join(repo.proj, 'docs/CHANGELOG.md'));
+    assert.equal(gitIn(repo.top, 'diff', '--cached', '--name-only'), `${sub ? 'betting/' : ''}docs/CHANGELOG.md`, '前置:只暂存了 CHANGELOG');
+    for (const cwd of [repo.proj, repo.top]) {
+      const r = runCheck(repo, cwd);
+      assert.equal(r.status, 1,
+        `${label} cwd=${cwd}:引用了没提交的文件却放过(退出码 ${r.status})。输出:${r.stdout}${r.stderr}`);
+      assert.match(r.stderr, /\n {4}src\/lib\/a\.ts\n/, `${label} cwd=${cwd}:拒了但没点名 src/lib/a.ts:${r.stderr}`);
+    }
+  });
+
+  test(`⑩ 形状 · ${label}:引用的文件跟着这次提交 → 通过(是「通过」,不是「跳过」)`, () => {
+    const repo = makeShapeRepo(SHAPE_SCRATCH, `pass-${sub ? 'sub' : 'root'}`, sub, SHAPE_SCRIPTS, SHAPE_FILES);
+    writeProject(repo.proj, { 'src/lib/a.ts': 'export const a = 2;\n' });
+    appendFileSync(join(repo.proj, 'docs/CHANGELOG.md'), '\n## 新条目\n改了 `src/lib/a.ts`\n');
+    gitIn(repo.top, 'add', '-A');
+    for (const cwd of [repo.proj, repo.top]) {
+      const r = runCheck(repo, cwd);
+      assert.equal(r.status, 0, `${label} cwd=${cwd}:退出码 ${r.status},输出:${r.stdout}${r.stderr}`);
+      // 退出码 0 分不出「通过」与「跳过」(L-217 的全部病根),所以钉住文案:必须真的查了、查到 1 个路径。
+      assert.match(r.stdout, /通过\(CHANGELOG 新增段落引用了 1 个代码路径/, `${label} cwd=${cwd}:退出码 0 但不是「通过」—— 多半又是「跳过」:${r.stdout}`);
+    }
+  });
+}

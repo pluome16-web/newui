@@ -1,0 +1,8 @@
+/* /v2 个人中心(P4)的样式补丁,选择器都在 `.w2` 之下。差异记在 closing-diff-P4.md。 */
+/* 手机 VIP 卡两枚等级徽章 + 「查看详情」:设计稿 22 / 21.15 / 23.08 设计像素(375 宽渲染 11 / 10.6 / 11.5px)→ 24(渲染 12px),PO 中文显示规范渲染 ≥ 12px */
+.w2 .profile-board .f304,.w2 .profile-board .f308,.w2 .profile-board .f299{font-size:24px}
+/* 宽屏升级进度条:设计稿写死 66.667%(演示值),改读页面给的真实进度 */
+.w2 .pc-profile .profile-upgrade span:before{width:var(--v2-progress,0%)}
+/* 页底让出底栏:设计稿画面底下接着一段站点页脚(`#stage .pc-footer`,padding-bottom = 底栏高)把「退出登录」托出底栏;
+   页脚在旧站撞名待护栏清单里(`pc-footer`,本单不用)。本画面正文是绝对定位(`.f286`),padding 撑不高画面,所以用外边距让出底栏高 */
+.w2 #stage .board.profile-board{margin-bottom:var(--dock-space)}

@@ -1,0 +1,80 @@
+== F1-ended-status.log
+# skipped 0
+# todo 7
+# duration_ms 1428.605608
+EXIT=1
+== F1b-early-refusal.log
+# skipped 0
+# todo 7
+# duration_ms 1631.122904
+EXIT=1
+== F2-stub-ignores-tenant.log
+# skipped 0
+# todo 7
+# duration_ms 1609.466686
+EXIT=1
+== db-create.log
+GRANT
+124
+124
+EXIT=0
+== db-drop.log
+postgres
+template0
+template1
+EXIT=0
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+== guard-red.log
+# skipped 0
+# todo 3
+# duration_ms 1628.428675
+EXIT=1
+== guard-todo.log
+# skipped 0
+# todo 7
+# duration_ms 1536.978835
+EXIT=0
+== prod-check-ledger.log
+ X17 D-截止恰为周期终点             | APPROVED | D:2026-12-21 |       10000 |   10000 | 2026-12-21T16:00:00.000Z | ③
+(6 rows)
+
+EXIT=0
+== prod-check-run.log
+(0 rows)
+
+ROLLBACK
+EXIT=0
+== prod-check-run2.log
+(1 row)
+
+ROLLBACK
+EXIT=0
+== repro-before.log
+
+SUMMARY = [{"tag":"A-整期在截止后","ruleId":"cmxxodgx8000dk4k26fjxb7m4","quoteAmount":"10000","quoteBlock":null,"appStatus":"APPROVED","granted":"10000"},{"tag":"B-对照期内","ruleId":"cmxxodh5x0010k4k2adr4kr5p","quoteAmount":"10000","quoteBlock":null,"appStatus":"APPROVED","granted":"10000"},{"tag":"C-截止在被申请那天的最后一毫秒","ruleId":"cmxxodh97001jk4k220g0bqfj","quoteAmount":"10000","quoteBlock":null,"appStatus":"APPROVED","granted":"10000"}]
+TENANT_IDS = {"repro":"cmxxodgwe0000k4k2tp1k6a6j","sweepControl":"cmxxodhca0022k4k269jptjct"}
+EXIT=0
+== repro2-fixtures.log
+D ② 申请 = {"applicationId":"cmxxoezb9000d4eg3m6m972j4","amountCents":"10000","created":true}
+D ④ 批准执行 = {"status":"APPROVED","approvals":1,"required":1}
+D RewardGrant = {"amountCents":"10000"}
+EXIT=0
+== repro3-sweep-last-period.log
+E2-恰为终点 endsAt = "2026-12-21T16:00:00.000Z"
+E2-恰为终点 定时结算汇总 = {"rules":1,"candidates":1,"granted":1}
+E2-恰为终点 RewardGrant 数 = 1
+EXIT=0
+== test.log
+# skipped 2
+# todo 22
+# duration_ms 183143.672912
+EXIT=1
+== typecheck.log
+[重活闸] 「typecheck」排队中:前面是「typecheck」(X15/betting,pid 19637,已跑 33s)。已等 31s,最长等 420s。
+[重活闸] 「typecheck」排队中:前面是「typecheck」(X15/betting,pid 19637,已跑 64s)。已等 62s,最长等 420s。
+[重活闸] 等了 73s,轮到「typecheck」开跑。
+EXIT=0

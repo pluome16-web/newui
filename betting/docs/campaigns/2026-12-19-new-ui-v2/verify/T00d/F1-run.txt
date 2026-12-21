@@ -1,0 +1,40 @@
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ⑩ 形状 · 子目录形状:引用的文件跟着这次提交 → 通过(是「通过」,不是「跳过」)
+not ok 11 - ⑩ 形状 · 子目录形状:引用的文件跟着这次提交 → 通过(是「通过」,不是「跳过」)
+  ---
+  duration_ms: 153.183927
+  type: 'test'
+  location: '/home/user/wt/T00d/betting/test/changelogCompleteness.test.ts:2:10394'
+  failureType: 'testCodeFailure'
+  error: |-
+    子目录形状 cwd=/tmp/changelog-shape-jjDwer/pass-sub/betting:退出码 0 但不是「通过」—— 多半又是「跳过」:共享文档提交完整性检查:CHANGELOG(含分片)不在本次提交里,跳过
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    共享文档提交完整性检查:CHANGELOG(含分片)不在本次提交里,跳过
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/home/user/wt/T00d/betting/test/changelogCompleteness.test.ts:158:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 9
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1060.535426
+EXIT=1

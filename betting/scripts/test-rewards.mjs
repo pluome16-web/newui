@@ -324,6 +324,12 @@ const steps = [
   ['偿付能力核对 E2E', 'npx', ['tsx', 'scripts/e2e-solvency.ts']],
   ['归集链上验真与补录 E2E', 'npx', ['tsx', 'scripts/e2e-sweep-verify.ts']],
   ['净亏基数作用域 E2E', 'npx', ['tsx', 'scripts/e2e-promo-basis-scope.ts']],
+  // 亏损返现只扣一次(X1,PRD 2026-12-19-cashback-double-deduct):经真实发放入口发一期现金 / 锁定奖金,
+  // 下一期净亏各只扣一次 · sourceType 为空 / 已打完码的锁定奖金仍扣 · 人工调额与作废不扣 · 下一期真结算实发正确
+  ['亏损返现只扣一次 E2E', 'npx', ['tsx', 'scripts/e2e-cashback-single-deduct.ts']],
+  ['活动报表现金只计一次 E2E', 'npx', ['tsx', 'scripts/e2e-promo-report-single-count.ts']],
+  // 画像奖金指标排除现金占位行(X3):周期结算现金的占位 BonusGrant 不进奖金完成率 / 小样本门槛 / 复充分母
+  ['画像奖金指标排除现金占位行 E2E', 'npx', ['tsx', 'scripts/e2e-profile-cashback-placeholder.ts']],
   ['nonce 防重放 E2E', 'npx', ['tsx', 'scripts/e2e-nonce-replay.ts']],
   ['调度器拆分 E2E', 'npx', ['tsx', 'scripts/e2e-scheduler-split.ts']],
   ['缓存失效 E2E', 'npx', ['tsx', 'scripts/e2e-cache-invalidation.ts']],
@@ -362,6 +368,7 @@ const steps = [
   // (游戏, nonce) 时才看得见。
   ['注单号玩家端露出 E2E', 'npx', ['tsx', 'scripts/e2e-roundno-player.ts']],
   ['会员资金视图 E2E', 'npx', ['tsx', 'scripts/e2e-member-funds.ts']],
+  ['/v2 我的两列 E2E', 'npx', ['tsx', 'scripts/e2e-v2-me-columns.ts']],
   ['游戏报表 E2E', 'npx', ['tsx', 'scripts/e2e-game-report.ts']],
   // 存量补号(T04):只报数不写 · 分批 · 中断续跑 · 与线上同一个锚并发只出一个号 —— 这几条都要真库。
   ['注单号存量回填 E2E', 'npx', ['tsx', 'scripts/e2e-roundno-backfill.ts']],
@@ -594,7 +601,7 @@ const httpSteps = [
   // 资金类审计与业务同一事务的路由层(2026-09-19 T17):被拒 / 转审批的留痕、成功审计经入账函数落库(解绑邮箱 / 结算导入逐行审计两段已随功能下线删除)——
   // 注入点是进程内变量,HTTP 注入不到,所以「写失败回滚」在服务层那条 E2E 里;这里验路由接线与状态码 / 文案不变。
   ['资金类审计同事务 HTTP E2E', 'scripts/e2e-audit-same-tx-http.ts'],
-  ['原因必填 HTTP E2E(整期冲正 / 标记打款失败 / 撤销奖金)', 'scripts/e2e-reason-required-http.ts'],
+  ['原因必填 HTTP E2E(标记打款失败 / 撤销奖金;已下线的整期冲正须被拒)', 'scripts/e2e-reason-required-http.ts'],
   // 人工入账统一入口(2026-09-19 战役「风控与审计整改」T11,PRD §3.1):确认到账(法币 / 加密)· 结算导入 · 手工补记 · 向 SGPay 反查五种来源各自的闸,
   // 走真实路由 —— 上限(没配 = $1,000)/ 原因必填 / 链上哈希全平台只入一次(含跨租户、含批准后执行时的锁内再查)/ 状态闸 /
   // 审批闸(提交后余额不动、批准时上限读那一刻的配置、旧 payload 仍可执行)/ manual_credit 标记 / 一批里被拒的行只跳过那一行。
@@ -659,6 +666,7 @@ const httpSteps = [
   // 09-15 删掉三处上限后,接口一次返回整张表。三张表各自逐页取完不重不漏、总数 = 筛选下全量、
   // 风控待处理数与唯一那个计数函数一致、注单每页玩家名与期号都齐 —— 页码透传只有真发 HTTP 才打得到。
   ['三张列表服务端分页 HTTP E2E', 'scripts/e2e-admin-list-paging.ts'],
+  ['后台奖金逐笔记录排除现金返现占位行 HTTP E2E', 'scripts/e2e-admin-bonus-list-placeholder.ts'],
   // 六合彩玩法规则(2026-09-13 战役「六合彩修复」T16):只有 `lottery.manage` 能读写(只读账号直接调接口要拒)、
   // 玩家接口按会话取租户(A 读不到 B)、「有没有规则」由近期开奖接口带出、清空保存 = 删行 = 入口消失、
   // 超 20,000 字的原因透到响应里 —— 全部长在接口层。渲染安全是纯层的事,不在这里。
@@ -666,6 +674,7 @@ const httpSteps = [
   // 模拟法币通道生产闸(2026-09-19 战役「风控与审计整改」T18,PRD §3.8):默认关时玩家不带 gateway 的法币建单 400、
   // 模拟回调(对密钥 / 错密钥 / 无密钥)一律 404、SGPay 回调路径照常。玩家充值接口那一支要 cookie 会话,只有真发 HTTP 才打得到。
   ['模拟法币通道生产闸 HTTP E2E', 'scripts/e2e-mock-fiat-http.ts'],
+  ['/v2 租户开关路由守卫 HTTP E2E', 'scripts/e2e-v2-switch.ts'],
   // 行为埋点接口:全站唯一一个由浏览器直接写事件表的口子 ——
   // 匿名闸 / 租户来源 / type 白名单 / query 剥离,四条只有真发 HTTP 才算数
   ['行为埋点 /api/track HTTP E2E', 'scripts/e2e-track.ts'],
@@ -812,6 +821,14 @@ const TRUSTED_PROXY_ON = { TRUSTED_PROXY: '1' };
 
 const MOCK_FIAT_HTTP_SECRET = 'e2e-mock-fiat-http-secret';
 const MOCK_FIAT_OFF_ENV = { ENABLE_MOCK_FIAT: '', PAYMENT_WEBHOOK_SECRET: MOCK_FIAT_HTTP_SECRET };
+// 测试实例**放行测试网**(2026-12-21 X6,X5 分诊 `docs/campaigns/2026-12-19-new-ui-v2/verify/X5/triage.md` §5/6/9/10/11):
+// 实例是 `next start` 起的,运行时 `NODE_ENV=production`;生产运行时测试网(Arb Sepolia / NILE)一律不准入账
+//(`src/lib/networks.ts` isProductionRuntime / isNetworkAllowed)。而 HTTP E2E 造的充值 / 认领 / 回补全用测试网
+//(真链的币不该出现在测试里),脚本注释写的假设就是「非生产、测试网放行」。作者机器的 `.env` 里有这一项所以一直绿,
+// 换到一台 `.env` 没有它的机器就成片红在「这条链在当前环境不允许入账(测试网的币不入生产账)」上。
+// **只进测试实例的进程环境**:不写 `.env` / `.env.example` / 部署配置 / 交接文档 —— 这个开关在生产是资损级的
+//(真站点开了它,测试网的币就能记成真余额)。HTTP 脚本那一侧是 tsx 跑的、本来就不是 production,不需要也不注入。
+const TESTNET_DEPOSITS_ON = { ALLOW_TESTNET_DEPOSITS: '1' };
 
 function run(name, cmd, args, extraEnv = {}) {
   const t = Date.now();
@@ -906,7 +923,7 @@ async function main() {
       process.exit(1);
     }
     const srv = spawn('npx', ['next', 'start', '-p', String(PORT)], {
-      cwd: root, env: { ...process.env, DATABASE_URL: TEST_URL, PORT: String(PORT), ...ADMIN_HOST_OFF, ...MOCK_FIAT_OFF_ENV, ...TRUSTED_PROXY_ON },
+      cwd: root, env: { ...process.env, DATABASE_URL: TEST_URL, PORT: String(PORT), ...ADMIN_HOST_OFF, ...MOCK_FIAT_OFF_ENV, ...TESTNET_DEPOSITS_ON, ...TRUSTED_PROXY_ON },
       stdio: ['ignore', 'pipe', 'pipe'], detached: true,
     });
     // 起不来的原因(EADDRINUSE / 构建损坏)原来被 stdio:'ignore' 吞掉了,留着备查。

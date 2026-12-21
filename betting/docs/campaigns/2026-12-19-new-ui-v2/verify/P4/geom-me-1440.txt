@@ -1,0 +1,27 @@
+共同类 33
+pc-frame: h 881→900
+pc-main: h 747→740
+pc-user: x 1031→1074 · w 385→342
+pc-quick: x 1031→1074
+pc-account: x 1227→1270 · w 189→146
+pc-profile: y 101→94
+profile-top: y 101→94
+pc-page-heading: y 101→94
+pc-back: y 101→94
+pc-vip: y 153→146
+profile-id: y 195→188
+profile-level: y 181→174
+profile-more: y 181→174
+profile-upgrade: y 223→216
+profile-emblem: y 181→174
+pc-wallet: y 329→322
+profile-funds: y 393→386
+profile-label: y 395→388
+profile-cash: y 423→416
+profile-actions: y 393→386
+profile-tools: y 489→482
+pc-summary: y 586→579
+profile-periods: y 606→599
+profile-metrics: y 662→655
+仅设计稿:pc-profile-frame pc-account-arrow pc-footer pc-license pc-logos pc-partner
+仅实现:pc-body

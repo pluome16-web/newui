@@ -43,6 +43,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
+import { repoShape, toProjectPath } from './repo-shape.mjs'
 
 /* ─────────────────────────── 词法:剥注释 / 遮字符串 ─────────────────────────── */
 
@@ -836,14 +837,22 @@ function retiredNamesAt(root) {
   return out
 }
 
+// ⚠️ `git log --name-only` 出的是**相对 git 根**的路径(2026-12-19 T00c,L-213 同形)。原来直接拿它当键,
+// 而查表用的是项目相对路径(`test/x.test.ts`)—— 项目在 git 子目录时(本仓库:`betting/test/x.test.ts`)
+// 一条都对不上,`addedAt` 全为 null(实测 562 行 0 行有日期)。去前缀的取法在 repo-shape.mjs。
 function addDates(root) {
   const out = new Map()
   let raw = ''
+  let prefix = ''
+  try { prefix = repoShape(root).prefix } catch { return out }
   try { raw = execFileSync('git', ['log', '--diff-filter=A', '--format=@%ad', '--date=short', '--name-only', '--', 'test'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) } catch { return out }
   let date = null
   for (const line of raw.split('\n')) {
     if (line.startsWith('@')) date = line.slice(1)
-    else if (line.trim()) out.set(line.trim(), date) // 从新到旧,最后写入的是最早那次新增
+    else if (line.trim()) {
+      const rel = toProjectPath(prefix, line.trim())
+      if (rel !== null) out.set(rel, date) // 从新到旧,最后写入的是最早那次新增
+    }
   }
   return out
 }

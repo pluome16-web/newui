@@ -32,7 +32,7 @@ import { LoginAlertForm } from './LoginAlertForm';
 //    运营配提醒时会顺手看到"我还没配邮件"。
 //
 // 加 Tab 之后**不要再往任何一个 Tab 里堆第二块业务配置** —— 那正是这一页两次走偏的方式。
-export function ConfigClient() {
+export function ConfigClient({ v2HiddenHalls }: { v2HiddenHalls: readonly string[] }) {
   return (
     <div>
       <AdminPageHeader
@@ -42,7 +42,7 @@ export function ConfigClient() {
       <Tabs
         defaultActiveKey="basic"
         items={[
-          { key: 'basic', label: '站点基础', children: <SettingsForm /> },
+          { key: 'basic', label: '站点基础', children: <SettingsForm v2HiddenHalls={v2HiddenHalls} /> },
           { key: 'mail', label: '邮件服务', children: <MailForm /> },
           { key: 'loginAlert', label: '登录提醒', children: <LoginAlertForm /> },
         ]}

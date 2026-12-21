@@ -5,7 +5,7 @@
 // 服务层那条(`e2e-audit-same-tx-t19.ts`)证明「原因为空就抛业务错、业务没发生」;
 // **路由这一半**要真发 HTTP 才看得见:空 / 纯空白 → **400 + 说得出「必须填原因」的文案**
 // + 业务确实没发生 + 一条 `<动作>.rejected` 留痕;给了原因 → 200,审计 metadata 里是原因原文。
-// 三处:六合彩整期冲正 · 出款「标记打款失败」· 撤销奖金。
+// 两处:出款「标记打款失败」· 撤销奖金。原第三处「六合彩整期冲正」已于 2026-09-22 下线,现只钉「它必须被拒」(见 ①)。
 //
 // 前置:另起一个指向 betting_test 的实例,`PLATFORM_ADMIN_HOST=` 置空(域名分离会把 localhost 上的租户会话挡成 401)。
 //   BASE_URL=http://localhost:3105 npx tsx scripts/e2e-reason-required-http.ts
@@ -64,8 +64,13 @@ async function main() {
   const mk = await seedOperator(tenantId, ['marketing.manage'], 'mk');
   const player = await mkUser('p');
 
-  // ── ① 六合彩整期冲正 ────────────────────────────────────────────────────────
-  console.log('① 六合彩整期冲正');
+  // ── ① 六合彩整期冲正:已下线,只钉「这个动作不存在」──────────────────────────
+  // 原来这一段断「整期冲正不带原因 → 400 + 文案 / 给了原因 → 200 + 审计」。该功能已于 2026-09-22 整体下线
+  //(`docs/changelog/2026-09-21--09-28.md:1046`「三个后台能力整体下线……③ 六合彩整期结算后的『冲正』纠错按钮」),
+  // 路由的 action 枚举里已没有 `reverse`,原断言测的是不存在的功能,按守卫退休条款 ① 删除。
+  // 留下反向那一半:**带着正当原因**发 `reverse` 也必须被拒、期次与注单一个字不动、不落任何冲正审计 ——
+  // 原因已给,被拒就只可能是「没有这个动作」;哪天有人把它接回来,这里当场红。
+  console.log('① 整期冲正(已下线)');
   const draw = await prisma.lotteryDraw.create({
     data: {
       tenantId, lotteryCode: 'hk6', issue: `T19H-${stamp}-${rnd()}`, status: 'SETTLED',
@@ -80,31 +85,13 @@ async function main() {
       amountCents: 1_000n, payoutCents: 0n, status: 'LOST', settledAt: new Date(stamp - 3_600_000),
     },
   });
-  const drawPost = (body: unknown) => send(lottery.token, 'POST', `/api/admin/lottery/draws/${draw.id}`, body);
-
-  for (const [label, body] of [['不传原因', { action: 'reverse' }], ['纯空白原因', { action: 'reverse', reason: '   ' }]] as const) {
-    const res = await drawPost(body);
-    assert.equal(res.status, 400, `整期冲正 ${label} → 400`);
-    assert.match(String((await res.json()).error), /整期冲正必须填写原因/, `整期冲正 ${label} 的文案要说得出「必须填原因」`);
-  }
-  assert.equal((await prisma.lotteryDraw.findUniqueOrThrow({ where: { id: draw.id } })).status, 'SETTLED', '被拒的冲正没动期次');
-  assert.equal((await prisma.lotteryBet.findUniqueOrThrow({ where: { id: bet.id } })).status, 'LOST', '被拒的冲正没动注单');
-  const revRej = await rows('lottery.reverse.rejected');
-  assert.equal(revRej.length, 2, '两次拒空各记一条被拒');
-  assert.match(String(meta(revRej[0]).rejectReason), /必须填写原因/);
-  assert.equal(revRej[0].actorLabel, lottery.op.email, '被拒留痕要记得住是谁点的');
-  assert.equal((await rows('lottery.reverse')).length, 0, '被拒不写成功审计');
-  ok('整期冲正:空 / 纯空白 → 400 + 文案 + 两条 .rejected,期次与注单一个字没动');
-
-  const revOk = await drawPost({ action: 'reverse', reason: '录错特码,重新结算' });
-  assert.equal(revOk.status, 200, '给了原因 → 200');
-  assert.equal((await prisma.lotteryDraw.findUniqueOrThrow({ where: { id: draw.id } })).status, 'REVERSED');
-  const revA = await rows('lottery.reverse');
-  assert.equal(revA.length, 1, '成功审计恰好一条(在冲正事务里写的)');
-  assert.equal(meta(revA[0]).reason, '录错特码,重新结算', '审计里是原因原文');
-  assert.equal(revA[0].actorLabel, lottery.op.email);
-  assert.equal(revA[0].targetId, draw.id);
-  ok('整期冲正:给了原因 → 200,审计一条且带原因原文');
+  const revRes = await send(lottery.token, 'POST', `/api/admin/lottery/draws/${draw.id}`, { action: 'reverse', reason: '录错特码,重新结算' });
+  const revBody = await revRes.json().catch(() => null);
+  assert.equal(revRes.status, 400, `已下线的整期冲正(action:'reverse',带了原因)必须被拒成 400,实为 ${revRes.status} ${JSON.stringify(revBody)}`);
+  assert.equal((await prisma.lotteryDraw.findUniqueOrThrow({ where: { id: draw.id } })).status, 'SETTLED', '已下线的整期冲正动了期次状态');
+  assert.equal((await prisma.lotteryBet.findUniqueOrThrow({ where: { id: bet.id } })).status, 'LOST', '已下线的整期冲正动了注单');
+  assert.equal((await rows('lottery.reverse')).length, 0, '已下线的整期冲正落了成功审计');
+  ok(`整期冲正已下线:带原因发 reverse → 400(${String(revBody?.error ?? '')}),期次仍「已开奖」、注单不动、零条冲正审计`);
 
   // ── ② 出款「标记打款失败」────────────────────────────────────────────────────
   console.log('② 标记打款失败');

@@ -776,17 +776,24 @@ runPromoSweepExecutor  ← 调度器 job `promo-sweep-settle` 每 1h 遍历 ACTI
 | 活动现金奖金 | `RewardGrant.amountCents`,`primitive = creditCash.grant` 且 `ruleId` 非空 | `createdAt` | `ruleId` 为空的是人工调额 / VIP / 签到 / 返佣,**不是活动奖金** |
 | 活动锁定奖金 | `BonusGrant.amountCents`,`ruleId` 非空且 `status ∈ {ACTIVE, COMPLETED}` | `createdAt` | `EXPIRED`(到期没打完被没收)/ `CANCELLED`(运营撤销)那两档玩家一分钱没拿到,扣了就是凭空把他的亏损算小 → 返现少发 |
 
-现金与锁定分两条查、互不重叠:`grantLockedBonus` 会同时写一条 `RewardGrant`
-(primitive = `grantLockedBonus`)和一条 `BonusGrant`,而现金那条只取 `creditCash.grant`。
+现金与锁定分两条查。锁定档的 `RewardGrant` 是 `grantLockedBonus`,不进现金那条;周期结算现金档另写的占位
+`BonusGrant`(`sourceType='cashback'`,`promoGrantCore.ts` `grantSweepAward` 末尾,#231 的跨路径锚)在锁定那条里被排除
+—— 否则同一笔现金扣两次(X1,PRD `2026-12-19-cashback-double-deduct`)。排除写成「`sourceType` 为空**或**不等于
+`'cashback'`」:单写 `<> 'cashback'` 会把 `sourceType` 为空的真锁定奖金一起排除。前提是**真锁定奖金永不用
+`sourceType='cashback'` 发**,`test/netLossDeduction.test.ts` ④″ 扫全部 `grantLockedBonus(` 调用点钉着。
+勘误(2026-12-19):本段原写「现金与锁定分两条查、互不重叠」—— 那句只推理了锁定档,没覆盖现金档的占位行。
 
 **扣减用的窗口与毛额是同一个** `[start, end)`,没有第二个周期键(各算一次就会错位)。
 窗口 → 归属日清单的换算在纯层 `src/lib/netLossSpec.ts`(`tenantDayKeysInWindow`)。
 
-⚠️ **全量切换、只有一个实现**:五个消费方(人群门槛 / 救援金发放 / 玩家活动页预估 /
-后台试算 / 后台今日输赢榜)都吃 `cashback.netLossByUser` 这一个函数。
+⚠️ **全量切换、只有一个实现**:五个消费方(周期结算真发 —— 亏损返现 / 救援金,经人群门槛 `netLossPopulation`
+进 `promoSweepExecutor`,是同一个执行器 / 玩家申请制报价 `promoApplications` / 玩家活动页预估 /
+后台试算 / 后台今日输赢榜)都吃 `cashback.netLossByUser` 这一个函数(清单按 X1 `verify/X1/repro.md` §4 校正:
+原清单把人群门槛与救援金发放拆成两个,漏了申请制报价)。前两个直接决定发多少钱。
 上线即生效 —— **正在跑的亏损返现下一个周期金额就会变小**,后台今日输赢榜的数字同步变化。
-守卫:`test/netLossSpec.test.ts`(行为)· `test/netLossDeduction.test.ts`(取数口径 + 消费方逐条)·
-`scripts/e2e-promo-basis-scope.ts` ⑤(真库)。
+(2026-12-19 X1 修复「周期结算现金被扣两次」后,上一期领过这类现金的玩家下一期返现**变大,回到应得**。)
+守卫:`test/netLossSpec.test.ts`(行为)· `test/netLossDeduction.test.ts`(取数口径 + 消费方逐条 + ④′④″ 只扣一次)·
+`scripts/e2e-promo-basis-scope.ts` ⑤(真库,手造行)· `scripts/e2e-cashback-single-deduct.ts`(真库,经真实发放入口)。
 
 ### 周期边界(**幂等的承重件**,#219)
 

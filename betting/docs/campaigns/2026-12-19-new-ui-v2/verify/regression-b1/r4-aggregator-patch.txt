@@ -1,0 +1,6 @@
+95d94
+<   ['单测', 'npm', ['test']],
+142d140
+<   ['兄弟路径一致性 E2E', 'npx', ['tsx', 'scripts/e2e-promo-siblings.ts']],
+178d175
+<   ['返水明细游标分页 E2E', 'npx', ['tsx', 'scripts/e2e-rebate-detail-feed.ts']],

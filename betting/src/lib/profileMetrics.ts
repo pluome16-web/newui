@@ -8,6 +8,7 @@ import type { UserCtx } from './profileEngine';
 import { retentionDays } from './analyticsArchive';
 import { withinDataBoundary, windowDaysOf } from './eventFeatureSpec';
 import { ACCOUNT_CURRENCY } from './money';
+import { LOCKED_GRANT_ROWS } from './promoGrantSql';
 
 // 用户画像 · 指标聚合器实现(契约二的服务端半边;元数据在 profileMetricDefs)。
 // **唯一接触业务库的层**:将来切只读副本 = 只换这里的 client;接埋点 = 在这里加一类聚合器。
@@ -112,13 +113,18 @@ async function bonusMetrics(tenantId: string, userIds: string[], now: Date): Pro
 }> {
   const cutoff14 = new Date(now.getTime() - 14 * DAY_MS);
   // 终态奖金 + 完成数;复充分母剔除发放不满 14 天的奖金(删失偏差,PRD §3.2)。
+  // 完成率与复充只数**锁定奖金**:周期结算现金档写的占位 BonusGrant(sourceType='cashback'、COMPLETED,
+  // 只当幂等锚)不是锁定奖金 —— 算进来会抬高完成率、帮小样本玩家越过「≥3 笔终态」门槛、并进复充分母。
+  // 行判定只用共享的 `LOCKED_GRANT_ROWS`(要求别名 g;口径同 X2 / D-688,只许一份)。2026-12-20 X3。
+  // 营销依赖度(下方第三条)读账本到账,现金真到手,**不**带这条判定。
   const [grants, redep, marketing, dep] = await Promise.all([
     prisma.$queryRaw<Array<{ uid: string; total: number; terminal: number; completed: number }>>`
-      SELECT "userId" AS uid, COUNT(*)::int AS total,
-        COUNT(*) FILTER (WHERE status IN ('COMPLETED', 'EXPIRED', 'CANCELLED'))::int AS terminal,
-        COUNT(*) FILTER (WHERE status = 'COMPLETED')::int AS completed
-      FROM "BonusGrant" WHERE "tenantId" = ${tenantId} AND currency = ${CUR} AND "userId" = ANY(${userIds})
-        AND "createdAt" < ${now}::timestamptz AT TIME ZONE 'UTC'
+      SELECT g."userId" AS uid, COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE g.status IN ('COMPLETED', 'EXPIRED', 'CANCELLED'))::int AS terminal,
+        COUNT(*) FILTER (WHERE g.status = 'COMPLETED')::int AS completed
+      FROM "BonusGrant" g WHERE g."tenantId" = ${tenantId} AND g.currency = ${CUR} AND g."userId" = ANY(${userIds})
+        AND g."createdAt" < ${now}::timestamptz AT TIME ZONE 'UTC'
+        AND ${LOCKED_GRANT_ROWS}
       GROUP BY 1`,
     prisma.$queryRaw<Array<{ uid: string; denom: number; hit: number }>>`
       SELECT g."userId" AS uid, COUNT(*)::int AS denom,
@@ -131,6 +137,7 @@ async function bonusMetrics(tenantId: string, userIds: string[], now: Date): Pro
       FROM "BonusGrant" g
       WHERE g."tenantId" = ${tenantId} AND g.currency = ${CUR} AND g."userId" = ANY(${userIds})
         AND g."createdAt" <= ${cutoff14}::timestamptz AT TIME ZONE 'UTC'
+        AND ${LOCKED_GRANT_ROWS}
       GROUP BY 1`,
     // 营销到手 = 账本 USER 侧到账、reason 属营销成本口径(与报表资金桥同源,COST_REASONS 单一事实源)。
     prisma.$queryRaw<Array<{ uid: string; total: bigint }>>`

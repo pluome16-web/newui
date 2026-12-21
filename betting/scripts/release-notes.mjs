@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { classifyEnvAdditions } from './release-notes-env.mjs';
 import { silentFailureSection, findOneTimeOpsActions, prodOkScriptsFrom } from './release-notes-ops.mjs';
 import { rollbackSection } from './release-notes-rollback.mjs';
+import { repoShape, revPath, toProjectPaths } from './repo-shape.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = join(ROOT, 'docs', 'releases');
@@ -51,9 +52,20 @@ const fromSha = git(`rev-parse --short ${from}`);
 const toSha = git(`rev-parse --short ${to}`);
 const range = `${from}..${to}`;
 
+// ── 仓库形状(2026-12-19 T00d,L-213 / L-215 / L-217 同一个病)────────────────────────────────
+// ⚠️ **原来的取法在「项目在 git 子目录」的仓库里是错的,别改回去。** `diff --name-only` 出的是**相对 git 根**的路径
+// (`betting/prisma/schema.prisma`),下面所有判定按**项目根**比 →「动数据库」永远认不出 schema 改动;
+// `git show <rev>:package.json` / `:.env.example` / `:<路径>` 的对象名同样相对 git 根,少前缀就取不到 →
+// 「装依赖」永远是「是」、改了值的旧键也被当成新增必填(临时仓实测,改前子目录形状三栏全错,项目在根的对照仓全对)。
+// 现在:`--name-only` 的输出用 `toProjectPaths` 去前缀(项目之外的路径丢掉),`<rev>:<路径>` 用 `revPath` 补前缀。
+// pathspec(`-- .env.example` 等)本来就按 cwd(= ROOT)解析,不用动。项目在 git 根时前缀为空串,判定与原来相同。
+// `core.quotepath=false`:非 ASCII 文件名(战役任务卡全是中文名)默认被 git 加引号输出成 `"betting/docs/\345…"`,
+// 开头是引号、去前缀时会被当成项目之外的路径丢掉 → §6 的文件数少算(本仓库实跑 1c44b47..73fd175:10 个算成 9 个)。
+const PREFIX = repoShape(ROOT).prefix;
+
 const commits = gitLines(`log --oneline --no-merges ${range}`);
-const files = gitLines(`diff --name-only ${range}`);
-const added = gitLines(`diff --name-only --diff-filter=A ${range}`);
+const files = toProjectPaths(PREFIX, gitLines(`-c core.quotepath=false diff --name-only ${range}`));
+const added = toProjectPaths(PREFIX, gitLines(`-c core.quotepath=false diff --name-only --diff-filter=A ${range}`));
 
 // 数据库:schema 与迁移目录任一有改动,运维就必须做一步动作。
 const schemaFiles = files.filter((f) => f.startsWith('prisma/'));
@@ -80,7 +92,7 @@ const schemaChanged = files.includes('prisma/schema.prisma');
 // 等到真需要装依赖的那次也照样跳过。所以精确比对两个版本的依赖对象本身。
 function depsOf(rev) {
   try {
-    const j = JSON.parse(execSync(`git show ${rev}:package.json`, { cwd: ROOT, encoding: 'utf8' }));
+    const j = JSON.parse(execSync(`git show ${revPath(rev, PREFIX, 'package.json')}`, { cwd: ROOT, encoding: 'utf8' }));
     return JSON.stringify({ d: j.dependencies ?? {}, dd: j.devDependencies ?? {} });
   } catch {
     return null; // 取不到就当变了(宁可让运维多跑一次 npm ci,也不漏报)
@@ -103,7 +115,7 @@ const depsTouched = lockTouched || depsBefore === null || depsAfter === null || 
 const envDiff = gitLines(`diff ${range} -- .env.example`);
 const envBaseline = (() => {
   try {
-    return execSync(`git show ${from}:.env.example`, { cwd: ROOT, encoding: 'utf8' });
+    return execSync(`git show ${revPath(from, PREFIX, '.env.example')}`, { cwd: ROOT, encoding: 'utf8' });
   } catch {
     return ''; // 文件在 from 时还不存在:全部键都算新增(宁可多提醒)
   }
@@ -158,7 +170,7 @@ function fileAt(rev, path) {
   try {
     // stderr 吞掉:文件在该版本不存在时 git 会打一行 fatal,而**那不是错误** ——
     // 结论由下面的 section-missing 一档明写在文书里,不靠这行红字传达。
-    return execSync(`git show ${rev}:${path}`, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return execSync(`git show ${revPath(rev, PREFIX, path)}`, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch {
     // 该版本里还没有这个文件(或路径改名了)。回退读工作区**是错的** ——
     // 那会拿今天的文档去判一段历史差异。宁可判不出来并**说出来**(见下面的 section-missing)。

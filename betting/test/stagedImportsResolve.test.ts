@@ -6,6 +6,7 @@ import {
   extractSpecifiers, resolveCandidates, missingTargets, isScanned, indexFileList, indexContents,
   SKIP_ENV, SKIP_MARK, CANDIDATE_SUFFIXES,
 } from '../scripts/staged-imports-resolve.mjs';
+import { repoShape, revPath } from '../scripts/repo-shape.mjs';
 
 // 暂存文件 import 可解析检查(教训 L-16)的守卫。
 //
@@ -23,12 +24,19 @@ import {
 // 下面⑮**故意**用多行模板字符串写例句:本文件在扫描面里,那段例句于是同时是守卫⑨「零误拒」的
 // 端到端样本 —— 口径要是退回去只认单行,⑮ 与⑨ 会一起红。
 
+// 取 `HEAD:<路径>` 一律经 `revPath` 补仓库前缀(L-215,2026-12-19 T00c)。
+// ⚠️ 原来写死 `HEAD:src/lib/clientIp.ts` —— `<rev>:<路径>` 相对的是 **git 根**,不是项目根;
+// 项目在 git 子目录(本仓库导入后的形状:git 根在上一层、项目在 `betting/`)时它取不到文件,
+// ① 恒红在「exists, but not 'src/lib/clientIp.ts'」上,与被测脚本对不对毫无关系。
+// 补前缀不放宽任何断言:项目在 git 根时前缀为空串,取到的仍是同一个对象。
+const PREFIX = repoShape().prefix;
+
 const HOOK = 'scripts/staged-imports-resolve.mjs';
 const ENTRY = 'scripts/commit-msg-checks.mjs';
 const L04 = 'scripts/changelog-completeness.mjs';
 
 test('① 真实形状:HEAD 上的 src/lib/clientIp.ts 取得出 ./clientIpSpec(多行 import,from 在 `}` 那一行)', () => {
-  const real = execFileSync('git', ['show', 'HEAD:src/lib/clientIp.ts'], { encoding: 'utf8' });
+  const real = execFileSync('git', ['show', revPath('HEAD', PREFIX, 'src/lib/clientIp.ts')], { encoding: 'utf8' });
   assert.ok(real.length > 500, '前置:拿到的原文太短,多半不是那个文件');
   const specs = extractSpecifiers(real);
   assert.ok(specs.includes('./clientIpSpec'), `没取出 ./clientIpSpec,取到的是:${specs.join(', ')}`);
@@ -220,7 +228,7 @@ test('⑯ 真实形状:T13 的 scan-zod-strip.mjs —— 自检样例里那句 @
   let src: string;
   if (existsSync(T13_SCRIPT)) src = readFileSync(T13_SCRIPT, 'utf8');
   else {
-    try { src = execFileSync('git', ['show', `${T13_COMMIT}:${T13_SCRIPT}`], { encoding: 'utf8' }); }
+    try { src = execFileSync('git', ['show', revPath(T13_COMMIT, PREFIX, T13_SCRIPT)], { encoding: 'utf8' }); }
     catch { throw new Error(`取证对象没了:工作树里没有 ${T13_SCRIPT},${T13_COMMIT} 也取不到。T13 合入后这里会读仓库里的那份;若 T13 被放弃,把本条换成别的含「多行模板字符串里写 import 例句」的真实文件。`); }
   }
   assert.ok(src.length > 10000, '前置:拿到的原文太短,多半不是那个文件');

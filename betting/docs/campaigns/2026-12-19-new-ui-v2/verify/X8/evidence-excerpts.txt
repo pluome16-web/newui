@@ -1,0 +1,101 @@
+# X8 子代理日志末 4 行摘录(L-221;日志本身不入库,工作区删除前摘)
+
+== F1-guard.log
+# tests 3
+# pass 2
+# fail 1
+EXIT=1
+
+== F1-live.log
+  "tables": 0
+ }
+}
+EXIT=0
+
+== F2-guard.log
+# tests 3
+# pass 2
+# fail 1
+EXIT=1
+
+== F3-guard.log
+# tests 3
+# pass 2
+# fail 1
+EXIT=1
+
+== F4-guard.log
+# tests 3
+# pass 2
+# fail 1
+EXIT=1
+
+== after-fail.log
+ },
+ "shot": ".tmp-X8/after-fail-raw.png"
+}
+EXIT=0
+
+== after-narrow-1024.log
+ },
+ "shot": ".tmp-X8/after-narrow-raw.png"
+}
+EXIT=0
+
+== after-ok.log
+ },
+ "shot": ".tmp-X8/after-ok-raw.png"
+}
+EXIT=0
+
+== after-save.log
+ },
+ "shot": ".tmp-X8/after-save-raw.png"
+}
+EXIT=0
+
+== before-fail.log
+ },
+ "shot": ".tmp-X8/before-fail-raw.png"
+}
+EXIT=0
+
+== before-ok.log
+ },
+ "shot": ".tmp-X8/before-ok-raw.png"
+}
+EXIT=0
+
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+
+== fixture-check.log
+$ node scripts/withTestEnv.mjs -- npx tsx scripts/adminLiveFixture.ts check --prefix xeight- --tenant-id cmxxdg1tp0000mzssehuds6ua
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== fixture-down.log
+$ node scripts/withTestEnv.mjs -- npx tsx scripts/adminLiveFixture.ts down --prefix xeight-
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== guard-on-prefix.log
+# tests 3
+# pass 0
+# fail 3
+EXIT=1
+
+== test.log
+ok 4594 - ① 测试发送路径(sendTest):成功 / 失败两支都不许整表回填,成功后只静默刷新卡片状态
+ok 4595 - ② refreshView:只换数据,不要求回填、不翻 loading
+ok 4596 - ③ 回填只在被显式要求时写:只有 hydrate 置位、只有 load 调 hydrate、effect 先判再写
+EXIT=1
+
+== typecheck.log
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0

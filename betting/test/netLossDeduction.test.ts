@@ -57,11 +57,80 @@ test('④ 锁定奖金只扣**未作废**的 —— EXPIRED / CANCELLED 不许�
   assert.doesNotMatch(code(locked), /EXPIRED|CANCELLED/);
 });
 
-test('④′ 现金奖金与锁定奖金分两条查,不会把同一笔算两遍', () => {
-  // grantLockedBonus 同时写 RewardGrant(primitive=grantLockedBonus)与 BonusGrant;
-  // RewardGrant 那条只取 creditCash,所以两条互斥。
+// ⚠️ **④′ 2026-12-19 改写(X1,PRD `2026-12-19-cashback-double-deduct`)。** 原注释写的是
+// 「现金与锁定分两条查、互不重叠」—— 那句推理**只覆盖了锁定档**(它的 RewardGrant 是
+// grantLockedBonus,不进现金那条),漏了周期结算**现金档**另写的占位 BonusGrant
+// (`promoGrantCore.ts`,COMPLETED / ruleId 非空 / sourceType='cashback'):那一行会被锁定那条命中,
+// 于是同一笔现金被扣两次,下一期返现少发。原断言只看了现金那条取 creditCash,所以一直是绿的。
+test('④′ 现金奖金与锁定奖金分两条查,同一笔只扣一次(现金档占位行在锁定那条里被排除)', () => {
+  // 现金那条:只取 creditCash —— 锁定档的 RewardGrant(primitive=grantLockedBonus)进不来。
   const cash = regionFrom(body, 'prisma.rewardGrant.groupBy(', '}),', '活动现金奖金查询');
   assert.match(cash, /primitive:\s*PRIMITIVE_CREDIT_CASH/);
+  // 锁定那条:排除 sourceType='cashback' 的占位行,且**必须带 `sourceType: null` 分支**。
+  // 只写 `{ not: 'cashback' }` 时 Prisma 生成 `<> 'cashback'`,把 sourceType 为空的真锁定奖金也排除了(少扣 → 多发)。
+  const locked = code(regionFrom(body, 'prisma.bonusGrant.groupBy(', '}),', '活动锁定奖金查询'));
+  assert.match(locked, /sourceType:\s*\{\s*not:\s*'cashback'\s*\}/,
+    '净亏 ②b 没有排除 sourceType=cashback 的占位行 —— 周期结算现金会被 ②a、②b 各扣一次(被扣 2 倍)');
+  assert.match(locked, /OR:\s*\[\s*\{\s*sourceType:\s*null\s*\}\s*,\s*\{\s*sourceType:\s*\{\s*not:\s*'cashback'\s*\}\s*\}\s*\]/,
+    '净亏 ②b 的 cashback 排除缺了 `sourceType: null` 分支 —— `<> \'cashback\'` 会把 sourceType 为空的真锁定奖金一起排除(该扣的没扣)');
+});
+
+// 修法 A 的**标记前提**:`sourceType='cashback'` 只许出现在占位行上。若有人用这个 sourceType
+// 发**真的**锁定奖金,它会被净亏 ②b 当成占位行排除 → 漏扣 → 玩家多拿(PRD §3.1 A 的坏处一栏)。
+// 所以钉住:src/ 与 scripts/ 里每一个 `grantLockedBonus(tx, {…})` 调用点,sourceType 都必须能解析出来
+// (直接写在实参里,或经 `...common` 这类本文件内的展开对象),且是**字面量**、不等于 'cashback'。
+// 解析不出来 / 不是字面量的一律红 —— 判不了就不放行,别让一层间接把这条守卫变成恒绿。
+/** 从 `open` 处的 `{` 开始,按花括号配对切出整个对象字面量(含两端花括号)。 */
+function objectAt(src: string, open: number): string {
+  assert.equal(src[open], '{', `objectAt 起点不是 '{':${src.slice(open, open + 40)}`);
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}') { depth--; if (depth === 0) return src.slice(open, i + 1); }
+  }
+  assert.fail(`对象字面量没有闭合:${src.slice(open, open + 80)}`);
+}
+/** 对象里**本层**的 sourceType 值表达式(去掉注释行;嵌套对象里的不算)。 */
+function sourceTypesIn(obj: string): string[] {
+  const body0 = code(obj).slice(1, -1);
+  let depth = 0; let top = '';
+  for (const ch of body0) {
+    if (ch === '{' || ch === '[' || ch === '(') depth++;
+    if (depth === 0) top += ch;
+    if (ch === '}' || ch === ']' || ch === ')') depth--;
+  }
+  return [...top.matchAll(/\bsourceType:\s*([^,\n]+)/g)].map((m) => m[1].trim());
+}
+test('④″ 修法 A 的标记前提:任何 `grantLockedBonus(` 调用点都不许传 sourceType: \'cashback\'', () => {
+  const sites: { where: string; value: string }[] = [];
+  for (const f of repoFiles(/^(src|scripts)\/.*\.tsx?$/)) {
+    const src = read(f);
+    for (const m of src.matchAll(/\bgrantLockedBonus\(\s*tx\s*,\s*\{/g)) {
+      const line = src.slice(0, m.index).split('\n').length;
+      const where = `${f}:${line}`;
+      const arg = objectAt(src, m.index! + m[0].length - 1);
+      const values = sourceTypesIn(arg);
+      // 展开的对象(`...common`):取调用点**之前**最近的一处 `const common = {…}`。
+      for (const s of code(arg).matchAll(/\.\.\.(\w+)/g)) {
+        const decl = src.lastIndexOf(`const ${s[1]} = {`, m.index);
+        assert.ok(decl >= 0, `${where}:展开了 ...${s[1]},但在本文件调用点之前找不到 \`const ${s[1]} = {\` —— 判不了 sourceType,不放行`);
+        values.push(...sourceTypesIn(objectAt(src, src.indexOf('{', decl))));
+      }
+      assert.equal(values.length, 1, `${where}:sourceType 解析出 ${values.length} 个(${values.join(' / ')})—— 应恰好 1 个`);
+      sites.push({ where, value: values[0] });
+    }
+  }
+  // 前置断言:扫描面真的覆盖到了生产调用点(只断言数量会被 scripts 里的存量撑住 —— 纪律 ②ᶻ″)。
+  for (const must of ['src/lib/promoGrantCore.ts', 'src/lib/promoExecutor.ts', 'src/lib/promoInvocationExecutor.ts', 'src/lib/vipRewards.ts', 'src/lib/referrals.ts']) {
+    assert.ok(sites.some((s) => s.where.startsWith(`${must}:`)), `扫描面塌了 —— ${must} 里一个 grantLockedBonus( 调用点都没扫到`);
+  }
+  for (const { where, value } of sites) {
+    assert.match(value, /^(['"]).*\1$|^`[^`]*`$/,
+      `${where}:sourceType 不是字面量(${value})—— 判不了它会不会是 'cashback',改成字面量或在这里写清解析`);
+    assert.doesNotMatch(value, /^['"`]cashback['"`]$/,
+      `${where}:grantLockedBonus 传了 sourceType: 'cashback' —— 这笔真锁定奖金会被净亏 ②b 当成现金档占位行排除(漏扣,玩家多拿);`
+      + '换一个 sourceType,或改走 PRD 2026-12-19-cashback-double-deduct 修法 B');
+  }
 });
 
 test('⑤ 三个扣减项都用**毛额那同一个窗口**,没有第二个周期键', () => {

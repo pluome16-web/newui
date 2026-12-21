@@ -1,0 +1,19 @@
+== 形状:子目录(git 根/betting) · 脚本来源:/tmp/claude-0/s/981540097050/scratchpad/probe-C2XG/new
+暂存: betting/docs/CHANGELOG.md
+[changelog] cwd=项目目录 退出码=1
+  ✗ 共享文档提交完整性检查未通过 —— 这几条路径写在本次暂存的 CHANGELOG 段落里,却不在本次提交:
+      src/lib/a.ts
+    最可能的原因:`git add docs/CHANGELOG.md` 把**别的会话**还没提交的那一段一起暂存了。
+[changelog] cwd=git 根 退出码=1
+  ✗ 共享文档提交完整性检查未通过 —— 这几条路径写在本次暂存的 CHANGELOG 段落里,却不在本次提交:
+      src/lib/a.ts
+    最可能的原因:`git add docs/CHANGELOG.md` 把**别的会话**还没提交的那一段一起暂存了。
+[release-notes] A..B(三者都改) 退出码=0
+  | **动数据库** | **是** | 改了 `prisma/schema.prisma` —— **自动跑,你不用做任何事**。发布流水线第一步就是对齐数据库,过了才发代码。它**不带** `--accept-data-loss`:凡是要删列/删表/改类型就直接报错中止、并**连代码一起不发**,所以自动放行的只有「加列/加表」这类对旧代码无害的改动 |
+  | 装依赖 | **是** | 依赖有变,但 **Docker 每次重建镜像时自动装**,你不用做任何事(只是这次构建慢一些) |
+  | **改环境变量** | **是** | **新增必填,推之前先设好**:`BAR`。Fly 上用 `fly secrets set KEY=值`(密钥类)或改 `fly.toml` 的 `[env]`(非密钥)—— **不是改服务器上的 .env** |
+[release-notes] B..C(三者都没动) 退出码=0
+  | **动数据库** | 否 | `prisma/` 无改动 |
+  | 装依赖 | 否 | 依赖未变,构建会命中缓存 |
+  | **改环境变量** | 否 | `.env.example` 无新增变量、`fly.toml` 的 `[env]` 也没动,不用动 `fly secrets` |
+EXIT=1

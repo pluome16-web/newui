@@ -10,6 +10,7 @@ import { InfoCircleOutlined } from '@ant-design/icons';
 import { TELEGRAM_MAX } from '@/lib/identitySpec';
 import { DIMENSION_DICT, LIFECYCLE_DICT, VALUE_BAND_DICT, type LifecycleKey, type ValueBand } from '@/lib/profileEngine';
 import { MemberFundsSummary } from './MemberFundsSummary';
+import { factorUnavailableText } from './profileFactorText';
 import { TIER_LABEL, TIER_SHORT, TIER_SERVICE, TIER_COLOR, type Tier } from '@/lib/scoringSpec';
 
 const { Text, Title } = Typography;
@@ -1296,7 +1297,7 @@ export function Profile360Drawer({
                     <div key={f.metric} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                       <Text type={f.noData ? 'secondary' : undefined}>{f.label}</Text>
                       <Text type="secondary" style={{ fontFamily: 'monospace', fontSize: 12 }}>
-                        {f.noData ? '无数据' : `${f.raw} · 达成 ${(f.achievedBps / 100).toFixed(0)}% · 贡献 ${f.points} 分(权重 ${f.weight})`}
+                        {f.noData ? factorUnavailableText(a.state, f) : `${f.raw} · 达成 ${(f.achievedBps / 100).toFixed(0)}% · 贡献 ${f.points} 分(权重 ${f.weight})`}
                       </Text>
                     </div>
                   ))}

@@ -1,0 +1,75 @@
+# 摘自代理工作树 /home/user/wt/X11/betting/docs/campaigns/2026-12-19-new-ui-v2/verify/X11 的 .log(.log 不入库),每份末 4 行
+== F1.log
+# skipped 0
+# todo 0
+# duration_ms 1930.170621
+EXIT=1
+== F2.log
+# skipped 0
+# todo 0
+# duration_ms 1935.913757
+EXIT=1
+== F3.log
+# skipped 0
+# todo 0
+# duration_ms 1967.40339
+EXIT=1
+== F4-guard.log
+# skipped 0
+# todo 0
+# duration_ms 1008.377198
+EXIT=1
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+== fixture-check.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-down.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-up.log
+夹具已建:租户 cmxxi0br800005ag61ko0qnkt;操作员 x11fx-a@fixture.test
+token 已写入 .tmp-X11/tokens.json(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+== live-netlog.log
+375 Plinko 5 ["Plinko"] null input= Plinko
+375 Plinko 6 ["Plinko"] null input= Plinko
+375 Plinko 7 ["Plinko"] null input= Plinko
+EXIT=0
+== live-run1.log
+admin 1440 实测 {"prev":{"label":"大奖倍率阈值(×)","labelColW":520,"labelTextW":110,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":101,"extra":"玩家端实时投注流「大奖」栏目的判定标准:单局派彩 ≥ 投注额 × 该倍数才算大奖(服务端筛选)。默认 ×50;调低大奖更常见(氛围热闹),调高更稀有(含金量高)。"},"self":{"label":"启用新版玩家前端(/v2)","labelColW":520,"labelTextW":147,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":142,"extra":"开启后,玩家访问 本站地址 + /v2,即 http://x11.localhost:3780/v2 即可进入新版页面;旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。「棋牌」「加密指数」「原创」分类的游戏在新版里不显示(大厅和搜索都看不到),要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。"},"next":{"label":"结算时区(建站时定,不可修改)","labelColW":520,"labelTextW":183,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":60,"extra":null},"scrollW":1430,"clientW":1440,"tables":0}
+admin 1280 实测 {"prev":{"label":"大奖倍率阈值(×)","labelColW":520,"labelTextW":110,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":101,"extra":"玩家端实时投注流「大奖」栏目的判定标准:单局派彩 ≥ 投注额 × 该倍数才算大奖(服务端筛选)。默认 ×50;调低大奖更常见(氛围热闹),调高更稀有(含金量高)。"},"self":{"label":"启用新版玩家前端(/v2)","labelColW":520,"labelTextW":147,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":142,"extra":"开启后,玩家访问 本站地址 + /v2,即 http://x11.localhost:3780/v2 即可进入新版页面;旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。「棋牌」「加密指数」「原创」分类的游戏在新版里不显示(大厅和搜索都看不到),要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。"},"next":{"label":"结算时区(建站时定,不可修改)","labelColW":520,"labelTextW":183,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":60,"extra":null},"scrollW":1270,"clientW":1280,"tables":0}
+页面报错 []
+EXIT=0
+== live-run2.log
+admin 1440 实测 {"prev":{"label":"大奖倍率阈值(×)","labelColW":520,"labelTextW":110,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":101,"extra":"玩家端实时投注流「大奖」栏目的判定标准:单局派彩 ≥ 投注额 × 该倍数才算大奖(服务端筛选)。默认 ×50;调低大奖更常见(氛围热闹),调高更稀有(含金量高)。"},"self":{"label":"启用新版玩家前端(/v2)","labelColW":520,"labelTextW":147,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":142,"extra":"开启后,玩家访问「本站地址 + /v2」进入新版页面(本站即 http://x11.localhost:3780/v2);旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。「棋牌」「加密指数」「原创」分类的游戏在新版里不显示(大厅和搜索都看不到),要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。"},"next":{"label":"结算时区(建站时定,不可修改)","labelColW":520,"labelTextW":183,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":60,"extra":null},"scrollW":1430,"clientW":1440,"tables":0}
+admin 1280 实测 {"prev":{"label":"大奖倍率阈值(×)","labelColW":520,"labelTextW":110,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":101,"extra":"玩家端实时投注流「大奖」栏目的判定标准:单局派彩 ≥ 投注额 × 该倍数才算大奖(服务端筛选)。默认 ×50;调低大奖更常见(氛围热闹),调高更稀有(含金量高)。"},"self":{"label":"启用新版玩家前端(/v2)","labelColW":520,"labelTextW":147,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":142,"extra":"开启后,玩家访问「本站地址 + /v2」进入新版页面(本站即 http://x11.localhost:3780/v2);旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。「棋牌」「加密指数」「原创」分类的游戏在新版里不显示(大厅和搜索都看不到),要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。"},"next":{"label":"结算时区(建站时定,不可修改)","labelColW":520,"labelTextW":183,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":60,"extra":null},"scrollW":1270,"clientW":1280,"tables":0}
+页面报错 []
+EXIT=0
+== live.log
+admin 1440 实测 {"prev":{"label":"大奖倍率阈值(×)","labelColW":520,"labelTextW":110,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":101,"extra":"玩家端实时投注流「大奖」栏目的判定标准:单局派彩 ≥ 投注额 × 该倍数才算大奖(服务端筛选)。默认 ×50;调低大奖更常见(氛围热闹),调高更稀有(含金量高)。"},"self":{"label":"启用新版玩家前端(/v2)","labelColW":520,"labelTextW":147,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":142,"extra":"开启后,玩家访问「本站地址 + /v2」进入新版页面(本站即 http://x11.localhost:3780/v2);旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。「棋牌」「加密指数」「原创」分类的游戏在新版里不显示(大厅和搜索都看不到),要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。"},"next":{"label":"结算时区(建站时定,不可修改)","labelColW":520,"labelTextW":183,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":60,"extra":null},"scrollW":1430,"clientW":1440,"tables":0}
+admin 1280 实测 {"prev":{"label":"大奖倍率阈值(×)","labelColW":520,"labelTextW":110,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":101,"extra":"玩家端实时投注流「大奖」栏目的判定标准:单局派彩 ≥ 投注额 × 该倍数才算大奖(服务端筛选)。默认 ×50;调低大奖更常见(氛围热闹),调高更稀有(含金量高)。"},"self":{"label":"启用新版玩家前端(/v2)","labelColW":520,"labelTextW":147,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":142,"extra":"开启后,玩家访问「本站地址 + /v2」进入新版页面(本站即 http://x11.localhost:3780/v2);旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。「棋牌」「加密指数」「原创」分类的游戏在新版里不显示(大厅和搜索都看不到),要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。"},"next":{"label":"结算时区(建站时定,不可修改)","labelColW":520,"labelTextW":183,"labelH":20,"labelLineH":20.4295,"labelWraps":false,"controlInputH":32,"rowH":60,"extra":null},"scrollW":1270,"clientW":1280,"tables":0}
+页面报错 []
+EXIT=0
+== prefix-red.log
+# skipped 0
+# todo 0
+# duration_ms 2102.689167
+EXIT=1
+== seed-up.log
+{"mode":"up","games":[{"gameCode":"dice","categoryId":null,"published":true},{"gameCode":"limbo","categoryId":null,"published":true},{"gameCode":"coinflip","categoryId":null,"published":true},{"gameCode":"plinko","categoryId":"cmxtd43w00003aackeabtajzc","published":true}],"domains":[{"host":"x11.localhost"}]}
+EXIT=0
+== test.log
+# skipped 2
+# todo 15
+# duration_ms 173391.955333
+EXIT=1
+== typecheck.log
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0

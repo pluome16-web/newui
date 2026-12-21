@@ -1,0 +1,79 @@
+# T09d 物证摘录(指挥官按 L-221 从子代理 verify/T09d/*.log 摘每份末 4 行;.log 不入库)
+
+== F1a.log
+# pass 1
+# fail 3
+F1a 恢复 cmp 一致
+EXIT=1
+
+== F1b.log
+[f1b] 控制台 error/warning 条数=0
+实机复现 EXIT=0
+F1b 恢复 cmp 一致
+EXIT=1
+
+== F1c.log
+# pass 3
+# fail 1
+F1c 恢复 cmp 一致
+EXIT=1
+
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+
+== repro-after.log
+[after] 判定:未保存的品牌名保住了
+[after] 保存并刷新后:品牌名="新品牌-after-未保存" 开关=true
+[after] 控制台 error/warning 条数=0
+EXIT=0
+
+== repro-before.log
+[before] 保存并刷新后:品牌名="新品牌-before-未保存" 开关=true
+[before] 控制台 error/warning 条数=1
+  error: Warning: [antd: message] Static function can not consume context like dynamic theme. Please use 'App' component instead.
+EXIT=0
+
+== repro-before2.log
+[before2] 保存并刷新后:品牌名="新品牌-before2-未保存" 开关=false
+[before2] 控制台 error/warning 条数=1
+  error: Warning: [antd: message] Static function can not consume context like dynamic theme. Please use 'App' component instead.
+EXIT=0
+
+== repro-dom.log
+[dom] 保存并刷新后:品牌名="旧品牌-dom" 开关=true
+[dom] 控制台 error/warning 条数=1
+  error: Warning: [antd: message] Static function can not consume context like dynamic theme. Please use 'App' component instead.
+EXIT=0
+
+== repro-fill.log
+[fill] 保存并刷新后:品牌名="新品牌-fill-未保存" 开关=false
+[fill] 控制台 error/warning 条数=1
+  error: Warning: [antd: message] Static function can not consume context like dynamic theme. Please use 'App' component instead.
+EXIT=0
+
+== repro-logo-after.log
+[logo-after] 判定:未保存的品牌名保住了
+[logo-after] 保存并刷新后:品牌名="新品牌-logo-after-未保存" 开关=false
+[logo-after] 控制台 error/warning 条数=0
+EXIT=0
+
+== repro-logo-before.log
+[logo-before] 保存并刷新后:品牌名="旧品牌-logo-before" 开关=false
+[logo-before] 控制台 error/warning 条数=1
+  error: Warning: [antd: message] Static function can not consume context like dynamic theme. Please use 'App' component instead.
+EXIT=0
+
+== test.log
+# skipped 2
+# todo 15
+# duration_ms 176801.886176
+EXIT=1
+
+== typecheck.log
+[重活闸] 「typecheck」排队中:前面是「单测」(merge-T09a/betting,pid 11500,已跑 125s)。已等 93s,最长等 420s。
+[重活闸] 「typecheck」排队中:前面是「单测」(merge-T09a/betting,pid 11500,已跑 157s)。已等 124s,最长等 420s。
+[重活闸] 等了 157s,轮到「typecheck」开跑。
+EXIT=0

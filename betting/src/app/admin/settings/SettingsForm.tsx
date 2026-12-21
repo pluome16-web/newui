@@ -9,10 +9,12 @@ import {
   Input,
   InputNumber,
   Space,
+  Switch,
   Typography,
 } from 'antd';
 import { tzCities, tzOptionOf, tzPreviewAt } from '@/lib/tenantTimezone';
 import { DEFAULT_TZ_OFFSET_MIN } from '@/lib/reportWindow';
+import { playerUiV2Enabled } from '@/lib/playerUiV2Config';
 import { notifyTenantSave, notifyTenantSaveError } from '@/components/admin/tenantSaveNotice';
 
 
@@ -28,6 +30,8 @@ interface TenantConfig {
   deposit?: { minUsd?: number };
   gameLimits?: { maxBetCents?: number; maxPayoutCents?: number };
   adjustLimits?: { maxPerTxCents?: number };
+  /** 新版玩家前端 /v2 开关;未配 = 关(`playerUiV2Config.playerUiV2Enabled`,只认 `=== true`)。 */
+  playerUiV2?: boolean;
   [k: string]: unknown;
 }
 
@@ -54,6 +58,23 @@ interface FormValues {
 
 
 const imgUrl = (id?: string) => (id ? `/api/games/image/${id}` : null);
+
+/**
+ * 「启用新版玩家前端」开关下面那句说明(X11 · §7 Q10 = A · D-706 / D-707)。
+ *   · `hiddenHalls`:在 /v2 看不到的平台厅名 —— 服务端按 hallMap 的 `V2_HALL_MAP` 从内置分类表取(`config/page.tsx`),这里不另写;
+ *   · `origin`:本页所在地址。租户后台开在租户自己的域名上(`PLATFORM_ADMIN_HOST` 只把平台后台分出去),
+ *     所以它就是玩家能用的地址;服务端渲染那一刻拿不到(null)时只写通用说法「本站地址 + /v2」。
+ */
+export function playerUiV2Help(hiddenHalls: readonly string[], origin: string | null): string {
+  const address = origin ? `「本站地址 + /v2」进入新版页面(本站即 ${origin}/v2)` : '「本站地址 + /v2」进入新版页面';
+  // 没有分类 / 租户自建分类那半句(§7 Q11 7①A · D-712):同一套规则(只露 `V2_HALL_MAP` 对上的厅)也会让这两种游戏看不到(D-708 偏差 1),
+  // 与厅名无关,所以厅名列表为空时也写。
+  const named = hiddenHalls.length ? `「${hiddenHalls.join('」「')}」分类的游戏在新版里不显示(大厅和搜索都看不到);` : '';
+  const others = hiddenHalls.length
+    ? '没有分类、或放在租户自建分类里的游戏,新版同样不显示。'
+    : '没有分类、或放在租户自建分类里的游戏在新版里不显示(大厅和搜索都看不到)。';
+  return `开启后,玩家访问${address};旧版页面不受影响。关闭时 /v2 不可访问(显示页面不存在)。${named}${others}要在新版露出请到「游戏上架」把游戏改到其它分类。切换即时保存。`;
+}
 
 // 两个 logo 槽,**按屏宽分工**(2026-08-31 用户指出文案已过时)。勘误:原文写「侧栏 logo:
 // 展开态宽 logo / 收起态方形标记」—— 那是 2026-07-25 删掉的桌面侧栏留下的说法,现在没有
@@ -149,12 +170,19 @@ function LogoUpload({ slot, label, hint, url, onChanged }: {
   );
 }
 
-export function SettingsForm() {
+export function SettingsForm({ v2HiddenHalls }: { v2HiddenHalls: readonly string[] }) {
   const { message } = App.useApp();
   const [form] = Form.useForm<FormValues>();
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // 新版玩家前端开关:**点了就存**(与小游戏开关同一写法),不跟下面那颗「保存设置」走 ——
+  // 也不在存完后整份回填表单,否则品牌名里还没保存的输入会被服务端旧值盖掉。
+  const [v2On, setV2On] = useState(false);
+  const [v2Saving, setV2Saving] = useState(false);
+  // 开关说明里的真实 /v2 地址:挂载后才读 `location`(服务端渲染没有它,首帧写通用说法,避免水合不一致)。
+  const [origin, setOrigin] = useState<string | null>(null);
+  useEffect(() => { setOrigin(window.location.origin); }, []);
   // 只读回显。**仍然显示「按这个时区现在是几点」** —— 光看 `UTC+7` 没人能确认这是不是
   // 自己要的那个,而这一项已经不能改了,看错的代价只会更大。
   const tzEffective = tenant?.config?.timezone ?? DEFAULT_TZ_OFFSET_MIN;
@@ -172,8 +200,24 @@ export function SettingsForm() {
   // 而那个检查排在 `setTimeout(0)` 上 —— 谁先到不确定,所以这条报错**时有时无**,
   // 机器越忙越容易出现(本机实测 5/5)。值不会丢(store 先存着,Form 挂上时接管),
   // 所以它一直只是一条报错 —— 而一条常驻报错会把这一页上别人的真报错埋掉。
+  //
+  // ── 「换了一份租户」≠「要把表单整份回填」(2026-12-21 T09d)──────────────────
+  // 下面那个 effect 依赖 `tenant`,所以**任何** `setTenant` 都会让它重跑 `setFieldsValue`,
+  // 把品牌名 / 大奖倍率里运营正在改、还没点「保存设置」的值换回服务端旧值,一句提示都没有。
+  // 本页有三个「点了就存」的动作(新版开关、两个 Logo 槽的上传 / 清除),它们存完只需要
+  // 刷新自己那一格的回显,**不许**顺手冲掉别的输入。于是回填改成**显式要求**:
+  //   · `hydrate(t)`        = 换数据 + 要求回填 —— 只给首次加载、「保存设置」成功、转审批后的回读用;
+  //   · `refreshTenant()`   = 静默换数据、不回填、不出骨架屏 —— 给 Logo 上传 / 清除用;
+  //   · 新版开关            = 只 `setV2On`,连 `tenant` 都不换。
+  // 实测(T09d,修前):改品牌名不保存 → 上传方形 Logo → 品牌名被换回旧值。
+  const refillWanted = useRef(false);
   function hydrate(t: Tenant) {
+    refillWanted.current = true;
+    adopt(t);
+  }
+  function adopt(t: Tenant) {
     setTenant(t);
+    setV2On(playerUiV2Enabled(t.config)); // 与 /v2 路由守卫同一个读取函数,口径只有一份
   }
 
   // 表单已经挂上之后再回填:effect 在**提交之后**跑,那时 `loading` 已是 false、
@@ -187,6 +231,8 @@ export function SettingsForm() {
   // 所以按环境退回 useEffect —— 与 `vendor/pro-layout-breakpoint` 里的写法同一个形状。
   useIsomorphicLayoutEffect(() => {
     if (!tenant || loading) return;
+    if (!refillWanted.current) return; // 只有 `hydrate` 要过回填才写;即时保存动作换 `tenant` 不触发
+    refillWanted.current = false;
     form.setFieldsValue({
       // 名称已改成只读(直接读 tenant.name),不再进表单值 —— 留着会让
       // 「表单里有这个值」和「它不可提交」并存,下一个人会以为漏了提交。
@@ -216,6 +262,41 @@ export function SettingsForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Logo 上传 / 清除之后的回显刷新:不翻 `loading`(否则 `<Card loading>` 换成骨架屏、整张表单卸掉一次),
+  // 也不要求回填 —— 见上面 `hydrate` 那段。
+  async function refreshTenant() {
+    try {
+      const res = await fetch('/api/admin/tenant');
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '加载失败');
+      adopt(json.data);
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : '加载失败');
+    }
+  }
+
+  async function toggleV2(on: boolean) {
+    setV2Saving(true);
+    try {
+      const res = await fetch('/api/admin/tenant', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ playerUiV2: on }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '保存失败');
+      // 开关位置按服务端回的那一份回读,不按点击意图写死(与小游戏开关同一口径)。
+      const back = () => setV2On(playerUiV2Enabled(json.data?.config));
+      back();
+      // 提示走本页 `App.useApp()` 的 message(静态 message 读不到主题上下文,控制台会报一条 antd 警告)。
+      notifyTenantSave(json.data, `已${on ? '开启' : '关闭'}新版玩家前端`, back, message);
+    } catch (e) {
+      notifyTenantSaveError(e, '保存失败', message);
+    } finally {
+      setV2Saving(false);
+    }
+  }
+
   async function onFinish(values: FormValues) {
     setSaving(true);
     try {
@@ -238,9 +319,10 @@ export function SettingsForm() {
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || '保存失败');
       hydrate(json.data);
-      notifyTenantSave(json.data, '已保存', load);
+      // 传本页的 message 实例:静态 message 会在控制台留一条 antd「Static function can not consume context」(T09d 实机读到)。
+      notifyTenantSave(json.data, '已保存', load, message);
     } catch (e) {
-      notifyTenantSaveError(e);
+      notifyTenantSaveError(e, '保存失败', message);
     } finally {
       setSaving(false);
     }
@@ -306,7 +388,7 @@ export function SettingsForm() {
           label="Logo · 长方形(Web 端)"
           hint="玩家端 Web(桌面)顶栏左上角显示。建议 240×64 透明底 PNG,≤256KB。未设置则显示品牌名文字。"
           url={imgUrl(tenant?.config?.logoWideId)}
-          onChanged={load}
+          onChanged={refreshTenant}
         />
 
         <LogoUpload
@@ -314,7 +396,7 @@ export function SettingsForm() {
           label="Logo · 正方形(移动端)"
           hint="玩家端移动端顶栏左上角显示的方形标记。建议 64×64 透明底 PNG,≤256KB。未设置则显示品牌名首字母方块。"
           url={imgUrl(tenant?.config?.logoMarkId)}
-          onChanged={load}
+          onChanged={refreshTenant}
         />
 
         {/* 【已退役 2026-09-19 PO 拍板】「玩家端配色」三选一(星云 / 炽焰 / 翡翠)与更早的「主题色」取色器。
@@ -341,6 +423,23 @@ export function SettingsForm() {
           extra="玩家端实时投注流「大奖」栏目的判定标准:单局派彩 ≥ 投注额 × 该倍数才算大奖(服务端筛选)。默认 ×50;调低大奖更常见(氛围热闹),调高更稀有(含金量高)。"
         >
           <InputNumber min={2} max={1_000_000} step={1} style={{ width: '100%' }} placeholder="默认 50" />
+        </Form.Item>
+
+        {/* 新版玩家前端(PRD 2026-12-19-new-ui-v2-integration §3.4 · §11 D):按租户灰度,未配 = 关。
+            唯一读取方是 `/v2` 的路由布局(关着 → /v2 下任何地址 404)。 */}
+        <Form.Item
+          label="启用新版玩家前端(/v2)"
+          extra={playerUiV2Help(v2HiddenHalls, origin)}
+        >
+          <Switch
+            checked={v2On}
+            loading={v2Saving}
+            disabled={!tenant}
+            onChange={toggleV2}
+            checkedChildren="开"
+            unCheckedChildren="关"
+            aria-label="启用新版玩家前端(/v2)"
+          />
         </Form.Item>
 
         {/* **结算时区:只读**(2026-08-14 用户拍板,取代 ADR-42 批五的「首充后冻结」)。

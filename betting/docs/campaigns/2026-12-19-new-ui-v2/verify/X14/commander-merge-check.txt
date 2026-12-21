@@ -1,0 +1,11 @@
+# X14 指挥官合入核验(2026-12-21 · 战役外)
+被合入:cmdr/X14 c86806b → 基于 main 8663944,merge --no-ff 无冲突
+血缘:1f44993 是祖先;提交内 0 个 .log / tsconfig
+三绿(合并树,指挥官自跑):typecheck EXIT=0 · npm test # tests 9808(= 9804 + 4)/ fail 2 / todo 15,not ok 清单与 X6 基线逐字一致 · docs:check EXIT=0
+代码已读:enrollSelf 抽出纯函数 enrollSelfRefusal(原三道逐字搬 + 第④道 windowEnded);windowEnded 从 promoPlayer 原样搬到 promoRules(避免 promoPlayer ↔ promoOptIn 成环),判定只此一份
+指挥官独立核对:promoApplications.ts:219 与 promoApplicationExec.ts:56 只判 status,不判 endsAt —— 代理上报的申请制真金问题属实(→ §7 Q13 送 PO)
+指挥官证伪(与代理 F1–F3 不同,打接线):enrollSelf 里把 `if (refusal) throw …` 换成 `void refusal;`
+  → 单测 promoOptInDeadline 4/4 仍绿(盲区:单测钉的是纯函数与引用关系,不钉 enrollSelf 真的抛)
+  → E2E e2e-promo-opt-in(betting_test)红:Missing expected rejection(③「不要求报名的活动造报名行」先红,四道拒绝同时失效),finally 收尾照常;cp -p 恢复,cmp 一致
+  结论:接线由 E2E 兜住,单测层有盲区,登记不挡合入
+偏差接受:① windowEnded 搬家而非只导出(防成环,行为未改)② 边界「截止那一毫秒仍可报」与玩家页 / 发放侧 endsAt < now 同口径 ③ 截止后已报名者再点也拒(与运营点「结束」后的状态拒绝同先例,原报名行不动)④ 文档写进分册 flows-promo-trigger.md
