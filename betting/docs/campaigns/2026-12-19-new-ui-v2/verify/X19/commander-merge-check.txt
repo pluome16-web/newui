@@ -1,0 +1,6 @@
+# X19 指挥官合入核验(2026-12-21)
+分支 cmdr/X19 提交 59b9756(基点 e1ad0d3);触碰 7 个文件(layout.tsx 一行取值 + 新测试 + verify),0 个 .log / tsconfig。
+读 diff:currentMember() 给外壳的名字改为 user.displayName || user.username,与 /v2/me、旧站会员布局同一取法;字段名 username 未改(执行方说明:改名超出触碰面,只做显示)。
+三绿(合并后,指挥官重跑):typecheck EXIT=0;npm test EXIT=0,# tests 9910(= 9907 + 3)· fail 0,not ok 与已知 15 条相同;docs:check EXIT=0。
+指挥官证伪(与执行方 F1 改回 username、F2 || 换 ?? 不同):取法顺序颠倒为 user.username || user.displayName → fail 2,① ③ 点名;cp -p 新鲜备份恢复、cmp 一致。
+截图:执行方 375 首页 / 1440 顶栏 / 两宽 /v2/me 显示原样写法。
