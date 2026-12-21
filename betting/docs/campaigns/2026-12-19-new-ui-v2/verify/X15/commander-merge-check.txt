@@ -1,0 +1,6 @@
+指挥官合入核验 · X15(2026-12-21)
+合并:cmdr/X15(391937e,基点 4dc8fc8)→ 合并提交于 81deaa6(X17 第一段合入后)之上;CHANGELOG 一处冲突,两条都留,X15 在上。
+三绿(合并树):typecheck EXIT=0 · test # tests 9861(= 9857 + 4)# fail 2 # todo 22 · docs:check EXIT=0;not ok 与已知 17 条逐字相同(SAME_17)。
+指挥官证伪(与执行方 F1 偏移改 0 不同):把旧页 windowLabel 改回截 ISO 串前 10 位(UTC 切日)→ promoSgDate 红 3 条,点名「旧活动页截止日按新加坡时间」「新旧两页同一时刻切出同一天」「接线:…旧页不再按 UTC 截 ISO 串」;cp -p 备份恢复后 cmp 一致。
+执行方知情题(报名时刻「你已于 X 月 X 日参与」按租户时区):指挥官定 A 不改 —— 它是报名时刻不是活动时刻,站点时间口径 ADR-42 覆盖它。文件名 singaporeTime.ts(避开 sgpay 前缀)接受。
+截图:375-promotions(截止 2026/12/22 与 12/23 两条边界活动)已看。

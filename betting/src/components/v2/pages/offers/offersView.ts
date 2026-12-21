@@ -4,6 +4,7 @@
 // 换成卡片要显示的话。**本文件不算任何活动口径**:状态、分类、结束时刻都原样来自 `PlayerPromotion`。
 
 import type { PromoState } from '@/lib/promoStates';
+import { SG_TZ_OFFSET_MIN, sgDateTime, sgDay } from '@/lib/singaporeTime';
 
 /**
  * 状态词:**沿用旧活动页的中文**(`src/app/(promo)/promotions/PromotionsClient.tsx` 的 `STATE_BADGE`,
@@ -22,10 +23,10 @@ export const V2_OFFER_STATE_TEXT: Record<PromoState, string> = {
 };
 
 /**
- * 倒计时与结束时刻一律按**新加坡时区(UTC+8)**(PO D-673 ⑤)。只做纯算术(偏移后取 UTC 各分量),
- * 不碰任何「本地时区」API —— 服务端进程、玩家浏览器各在什么时区都不影响结果(同 `enrolledNoteText` 写法)。
+ * 倒计时与结束时刻一律按**新加坡时区(UTC+8)**(PO D-673 ⑤)。算术只有一份,在 `@/lib/singaporeTime`
+ * (X15 抽出,旧活动页 `/promotions` 同用);这里的导出名留着给现有调用方,值与行为不变。
  */
-export const V2_OFFER_TZ_OFFSET_MIN = 480;
+export const V2_OFFER_TZ_OFFSET_MIN = SG_TZ_OFFSET_MIN;
 export const V2_OFFER_TZ_NAME = '新加坡时间';
 
 /** 活动没有结束时刻时那一句(旧活动页 `windowLabel` 同一句)。 */
@@ -33,10 +34,9 @@ export const V2_OFFER_NO_END = '长期有效';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-/** 「2026/04/23 23:59」—— 一个时刻在新加坡时区的日期与时分。 */
+/** 「2026/04/23 23:59」—— 一个时刻在新加坡时区的日期与时分(转调共用 `sgDateTime`)。 */
 export function v2OfferSgTime(at: Date): string {
-  const s = new Date(at.getTime() + V2_OFFER_TZ_OFFSET_MIN * 60_000);
-  return `${s.getUTCFullYear()}/${pad2(s.getUTCMonth() + 1)}/${pad2(s.getUTCDate())} ${pad2(s.getUTCHours())}:${pad2(s.getUTCMinutes())}`;
+  return sgDateTime(at);
 }
 
 /** 卡片上那一行:有结束时刻 →「截止 2026/04/23 23:59」;没有 →「长期有效」。 */
@@ -49,9 +49,9 @@ export function v2OfferEndLabel(endsAt: Date | null): string {
   return endsAt ? `截止 ${v2OfferSgTime(endsAt)}(${V2_OFFER_TZ_NAME})` : V2_OFFER_NO_END;
 }
 
-/** 「2026/04/23」—— 一个时刻在新加坡时区落在哪一天(`v2OfferSgTime` 的日期那一半,切日口径同一份)。 */
+/** 「2026/04/23」—— 一个时刻在新加坡时区落在哪一天(转调共用 `sgDay`,与旧活动页同一份切日口径)。 */
 export function v2OfferSgDay(at: Date): string {
-  return v2OfferSgTime(at).slice(0, 10);
+  return sgDay(at);
 }
 
 /**

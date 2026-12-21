@@ -1,0 +1,65 @@
+== F1.log
+# skipped 0
+# todo 0
+# duration_ms 1166.52913
+EXIT=1
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 632 lib)。
+EXIT=0
+== fixture-check.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-down.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-up.log
+夹具已建:租户 cmxxonfdn0000pvev2wul2cx1;操作员 x15fx-a@fixture.test
+token 已写入 .tmp-X15/fixture-token.json.log(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+== live-401-probe.log
+/promotions ["401 POST /api/track"]
+/v2/offers []
+/ ["401 POST /api/track"]
+EXIT=0
+== live.log
+  "errors": []
+ }
+}
+EXIT=0
+== post-change.log
+# skipped 0
+# todo 0
+# duration_ms 1266.106041
+EXIT=0
+== pre-change.log
+# skipped 0
+# todo 0
+# duration_ms 1212.879591
+EXIT=1
+== seed-down.log
+down { rewardBudget: 2, promoRule: 2, tenantDomain: 1 }
+now { promoRule: 0, domain: 0 }
+EXIT=0
+== seed-up.log
+rule cmxxonohv0002gbmsliszmpzn x15fx-跨日活动 2026-12-22T17:30:00.000Z
+rule cmxxonoi70004gbmsfdl9gxdz x15fx-边界活动 2026-12-22T15:59:00.000Z
+now { promoRule: 2, domain: 1 }
+EXIT=0
+== test-notok.log
+not ok - 租户关签到:「签到」整项消失,其余顺序不变 # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+not ok - 租户关 VIP:「VIP」整项消失,「返水」仍在(返水开关与 VIP 已解耦) # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+not ok - 两个都关:只剩活动 · 返水 · 奖金 # TODO PO 2026-09-24 定先不拦:远端同事 18c6449f 加「福利刮刮乐」演示入口所致(演示页、租户关不掉),照跑照报、不判红(ADR-54)
+EXIT=0
+== test.log
+# skipped 2
+# todo 15
+# duration_ms 161383.034052
+EXIT=1
+== typecheck.log
+[重活闸] 「typecheck」排队中:前面是「typecheck」(X16/betting,pid 21490,已跑 18s)。已等 63s,最长等 420s。
+[重活闸] 「typecheck」排队中:前面是「typecheck」(X16/betting,pid 21490,已跑 50s)。已等 95s,最长等 420s。
+[重活闸] 等了 120s,轮到「typecheck」开跑。
+EXIT=0
