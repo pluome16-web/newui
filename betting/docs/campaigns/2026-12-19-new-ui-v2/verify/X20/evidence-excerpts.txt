@@ -1,0 +1,28 @@
+== agent typecheck.log (tail -4)
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0
+== agent test.log (tail -4)
+# skipped 2
+# todo 22
+# duration_ms 205890.576329
+EXIT=0
+== agent docs-check.log (tail -4)
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 634 lib)。
+EXIT=0
+== agent walk.log (tail -4)
+{"assetReqs":882,"asset404":0,"other4xx":0,"pageErrors":0,"consoleErrors":0,"uniqueAssets":86}
+EXIT=0
+== agent v2-assets-run.log (tail -4)
+v2:assets  pc-h5.html=241 · app.html=150 · common=143 · pc-h5.html 独有=98 · app.html 独有=7 · union=248
+v2:assets  排除 141:0137e.svg 079d4.svg 084ed.webp 0946f.webp 09556.webp 11e47.webp 12547.webp 21490.webp 25c44.svg 25eac.webp 25ee0.webp 26995.webp 29f5e.webp 32cfe.svg 35d17.webp 3972d.webp 3c9e3.webp 3d5eb.webp 3de1a.svg 45952.svg 45b05.webp 48448.webp 520a1.svg 535a3.svg 543fe.webp 566c2.webp 5db7e.svg 6404b.webp 64898.svg 65e1f.webp 682b3.webp 70c5a.webp 7482f.svg 75fd2.webp 80910.svg 80c18.webp 82686.webp 85c94.svg 897d1.svg 89a34.webp 8ab59.svg 8c3bf.svg 8ca49.svg 8cbaf.webp 910b0.webp 9209a.svg 9457d.webp 99374.webp 9c6b6.webp a6e1f.webp b242c.webp b3f65.webp b3f7f.webp b5fde.webp b8100.webp b9c8a.svg bb102.svg d8523.webp d8d93.webp ddfaa.webp demoqr0.svg demoqr1.svg demoqr2.svg demoqr3.svg demoqr4.svg demoqr5.svg e112e.webp e40bf.webp e58e2.webp e7004.svg eb770.svg ec993.webp f2084.svg f2101.svg f3c92.webp f5572.svg f6d83.webp f89d8.svg fb015.webp fd838.webp license.svg logo.webp partner0.webp partner1.webp partner10.svg partner11.webp partner12.webp partner2.svg partner3.svg partner4.svg partner5.svg partner6.webp partner7.svg partner8.webp partner9.webp profile-amount.svg promo0.webp promo1.webp promo2.webp promo3.webp promo4.webp slot10.webp slot11.webp slot12.webp slot13.webp slot15.webp slot16.webp slot17.webp slot18.webp slot19.webp slot20.webp slot21.webp slot22.webp slot23.webp slot24.webp slot25.webp slot26.webp slot27.webp slot28.webp slot29.webp slot30.webp slot31.webp slot32.webp slot33.webp slot34.webp slot35.webp slot36.webp slot37.webp slot38.webp slot39.webp slot8.webp vfish0.webp vfish1.webp vfish2.webp vfishdb0.webp vlive0.webp vlive1.webp vlive2.webp vlive3.webp vsports0.webp vsports1.webp
+v2:assets  落地 107 个(1999940 B)→ /home/user/wt/X20/betting/public/v2/assets;本次写 0 · 删 121
+EXIT=0
+== agent v2-styles-run.log (tail -4)
+  #app → .w2 #app
+  #app.pc-app → .w2 #app.pc-app
+v2:styles  117478 B → /home/user/wt/X20/betting/.tmp-X20/w2-regen.css
+EXIT=0
