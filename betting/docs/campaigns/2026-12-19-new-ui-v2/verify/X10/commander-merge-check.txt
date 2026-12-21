@@ -1,0 +1,11 @@
+# X10 指挥官合入核验(2026-12-21)
+被合入:cmdr/X10 a731f02 + 013df8f(画像文案按指挥官裁定 A 补做)→ 基于 main 962de35,merge --no-ff
+冲突:docs/CHANGELOG.md 一处(与 X11 条目同位),机械解决两边都留,X10 在上
+血缘:ac07488 是祖先;提交内 0 个 .log / tsconfig;代理 .log 在其工作树,摘录见 evidence-excerpts.txt
+三绿(合并树,指挥官自跑):typecheck EXIT=0 · npm test # tests 9790(= 9784 + X10 的 6)/ fail 2 / todo 15,not ok 清单与 X6 基线逐字一致(已知 17 红,无新增)· docs:check EXIT=0
+代码核对:资金托管 / 营销预算各保存路径的 put 请求体与修前一致,只多一个「回填哪一块」的参数;画像文案判据未动(profileMetrics.ts 不在 diff 里),只改抽屉取字
+指挥官证伪 1(与代理 F3a/F3b 不同):factorUnavailableText 一律返回 raw → 守卫红 1 条「真没数据的玩家因子明细没写『无数据』」(实得 '—'),点名被拆项;cp -p 恢复,cmp 一致
+指挥官证伪 2(找盲区):营销预算保存成功后先 setDrafts(() => ({})) 清空全部行、再回填本行 → adminDraftRefillScoped 4/4 仍绿
+  结论:守卫按源码形状钉「不调 load / 不按全量重建」,拦得住修前那种写法,拦不住「先清空再回填」这类新写法;产品代码本身正确(已读),截图 after-budget-after-save 证明另一行未保存的 22.00 保存后仍在。登记为已知盲区,不挡合入(与 X7 源码守卫盲区同档处理)
+截图已看:after-profile360-two(终态 2 笔 → 三项「样本不足」)· after-budget-after-save(第二行未保存草稿保留)
+偏差登记:画像测试 2 条(卡写 1 条,多的是接线守卫);同一轴里「真没数据」与「样本不足」混排的自定义配置,前者写「无数据」—— 符合裁定 A

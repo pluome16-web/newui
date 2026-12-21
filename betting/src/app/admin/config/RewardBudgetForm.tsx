@@ -38,6 +38,9 @@ interface RuleBudgetRow { ruleId: string }
 // **浮点参与金额换算**,而资金规范第一条就禁止它;大额还会掉精度。`fmtUsd` 走 BigInt。
 const usd = (cents: string | null) => fmtUsd(cents);
 
+/** 服务端额度 → 输入框草稿(与修前同一写法:`null` = 留空 = 无限额)。 */
+const draftOf = (r: BudgetRow) => (r.budgetCents === null ? '' : (Number(r.budgetCents) / 100).toFixed(2));
+
 export function RewardBudgetForm() {
   const T = useAdminTime();
   const { message } = App.useApp();
@@ -48,26 +51,40 @@ export function RewardBudgetForm() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
+  // ── 草稿按行回填(X10,2026-12-21)──────────────────────────────────────────────
+  // 修前某一行点「保存」成功后 `await load()`:翻骨架屏 + 用服务端值重建**所有行**的草稿,
+  // 运营改了 A、B 两行只存 A,B 行的输入被悄悄换回旧值(X10 修前实机复现)。
+  // 现在:首次加载回填全部行;保存某一行成功后静默重读(不翻骨架屏),表格数据(已发 / 剩余 / 状态)全刷新,
+  // **草稿只回填被保存的那一行**。
+  //
+  // 与 T09d `SettingsForm` / X8 `MailForm` 的关系(合入清单第 6 条):
+  //  · **相同的一半**:保存后只静默换展示数据,不整页回填;该回填的只有首次加载与被保存的那一块自己。
+  //  · **刻意不同的一半**:那两页是 antd `Form` + `refillWanted` 闸住整表 `setFieldsValue`;这里的草稿是
+  //    一张按 `scopeKey` 索引的本地表,「整表写」与「只写一行」本来就能分开写,用不着开关 ——
+  //    闸住整表等于连被保存那一行也不回显(服务端会把 `5` 规范成 `5.00`)。
+  //  · 收敛条件:这张表若改成 antd `Form`(EditableTable),改用那两页的 `refillWanted` 写法。
+  const fetchBudgets = useCallback(async (): Promise<BudgetRow[]> => {
+    const res = await fetch('/api/admin/reward-budgets');
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || '加载失败');
+    const list: BudgetRow[] = json.data.budgets;
+    setRows(list);
+    setRuleRows(json.data.ruleBudgets ?? []);
+    setSemantics(json.data.semantics ?? '');
+    return list;
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/reward-budgets');
-      const json = await res.json();
-      if (!json.ok) throw new Error(json.error || '加载失败');
-      const list: BudgetRow[] = json.data.budgets;
-      const ruleList: RuleBudgetRow[] = json.data.ruleBudgets ?? [];
-      setRows(list);
-      setRuleRows(ruleList);
-      setSemantics(json.data.semantics ?? '');
-      setDrafts(Object.fromEntries(
-        list.map((r) => [r.scopeKey, r.budgetCents === null ? '' : (Number(r.budgetCents) / 100).toFixed(2)]),
-      ));
+      const list = await fetchBudgets();
+      setDrafts(Object.fromEntries(list.map((r) => [r.scopeKey, draftOf(r)])));
     } catch (e) {
       message.error(e instanceof Error ? e.message : '加载失败');
     } finally {
       setLoading(false);
     }
-  }, [message]);
+  }, [message, fetchBudgets]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -84,7 +101,9 @@ export function RewardBudgetForm() {
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || '保存失败');
       message.success(raw === '' ? '已设为无限额' : '已保存');
-      await load();
+      const list = await fetchBudgets();
+      const saved = list.find((r) => r.scopeKey === scopeKey);
+      if (saved) setDrafts((p) => ({ ...p, [scopeKey]: draftOf(saved) }));
     } catch (e) {
       message.error(e instanceof Error ? e.message : '保存失败');
     } finally {

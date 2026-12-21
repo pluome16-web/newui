@@ -1,0 +1,109 @@
+# 摘自代理工作树 /home/user/wt/X10/betting/docs/campaigns/2026-12-19-new-ui-v2/verify/X10 的 .log(.log 不入库),每份末 4 行
+== F1-guard.log
+# skipped 0
+# todo 0
+# duration_ms 492.328774
+EXIT=1
+== F1-live.log
+  ]
+ ]
+}
+EXIT=0
+== F2-guard.log
+# skipped 0
+# todo 0
+# duration_ms 483.870252
+EXIT=1
+== F3-prefix-nohelper.log
+# skipped 0
+# todo 0
+# duration_ms 497.027528
+EXIT=1
+== F3-prefix.log
+# skipped 0
+# todo 0
+# duration_ms 491.526255
+EXIT=1
+== F3a-guard.log
+# skipped 0
+# todo 0
+# duration_ms 523.756418
+EXIT=1
+== F3b-guard.log
+# skipped 0
+# todo 0
+# duration_ms 599.228787
+EXIT=1
+== after-budget.log
+  ]
+ ]
+}
+EXIT=0
+== after-custody-b.log
+  ]
+ ]
+}
+EXIT=0
+== after-custody.log
+  ]
+ ]
+}
+EXIT=0
+== after-profile360.log
+["none","奖金健康轴",["奖金健康 无数据"]]
+["none","奖金健康因子明细",["奖金完成率 | 无数据","拿奖后复充 | 无数据","奖金依赖度 | 无数据"]]
+["console",[]]
+EXIT=0
+== before-budget.log
+  ]
+ ]
+}
+EXIT=0
+== before-custody-b.log
+  ]
+ ]
+}
+EXIT=0
+== before-custody.log
+  ]
+ ]
+}
+EXIT=0
+== final-docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+== final-test.log
+# skipped 2
+# todo 15
+# duration_ms 200734.765628
+EXIT=1
+== final-typecheck.log
+[重活闸] 「typecheck」排队中:前面是「typecheck」(X9/betting,pid 16118,已跑 48s)。已等 188s,最长等 420s。
+[重活闸] 「typecheck」排队中:前面是「typecheck」(X9/betting,pid 16118,已跑 79s)。已等 219s,最长等 420s。
+[重活闸] 等了 221s,轮到「typecheck」开跑。
+EXIT=0
+== fixture-check-cmxxhp9yp0000bo1e83ns1pnr.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-check-cmxxi1dta00006scjufmrc7nh.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-check-cmxxie37i0000t873ut6xmab1.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-check-cmxxisjqo0000p62cr1j4hnn0.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-down-profile.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-down.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== guard-on-prefix.log
+# skipped 0
+# todo 0
+# duration_ms 521.650282
+EXIT=1
