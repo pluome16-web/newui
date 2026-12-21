@@ -1,0 +1,50 @@
+# 服务端 / HTTP 直接请求(自写)
+登录 200
+X14 报名 过期活动 400 {"ok":false,"error":"活动已结束,不能再参与"}
+X14 报名 进行中活动 200 {"ok":true,"data":{"enrolledAt":"2026-12-21T21:19:58.922Z","created":true}}
+X14 报名 进行中活动再点 200 {"ok":true,"data":{"enrolledAt":"2026-12-21T21:19:58.922Z","created":false}}
+X14 报名 乙站的活动 400 {"ok":false,"error":"活动不存在"}
+X14 未登录 401 {"ok":false,"error":"请先登录后再参与活动"}
+开关关 rvc.localhost /v2 404
+开关关 rvc.localhost /v2/login 404
+开关关 rvc.localhost /v2/register 404
+开关关 rvc.localhost /v2/me 404
+开关关 rvc.localhost /v2/offers 404
+开关关 rvc.localhost /v2/games/slots 404
+开关关 rvc.localhost /v2/xyz 404
+开关关 rvc.localhost / 200
+开关关 no-such.localhost /v2 404
+开关关 no-such.localhost /v2/login 404
+开关关 no-such.localhost /v2/register 404
+开关关 no-such.localhost /v2/me 404
+开关关 no-such.localhost /v2/offers 404
+开关关 no-such.localhost /v2/games/slots 404
+开关关 no-such.localhost /v2/xyz 404
+开关关 no-such.localhost / 200
+404 正文 /v2: 丙寅验收站 | 普通: 404: This page could not be found. 丙寅验收站 丙 丙寅验收站 GAMING 首页 电子 优惠活动 联系我们 TG 📱 登录 / 注册 丙 丙寅验收站 GAMING 首页 电子 优惠 登录 / 注册 登录
+已登录开登录页 next /v2/login?next=//evil.example 307 /v2
+已登录开登录页 next /v2/login?next=https://evil.example 307 /v2
+已登录开登录页 next /v2/login?next=/%5Cevil.example 307 /v2
+已登录开登录页 next /v2/login?next=/v2/offers 307 /v2/offers
+操作员角色 [ 'A' ]
+
+== 账本对账(验收方自写 SQL,单位 USD)
+   slug    | 周期  |      返水返佣       |      彩金优惠       
+-----------+-------+---------------------+---------------------
+ rva-probe | 今日  | 12.3400000000000000 |  3.0000000000000000
+ rva-probe | 近3天 | 16.3400000000000000 | 10.0000000000000000
+ rva-probe | 近7天 | 17.4500000000000000 | 15.5500000000000000
+ rvb-probe | 今日  | 99.9900000000000000 |  3.0000000000000000
+ rvb-probe | 近3天 | 99.9900000000000000 |  3.0000000000000000
+ rvb-probe | 近7天 | 99.9900000000000000 |  3.0000000000000000
+(6 rows)
+
+== X17 复现 + 生产核查 SQL
+库 betting_test
+过期3天 申请 → true 9876
+期内 申请 → true 9876
+EXIT=0
+ tenant_slug |     bucket     | approved_applications | granted | granted_cents | application_snapshot_cents |      earliest_ends_at      |   latest_resolved_at    
+-------------+----------------+-----------------------+---------+---------------+----------------------------+----------------------------+-------------------------
+ rva-probe   | ① 整期在截止后 |                     1 |       1 |          9876 |                       9876 | 2026-12-18 21:22:26.448+00 | 2026-12-21 21:22:26.601
+(1 row)

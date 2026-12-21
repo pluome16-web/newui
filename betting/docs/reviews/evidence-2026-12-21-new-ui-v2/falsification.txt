@@ -1,0 +1,39 @@
+# 单测守卫证伪(每条:改坏 -> 跑 -> cp 备份恢复 -> cmp)
+M0-baseline EXIT=0 # tests 105 # fail 0  首红: 
+M1-gate-off EXIT=1 # tests 13 # fail 1  首红: not ok 10 - 接线:/v2 开关闸读开关,关着 notFound(),读取异常写服务端日志
+M2-one-page EXIT=1 # tests 13 # fail 1  首红: not ok 11 - 接线:/v2 下每个 layout.tsx 与 page.tsx 都先过开关闸(布局与页面并行渲染,只挡布局挡不住页�
+M3-string-true EXIT=1 # tests 13 # fail 3  首红: not ok 2 - 开关:字符串 "true" 不算开(只认布尔,防 Boolean() / 真值判断)
+M4-cashback EXIT=1 # tests 15 # fail 1  首红: not ok 6 - ④′ 现金奖金与锁定奖金分两条查,同一笔只扣一次(现金档占位行在锁定那条里被排除)
+M5-cashback-null EXIT=1 # tests 15 # fail 1  首红: not ok 6 - ④′ 现金奖金与锁定奖金分两条查,同一笔只扣一次(现金档占位行在锁定那条里被排除)
+M6-deadline EXIT=1 # tests 4 # fail 3  首红: not ok 1 - ① 过期活动报名被拒:状态仍是 ACTIVE、`endsAt` 已过 → 接口必须拒绝并说人话
+M7-locked-null EXIT=1 # tests 18 # fail 1  首红: not ok 14 - LOCKED_GRANT_ROWS 定义在共享 SQL 文件里,且三个分支都在
+M8-roi-trend EXIT=1 # tests 5 # fail 1  首红: not ok 5 - ROI·发放趋势带 LOCKED_GRANT_ROWS(趋势合计要等于概览的名义发放)
+M9-sgday EXIT=1 # tests 4 # fail 1  首红: not ok 1 - 旧活动页截止日按新加坡时间:UTC 2026-12-22 17:30 = 新加坡 12/23 01:30 →「截止 2026/12/23」
+M10-logo-load EXIT=1 # tests 4 # fail 1  首红: not ok 2 - ② Logo 两个槽存完走静默刷新,不走 load
+M11-mail EXIT=1 # tests 3 # fail 1  首红: not ok 1 - ① 测试发送路径(sendTest):成功 / 失败两支都不许整表回填,成功后只静默刷新卡片状态
+M12-custody EXIT=1 # tests 4 # fail 1  首红: not ok 1 - ① 资金托管 put(任一分区保存的成功路径):不整页重读、不直接写任何分区草稿,只回填 own 
+M13-css EXIT=1 # tests 7 # fail 1  首红: not ok 6 - src/components/v2/**/*.css:每一条选择器都以 .w2 开头(@media 等内部同样)
+M14-antd EXIT=1 # tests 4 # fail 1  首红: not ok 4 - src/app/v2/** 与 src/components/v2/** 不许 import antd / @ant-design/*
+M15-reason EXIT=1 # tests 18 # fail 1  首红: not ok 1 - 归列整表:两列 reason 集合 = PRD §3.1 归列表(逐个 reason 断言归属,整表相等)
+M16-d05 EXIT=1 # tests 5 # fail 1  首红: not ok 5 - fiatRecon.ts:预算的真实起点只取 Date.now();不留按注入时刻起算的截止字段
+M17-brand EXIT=1 # tests 6 # fail 1  首红: not ok 4 - /v2 源码与样式里没有设计稿那家的品牌字样 / logo 素材(注释豁免)
+
+# E2E 证伪(换回修前版本 / 放宽)
+== E1-cashback-prefix
+✓ 对照组(锁定奖金):下一期净亏扣减 = 发放额(1 倍) — 发放 5000 · 扣减 5000
+✗ 实验组(现金):下一期净亏扣减 = 发放额(1 倍) — 发放 3500 · 扣减 7000 —— 实验组被扣 2 倍(现金档占位行被 ②b 又扣了一次)
+✓ 重试:同期重跑零新增(deduped=1),扣减不变 — granted=0 deduped=1 · 88000 → 88000
+✓ 边界:sourceType 为空的 ACTIVE 活动锁定奖金仍被扣(防 `<> 'cashback'` 把空值一起排除) — 发放 700 · 扣减 700
+== E2-bonus-account
+❌ /v2 我的两列 E2E 失败: AssertionError [ERR_ASSERTION]: R8 推广里程碑:彩金优惠 · 今日 应为 0,实际 600
+== E3-optin-prefix
+AssertionError [ERR_ASSERTION]: Missing expected rejection: 过期活动还能报名:endsAt 已过、状态仍 ACTIVE,enrollSelf 没有拒绝
+== E4-report-prefix
+✗ 下钻·锁定聚合:现金那笔只计一次(花费 = 已转真金 + 现金 = 发放额,锁定侧 0 笔) — 花费 7000 · 锁定侧 1 笔 名义 3500 已转 3500 · 现金 3500 —— 花费被算成 2 倍(占位行在锁定侧又算了一次)
+✗ 下钻·锁定趋势:现金那笔只出现在现金线上(锁定线 0) — 锁定线合计 3500 · 现金线合计 3500 —— 花费被算成 2 倍(占位行在锁定侧又算了一次)
+活动报表现金只计一次 E2E:2 条失败
+== E5-profile-prefix
+✗ ① 门槛:普通终态奖金只有 2 笔 → 奖金完成率与「奖金健康」轴都是数据不足(占位行不帮他过门槛) — 完成率 {"v":7500} · 轴 ok/53 —— 占位行被算成锁定奖金
+✗ ② 完成率 = 只按普通锁定奖金算的值(2/3 = 6666 bps) — 完成率 {"v":8000}(应为 6666) —— 占位行被算成锁定奖金
+✗ ③ 复充分母不含占位行(3/3 = 10000 bps) — 复充 {"v":6000}(应为 10000) —— 占位行被算成锁定奖金(进了复充分母)
+画像奖金指标排除现金占位行 E2E:3 条失败
