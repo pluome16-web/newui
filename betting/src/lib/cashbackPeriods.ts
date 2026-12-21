@@ -97,6 +97,48 @@ export function previousPeriodTz(
   };
 }
 
+/**
+ * `previousPeriodTz` 的**逆**:周期键 + 租户时区 → 那一期的 `{ start, end }`(`end` 排他)。
+ * 认不出的键返回 `null`,**调用方按「不在活动时间内」拒(fail-closed)**,不许兜底成某一期。
+ *
+ * 2026-12-21(X17b · PRD `2026-12-21-promo-application-window.md` §5,PO Q3a = B):申请制的
+ * 「提交审批」「审批执行」手里只有申请单上的 `periodKey`,要判「那一期的终点在不在活动时间内」
+ * 就得从键反解起止。**放在这里而不是入口各写一份键解析**:周期口径是单源(#219 的学费)。
+ *
+ * 做法:按键的前缀与日期算出**候选起点**,再让 `previousPeriodTz` 在下一期里取一次「上一期」,
+ * **必须逐字得回同一个键、同一个起点**才认 —— 于是 `D:2026-02-30`(日期被 Date.UTC 进位)、
+ * 不是周一的 `W:`、两端对不上的 `W:a~b` 一律认不出(null),而不是被悄悄算成相邻的一期。
+ * 往返单测见 `test/cashbackPeriods.test.ts`(DAILY / WEEKLY / MONTHLY × 三种偏移,含跨月 / 跨年)。
+ */
+export function periodBoundsOfKey(periodKey: string, tzOffsetMin: number): { start: Date; end: Date } | null {
+  const shift = tzOffsetMin * 60_000;
+  const ymd = (y: string, m: string, d: string) => new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)) - shift);
+  let period: 'DAILY' | 'WEEKLY' | 'MONTHLY';
+  let start: Date;
+  let nextAnchor: Date; // 落在「下一期」里的任一时刻 —— previousPeriodTz 在这里取到的上一期就是本期
+  let m: RegExpExecArray | null;
+  if ((m = /^D:(\d{4})-(\d{2})-(\d{2})$/.exec(periodKey))) {
+    period = 'DAILY';
+    start = ymd(m[1], m[2], m[3]);
+    nextAnchor = new Date(start.getTime() + 86_400_000);
+  } else if ((m = /^W:(\d{4})-(\d{2})-(\d{2})~\d{4}-\d{2}-\d{2}$/.exec(periodKey))) {
+    period = 'WEEKLY';
+    start = ymd(m[1], m[2], m[3]);
+    nextAnchor = new Date(start.getTime() + 7 * 86_400_000);
+  } else if ((m = /^M:(\d{4})-(\d{2})$/.exec(periodKey))) {
+    period = 'MONTHLY';
+    start = ymd(m[1], m[2], '1');
+    // 月长 28–31 天:月初 + 32 天必然落在下一个月里(下一个月至少 28 天)。
+    nextAnchor = new Date(start.getTime() + 32 * 86_400_000);
+  } else {
+    return null;
+  }
+  if (Number.isNaN(start.getTime())) return null;
+  const p = previousPeriodTz(period, nextAnchor, tzOffsetMin);
+  if (p.key !== periodKey || p.start.getTime() !== start.getTime()) return null;
+  return { start: p.start, end: p.end };
+}
+
 // ── 日期键一族 ────────────────────────────────────────────────────────────────
 //
 // 语义:**把时刻平移到租户本地,然后按 UTC 读出年月日** —— 平移一次,只读一次。

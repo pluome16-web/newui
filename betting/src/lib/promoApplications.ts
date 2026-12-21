@@ -6,7 +6,7 @@ import { tenantById, tenantTzOffsetMin } from './tenant';
 import { reportTzOf } from './reportTz';
 import { previousPeriodTz } from './cashbackPeriods';
 import { netLossByUser, netDepositByUser} from './cashback';
-import { parseRuleSpec, budgetRefFor, needsAccountState, riskBandBlocks, type RuleSpec } from './promoRules';
+import { parseRuleSpec, budgetRefFor, needsAccountState, riskBandBlocks, windowEnded, windowNotStarted, type RuleSpec } from './promoRules';
 import { playerContextFor, accountStateFor } from './promoPlayerContext';
 import { materializedRiskBands } from './riskProfile';
 import { capsFromLimits } from './promoCapSpec';
@@ -17,6 +17,7 @@ import { grantSweepAward } from './promoGrantCore';
 import { allowsSelfApply, applicationStaleVerdict, selfApplyBlockReason } from './promoApplicationSpec';
 import { isApplicationInFlight, type PromoApplicationStatusKey } from './promoApplicationStates';
 import { requireApproval } from './approvals';
+import { applicationWindowRefusal } from './promoApplicationExec';
 import type { PromoApplicationOrigin } from '@prisma/client';
 
 /**
@@ -166,6 +167,16 @@ export async function selfApplyQuote(a: {
   if (a.spec.trigger.kind !== 'sweep') throw new PromoApplicationError('这个活动不支持申请');
   const tz = await reportTzOf(a.tenantId);
   const { start, end, key } = previousPeriodTz(a.spec.trigger.period, a.now, tz);
+  // **时间窗闸**(X17b · PRD `2026-12-21-promo-application-window.md`,PO D-724):按**被申请的这一期**判,
+  // T = 这一期的终点 `end`,与定时结算(`promoSweepExecutor` 的 `asOf = batch.end`)逐字同一句(Q3a = B)。
+  // 判在**算钱之前**:不在窗口内就不取数、不算钱,给 0 和玩家文案(Q3d = A);`applySelf` 经这里抛出。
+  // 提交审批 / 审批执行手里只有周期键,走 `applicationWindowRefusal`(同一对函数)。
+  const outside = windowEnded(a.spec, end) ? '活动已结束,不能再申请'
+    : windowNotStarted(a.spec, end) ? '活动尚未开始,不能申请'
+      : null;
+  if (outside) {
+    return { periodKey: key, periodStart: start, periodEnd: end, basisCents: 0n, amountCents: 0n, blockReason: outside };
+  }
   // **基数按人群取**(2026-09-20,PRD `2026-09-18-deposit-sum-sweep.md` §3.6 第 5 处)。
   //
   // ⚠️ **这里原来是无条件 `netLossByUser`** —— 那在只有一个人群时是对的,
@@ -428,9 +439,17 @@ export async function submitApplicationApproval(a: {
   }
   const rule = await prisma.promoRule.findFirst({
     where: { id: row.ruleId, tenantId: a.tenantId },
-    select: { displayName: true, contentHash: true },
+    select: { displayName: true, contentHash: true, spec: true },
   });
   if (!rule) throw new PromoApplicationError('活动不存在');
+  // **时间窗闸**(X17b,PO D-724 Q1(a) = 加):这一期不在活动时间内就不送进审批闸 —— 不判的话
+  // 运营点「批准发放」照样成功,要等第二个人批了、执行时才失败,白占一次审批。申请单**不改状态**
+  // (仍 PENDING,运营可拒绝,或 7 天惰性作废兜底)。与审批执行同一份判定 `applicationWindowRefusal`。
+  const parsed = parseRuleSpec(rule.spec);
+  // 解析不了就判断不了时间窗 —— fail-closed(执行那一步同样会因解析失败停止发放)。
+  if (!parsed.ok) throw new PromoApplicationError('活动配置无法解析,不能提交审批');
+  const windowRefusal = applicationWindowRefusal(parsed.spec, row.periodKey, await reportTzOf(a.tenantId));
+  if (windowRefusal) throw new PromoApplicationError(windowRefusal);
   const user = await prisma.user.findFirst({
     where: { id: row.userId, tenantId: a.tenantId }, select: { username: true },
   });

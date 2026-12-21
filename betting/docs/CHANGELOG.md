@@ -27,6 +27,14 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
+## 2026-12-21 · 申请制活动过了结束时间不再能申请、不再批了照发 —— 按「被申请的那一期」判,与定时结算同一句(C 档 · T2 · 战役外 · X17b)
+
+- **影响**:「周期结算 + 玩家申请 + 运营审批」的活动(申请制)过了结束时间、状态仍是「生效中」时,原来报价 / 申请 / 提交审批 / 批准执行四步全部放行,批了钱就进玩家可提现余额(复现 `verify/X17/summary.md`)。现在四处都判:被申请的那一期不在活动时间内 → 玩家申请被拒(「活动已结束,不能再申请」/ 开始前「活动尚未开始,不能申请」)、运营点「批准发放」被拒(「活动已于 {结束日} 结束,这一期({周期})不在活动时间内,不发放」,单子仍待处理)、已提交的在执行时失败(申请单与审批单落「执行失败」并写原因,零发放)。窗口内的照常,金额逐分不变。PO 口径(D-724):按**被申请的那一期的终点**判,与定时结算逐字同一句;截止前提交、截止后才批的,只看那一期在不在窗口内;开始前那一侧也判;周期认不出 → 拒;不设开关;已发的不追回,在途单不做一次性处理;积木台最后一期问题不动(另开单)。
+- **做法**:`promoRules.windowNotStarted`(新,`windowEnded` 的另一半)· `cashbackPeriods.periodBoundsOfKey`(新,周期键 → 起止,`previousPeriodTz` 的逆,认不出返回 null)· `promoApplicationExec.applicationWindowRefusal`(新,提交审批与审批执行共用的判定 + 运营文案)· `selfApplyQuote` 在算钱前判 · `submitApplicationApproval` 在送审批闸前判(规则查询多取 `spec`,解析不了也拒)· `executeApprovedApplication` 在风控复查 / 发放前判(租户时区那一次读取前移,判定与发放共用一个值)· `promoSweepExecutor` 时间窗那句改调同一对函数(行为不变)。不碰账本写入、`grantSweepAward`、审批闸通用代码、页面代码、schema。
+- **合入清单六条**:① 钱会不会重复发 —— 只加拒绝,不新增写入、不碰发钱锚;执行失败走既有 `failApplication`(`status='SUBMITTED'` 条件更新)。② 换租户 —— 判定只用已按 `tenantId` 取出的活动与申请单,时区取本租户行,不新增查询。③ 运营点得到吗 —— 不新增能力;拒绝原因落在「活动审核」(报错提示 + 「说明」列)与「审批待办」(「结果说明」列 + 提交人通知)。④ 失败有信号吗 —— 四处拒绝都带原因且对人可见;定时结算因时间窗整条跳过仍不计数(PRD §10 接受,随 Q3b 那张单处理)。⑤ 字段有人读吗 —— 无新字段 / 开关。⑥ 两套并存 —— 收掉一处:「在不在活动时间内」原来只有定时结算一句字面比较,申请这条路不判;现在两条路调同一对函数、同一个时刻(那一期终点)。刻意不同的一半:玩家页下线卡片与报名接口按「此刻」判(展示面),发放面按「那一期」判(PRD §-1 Q4 已写明)。
+- **验证**:`test/promoApplicationWindow.test.ts` 去掉 `PENDING_STAGE2`(改前新基线上四条红,`verify/X17b/guard-before-red.log`),原三条 todo 改成口径真测试,另加对拍 / fail-closed / 源码守卫,共 15 条;`test/cashbackPeriods.test.ts` 加反解往返 5 条;`scripts/e2e-promo-sweep-executor.ts` 加 ⑦(真库:申请 → 提交 → 批准 · 窗口内 / 截止恰为那一期终点 / 窗口外 / 开始前 · 存量在途 · 与定时结算对拍),连跑两遍绿,夹具租户整删回查 0。证伪 F1–F4 各红在点名处。实机(betting_test · `next dev -p 3860` · 夹具 `x17bfx-`):玩家页 375 / 1440 已截止那张卡不显示、接口返回「活动已结束,不能再申请」;「活动审核」点「批准发放」被拒并提示运营文案;「审批待办」批准后执行失败,「结果说明」与申请单「说明」列都是运营文案;零发放、零分录。
+- **文件**:`src/lib/{promoRules,cashbackPeriods,promoApplications,promoApplicationExec,promoSweepExecutor}.ts` · `test/promoApplicationWindow.test.ts` · `test/cashbackPeriods.test.ts` · `scripts/e2e-promo-sweep-executor.ts` · `docs/flows.md` · `docs/knowledge-base-player.md` · 战役目录 `verify/X17b/`。
+
 ## 2026-12-21 · 旧活动页 /promotions 的截止日期改按新加坡时间,与 /v2 优惠页对得上(B 档 · T1 · 战役外小单 · X15)
 
 - **影响**:PO 答 §7 Q11 8② 选 A(D-712)。旧活动页卡片上「截止 YYYY/MM/DD」原来按 UTC 切日 —— 活动结束时刻落在新加坡时间每天 0–8 点(UTC 16:00–24:00)时,旧页比 /v2 早一天(closing-diff-P4 #5)。现在两页按同一个新加坡日期显示:例如结束于 UTC 12/22 17:30(新加坡 12/23 01:30)的活动,两页都写 12/23。卡面写法不变(只到日、不写时区),判定、布局、倒计时都没动。

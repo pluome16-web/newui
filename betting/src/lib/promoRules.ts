@@ -908,6 +908,17 @@ export function windowEnded(spec: RuleSpec, now: Date): boolean {
   return endsAt != null && endsAt < now;
 }
 
+/** 时间窗是否还没开始 —— `windowEnded` 的另一半(`startsAt > at` 即未开始,起点那一毫秒算已开始)。
+ *
+ *  2026-12-21(X17b · PRD `2026-12-21-promo-application-window.md` §3.1,PO Q1(b) = 加):
+ *  「这一期在不在活动时间内」= `!windowEnded(spec, T) && !windowNotStarted(spec, T)`,
+ *  T = 那一期的终点。定时结算(`promoSweepExecutor`)与申请这条路的四个入口共用这一对,
+ *  入口里不许再写 `startsAt` / `endsAt` 字面比较(`test/promoApplicationWindow.test.ts` 源码守卫)。 */
+export function windowNotStarted(spec: RuleSpec, at: Date): boolean {
+  const startsAt = spec.window.startsAt ? new Date(spec.window.startsAt) : null;
+  return startsAt != null && startsAt > at;
+}
+
 // ── 预算引用解析:两个引擎的**唯一**入口(2c C1 / plan §12 P0-2)────────────
 /** spec 声明的预算档 → 可交给 rewardBudget 的具体 BudgetRef。
  *
