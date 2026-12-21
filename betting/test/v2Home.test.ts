@@ -29,12 +29,12 @@ function renderHomePage(member: V2Member): string {
   const router = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} };
   return renderToStaticMarkup(
     createElement(AppRouterContext.Provider, { value: router as never },
-      createElement(V2SurfacesProvider, { member, wide: null, children: createElement(HomePage, { banners: [] }) })),
+      createElement(V2SurfacesProvider, { member, wide: null, children: createElement(HomePage, { banners: [], notice: null }) })),
   );
 }
 
 const mobile = (p: Partial<HomeMobileProps> = {}) => renderToStaticMarkup(createElement(HomeMobile, {
-  member: null, banners: [], awards: { kind: 'loading' }, awardsPaused: false, unread: 0, ...p,
+  member: null, banners: [], awards: { kind: 'loading' }, awardsPaused: false, unread: 0, notice: null, ...p,
 }));
 
 /** 金额带小数分位与千分位:直接拼 `$` + 小数串得 `$12345.6`,`formatUsd` 得 `$12,345.60` —— 两者必然不同。 */
@@ -130,13 +130,13 @@ test('宽屏登录背后的首页:只在外壳判定宽屏时渲染(手机 / 未
 test('占位页没了:/v2 首页不再是那行 8px 的「新版玩家前端」', () => {
   const src = readFileSync('src/app/v2/page.tsx', 'utf8');
   assert.ok(!src.includes('新版玩家前端</h1>'), '占位页还在');
-  assert.match(src, /return <HomePage banners=\{slides\} \/>;/);
+  assert.match(src, /return <HomePage banners=\{slides\} notice=\{notice\} \/>;/);
 });
 
 // ── 横幅 ───────────────────────────────────────────────────────────────────
 
-test('横幅:一张都没有 → 整块不渲染(旧首页同样做法),公告条照旧', () => {
-  const html = mobile();
+test('横幅:一张都没有 → 整块不渲染(旧首页同样做法),公告条照旧(已登录且有公告时,T09a)', () => {
+  const html = mobile({ member: MEMBER, notice: { id: 'n1', title: 't', body: 'b' } });
   assert.ok(!html.includes('promo-banner'), '没有横幅却渲染了轮播框');
   assert.match(html, /data-action="info\/公告"/);
 });
@@ -358,22 +358,58 @@ test('格式化口径只有一份:首页文件不自己拼 $', () => {
   assert.equal(formatUsd('12345.6'), '$12,345.60');
 });
 
-test('字号下限:设计稿里渲染不到 12px 的三处(口号 / 未读数 / 宽屏下载卡小字)由首页样式抬到 12px', () => {
+test('字号下限:设计稿里渲染不到 12px 的两处(未读数 / 宽屏下载卡小字)由首页样式抬到 12px(口号那条随口号删除,T09a)', () => {
   const css = readFileSync('src/components/v2/pages/home/home.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = css.split('\n').map((l) => l.trim()).filter(Boolean);
   assert.deepEqual(rules, [
-    '.w2 .home-board .f13>.f14{font-size:24px}',
     '.w2 .home-board .unread-badge .f138{font-size:24px}',
     '.w2 .awards .f46{display:flex;align-items:center;justify-content:center;padding:0 12px;background-color:#fff}',
     '.w2 .awards .f46>.f48{width:100%;min-width:0;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.w2 .awards>.f48{display:flex;align-items:center;justify-content:center;width:100%;min-height:237.5px;min-width:0;font-size:28px;white-space:nowrap}',
     '.w2 .pc-feature-rail .pc-download small{font-size:max(12px,3.57cqw)}',
-  ], 'home.css 只许有这几条规则(三处字号下限 + 获奖卡游戏名 + 获奖空态)');
+  ], 'home.css 只许有这几条规则(两处字号下限 + 获奖卡游戏名 + 获奖空态)');
   assert.match(readFileSync('src/app/v2/page.tsx', 'utf8'), /^import '@\/components\/v2\/pages\/home\/home\.css';$/m, 'home.css 没被首页引入');
   // 三处元素的结构还在(规则对得上元素)
   const html = mobile({ member: MEMBER, unread: 2 });
-  assert.match(html, /<div class="f13"><p class="f14">小梦想 大乐透<\/p><\/div>/);
+  assert.ok(!html.includes('class="f13"'), '顶栏口号(设计稿那家的品牌)又渲染了');
   assert.match(html, /<div class="f136 unread-badge">[\s\S]*?<p class="f138"[^>]*>2<\/p>/);
   const wide = renderToStaticMarkup(createElement(HomeWide, { banners: [], awards: { kind: 'loading' } }));
   assert.match(wide, /<div class="pc-feature-rail">[\s\S]*?<button type="button" class="pc-download"[^>]*><strong>APP下载<\/strong><small>/);
+});
+
+// ── 公告条(T09a,走查第 10 条:原来写死「欢迎光临W国际……」)──────────────────────
+
+const NOTICE = { id: 'ann-t09a', title: '春节充值活动', body: '活动期间首充加赠 10%' };
+
+test('公告条:已登录且有公告 → 画本租户这一条(标题 + 正文);没有公告 → 整条不渲染;访客恒不渲染', () => {
+  const on = mobile({ member: MEMBER, notice: NOTICE });
+  assert.match(on, /<div class="f27" data-action="info\/公告" role="button" tabindex="0" aria-label="公告:春节充值活动">[\s\S]*?<p class="f31"[^>]*><b>春节充值活动<\/b> 活动期间首充加赠 10%<\/p>/);
+  assert.ok(!mobile({ member: MEMBER, notice: null }).includes('class="f27"'), '没有公告还画了公告条');
+  assert.ok(!mobile({ member: null, notice: null }).includes('class="f27"'), '访客画了公告条');
+  assert.ok(!renderHomePage(null).includes('class="f27"'), '首页(访客)画了公告条');
+});
+
+test('公告取数:谁看得到 —— 未登录 / 别的租户的会话 / 域名对不上任何租户 一律 null,且不查库', async () => {
+  const { loadHomeNotice } = await import('../src/lib/homePage');
+  const tenant = { id: 'tenant-a' } as Parameters<typeof loadHomeNotice>[0]['tenant'];
+  assert.equal(await loadHomeNotice({ tenant, user: null }), null, '访客拿到了公告');
+  assert.equal(await loadHomeNotice({ tenant, user: { id: 'u1', tenantId: 'tenant-b' } }), null, '别的租户的会话拿到了本站公告');
+  assert.equal(await loadHomeNotice({ tenant: null, user: { id: 'u1', tenantId: 'tenant-a' } }), null, '没有租户时拿到了公告');
+});
+
+test('公告同一口径:/v2 的 loadHomeNotice 与旧首页 loadHomePage 的「公告」块同一个来源、同一个可见范围、同一个 block 名', () => {
+  const home = code(readFileSync('src/lib/homePage.ts', 'utf8'));
+  // 旧首页那一块(本单不改它的函数体):已登录才取,listPublishedAnnouncements 第一条
+  assert.match(home, /user \? block\('公告', async \(\) => \(await listPublishedAnnouncements\(tenant\.id\)\)\[0\] \?\? null, null\)/, '旧首页「公告」块的取法变了 —— 两处要一起改');
+  const fn = home.slice(home.indexOf('export async function loadHomeNotice'));
+  assert.ok(fn.length > 0 && fn.includes('loadHomeNotice'), 'loadHomeNotice 不在 homePage.ts');
+  assert.match(fn, /if \(!tenant \|\| !user \|\| user\.tenantId !== tenant\.id\) return null;/, '/v2 公告没按「已登录 + 本域名租户」把门');
+  assert.match(fn, /return block\('公告', async \(\) => \{\s*const n = \(await listPublishedAnnouncements\(tenant\.id, 1\)\)\[0\];/, '/v2 公告不是同一个来源 / 没包 block()');
+  const page = code(readFileSync('src/app/v2/page.tsx', 'utf8'));
+  assert.match(page, /const notice = await loadV2HomeNotice\(\);\s+return <HomePage banners=\{slides\} notice=\{notice\} \/>;/, '首页没把公告传下去');
+  const helper = code(readFileSync('src/components/v2/pages/home/homeNotice.ts', 'utf8'));
+  assert.match(helper, /const \[user, tenant\] = await Promise\.all\(\[getCurrentUser\(\), resolveTenant\(\)\]\);\s+return loadHomeNotice\(\{ tenant, user \}\);/, '会话 / 租户不是只信服务端');
+  for (const f of repoFiles(/^src\/components\/v2\/.*\.tsx?$/)) {
+    if (/^'use client'/.test(readFileSync(f, 'utf8'))) assert.ok(!/homeNotice'/.test(readFileSync(f, 'utf8')), `${f} 是客户端组件却引了 homeNotice`);
+  }
 });

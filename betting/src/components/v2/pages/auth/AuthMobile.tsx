@@ -4,6 +4,7 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { useV2Action } from '@/components/v2/common/V2Surfaces';
 import type { AuthTextField, AuthUi } from './V2AuthView';
 import { V2_AUTH_TEXT, V2_USERNAME_MAX } from './authFlow';
+import { V2Logo } from '@/components/v2/common/V2Brand';
 
 /**
  * 手机画面:设计稿 `templates/view-login.html` · `view-filled.html` · `view-error.html` · `view-register.html`,渲染在 `#stage`。
@@ -26,8 +27,6 @@ const BOARD_STYLE: CSSProperties = {
   display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
   minHeight: 'calc(var(--design-height) - 124px)', height: 'auto', paddingBottom: 0,
 };
-// 标志旁的标语:设计稿 17.687 设计像素(375 宽渲染 8.8px)低于 12px 下限 → 写 24(渲染 12px);放大后向右伸出,不压标志图。
-const SLOGAN_STYLE: CSSProperties = { fontSize: 24, right: 'auto' };
 const ERROR_STYLE: CSSProperties = {
   top: 'auto', bottom: 'calc(min(453px, var(--design-height) * .4) - 124px)', left: '50%', transform: 'translateX(-50%)',
   maxWidth: 'calc(100% - 64px)', zIndex: 3, pointerEvents: 'none',
@@ -112,15 +111,8 @@ function Heading() {
     <>
       <div className="f165 grabber" />
       <div className="f166 auth-heading">
-        <div className="f10">
-          <div className="f11"><img alt="W国际" className="f12" src={asset('910b0.webp')} draggable={false} decoding="async" /></div>
-          <div className="f167" style={SLOGAN_STYLE}><p className="f14">小梦想 大乐透</p></div>
-          <div className="f168">
-            <div className="f16"><p className="f14">博千万</p></div>
-            <div className="f17"><p className="f14">2U</p></div>
-          </div>
-          <div className="f18"><div className="f19"><div className="f20"><div className="f21"><img alt="" className="f22" src={asset('897d1.svg')} draggable={false} decoding="async" /></div></div></div></div>
-        </div>
+        {/* 本租户 logo / 品牌名(T09a;设计稿这里是那家站点的 logo + 口号,不搬) */}
+        <V2Logo className="f10" />
         <div className="f169" data-action="close-auth" role="button" tabIndex={0} aria-label="关闭">
           <div className="f170"><div className="f171"><div className="f172"><img alt="" className="f22" src={asset('cbfc9.svg')} draggable={false} decoding="async" /></div></div></div>
         </div>

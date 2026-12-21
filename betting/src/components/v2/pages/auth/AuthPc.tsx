@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { AuthTextField, AuthUi } from './V2AuthView';
 import { V2_AUTH_TEXT, V2_USERNAME_MAX } from './authFlow';
+import { V2Logo } from '@/components/v2/common/V2Brand';
 
 /**
  * 宽屏画面:照设计稿 `pc-h5.html` 演示脚本 `pcAuth()` 拼的 `.pc-dialog`(宽屏没有模板),由 `V2AuthLayer` 渲染进 `#auth-layer`。
@@ -53,7 +54,7 @@ export default function AuthPc({ ui, onEnter }: { ui: AuthUi; onEnter: (e: Keybo
       <button type="button" data-action="close-auth" className="auth-shade" aria-label="关闭弹窗" />
       <section ref={sheet} tabIndex={-1} className="auth-sheet pc-dialog" role="dialog" aria-modal="true" aria-label={login ? '登录' : '注册'}>
         <div className="pc-dialog-head">
-          <img draggable={false} className="" src={asset('logo.webp')} alt="W国际" />
+          <V2Logo />
           <button type="button" aria-label="关闭" data-action="close-auth">×</button>
         </div>
         <img draggable={false} className="pc-dialog-banner" src={asset('9c0ea.webp')} alt="街机捕鱼" />

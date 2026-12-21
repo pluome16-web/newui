@@ -27,6 +27,15 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
+## 2026-12-21 · 新版玩家前端 /v2:logo 与首页公告条换成本租户的(B 档 · 页面 + 读租户配置 · T09a)
+
+- **影响**:**每个租户打开 /v2 看到的是自己的品牌,不再是设计稿那家站点的。** 此前 /v2 四处 logo 位(宽屏顶栏、宽屏登录弹窗头、手机首页顶栏、手机登录卡头)写死设计稿那家的 logo 素材(「W.CC 小梦想 大乐透 2U博千万」,`alt="W国际"`),首页公告条写死「欢迎光临W国际……」,所有租户的玩家都看到同一家。现在:配了宽版 logo 显示宽版;只配方版显示方版 + 品牌名;都没配显示品牌名文字;`#app` 的无障碍名称也是本租户品牌名。公告条显示本租户最新一条已发布公告(置顶优先),**只给已登录玩家**,访客或没有公告时整条不显示 —— 与旧首页同一个来源、同一个可见范围。宽屏首页设计稿没有公告位,不加。不动钱。
+- **做法**:品牌在 /v2 服务端布局按域名取(`tenantBrandName` / `tenantLogoUrls`,与旧站根布局同一取法),经新的 `V2BrandProvider` 往下传,四处 logo 位都用同一个 `V2Logo` 画(`src/components/v2/common/V2Brand.tsx`;样式在 `shell.css`,颜色用设计稿根上的 `--teal`)。公告:`src/lib/homePage.ts` 新增导出 `loadHomeNotice`(`listPublishedAnnouncements` 第一条、已登录且会话租户 = 域名租户才取、包在同名 `block('公告')` 里),首页服务端经 `homeNotice.ts` 取后传给手机首页。设计稿口号随之不再渲染,`home.css` 里给口号抬字号的那条规则删除。
+- **两套并存(合入清单第 6 条)**:公告的取法现在有两处 —— 旧首页 `loadHomePage` 里内联的「公告」块与 `/v2` 用的 `loadHomeNotice`。**共用的口径**:同一个读函数、第一条、只给已登录玩家;**刻意不同**:`loadHomeNotice` 多比一次会话租户与域名租户(/v2 外壳同一判据),且只取 1 行;**收敛条件**:下一次允许改 `loadHomePage` 函数体时让它改调 `loadHomeNotice`(本单任务卡只许新增导出)。在那之前 `test/v2Home.test.ts`「公告同一口径」钉着两处取法。
+- **验证**:新守卫 `test/v2BrandLeak.test.ts`(/v2 源码与样式的字符串字面量 / JSX 文本里不许出现 `W国际`、`w.cc / w.co`、`小梦想`、`博千万`、`2U`、`logo.webp`、`910b0.webp`,注释豁免;扫描面前置断言)修前先跑红、点名 `PcFrame` / `AuthPc` / `AuthMobile` / `HomeMobile` / `V2Shell`;证伪 F1(logo 改回写死)/ F2(公告条改回写死)各红并点名那个文件。实机两租户(配 logo + 有公告 / 都没配)× 375 / 1440 × 访客 / 已登录 截图在 `docs/campaigns/2026-12-19-new-ui-v2/verify/T09a/`。
+- **未做 / 留给 PO**:图片素材里的他牌标志不改(本单只管代码):大厅视讯轮播 `livebanner.webp` 印着 W.CC 标(走查第 14 条,PO 已定的素材);APP 下载卡的吉祥物 `f55e8.webp` 头上、胸前、手机与筹码上是同一家的方块标志;设计稿 logo 本体 `logo.webp` / `910b0.webp` 仍在素材目录(已无引用,`test/v2Assets.test.ts` 把 `logo.webp` 当「目录没塌」的代表性素材,删要连那条一起改)。新版公告条没有旧首页那颗「关闭」按钮(设计稿没有)。
+- **文件**:`src/app/v2/layout.tsx` · `src/app/v2/page.tsx` · `src/components/v2/common/V2Brand.tsx`(新)· `src/components/v2/shell/{V2Shell,PcFrame}.tsx` · `src/components/v2/shell/shell.css` · `src/components/v2/pages/auth/{AuthPc,AuthMobile}.tsx` · `src/components/v2/pages/home/{HomeMobile,HomePage}.tsx` · `src/components/v2/pages/home/homeNotice.ts`(新)· `src/components/v2/pages/home/home.css` · `src/lib/homePage.ts`(只新增导出)· `test/v2BrandLeak.test.ts`(新)· `test/v2Home.test.ts` · `closing-diff-P1.md` 第 11 条 / `closing-diff-P2.md` 第 15 条勘误 + 第 19、20 条。
+
 ## 2026-12-20 · 活动数据下钻 / 活动 ROI:周期结算发出的现金只计一次(B 档 / 服务 · 后台报表 · X2)
 
 - **影响**:**报表里周期结算现金类活动(亏损返现、救援金、累计存款阶梯的现金档)的花费会变小,回到实际值。** 此前同一笔现金在「活动数据」下钻与「活动 ROI」里锁定侧、现金侧各记一次:一笔 $35 的现金返现,这条活动显示「名义发放 $35 · 实际成本 $35 · 现金发放 $35」,按「实际成本 + 现金」算的花费是 $70、排序也按 $70。修后锁定侧为 0、只剩现金 $35;ROI 概览的「名义发放」「实际成本」「发放笔数 / 已完成」与「每日奖金发放」趋势同步变小。不动钱、不动玩家页。

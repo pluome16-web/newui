@@ -1,8 +1,9 @@
 import { requirePlayerUiV2 } from './gate';
 import V2Shell from '@/components/v2/shell/V2Shell';
 import type { V2Member } from '@/components/v2/common/V2Surfaces';
+import type { V2Brand } from '@/components/v2/common/V2Brand';
 import { getCurrentUser } from '@/lib/auth';
-import { resolveTenant } from '@/lib/tenant';
+import { resolveTenant, tenantBrandName, tenantLogoUrls } from '@/lib/tenant';
 import { getUserBalance } from '@/lib/ledger';
 import { ACCOUNT_CURRENCY, formatUsdCents } from '@/lib/money';
 
@@ -26,8 +27,18 @@ async function currentMember(): Promise<V2Member> {
   return { username: user.username, balance };
 }
 
+/**
+ * 本租户品牌(T09a):品牌名与两张 logo 与旧站根布局 / 顶栏同一取法(`tenantBrandName` / `tenantLogoUrls`),
+ * 租户只认 Host。外壳的四处 logo 位按 `V2Logo` 的规则选图,没配 logo 显示品牌名文字。
+ */
+async function currentBrand(): Promise<V2Brand> {
+  const tenant = await resolveTenant();
+  const { wide, mark } = tenantLogoUrls(tenant);
+  return { name: tenantBrandName(tenant), wide, mark };
+}
+
 export default async function PlayerUiV2Layout({ children }: { children: React.ReactNode }) {
   await requirePlayerUiV2();
-  const member = await currentMember();
-  return <V2Shell member={member}>{children}</V2Shell>;
+  const [member, brand] = await Promise.all([currentMember(), currentBrand()]);
+  return <V2Shell member={member} brand={brand}>{children}</V2Shell>;
 }

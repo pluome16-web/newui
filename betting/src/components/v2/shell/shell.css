@@ -74,3 +74,16 @@
 /* 字号下限(frontend-aurora:玩家可见文字最小 12px)。设计稿 `.pc-promo span` 是 4.51cqw,随侧栏列宽(clamp 225–310px)
    落在 10.1–14.0px;1440 宽(列 252px)渲染 11.37px、1024 宽 10.1px。兜到 12px,列宽 ≥266px(视口 ≥1520)时与设计稿一致。 */
 .w2 .pc-promo span{font-size:max(12px,4.51cqw)}
+
+/* ── 本租户 logo / 品牌名(T09a,走查第 10 条)──
+   组件 `V2Logo`(common/V2Brand.tsx)在四处 logo 位画:宽版 logo · 方版 + 品牌名 · 只有品牌名。盒子大小沿用设计稿 logo 的位置:
+   宽屏顶栏 `.pc-logo` 宽同设计稿(w2.css `.pc-logo img` 的 clamp)、高按设计稿 logo 319×65 的比例折算;宽屏登录弹窗头 159×32;
+   手机两处是设计稿的 `.f10`(318.889×64.444 设计像素,整页 0.5 缩放后 160×32)。租户的图等比放进盒子、靠左,不拉伸。
+   品牌名文字用设计稿顶栏口号的字体与设计稿主色 `--teal`(.w2 根上声明的设计变量),不写裸色值;长名一行省略号截断。 */
+.w2 .w2-brand{display:flex;align-items:center;gap:.25em;min-width:0;overflow:hidden}
+.w2 .w2-brand>.w2-brand-img{width:auto;max-width:100%;height:100%;object-fit:contain;object-position:left center}
+.w2 .w2-brand>.w2-brand-mark{width:auto;height:100%;aspect-ratio:1/1;flex:none;object-fit:contain}
+.w2 .w2-brand-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Alimama ShuHeiTi,PingFang SC,Microsoft YaHei,sans-serif;font-weight:700;line-height:1.2;color:var(--teal)}
+.w2 .pc-logo .w2-brand{width:clamp(186px,18.515625cqw,237px);height:clamp(37.9px,3.7727cqw,48.3px);font-size:26px}
+.w2 .pc-dialog-head .w2-brand{width:159px;height:32px;font-size:22px}
+.w2 .f10.w2-brand{font-size:40px}
