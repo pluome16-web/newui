@@ -1,0 +1,11 @@
+X5 指挥官核验(协议 §8.3 · T1 · 只读分诊单)· 2026-12-21
+分支 cmdr/X5 = ca961fd,基点 dd0bf03(merge-base 校验:是祖先);触碰面 1 个文件(verify/X5/triage.md),入库 .log 0。
+合并树 docs:check EXIT=0(124 模型 / 253 路由 / 631 lib)。不改代码,未跑 npm test(卡 §4 明写)。
+一次性库:子代理回报删后 pg_database 只剩 betting / betting_test / postgres / template0 / template1;指挥官另行回查,同上。
+物证抽查(指挥官独立读源码,不信自述):
+ 1) 环境类 5 条:src/lib/networks.ts:156 —— NODE_ENV=production 且 ALLOW_TESTNET_DEPOSITS 不为 '1' 时测试网不准入;本机 .env 无该键(grep 计数 0)。与「next start 实例 = production」一致。
+ 2) #4 #8 整期冲正已下线:docs/changelog/2026-09-21--09-28.md:1046 原文「三个后台能力整体下线……③ 六合彩整期结算后的『冲正』纠错按钮」。
+ 3) #1 兄弟路径:被扫入口确经 vipXpDelta(wallet.ts:394 / :579 的调用形态),与 regression-b1 初判「疑似守卫误报」一致;子代理窗口 3→4 行的区分实验(原文绿 / 篡改红)记在 triage §1。
+未复跑:三条在一次性库上的复跑(卡 §7 要求的抽 3 条复跑)指挥官未做 —— 只做了静态核对;理由:分诊单不改代码,结论不进合并树行为,修单派出时各自会实跑。此为验收降级,如实记录。
+自曝(子代理):build:verify 在软链 node_modules 的 worktree 里按 standalone 产物往 worktree 根外写了 336K 游离目录,已删(指挥官 ls 回查只剩 .git / betting)。→ 教训进 L 台账:允许 build:verify 的派单要写明。
+结论:合入。11 条既有红 0 条产品缺陷、0 条碰钱;6 张建议修单是否派属范围决定,转 PO(§7 Q9)。
