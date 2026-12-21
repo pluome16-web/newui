@@ -52,6 +52,7 @@ export const TEST_ONLY_DB_SCRIPTS: readonly string[] = [
   'e2e-acquisition.ts',
   'e2e-user-scoring.ts',
   'e2e-admin-adjust.ts',
+  'e2e-admin-bonus-list-placeholder.ts',
   'e2e-admin-list-paging.ts',
   'e2e-admin-bulk-status.ts',
   'e2e-admin-promo-rules.ts',
@@ -462,6 +463,7 @@ export const CLEANUP_TRACKED: readonly { file: string; why: string }[] = [
   { file: 'e2e-stuck-anchor-proof.ts', why: '每跑一次建一个 `stuck-anchor-<ts>` 租户(玩家、一个充值地址、一张 CONFIRMING 充值单、一张 QUEUED 与一张 SENT 提现单);租户一建出来就 `trackTenant`,本地 RPC 桩的关闭也登记在同一个出口,正常跑完与中途抛错都由 `runE2E` 清(2026-09-26 战役「对账优化」T27 新建时直接接上)。' },
   { file: 'e2e-cashback-single-deduct.ts', why: '每跑一次建一个 `e2e-cb1-<ts>` 租户(五个玩家、自研局、两条 SWEEP 规则与规则档预算、经 `runSweepExecutorForTenant` 发出的 RewardGrant / BonusGrant / 出款义务 / 账本分录,以及手造的边界奖金行);租户一建出来就 `trackTenant`,正常跑完与中途抛错都由 `runE2E` 清,另登记一条最后跑的回查(按 DMMF 数该租户名下残留行)(2026-12-19 X1b 亏损返现只扣一次新建时直接接上)。' },
   { file: 'e2e-promo-report-single-count.ts', why: '每跑一次建一个 `e2e-x2-<ts>` 租户与一个 `-other` 租户(一个玩家、自研局、两条 SWEEP 规则与规则档预算、经 `runSweepExecutorForTenant` 发出的 RewardGrant / BonusGrant / 出款义务 / 账本分录,以及手造的两行对照奖金);两个租户一建出来就 `trackTenant`,正常跑完与中途抛错都由 `runE2E` 清,另登记一条最后跑的回查(按 DMMF 数两租户名下残留行)(2026-12-20 X2 活动报表现金只计一次新建时直接接上)。' },
+  { file: 'e2e-admin-bonus-list-placeholder.ts', why: '每跑一次建一个 `e2e-x4-<ts>` 租户与 `-other`、`-tt` 两个租户(三名后台操作员与角色 / 会话、一个玩家、自研局、两条 SWEEP 规则与规则档预算、经 `runSweepExecutorForTenant` 发出的 RewardGrant / BonusGrant / 出款义务 / 账本分录、手造的两行对照奖金,以及真值表的六行奖金与一条规则);三个租户一建出来就 `trackTenant`,正常跑完与中途抛错都由 `runE2E` 清,另登记一条最后跑的回查(按 DMMF 数三租户名下残留行 + 按前缀数操作员)(2026-12-21 X4 后台奖金逐笔记录排除占位行新建时直接接上)。' },
 ];
 
 /**

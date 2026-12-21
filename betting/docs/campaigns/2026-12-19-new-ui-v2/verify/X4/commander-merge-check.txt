@@ -1,0 +1,9 @@
+X4 指挥官核验(协议 §8.3 · T1)· 2026-12-21
+分支 cmdr/X4 = ea4b6f1,基点 3f30371(是祖先);触碰面与卡 §5 一致(dbScriptScopes 加 2 行而非 1 行:守卫要求两张表都登,同 X2 先例,接受);入库 .log 0;tsconfig 未入库。
+读 diff:promoGrantSql.ts 新增 LOCKED_GRANT_WHERE(三支与 LOCKED_GRANT_ROWS 一一对应,注释写明口径源 / 为何两份 / 靠真值表保持一致);route.ts:100 where 并上 AND:[LOCKED_GRANT_WHERE],列表 / 总数 / 搜索共用;核过 where 里此前无 AND 键(tenantFilter={tenantId} · statusWhere={status}),不会被覆盖。
+合并树(主树 add7f50 = T09d 合入后 + X4):typecheck EXIT=0 · npm test # tests 9732(9721+11)# fail 2,not ok 与已知 17 条逐条相同 · docs:check EXIT=0。
+新 E2E 在合并树上跑(指挥官起 next dev :3711,NEXT_DIST_DIR=.next-mx4,betting_test):两遍 EXIT=0,各 15 条 ✓,夹具回查残留 0;跑完实例已停、端口空、.next-mx4 已删、tsconfig 字节级恢复 cmp 一致。
+指挥官证伪(与子代理 F1–F3 不同,模拟 Q8 被否的 B 方案「只改抽屉」):where 改成仅带 ruleId 时才并入片段 → 只红「② 独立页占位行不在列表里」与「④′ 按现金档规则名搜」,① ①′ 仍绿;恢复 cmp 一致。
+看图:before-drawer 列出 1 条 $35 占位行,after-drawer 0 条(与上方总览、脚注一致);after-standalone 3 行,旧 Campaign 时代「亏损返现 $9」照常列出。后台实机三项(子代理读数):列宽表头不折行、table 1110px = sumColumnWidths 且 900 窄窗可横滚、行高 65 不变。
+留项:按 id 取单 / 作废未改(卡定;作废占位行会被状态闸拒 400 并留痕,不动钱 —— readers.md §3);新 E2E 未经聚合器跑(worktree 不许 build),下次全量回归覆盖。
+结论:合入。

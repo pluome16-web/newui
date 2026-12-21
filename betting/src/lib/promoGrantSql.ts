@@ -63,6 +63,29 @@ export const LOCKED_GRANT_AGG = Prisma.sql`
  */
 export const LOCKED_GRANT_ROWS = Prisma.sql`(g."sourceType" IS NULL OR g."sourceType" <> 'cashback' OR g."ruleId" IS NULL)`;
 
+/**
+ * `LOCKED_GRANT_ROWS` 的 **Prisma 查询构造器写法** —— 同一条判别的第二种写法,不是第二条口径。
+ * 消费方:后台逐笔记录 `src/app/api/admin/bonus-grants/route.ts`(活动数据下钻抽屉 + 独立「奖金发放记录」页,
+ * X4 / PO D-693 Q5 A · D-696 Q8 A)。并进去要写 `AND: [LOCKED_GRANT_WHERE]` —— 直接展开会和搜索的 `OR` 撞键。
+ *
+ * ── 两套并存(合入清单第 6 条)──────────────────────────────────────────────────
+ * · **口径源是上面的 `LOCKED_GRANT_ROWS`**(判别与三个分支的理由都写在那里,先有、报表在用);本片段逐支照抄。
+ * · **为什么不能只留一份**:报表是带别名 `g` 的原生 SQL 聚合(Prisma 查询构造器表达不了 FILTER / 分组),
+ *   逐笔列表走 `findMany` + `count` + 分页(拼原生 SQL 等于把搜索 / 状态 / 分页整套重写一遍)。
+ *   两边各自需要自己那种形状,硬统一只会让其中一边变成手拼字符串。
+ * · **靠什么保持一致**:`scripts/e2e-admin-bonus-list-placeholder.ts` 的「真值表」段 ——
+ *   `sourceType` ∈ {null, 'cashback', 'deposit'} × `ruleId` ∈ {null, 非空} 六行在 betting_test 各造一行,
+ *   两种写法选出的行集合必须相同;外加 `test/adminBonusListPlaceholder.test.ts` 钉三个分支都在、路由真的用了它。
+ *   改其中一份判别而不改另一份,真值表当场红。
+ *
+ * 三支与 SQL 一一对应:`{ sourceType: null }` ↔ `IS NULL`(Prisma 的 `not: 'cashback'` 与 SQL `<>` 一样对空值不成立,
+ * 少这一支会把 sourceType 为空的真锁定奖金排掉)· `{ sourceType: { not: 'cashback' } }` ↔ `<> 'cashback'` ·
+ * `{ ruleId: null }` ↔ `ruleId IS NULL`(旧 Campaign 时代没有 ruleId 的 cashback 行照常列出,不补存量)。
+ */
+export const LOCKED_GRANT_WHERE = {
+  OR: [{ sourceType: null }, { sourceType: { not: 'cashback' } }, { ruleId: null }],
+} satisfies Prisma.BonusGrantWhereInput;
+
 /** 锁定奖金聚合的行形状(两个消费方共用,免得各自声明一份而字段名对不上)。 */
 export interface LockedAggRow {
   grants: number;

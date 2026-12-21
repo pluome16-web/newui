@@ -1,0 +1,75 @@
+# X4 物证摘录(指挥官按 L-221 从子代理 verify/X4/*.log 摘每份末 4 行;.log 不入库)
+
+== F1-falsify.log
+后台奖金逐笔记录排除占位行 E2E:3 条失败
+
+回查:租户 e2e-x4-1797849665385-981868(3 个)残留 0 张表有行、租户行 0 条、操作员 0 个
+EXIT=1
+
+== F2-falsify.log
+后台奖金逐笔记录排除占位行 E2E:3 条失败
+
+回查:租户 e2e-x4-1797849674578-897443(3 个)残留 0 张表有行、租户行 0 条、操作员 0 个
+EXIT=1
+
+== F3-falsify.log
+后台奖金逐笔记录排除占位行 E2E:3 条失败
+
+回查:租户 e2e-x4-1797849683492-424591(3 个)残留 0 张表有行、租户行 0 条、操作员 0 个
+EXIT=1
+
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+
+== e2e-fixed-run1.log
+后台奖金逐笔记录排除占位行 E2E:全部通过
+
+回查:租户 e2e-x4-1797849619765-375778(3 个)残留 0 张表有行、租户行 0 条、操作员 0 个
+EXIT=0
+
+== e2e-fixed-run2.log
+后台奖金逐笔记录排除占位行 E2E:全部通过
+
+回查:租户 e2e-x4-1797849623633-185694(3 个)残留 0 张表有行、租户行 0 条、操作员 0 个
+EXIT=0
+
+== e2e-prefix.log
+后台奖金逐笔记录排除占位行 E2E:3 条失败
+
+回查:租户 e2e-x4-1797849588511-35837(3 个)残留 0 张表有行、租户行 0 条、操作员 0 个
+EXIT=1
+
+== fixture-check.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== fixture-down.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== npm-test.log
+# skipped 2
+# todo 15
+# duration_ms 162815.624931
+EXIT=1
+
+== shots-after.log
+  "Warning: [antd: Card] `bodyStyle` is deprecated. Please use `styles.body` instead."
+ ]
+}
+EXIT=0
+
+== shots-before.log
+  "Warning: [antd: Card] `bodyStyle` is deprecated. Please use `styles.body` instead."
+ ]
+}
+EXIT=0
+
+== typecheck.log
+[重活闸] 「typecheck」排队中:前面是「单测」(T09d/betting,pid 31022,已跑 130s)。已等 62s,最长等 420s。
+[重活闸] 「typecheck」排队中:前面是「单测」(T09d/betting,pid 31022,已跑 162s)。已等 94s,最长等 420s。
+[重活闸] 等了 110s,轮到「typecheck」开跑。
+EXIT=0
