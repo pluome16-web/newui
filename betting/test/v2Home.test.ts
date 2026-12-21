@@ -389,12 +389,20 @@ test('公告条:已登录且有公告 → 画本租户这一条(标题 + 正文)
   assert.ok(!renderHomePage(null).includes('class="f27"'), '首页(访客)画了公告条');
 });
 
-test('公告取数:谁看得到 —— 未登录 / 别的租户的会话 / 域名对不上任何租户 一律 null,且不查库', async () => {
+test('公告取数:谁看得到 —— 未登录 / 别的租户的会话 / 域名对不上任何租户 一律 null,且没去查;本租户已登录才查到', async () => {
   const { loadHomeNotice } = await import('../src/lib/homePage');
   const tenant = { id: 'tenant-a' } as Parameters<typeof loadHomeNotice>[0]['tenant'];
-  assert.equal(await loadHomeNotice({ tenant, user: null }), null, '访客拿到了公告');
-  assert.equal(await loadHomeNotice({ tenant, user: { id: 'u1', tenantId: 'tenant-b' } }), null, '别的租户的会话拿到了本站公告');
-  assert.equal(await loadHomeNotice({ tenant: null, user: { id: 'u1', tenantId: 'tenant-a' } }), null, '没有租户时拿到了公告');
+  // 桩**一定有公告**:门一旦漏开,下面三条就拿到它而变红(勘误:原版本用真库、tenant-a 下本来就没有公告,
+  // 门拆了也是 null —— 分不出「被挡住」与「查了没有」,指挥官证伪拆掉租户比对后它照绿)。
+  const calls: Array<[string, number]> = [];
+  const read = async (tenantId: string, limit: number) => { calls.push([tenantId, limit]); return [{ id: 'ann-1', title: '本站公告', body: '正文' }]; };
+  assert.equal(await loadHomeNotice({ tenant, user: null }, read), null, '访客拿到了公告');
+  assert.equal(await loadHomeNotice({ tenant, user: { id: 'u1', tenantId: 'tenant-b' } }, read), null, '别的租户的会话拿到了本站公告');
+  assert.equal(await loadHomeNotice({ tenant: null, user: { id: 'u1', tenantId: 'tenant-a' } }, read), null, '没有租户时拿到了公告');
+  assert.deepEqual(calls, [], '被挡住的三种情形里仍去查了公告');
+  // 正对照:本租户已登录 → 拿到桩里那一条,按本租户查、只查 1 条、只查一次
+  assert.deepEqual(await loadHomeNotice({ tenant, user: { id: 'u1', tenantId: 'tenant-a' } }, read), { id: 'ann-1', title: '本站公告', body: '正文' }, '本租户已登录玩家没拿到公告');
+  assert.deepEqual(calls, [['tenant-a', 1]], '正对照没有按本租户查一次');
 });
 
 test('公告同一口径:/v2 的 loadHomeNotice 与旧首页 loadHomePage 的「公告」块同一个来源、同一个可见范围、同一个 block 名', () => {
@@ -404,7 +412,9 @@ test('公告同一口径:/v2 的 loadHomeNotice 与旧首页 loadHomePage 的「
   const fn = home.slice(home.indexOf('export async function loadHomeNotice'));
   assert.ok(fn.length > 0 && fn.includes('loadHomeNotice'), 'loadHomeNotice 不在 homePage.ts');
   assert.match(fn, /if \(!tenant \|\| !user \|\| user\.tenantId !== tenant\.id\) return null;/, '/v2 公告没按「已登录 + 本域名租户」把门');
-  assert.match(fn, /return block\('公告', async \(\) => \{\s*const n = \(await listPublishedAnnouncements\(tenant\.id, 1\)\)\[0\];/, '/v2 公告不是同一个来源 / 没包 block()');
+  assert.match(fn, /read: \(tenantId: string, limit: number\) => Promise<HomeNotice\[\]> = listPublishedAnnouncements,/, '/v2 公告默认读的不是 listPublishedAnnouncements');
+  assert.match(fn, /return block\('公告', async \(\) => \{\s*const n = \(await read\(tenant\.id, 1\)\)\[0\];/, '/v2 公告没包 block() / 没走注入的那一步');
+  assert.ok(!/loadHomeNotice\(\{[^}]*\}\s*,/.test(code(readFileSync('src/components/v2/pages/home/homeNotice.ts', 'utf8'))), '调用方传了读函数(只许单测注入)');
   const page = code(readFileSync('src/app/v2/page.tsx', 'utf8'));
   assert.match(page, /const notice = await loadV2HomeNotice\(\);\s+return <HomePage banners=\{slides\} notice=\{notice\} \/>;/, '首页没把公告传下去');
   const helper = code(readFileSync('src/components/v2/pages/home/homeNotice.ts', 'utf8'));

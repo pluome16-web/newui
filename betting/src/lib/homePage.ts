@@ -245,12 +245,18 @@ export async function loadHomePage(args: { tenant: Tenant | null; user: (User & 
  * 让它的「公告」块改调本函数。在那之前 `test/v2Home.test.ts`「公告同一口径」钉着两处取法一致。
  *
  * 多一道:会话里的租户与 Host 解析出的租户对不上就当未登录(与 /v2 外壳布局取会话同一条判据)。
+ *
+ * `read` 是读公告的那一步,默认就是 `listPublishedAnnouncements`;只为单测能注入一个「一定有公告」的桩,
+ * 证明访客 / 别的租户是被**门挡住、没去查**,而不是「查了碰巧没有」(调用方一律不传)。
  */
-export async function loadHomeNotice(args: { tenant: Tenant | null; user: Pick<User, 'id' | 'tenantId'> | null }): Promise<HomeNotice | null> {
+export async function loadHomeNotice(
+  args: { tenant: Tenant | null; user: Pick<User, 'id' | 'tenantId'> | null },
+  read: (tenantId: string, limit: number) => Promise<HomeNotice[]> = listPublishedAnnouncements,
+): Promise<HomeNotice | null> {
   const { tenant, user } = args;
   if (!tenant || !user || user.tenantId !== tenant.id) return null;
   return block('公告', async () => {
-    const n = (await listPublishedAnnouncements(tenant.id, 1))[0];
+    const n = (await read(tenant.id, 1))[0];
     return n ? { id: n.id, title: n.title, body: n.body } : null;
   }, null);
 }
