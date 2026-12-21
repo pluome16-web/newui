@@ -6,6 +6,7 @@ import '../w2.css';
 import './shell.css';
 import { V2_WIDE_QUERY, v2ScaleVars } from '@/lib/v2/wide';
 import { V2SurfacesProvider, type V2Member } from '../common/V2Surfaces';
+import { V2BrandProvider, type V2Brand } from '../common/V2Brand';
 import Dock from '../common/Dock';
 import PcFrame from './PcFrame';
 
@@ -25,8 +26,8 @@ import PcFrame from './PcFrame';
 export type V2ShellProps = {
   /** 当前会话(服务端布局传入);null = 未登录。 */
   member: V2Member;
-  /** `main#app` 的无障碍名称。 */
-  label?: string;
+  /** 本租户品牌(服务端布局按 Host 取,T09a):logo 位与 `main#app` 的无障碍名称都用它,不写设计稿那家的名字。 */
+  brand: V2Brand;
   /** 页面(手机画面),放进 `#stage`。宽屏正文由页面用 `V2Wide` 放进宽屏骨架。 */
   children?: ReactNode;
 };
@@ -56,12 +57,13 @@ function useWideMode(appRef: RefObject<HTMLElement>): boolean | null {
   return wide;
 }
 
-export default function V2Shell({ member, label = 'W国际', children }: V2ShellProps) {
+export default function V2Shell({ member, brand, children }: V2ShellProps) {
   const appRef = useRef<HTMLElement>(null);
   const wide = useWideMode(appRef);
   return (
     <div className="w2" data-w2-wide={wide === null ? undefined : wide ? '1' : '0'}>
-      <main id="app" ref={appRef} aria-label={label} className={wide ? 'pc-app' : undefined}>
+      <main id="app" ref={appRef} aria-label={brand.name} className={wide ? 'pc-app' : undefined}>
+        <V2BrandProvider brand={brand}>
         <V2SurfacesProvider member={member} wide={wide}>
           <div id="pc" hidden={wide === false}>
             <PcFrame />
@@ -73,6 +75,7 @@ export default function V2Shell({ member, label = 'W国际', children }: V2Shell
             <Dock />
           </div>
         </V2SurfacesProvider>
+        </V2BrandProvider>
       </main>
     </div>
   );

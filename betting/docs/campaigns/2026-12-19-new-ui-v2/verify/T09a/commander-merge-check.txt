@@ -1,0 +1,11 @@
+T09a 指挥官核验(协议 §8.3 · T1)· 2026-12-21
+分支 cmdr/T09a:2ddf50c(首交)+ 27a4411(返工),基点 f61884d(是祖先);触碰面在卡 §5 内(homePage.ts 只新增导出 loadHomeNotice;既有函数体 0 行删除),入库 .log 0。偏离接受:改既有 test/v2Home.test.ts(旧断言钉口号 HTML)· 宽屏不加公告位(设计稿无)· 公告条无关闭钮(设计稿无)。
+第一轮核验(合并树 705ddc3 + 2ddf50c):typecheck EXIT=0 · npm test 9726(9717+9)只红已知 17 · docs:check EXIT=0。
+指挥官证伪①(拆 loadHomeNotice 的 `|| user.tenantId !== tenant.id`)→ 行为测试 #27「谁看得到」**仍绿**,只有源码正则 #28 红:#27 用的假租户在库里本就没有公告,拆门后照样查空 —— 空转测试(纪律 ②⁶),子代理回报却称其「承重」。→ 退回返工。
+返工 27a4411:loadHomeNotice 加注入读函数参数(默认 listPublishedAnnouncements,生产调用方不传;#28 另断言 homeNotice.ts 不许传),#27 改为注入一定返回公告的桩 + 调用计数(三种早退 0 次)+ 正对照(本租户已登录调 1 次)。
+第二轮核验(合并树 d0c3703 = T09d + X4 合入后 + T09a;CHANGELOG 两条新条目同位冲突,指挥官机械合并保留两条):typecheck EXIT=0 · npm test # tests 9741(9732+9)# fail 2,not ok 与已知 17 条逐条相同 · docs:check EXIT=0。
+指挥官证伪②(同一处拆门)→ #27 红,文案「别的租户的会话拿到了本站公告」;恢复 cmp 一致。
+看图:A 租户 375 已登录首页 = A 自己的 logo + A 的公告「甲星春节公告」;A 宽屏登录弹窗头 = A 的 logo;B 租户(未配 logo)375 访客首页 = 品牌名文字「乙辰国际棋牌」、无公告条;两家互不出现对方字样,无「W国际」。
+已知红「反方向:src/components 下每个文件都被覆盖」的失败清单因新文件 V2Brand.tsx / homeNotice.ts 变长(同一条既有红扩大,修它要动 .claude/ 的 paths:,归 T10)。
+留项(进 PO 实机清单):素材图里的他牌标志 —— livebanner.webp(走查 #14)· f55e8.webp(APP 下载卡吉祥物身上的方块标)· logo.webp / 910b0.webp 已无代码引用但仍在素材目录(v2Assets 守卫拿 logo.webp 当代表素材)。
+结论:合入。

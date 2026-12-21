@@ -5,6 +5,11 @@ import type { V2Member } from '@/components/v2/common/V2Surfaces';
 import { MobileBanner, type V2BannerSlide } from './HomeBanner';
 import { useAwardsRail } from './useAwardsRail';
 import { AWARDS_EMPTY_TEXT, AWARDS_FAILED_TEXT, unreadBadgeText, unreadLabel, type V2AwardsState } from './awards';
+import { V2Logo } from '@/components/v2/common/V2Brand';
+import type { HomeNotice } from '@/lib/homePageSpec';
+
+/** 首页公告条要的那一条公告(与旧首页 `HomeData.notice` 同一形状)。 */
+export type V2HomeNotice = HomeNotice;
 
 /**
  * 首页手机画面(设计稿 `templates/view-guest.html` / `view-home.html`)。类名照模板原样,`data-n` 已删。
@@ -25,27 +30,20 @@ export type HomeMobileProps = {
   awardsPaused: boolean;
   /** 站内信未读数(只在已登录时取;没取到 = 0,不显示角标)。 */
   unread: number;
+  /** 本租户最新公告(服务端取,访客恒为 null);null = 公告条整条不渲染。 */
+  notice: V2HomeNotice | null;
 };
 
-function Brand() {
+/**
+ * 公告条(T09a):本租户最新一条已发布公告(置顶优先),服务端取(`loadV2HomeNotice` → `loadHomeNotice`,
+ * 与旧首页同一个来源、同一个可见范围:只给已登录玩家)。**没有公告(含访客)整条不渲染** —— 旧首页 `AnnouncementBanner` 同一做法。
+ * 一行放不下时省略号截断(设计稿 `.f31` 自带);标题在前、正文在后,与旧首页公告位同一顺序。
+ */
+function Notice({ notice }: { notice: V2HomeNotice }) {
   return (
-    <div className="f10">
-      <div className="f11"><Img src="910b0.webp" className="f12" alt="W.CO" /></div>
-      <div className="f13"><p className="f14">小梦想 大乐透</p></div>
-      <div className="f15">
-        <div className="f16"><p className="f14">博千万</p></div>
-        <div className="f17"><p className="f14">2U</p></div>
-      </div>
-      <div className="f18"><div className="f19"><div className="f20"><div className="f21"><Img src="897d1.svg" className="f22" /></div></div></div></div>
-    </div>
-  );
-}
-
-function Notice() {
-  return (
-    <div className="f27" data-action="info/公告" role="button" tabIndex={0} aria-label="公告">
+    <div className="f27" data-action="info/公告" role="button" tabIndex={0} aria-label={`公告:${notice.title}`}>
       <div className="f28"><div className="f29"><div className="f30"><Img src="460b7.svg" /></div></div></div>
-      <p className="f31" style={{ lineHeight: '34.0px' }}>欢迎光临W国际，集团经营，信誉品牌！</p>
+      <p className="f31" style={{ lineHeight: '34.0px' }}><b>{notice.title}</b> {notice.body}</p>
     </div>
   );
 }
@@ -215,7 +213,7 @@ function MessageEntry({ unread }: { unread: number }) {
   );
 }
 
-export function HomeMobile({ member, banners, awards, awardsPaused, unread }: HomeMobileProps) {
+export function HomeMobile({ member, banners, awards, awardsPaused, unread, notice }: HomeMobileProps) {
   const loggedIn = member !== null;
   return (
     <div className={`${loggedIn ? 'f129' : 'f0'} board home-board`} data-screen={loggedIn ? 'home' : 'guest'}>
@@ -225,14 +223,15 @@ export function HomeMobile({ member, banners, awards, awardsPaused, unread }: Ho
           <div className="f3"><div className="f4" /></div>
           <div className="f8">
             <div className="f9">
-              <Brand />
+              {/* 本租户 logo / 品牌名(T09a;设计稿这里是那家站点的 logo + 口号「小梦想 大乐透 / 2U 博千万」,不搬) */}
+              <V2Logo className="f10" />
               {loggedIn ? <MessageEntry unread={unread} /> : null}
             </div>
           </div>
         </div>
         <div className="f23">
           <MobileBanner slides={banners} />
-          <Notice />
+          {notice ? <Notice notice={notice} /> : null}
         </div>
         {member ? <MemberPanel member={member} /> : <GuestPanel />}
         <Awards awards={awards} paused={awardsPaused} />

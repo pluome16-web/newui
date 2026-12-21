@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useV2Surfaces } from '../common/V2Surfaces';
+import { V2Logo } from '../common/V2Brand';
 import { v2DockActive } from '@/lib/v2/actions';
 
 /**
@@ -81,7 +82,8 @@ export default function PcFrame() {
       <div className="pc-main">
         <header className="pc-head">
           <button type="button" data-action="home" className="pc-logo">
-            <img draggable={false} src={asset('logo.webp')} alt="首页" />
+            {/* 本租户 logo / 品牌名(T09a;设计稿这里是那家站点的宽 logo 素材,不用) */}
+            <V2Logo />
           </button>
           {member ? (
             <div className="pc-user">

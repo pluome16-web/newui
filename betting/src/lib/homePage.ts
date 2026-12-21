@@ -235,3 +235,28 @@ export async function loadHomePage(args: { tenant: Tenant | null; user: (User & 
     lottery,
   };
 }
+
+/**
+ * 首页公告条要的那一条公告,单独取(新版玩家前端 /v2 首页用,T09a)。/v2 首页不整份调 `loadHomePage`(D-675 ④),只要这一块。
+ *
+ * **与 `loadHomePage` 里「公告」那一块同一个来源、同一个可见范围**:`listPublishedAnnouncements` 的第一条(置顶优先、再按新旧),
+ * **只给已登录玩家**(与原 `/api/announcements` 一样要求登录);取失败同样记 `[home] 公告 取数失败` 的 warn、返回 null(整条不渲染)。
+ * 两处目前各写一遍(T09a 卡只许本文件新增导出、不许改 `loadHomePage` 函数体);**收敛条件**:下一次允许改 `loadHomePage` 时,
+ * 让它的「公告」块改调本函数。在那之前 `test/v2Home.test.ts`「公告同一口径」钉着两处取法一致。
+ *
+ * 多一道:会话里的租户与 Host 解析出的租户对不上就当未登录(与 /v2 外壳布局取会话同一条判据)。
+ *
+ * `read` 是读公告的那一步,默认就是 `listPublishedAnnouncements`;只为单测能注入一个「一定有公告」的桩,
+ * 证明访客 / 别的租户是被**门挡住、没去查**,而不是「查了碰巧没有」(调用方一律不传)。
+ */
+export async function loadHomeNotice(
+  args: { tenant: Tenant | null; user: Pick<User, 'id' | 'tenantId'> | null },
+  read: (tenantId: string, limit: number) => Promise<HomeNotice[]> = listPublishedAnnouncements,
+): Promise<HomeNotice | null> {
+  const { tenant, user } = args;
+  if (!tenant || !user || user.tenantId !== tenant.id) return null;
+  return block('公告', async () => {
+    const n = (await read(tenant.id, 1))[0];
+    return n ? { id: n.id, title: n.title, body: n.body } : null;
+  }, null);
+}

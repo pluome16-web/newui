@@ -1,0 +1,105 @@
+# T09a 物证摘录(指挥官按 L-221 从子代理 verify/T09a/*.log 摘每份末 4 行;.log 不入库)
+
+== falsify-F1.log
+# skipped 0
+# todo 0
+# duration_ms 1581.584538
+EXIT=1
+
+== falsify-F2.log
+# skipped 0
+# todo 0
+# duration_ms 1897.302908
+EXIT=1
+
+== falsify-G1.log
+# skipped 0
+# todo 0
+# duration_ms 1522.69526
+EXIT=1
+
+== falsify-G2.log
+# skipped 0
+# todo 0
+# duration_ms 1593.790292
+EXIT=1
+
+== falsify-G2b-queue75.log
+[重活闸] 「单测」排队中:前面是「单测」(X3/betting,pid 23268,已跑 89s)。已等 375s,最长等 420s。
+[重活闸] 「单测」排队中:前面是「单测」(X3/betting,pid 23268,已跑 120s)。已等 406s,最长等 420s。
+[重活闸] 排队超时:等了 422s,前面仍是「单测」(X3/betting,pid 23268,已跑 136s)。「单测」没有运行 —— 退出码 75 表示没跑,不是没过。稍后单独再跑一次。
+EXIT=75
+
+== falsify-G2b.log
+# skipped 0
+# todo 0
+# duration_ms 1605.227228
+EXIT=1
+
+== final-docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+
+== final-test-run1-oom.log
+# skipped 2
+# todo 15
+# duration_ms 502712.838073
+EXIT=1  [追记:第一跑 npm 在第 25347 行因内存不足断连退出(EXIT=1 原行在那里);孤儿测试进程随后写完,末尾汇总 # tests 9726 / # fail 2,与 final-test.log 同]
+
+== final-test.log
+# skipped 2
+# todo 15
+# duration_ms 392051.499072
+EXIT=1
+
+== final-typecheck.log
+
+[重活闸] 「typecheck」排队中:前面是「typecheck」(X4/betting,pid 10214,已跑 50s)。已等 0s,最长等 420s。
+[重活闸] 等了 17s,轮到「typecheck」开跑。
+EXIT=0
+
+== fixture-check-t9al-.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== fixture-check-t9an-.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== fixture-down-t9al-.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== fixture-down-t9an-.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+
+== guard-prefix-red.log
+# skipped 0
+# todo 0
+# duration_ms 848.844339
+EXIT=1
+
+== live-shots.log
+B-nologo-1440-guest-login {"url":"/v2/login","appLabel":"乙辰国际棋牌","logos":[{"at":"pc-head","mode":"text","img":[],"text":"乙辰国际棋牌","box":[296,30,207,42],"font":"26px"},{"at":"pc-dialog","mode":"text","img":[],"text":"乙辰国际棋牌","box":[549,227,159,32],"font":"22px"}],"n
+B-nologo-1440-member-home {"url":"/v2","appLabel":"乙辰国际棋牌","logos":[{"at":"pc-head","mode":"text","img":[],"text":"乙辰国际棋牌","box":[296,30,207,42],"font":"26px"}],"notice":[],"foreign":false}
+B-nologo-1440-member-login {"url":"/v2","appLabel":"乙辰国际棋牌","logos":[{"at":"pc-head","mode":"text","img":[],"text":"乙辰国际棋牌","box":[296,30,207,42],"font":"26px"}],"notice":[],"foreign":false}
+EXIT=0
+
+== rework-typecheck.log
+[重活闸] 「typecheck」排队中:前面是「单测」(merge-X4/betting,pid 9511,已跑 128s)。已等 187s,最长等 420s。
+[重活闸] 「typecheck」排队中:前面是「单测」(merge-X4/betting,pid 9511,已跑 158s)。已等 218s,最长等 420s。
+[重活闸] 等了 230s,轮到「typecheck」开跑。
+EXIT=0
+
+== rework-v2Home.log
+# skipped 0
+# todo 0
+# duration_ms 1732.788243
+EXIT=0
+
+== seed-down.log
+删 GameImage 2 剩 0
+EXIT=0
