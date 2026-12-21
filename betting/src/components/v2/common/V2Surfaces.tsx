@@ -54,6 +54,8 @@ type SurfacesApi = {
   /** 登录层的挂载点(`#auth-layer`),给 `V2AuthLayer` 用。 */
   authEl: HTMLElement | null;
   setAuthOpen: (open: boolean) => void;
+  /** 手机登录浮层(`V2AuthCover`,画在 `#stage` 里)开着吗;给 `V2AuthCover` 用。 */
+  setAuthCover: (open: boolean) => void;
   /** 宽屏正文的挂载点(`.pc-body`),给 `V2Wide` 用。 */
   pcBodyEl: HTMLElement | null;
   setPcBodyEl: (el: HTMLElement | null) => void;
@@ -94,6 +96,7 @@ export function V2SurfacesProvider({ member, wide, children }: { member: V2Membe
   const [panel, setPanel] = useState<V2PanelSpec | null>(null);
   const [toast, setToast] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
+  const [authCover, setAuthCover] = useState(false);
   const [balanceHidden, setBalanceHidden] = useState(false);
   const [panelEl, setPanelEl] = useState<HTMLElement | null>(null);
   const [authEl, setAuthEl] = useState<HTMLElement | null>(null);
@@ -215,15 +218,18 @@ export function V2SurfacesProvider({ member, wide, children }: { member: V2Membe
   }, [panelEl, dispatch, closePanel]);
 
   // 浮层开着时,底下的画面不可操作、不可聚焦(设计稿 syncSurfaces)。React 18 不认 inert 属性,在这里直接设。
+  // 手机登录浮层(`authCover`,X12)画在 `#stage` 里,所以那一档不锁 `#stage` 本身,改锁它背后的首页(`[data-auth-behind]`)。
   useEffect(() => {
     const app = panelEl?.parentElement;
     if (!app) return;
-    const locked = panel !== null || authOpen;
-    for (const id of ['pc', 'stage', 'dock']) app.querySelector(`#${id}`)?.toggleAttribute('inert', locked);
+    const locked = panel !== null || authOpen || authCover;
+    for (const id of ['pc', 'dock']) app.querySelector(`#${id}`)?.toggleAttribute('inert', locked);
+    app.querySelector('#stage')?.toggleAttribute('inert', panel !== null || authOpen);
+    app.querySelectorAll('#stage [data-auth-behind]').forEach((el) => el.toggleAttribute('inert', authCover));
     authEl?.toggleAttribute('inert', panel !== null);
     const scroller = app.querySelector<HTMLElement>('#scroller');
     if (scroller) scroller.style.overflowY = locked ? 'hidden' : '';
-  }, [panel, authOpen, panelEl, authEl]);
+  }, [panel, authOpen, authCover, panelEl, authEl]);
 
   // 弹层打开后把焦点放到关闭按钮上。
   useEffect(() => {
@@ -231,7 +237,7 @@ export function V2SurfacesProvider({ member, wide, children }: { member: V2Membe
   }, [panel, panelEl]);
 
   const api = useMemo<SurfacesApi>(() => ({
-    member, wide, notice, openPanel, closePanel, registerAction, authEl, setAuthOpen, pcBodyEl, setPcBodyEl, canGoBack,
+    member, wide, notice, openPanel, closePanel, registerAction, authEl, setAuthOpen, setAuthCover, pcBodyEl, setPcBodyEl, canGoBack,
     balanceHidden, setBalanceHidden,
   }), [member, wide, notice, openPanel, closePanel, registerAction, authEl, pcBodyEl, canGoBack, balanceHidden]);
 
@@ -274,6 +280,29 @@ export function V2AuthLayer({ children, onClose }: { children: ReactNode; onClos
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
   return authEl ? createPortal(children, authEl) : null;
+}
+
+/**
+ * 手机登录浮层(X12 · D-712,设计稿手机 `showAuth()`:登录卡盖在首页上,灰遮罩连底栏一起盖住)。
+ * 与 `V2AuthLayer` 是同一件事的手机写法,**刻意不进 `#auth-layer`**:`createPortal` 在服务端没有挂载点,
+ * 进 `#auth-layer` 就意味着服务端直出的第一帧没有表单 —— 那正是 D-678 ① 当初把手机登录卡放 `#stage` 的理由,PO 推翻 D-678 ① 后仍要保住。
+ * 所以浮层直接画在 `#stage` 里(服务端直出即有):`auth.css` 把它钉在滚动区顶上(sticky、高 0、内容溢出铺满一屏),
+ * 层级 6 与 `#auth-layer` 相同,压住底栏(层级 3);挂载后外壳锁底栏 / 滚动、背后首页设 inert(见上面那段 effect)。
+ * `close-auth`(遮罩与「×」)交给 `onClose`;Esc 同宽屏。
+ */
+export function V2AuthCover({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const { setAuthCover } = useV2Surfaces();
+  useV2Action('close-auth', () => onClose());
+  useEffect(() => {
+    setAuthCover(true);
+    return () => setAuthCover(false);
+  }, [setAuthCover]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return <div className="auth-cover">{children}</div>;
 }
 
 /**

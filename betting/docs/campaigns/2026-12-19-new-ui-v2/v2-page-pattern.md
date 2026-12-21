@@ -92,8 +92,17 @@ export default async function V2OffersPage() {
 1. **服务端判**(真闸):`const user = await getCurrentUser(); if (!user) redirect(v2LoginHref('/v2/me'));`(`src/lib/v2/nextPath.ts`)。
    入口上的「未登录先去登录」(底栏「我的」)只是省一跳,**不能代替**页面自己的判定。
 2. **登录层的交互选「跳 `/v2/login?next=`」,不选就地弹层**。理由:设计稿的登录本来就是一个路由(`#/login`),只是画成盖在上一页上的半屏层;
-   换成真地址后,刷新、分享、浏览器后退都成立,回跳也只有一条路径(`next`)。登录页(P1)把 login / register 模板整块放进 `<V2AuthLayer onClose={…}>`,
-   它会渲染进 `#auth-layer`;`close-auth` 交给 `onClose`(回 `next` 或 `/v2`)。
+   换成真地址后,刷新、分享、浏览器后退都成立,回跳也只有一条路径(`next`)。
+   **登录 / 注册页的画法(X12 · D-712 起)**:手机、宽屏都是**盖在首页上的浮层**(设计稿 `showAuth()` / `pcAuth()`),背后的首页由 `pages/auth/AuthHomeBehind` 画
+   (宽屏 `HomeWideBackdrop`,手机 `HomeMobile behind`;横幅与首页同一份服务端取数,不另取):
+   - 宽屏:`pcAuth()` 那块放进 `<V2AuthLayer onClose={…}>`,渲染进 `#auth-layer`;
+   - 手机:login / register 模板(含灰遮罩 `f163 auth-shade`)放进 `<V2AuthCover onClose={…}>` —— **画在 `#stage` 里,不进 `#auth-layer`**:
+     `#auth-layer` 只能 createPortal,服务端没有挂载点,第一帧会没有表单;浮层由 `pages/auth/auth.css` sticky 钉在一屏顶上、层级同 `#auth-layer`(6),压住底栏,
+     挂载后外壳锁底栏 / 滚动、背后首页设 inert;
+   - `close-auth`(遮罩 / 「×」)与 Esc 交给 `onClose`:有站内上一页就退回去,否则回 `/v2`(与页头「‹」同一口径 `canGoBack`);
+   - 底栏与侧栏在这两页都选中「首页」(名单只一份:`pages/auth/homeBehind.ts` 的 `v2NavActive`)。
+   勘误(X12 · D-712):本节原写「手机登录卡渲染在 `#stage`(D-678 ①)」,X9 #22 又去掉了遮罩;PO 答 §7 Q11 5①B 推翻了这两条
+   (D-678 ① 只是指挥官当时为赶进度接受的做法,PO 定一切以新设计稿为准,D-673 ⑦)。原写「关闭回 `next` 或 `/v2`」一并改掉:从「我的」进来时 next 是 `/v2/me`,关掉会被它的登录闸送回登录页。
 3. **回跳**:登录页读 `?next=`,一律过 `safeV2Next()` —— 只接受 `/v2` 开头的站内路径,其余回 `/v2`(防开放跳转)。成功后 `router.replace(next)` + `router.refresh()`。
 4. **进游戏**(P3):游戏页在旧站(`/games/[game]`,PRD §11 B),`next` 不许指向它。未登录点游戏卡时 `next` 用大厅地址带参数,
    如 `/v2/games/slots?play=<游戏 code>`,大厅页登录回来后读到 `play` 再跳游戏(这一段由 P3 实现;是否接受这个做法见 T02 回报 ③)。
@@ -103,7 +112,7 @@ export default async function V2OffersPage() {
 | 公共件 | 位置 | 页面单要的话 |
 |---|---|---|
 | 外壳、宽屏判定、缩放变量 | `src/components/v2/shell/` · `src/lib/v2/wide.ts` | 不许再判屏宽 |
-| 弹层 / 提示条 / 登录层 / 宽屏正文挂载 | `src/components/v2/common/V2Surfaces.tsx`(`useV2Surfaces` · `useV2Action` · `V2AuthLayer` · `V2Wide`) | 不许自己 `createPortal` 弹窗、不许写第二个 toast |
+| 弹层 / 提示条 / 登录层 / 宽屏正文挂载 | `src/components/v2/common/V2Surfaces.tsx`(`useV2Surfaces` · `useV2Action` · `V2AuthLayer` · `V2AuthCover`(手机登录浮层,X12) · `V2Wide`) | 不许自己 `createPortal` 弹窗、不许写第二个 toast |
 | 底栏、宽屏侧栏与顶栏 | `common/Dock.tsx` · `shell/PcFrame.tsx` | 不许在页面里再画底栏(设计稿每个模板末尾的 `.bottom-nav` **删掉不搬**) |
 | 轮播 | `common/useV2Carousel.ts`(返回 `index` / `select` / `togglePause` / `rootProps` / `swipeProps`) | 首页横幅用它,不另写计时器 |
 | 「暂未开放」映射 | `src/lib/v2/comingSoon.ts` | 不许在页面里写「暂未开放」字样 |

@@ -117,14 +117,17 @@ test('#20 接线:外壳分派第一步就判访客充值、router.push 去登录
   assert.match(d, /if \(guestDeposit\) \{ router\.push\(guestDeposit\); return; \}/, '#20 访客充值算出了登录地址却没跳');
 });
 
-// ── #22 直开 /v2/login(手机):不画遮罩 ────────────────────────────────────
-
-test('#22 手机直开登录 / 注册:不画那层灰遮罩(后面没有页面),关闭仍走卡片右上角「×」', () => {
+// ── #22 直开 /v2/login(手机):遮罩 ────────────────────────────────────────
+// 勘误(X12 · D-712):原判定「手机直开登录 / 注册不画灰遮罩」(X9 #22,理由:登录卡在 #stage、遮罩后面没有页面、底栏浮在遮罩上可点)
+// 被 PO 推翻(§7 Q11 5①B:照设计稿盖在首页上、遮罩盖住底栏)。那条理由的两个前提 —— 背后没有页面、底栏在遮罩之上 —— 随 X12 一并消失
+// (背后挂手机首页;浮层层级 6 压住底栏 3,底栏设 inert)。新期望:遮罩在,且在浮层 .auth-cover 里;「×」仍在卡片右上角。
+// 浮层 / 背后首页的完整结构由 test/v2AuthCover.test.ts「X12-①」钉。
+test('#22 手机直开登录 / 注册:照设计稿画灰遮罩 auth-shade(点遮罩关闭),关闭仍有卡片右上角「×」', () => {
   for (const mode of ['login', 'register'] as const) {
-    const html = inShell(createElement(V2AuthView, { mode, next: null }), null);
+    const html = inShell(createElement(V2AuthView, { mode, next: null, banners: [] }), null);
     assert.match(html, /class="f162 board auth-board"/, `#22 ${mode}:手机登录卡没渲染(前提变了)`);
-    assert.ok(!/auth-shade|class="f163/.test(html), `#22 ${mode}:手机直开还画着灰遮罩 auth-shade(后面没有页面、底栏浮在它上面可点)`);
-    assert.match(html, /class="f169" data-action="close-auth" role="button" tabindex="0" aria-label="关闭"/, `#22 ${mode}:拿掉遮罩后卡片上的关闭按钮也没了`);
+    assert.match(html, /<div class="auth-cover"><div class="f162 board auth-board" data-screen="(?:login|register)"><div class="f163 auth-shade" data-action="close-auth"><\/div>/, `#22 ${mode}:手机直开没画设计稿那层灰遮罩 auth-shade(或不在浮层里)`);
+    assert.match(html, /class="f169" data-action="close-auth" role="button" tabindex="0" aria-label="关闭"/, `#22 ${mode}:卡片上的关闭按钮没了`);
   }
 });
 

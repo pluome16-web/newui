@@ -94,7 +94,7 @@ export default function AuthPc({ ui, onEnter }: { ui: AuthUi; onEnter: (e: Keybo
         </div>
         <div className="pc-check">
           <button type="button" role="checkbox" aria-checked={login ? ui.remember : ui.agreed} data-action={login ? 'check/remember' : 'check/terms'}>
-            <i />{login ? '记住密码' : '我已阅读并同意'}
+            <i />{login ? '记住账号' : '我已阅读并同意'}
           </button>
           {login ? (
             <button type="button" data-action="info/忘记密码">忘记密码？</button>

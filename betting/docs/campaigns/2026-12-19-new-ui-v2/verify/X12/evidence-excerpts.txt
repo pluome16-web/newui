@@ -1,0 +1,135 @@
+== curl-ssr-login.log
+<input class="entry" data-field="user" aria-label="账号" autoComplete="username" spellCheck="false" inputMode="text" maxLength="64" type="text" placeholder="请输入账号" value=""/>
+<input class="entry" data-field="pass" aria-label="密码" autoComplete="current-password" spellCheck="false" inputMode="text" maxLength="64" type="password" placeholder="请输入密码" value=""/>
+# 同一份 HTML 里:auth-cover=1 auth-shade=1 data-auth-behind=1 记住账号=2 记住密码=0
+EXIT=0
+== docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+== falsify-F1.log
+# skipped 0
+# todo 0
+# duration_ms 776.665021
+EXIT=1
+== falsify-F2.log
+# skipped 0
+# todo 0
+# duration_ms 880.815007
+EXIT=1
+== falsify-F3-run1.log
+# skipped 0
+# todo 0
+# duration_ms 793.426598
+EXIT=1
+== falsify-F3.log
+# skipped 0
+# todo 0
+# duration_ms 735.070985
+EXIT=1
+== falsify-F4.log
+# skipped 0
+# todo 0
+# duration_ms 684.00964
+EXIT=1
+== falsify-F5.log
+# skipped 0
+# todo 0
+# duration_ms 843.419005
+EXIT=1
+== fixture-check.log
+slug「x12-probe」被一个不是本夹具建的租户占着(名称对不上),不动它
+EXIT=1
+== fixture-check2.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-down.log
+slug「x12-probe」被一个不是本夹具建的租户占着(名称对不上),不动它
+EXIT=1
+== fixture-down2.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== fixture-up.log
+夹具已建:租户 cmxxnfygp0000vf6xij1wmvc3;操作员 x12-a@fixture.test
+token 已写入 .tmp-X12/fixture-token.log(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+== guard-G1-v2Engine-patched.log
+# skipped 0
+# todo 0
+# duration_ms 897.78913
+EXIT=0
+== m-fixture-check.log
+残留回查 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== m-fixture-down.log
+清理后残留 {"operators":0,"roles":0,"sessions":0,"tenants":0,"rateWindows":0,"notificationReads":0}
+EXIT=0
+== m-fixture-up.log
+夹具已建:租户 cmxxotfp80000jda5ia8unabj;操作员 x12-a@fixture.test
+token 已写入 .tmp-X12/fixture-token.log(不在输出里;用完请删除)
+建成后概况: {"operators":1,"roles":0,"sessions":1,"tenants":1,"rateWindows":0,"notificationReads":0,"tenantId@Operator":1}
+EXIT=0
+== m-seed-down.log
+seed down: tenant name restored
+seed down: domains deleted 1 remaining 0
+EXIT=0
+== m-seed-up.log
+seed up ok tenant cmxxotfp80000jda5ia8unabj
+EXIT=0
+== merge-docs-check.log
+> node docs/docs-check.mjs
+
+docs:check 通过 — 清单与代码一致(124 模型 / 253 路由 / 631 lib)。
+EXIT=0
+== merge-npm-test.log
+# skipped 2
+# todo 15
+# duration_ms 179539.044896
+EXIT=1
+== merge-shot.log
+{"cover":[0,0,375,812],"shade":[0,0,375,812],"behind":[0,0,375,627],"awardsBlock":false,"homeContentChildren":[["f2",[0,0,375,83]],["f23",[14,93,347,0]],["f32",[14,103,347,56]],["f50",[14,169,347,133]],["f50",[14,311,347,100]],["f66 download-block",[14,421,347,128]]],"dockInert":true,"dockHome":"page"}
+console-errors 1 ["Failed to load resource: the server responded with a status of 404 (Not Found)"]
+EXIT=0
+== merge-typecheck.log
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0
+== mid.log
+800x1000 {"app":[213,94,375,812],"cover":[213,94,375,812],"sheet":[213,423,375,484],"dock":[213,844,375,62]}
+414x700 {"app":[0,0,414,700],"cover":[0,0,414,700],"sheet":[0,166,414,534],"dock":[0,632,414,68]}
+EXIT=0
+== npm-test.log
+# skipped 2
+# todo 15
+# duration_ms 170987.89167
+EXIT=1
+== pre-fix.log
+# skipped 0
+# todo 0
+# duration_ms 792.89989
+EXIT=1
+== r404.log
+EXIT=0
+== seed-down.log
+seed down: domains deleted 1 remaining 0
+EXIT=0
+== seed-down2.log
+seed down: tenant name restored
+seed down: domains deleted 0 remaining 0
+EXIT=0
+== seed-up.log
+seed up ok tenant cmxxnfygp0000vf6xij1wmvc3
+EXIT=0
+== shots-after.log
+1440-direct-register {"url":"/v2/register","cover":null,"shade":null,"shadeBg":null,"sheet":null,"behindHome":null,"behindInert":null,"dock":[0,0,0,0],"dockInert":true,"stageInert":true,"scrollerOverflowY":"hidden","dockCenterHit":"auth-shade","dockHomeCurrent":"page","sideHomeCurrent":"page","rememberText":"","rememberLabel":null,"pcDialog":[533,105,375,691],"pcShade":[0,0,1440,900],"pcBodyHome":true}
+console-errors 1
+   [375] Failed to load resource: the server responded with a status of 404 (Not Found)
+EXIT=0
+== typecheck.log
+> betting-saas@0.1.0 typecheck
+> node scripts/heavy-gate.mjs typecheck -- tsc --noEmit
+
+EXIT=0

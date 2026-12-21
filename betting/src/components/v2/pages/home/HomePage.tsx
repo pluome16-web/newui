@@ -68,7 +68,8 @@ export function HomePage({ banners, notice }: { banners: V2BannerSlide[]; notice
 
 /**
  * 宽屏登录 / 注册弹窗背后的首页(T02c,设计稿 `pcAuth()`:首页宽屏视图上盖登录层)。
- * 只在外壳判定为宽屏(`wide === true`)时渲染,手机画面与改前逐块一致(手机登录卡仍在 `#stage`,D-678 ①);
+ * 只在外壳判定为宽屏(`wide === true`)时渲染;手机登录 / 注册背后的首页另由 `pages/auth/AuthHomeBehind` 画 `HomeMobile behind`(X12 · D-712)。
+ * 勘误(X12 · D-712):原写「手机画面与改前逐块一致(手机登录卡仍在 `#stage`,D-678 ①)」—— D-678 ① 已被 PO 推翻,手机登录也盖在首页上。
  * 宽屏正文与首页同一个 `HomeWide`、横幅同一份服务端取数(`loadV2BannerSlides`)。登录层打开时外壳把背后设为不可交互。
  */
 export function HomeWideBackdrop({ banners }: { banners: V2BannerSlide[] }) {

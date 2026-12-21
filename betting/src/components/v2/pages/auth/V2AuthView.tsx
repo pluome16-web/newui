@@ -2,22 +2,27 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { V2AuthLayer, useV2Action, useV2Surfaces } from '@/components/v2/common/V2Surfaces';
+import { V2AuthCover, V2AuthLayer, useV2Action, useV2Surfaces } from '@/components/v2/common/V2Surfaces';
 import { v2Login, v2ReferralPrefill, v2Register, V2_CAPTCHA_URL } from '@/lib/v2/api';
 import { normalizeReferralCodeInput } from '@/lib/referralCodeSpec';
+import { V2_HOME } from '@/lib/v2/nextPath';
+import type { V2BannerSlide } from '@/components/v2/pages/home/HomeBanner';
 import {
   v2AfterAuthHref, v2LoginRequest, v2LoginStep, v2RegisterBody, v2RegisterProblem, v2RegisterStep, type V2AuthStep,
 } from './authFlow';
 import AuthMobile from './AuthMobile';
 import AuthPc from './AuthPc';
+import { AuthHomeBehind } from './AuthHomeBehind';
 
 /**
- * /v2 登录 / 注册(P1)。表单状态与提交只有这一份;画面按外壳给的 `wide` 分两种画法(只按它分岔,不读屏宽):
- * · 手机(`wide !== true`,含服务端直出与水合首帧):设计稿 login / register 模板,渲染在 `#stage`(`AuthMobile`);
+ * /v2 登录 / 注册(P1)。表单状态与提交只有这一份;画面按外壳给的 `wide` 分两种画法(只按它分岔,不读屏宽),
+ * 两种都是**盖在首页上的浮层**(X12 · D-712,设计稿 `showAuth()` / `pcAuth()`),背后的首页由 `AuthHomeBehind` 画:
+ * · 手机(`wide !== true`,含服务端直出与水合首帧):设计稿 login / register 模板(`AuthMobile`),放进外壳的 `V2AuthCover`
+ *   (画在 `#stage` 里 —— 服务端直出的第一帧就有表单,D-678 ① 的理由保住;遮罩连底栏一起盖住);
  * · 宽屏(`wide === true`):设计稿 `pc-h5.html` 演示脚本 `pcAuth()` 拼的 `.pc-dialog`,渲染进外壳的登录层 `#auth-layer`
  *   (`V2AuthLayer` → `AuthPc`)。拉宽拉窄只换画法,输入中的内容在这里、不丢。
  * 交互一律 `data-action` 交外壳分派:`submit` · `eye/*` · `check/*` · `login` / `register`(切页签,带上 next)由本组件注册;
- * `close-auth` 手机由 `AuthMobile` 注册、宽屏由 `V2AuthLayer` 接;`info/*` 归外壳的「暂未开放」。
+ * `close-auth`(遮罩 / 「×」)手机由 `V2AuthCover`、宽屏由 `V2AuthLayer` 接,两边同一个 `close`;`info/*` 归外壳的「暂未开放」。
  */
 
 export type V2AuthMode = 'login' | 'register';
@@ -58,15 +63,17 @@ function tabHref(mode: V2AuthMode, next: string | null): string {
   return next ? `${base}?next=${encodeURIComponent(v2AfterAuthHref(next))}` : base;
 }
 
-export default function V2AuthView({ mode, next, linkRef }: {
+export default function V2AuthView({ mode, next, linkRef, banners }: {
   mode: V2AuthMode;
   /** 地址栏的 `?next=` 原文(未判);用到时一律过 `v2AfterAuthHref`。 */
   next: string | null;
   /** 注册页:服务端从 `?ref=` 读到并规范化过的邀请码。 */
   linkRef?: string;
+  /** 背后首页的横幅(页面服务端 `loadV2BannerSlides`,与首页同一份)。 */
+  banners: V2BannerSlide[];
 }) {
   const router = useRouter();
-  const { wide } = useV2Surfaces();
+  const { wide, canGoBack } = useV2Surfaces();
   const isLogin = mode === 'login';
 
   const [fields, setFields] = useState<Record<AuthTextField, string>>({
@@ -206,7 +213,12 @@ export default function V2AuthView({ mode, next, linkRef }: {
   useV2Action('login', () => { if (!isLogin) router.replace(tabHref('login', next)); });
   useV2Action('register', () => { if (isLogin) router.replace(tabHref('register', next)); });
 
-  const close = useCallback(() => router.push(v2AfterAuthHref(next)), [router, next]);
+  // 关闭(遮罩 / 「×」/ Esc):有站内上一页就退回去,否则回 `/v2` 首页(X12 · D-712;与页头「‹」同一口径 `canGoBack`,T09b #19)。
+  // 勘误(X12):原先关闭去 `?next=`(过 safeV2Next)—— 从「我的」(访客)进来时 next 是 `/v2/me`,关掉又被它的登录闸送回登录页,关不掉。
+  const close = useCallback(() => {
+    if (canGoBack()) router.back();
+    else router.push(V2_HOME);
+  }, [router, canGoBack]);
 
   const ui: AuthUi = {
     mode, ...fields, needTwoFactor, showPass, showAgain, remember, agreed, busy, error, errorSeq,
@@ -219,10 +231,21 @@ export default function V2AuthView({ mode, next, linkRef }: {
 
   if (wide === true) {
     return (
-      <V2AuthLayer onClose={close}>
-        <AuthPc ui={ui} onEnter={onEnter} />
-      </V2AuthLayer>
+      <>
+        <V2AuthLayer onClose={close}>
+          <AuthPc ui={ui} onEnter={onEnter} />
+        </V2AuthLayer>
+        <AuthHomeBehind banners={banners} />
+      </>
     );
   }
-  return <AuthMobile ui={ui} onEnter={onEnter} onClose={close} />;
+  // 浮层在前、首页在后:浮层是钉在一屏顶上的 sticky、高 0(auth.css),不占位,首页照常从顶上排。
+  return (
+    <>
+      <V2AuthCover onClose={close}>
+        <AuthMobile ui={ui} onEnter={onEnter} />
+      </V2AuthCover>
+      <AuthHomeBehind banners={banners} />
+    </>
+  );
 }

@@ -1,0 +1,6 @@
+指挥官合入核验 · X12(2026-12-21)
+合并:cmdr/X12(cce2b6b + 主线并入 080245b + 补丁 a10eaa3 + 物证 a6c4eaa)→ 合并提交于 8ee3e99 之上;无冲突(执行方已在分支上并过 4dc8fc8)。
+三绿(合并树):typecheck EXIT=0 · test # tests 9845(= 9830 + 15)# fail 2 # todo 15 · docs:check EXIT=0;not ok 与已知 17 条逐字相同(SAME_17)。原多红的 v2Engine「底栏五个入口」已按 D-719 Q1=B 勘误转绿。
+指挥官证伪(与执行方 F1–F5 不同):把 homeBehind.ts 的名单 V2_AUTH_HOME_BEHIND 清空 → v2AuthCover / v2Games 红 4 条,点名「X12-③ 底栏在 /v2/login 没选中「首页」」「/v2/register 没选中」「名单不在 homeBehind.ts」;cp -p 备份恢复后 cmp 一致。
+越出卡面:Dock.tsx(一行接线)· v2Games.test.ts 两条勘误 · v2Engine:373 勘误 —— D-719 已接受(②ᵈ:红错了修守卫,各带勘误)。
+截图:merge-375-direct-login(浮层 + 遮罩盖底栏 · 记住账号)· 1440-direct-login(居中弹层,背后首页;拍于并入 X13 之前,底部空获奖句在 X13 后整块不画)已看。

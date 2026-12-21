@@ -108,22 +108,30 @@ test('横幅取数:src/lib/homePage.ts 只多了一个 export,bannerSlides 照�
   ]);
 });
 
-test('宽屏登录背后的首页:只在外壳判定宽屏时渲染(手机 / 未判定时什么都不出),宽屏正文就是首页的 HomeWide', () => {
+// 勘误(X12 · D-712):原判定「宽屏登录背后的首页只在外壳判定宽屏时渲染,手机 / 未判定时什么都不出」(手机登录卡在 #stage、背后空白,D-678 ①)
+// 被 PO 推翻(§7 Q11 5①B:手机也照设计稿盖在首页上),因为 D-678 ① 只是指挥官当时为赶进度接受的做法,PO 定一切以新设计稿为准(D-673 ⑦)。
+// 新期望:登录 / 注册背后的首页由 AuthHomeBehind 按外壳 wide 二选一 —— 宽屏仍是 HomeWideBackdrop(它本身照旧只在宽屏出,首帧 null),
+// 手机 / 未判定时是手机首页 HomeMobile(behind),服务端直出即有。横幅仍只有页面那一份服务端取数。
+test('登录 / 注册背后的首页:宽屏是 HomeWideBackdrop(只在宽屏出),手机 / 未判定时是手机首页 HomeMobile;横幅同一份服务端取数', () => {
   const router = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} };
   for (const wide of [null, false, true]) {
     const html = renderToStaticMarkup(createElement(AppRouterContext.Provider, { value: router as never },
       createElement(V2SurfacesProvider, { member: null, wide, children: createElement(HomeWideBackdrop, { banners: [] }) })));
     // 直出里只有外壳的三层浮层挂载点;wide=true 时 V2Wide 首渲染也是 null(水合安全)
-    assert.ok(!/pc-feature|home-board|data-screen/.test(html), `wide=${wide} 直出了首页内容`);
+    assert.ok(!/pc-feature|home-board|data-screen/.test(html), `wide=${wide} HomeWideBackdrop 直出了首页内容`);
   }
   const src = code(readFileSync('src/components/v2/pages/home/HomePage.tsx', 'utf8'));
   const fn = src.slice(src.indexOf('export function HomeWideBackdrop'));
   assert.match(fn, /const awards = useAwards\(wide === true\);\s+if \(wide !== true\) return null;/, '手机也取了近期获奖或渲染了宽屏首页');
   assert.match(fn, /<V2Wide>\s*<HomeWide banners=\{banners\} awards=\{awards\} \/>\s*<\/V2Wide>/, '背后不是首页同一个 HomeWide');
+  const behind = code(readFileSync('src/components/v2/pages/auth/AuthHomeBehind.tsx', 'utf8'));
+  assert.match(behind, /if \(wide === true\) return <HomeWideBackdrop banners=\{banners\} \/>;/, '宽屏背后不是 HomeWideBackdrop');
+  assert.match(behind, /<HomeMobile behind member=\{member\} banners=\{banners\} /, '手机背后不是首页同一个 HomeMobile');
   for (const f of ['src/app/v2/(auth)/login/page.tsx', 'src/app/v2/(auth)/register/page.tsx']) {
     const body = code(readFileSync(f, 'utf8'));
-    assert.match(body, /<HomeWideBackdrop banners=\{slides\} \/>\s*<V2AuthView /, `${f} 背后没挂首页`);
+    assert.match(body, /const slides = await loadV2BannerSlides\(\);\s*return <V2AuthView mode="(?:login|register)" next=\{next\}(?: linkRef=\{ref\})? banners=\{slides\} \/>;/, `${f} 背后首页的横幅没用服务端那一份`);
     assert.match(body, /^import '@\/components\/v2\/pages\/home\/home\.css';$/m, `${f} 没引首页字号下限`);
+    assert.match(body, /^import '@\/components\/v2\/pages\/auth\/auth\.css';$/m, `${f} 没引手机登录浮层的摆位样式`);
   }
 });
 

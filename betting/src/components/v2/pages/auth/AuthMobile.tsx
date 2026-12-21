@@ -1,39 +1,30 @@
 'use client';
 
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
-import { useV2Action } from '@/components/v2/common/V2Surfaces';
 import type { AuthTextField, AuthUi } from './V2AuthView';
 import { V2_AUTH_TEXT, V2_USERNAME_MAX } from './authFlow';
 import { V2Logo } from '@/components/v2/common/V2Brand';
 
 /**
- * 手机画面:设计稿 `templates/view-login.html` · `view-filled.html` · `view-error.html` · `view-register.html`,渲染在 `#stage`。
+ * 手机画面:设计稿 `templates/view-login.html` · `view-filled.html` · `view-error.html` · `view-register.html`。
  * 类名照搬;`data-n` 不搬;设计稿「填入账号」按钮与演示邀请码不搬。三态(空 / 已填 / 出错)按设计稿 `data-screen` 切。
  *
- * 设计稿里登录是盖在上一页上的 `#auth-layer`;这里按任务卡放在 `#stage`,于是有几处只能用行内样式摆回设计稿的位置
- * (差异与理由逐条在 `docs/campaigns/2026-12-19-new-ui-v2/closing-diff-P1.md`):
- * · 底板:高度 = 一屏减底栏(底栏 124 设计像素),内容超高时随内容长高、整页可滚(设计稿在 `#auth-layer` 里靠 sheet 自身滚动);
- * · 底卡:在底板里按文档流贴底(设计稿是绝对定位贴底);有补出的输入行(两步验证、注册验证码)时高度随内容;
+ * 位置(X12 · D-712):照设计稿盖在首页上 —— 本组件就是设计稿 `#auth-layer` 里那块 `.auth-board`(遮罩 `f163 auth-shade` + 底卡 `f164 auth-sheet`),
+ * 由 `V2AuthView` 放进外壳的 `V2AuthCover`(画在 `#stage` 里、钉在一屏顶上,服务端直出即有表单),背后挂手机首页(`AuthHomeBehind`)。
+ * 摆位规则在 `auth.css`(照设计稿 `#auth-layer .auth-board / .auth-sheet / .auth-error` 那几条,选择器换成 `.auth-cover`)。
+ * 勘误(X12 · D-712):原判定「手机登录卡放 `#stage` 文档流、不画遮罩」(D-678 ① · X9 #22)被 PO 推翻 —— 那是指挥官为赶进度接受的做法,
+ * PO 定一切以新设计稿为准(D-673 ⑦);当时去掉遮罩的理由「遮罩后面没有页面、底栏浮在它上面可点」随背后挂上首页、浮层压住底栏一并消失。
+ * 仍与设计稿不同的两处(差异与理由在 `docs/campaigns/2026-12-19-new-ui-v2/closing-diff-P1.md`):
  * · 出错提示:居中、可换行(接口原文长短不一,设计稿那句固定文案是左 239 定宽);
- * · 遮罩(X9 #22 · D-706):设计稿那层灰遮罩(`f163 auth-shade`)**不画**。设计稿里它盖在「上一页」上;这里登录卡在 `#stage`,
- *   遮罩后面没有页面,直开 `/v2/login` 上半屏是一整块灰,底栏还在它上面可点(PO 实机清单 #22)。卡片上方露出页面底色,
- *   底栏照常在卡片下方;关闭走卡片右上角的「×」(`close-auth`)。宽屏(`AuthPc`,在 `#auth-layer`、背后挂首页)不受影响。
+ * · 有补出的输入行(两步验证、注册验证码)时底卡高度随内容(设计稿定高),超出一屏时底卡自身滚动(同设计稿 `#auth-layer .auth-sheet`)。
  * 设计稿没有、接口必需的三处 —— 两步验证输入、注册验证码、邀请码可改 —— 用同类输入行类名(`f183 field-row` · `f184 field-label` · `entry`)拼。
  */
 
 const asset = (file: string) => `/v2/assets/${file}`;
 
-// 设计稿在 `#auth-layer` 里用 `.w2 #auth-layer .auth-sheet{background-image:…-30.351%…!important}` 盖掉模板行内那份(30.351% 会出一道硬边);
-// 这里在 `#stage`,那条选择器够不着,直接用它的值。
+// 设计稿用 `.w2 #auth-layer .auth-sheet{background-image:…-30.351%…!important}` 盖掉模板行内那份(30.351% 会出一道硬边);
+// 这里在 `.auth-cover`(不在 `#auth-layer`),那条选择器够不着,直接用它的值。
 const SHEET_BG = 'linear-gradient(180deg, rgba(3, 181, 181, 0.2) -30.351%, rgba(255, 255, 255, 0.2) 17.761%), linear-gradient(90deg, rgb(255, 255, 255) 0%, rgb(255, 255, 255) 100%)';
-const BOARD_STYLE: CSSProperties = {
-  display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
-  minHeight: 'calc(var(--design-height) - 124px)', height: 'auto', paddingBottom: 0,
-};
-const ERROR_STYLE: CSSProperties = {
-  top: 'auto', bottom: 'calc(min(453px, var(--design-height) * .4) - 124px)', left: '50%', transform: 'translateX(-50%)',
-  maxWidth: 'calc(100% - 64px)', zIndex: 3, pointerEvents: 'none',
-};
 
 type InputProps = {
   ui: AuthUi;
@@ -156,20 +147,19 @@ function Help() {
   );
 }
 
-export default function AuthMobile({ ui, onEnter, onClose }: {
+export default function AuthMobile({ ui, onEnter }: {
   ui: AuthUi;
   onEnter: (e: KeyboardEvent<HTMLInputElement>) => void;
-  onClose: () => void;
 }) {
-  useV2Action('close-auth', () => onClose());
   const login = ui.mode === 'login';
   const extraRows = login ? ui.needTwoFactor : true;
   // 设计稿三态:空 login / 已填 filled / 出错 error;注册 register。补了输入行时不用设计稿的定高(高度随内容)。
   const screen = !login ? 'register' : ui.error ? 'error' : ui.username || ui.password ? 'filled' : 'login';
-  const sheetStyle: CSSProperties = { backgroundImage: SHEET_BG, position: 'relative', bottom: 'auto', ...(extraRows ? { height: 'auto' } : null) };
+  const sheetStyle: CSSProperties = { backgroundImage: SHEET_BG, ...(extraRows ? { height: 'auto' } : null) };
 
   return (
-    <div className="f162 board auth-board" data-screen={screen} style={BOARD_STYLE}>
+    <div className="f162 board auth-board" data-screen={screen}>
+      <div className="f163 auth-shade" data-action="close-auth" />
       <div className="f164 auth-sheet" style={sheetStyle} role="dialog" aria-modal="true" aria-label={login ? '登录' : '注册'} tabIndex={-1}>
         <Heading />
         <Tabs login={login} />
@@ -218,7 +208,7 @@ export default function AuthMobile({ ui, onEnter, onClose }: {
             <div className="f189">
               <div className="f190 check-control" data-action="check/remember" role="checkbox" tabIndex={0} aria-label="记住账号" aria-checked={ui.remember}>
                 <div className="f191 check-icon"><CheckIcon on={ui.remember} /></div>
-                <div className="f194"><div className="f195"><p className="f14" style={{ lineHeight: '36.0px' }}>记住密码</p></div></div>
+                <div className="f194"><div className="f195"><p className="f14" style={{ lineHeight: '36.0px' }}>记住账号</p></div></div>
               </div>
               <div className="f196" data-action="info/忘记密码" role="button" tabIndex={0} aria-label="忘记密码">
                 <p className="f14" style={{ lineHeight: '36.0px' }}>忘记密码？</p>
@@ -260,7 +250,7 @@ export default function AuthMobile({ ui, onEnter, onClose }: {
         </div>
       </div>
       {ui.error ? (
-        <div key={ui.errorSeq} className="f213 auth-error" role="alert" style={ERROR_STYLE}>
+        <div key={ui.errorSeq} className="f213 auth-error" role="alert">
           <div className="f214"><img alt="" className="f6" src={asset('ca6c0.svg')} draggable={false} decoding="async" /></div>
           <div className="f215" style={{ whiteSpace: 'normal' }}><p className="f14" style={{ lineHeight: '39.0px' }}>{ui.error}</p></div>
         </div>

@@ -1,7 +1,8 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { v2DockActive, type V2DockKey } from '@/lib/v2/actions';
+import type { V2DockKey } from '@/lib/v2/actions';
+import { v2NavActive } from '@/components/v2/pages/auth/homeBehind';
 
 /**
  * 手机底栏(设计稿 `#dock` 里的 `.bottom-nav`)—— /v2 页面写法的**样板**(见 `v2-page-pattern.md` §6)。
@@ -9,7 +10,8 @@ import { v2DockActive, type V2DockKey } from '@/lib/v2/actions';
  * 写法要点(每个页面单照此办):
  * · 结构与类名照搬设计稿模板(`view-guest` 等末尾那段 `.bottom-nav`),`data-n` / Figma 内部编号不搬;
  * · 交互只写 `data-action`,点击由外壳的 `V2SurfacesProvider` 统一分派(`@/lib/v2/actions`),组件里不写 onClick;
- * · 素材走 `/v2/assets/<文件名>`;选中态按地址算(`v2DockActive`),不读浏览器才有的值,服务端直出即正确。
+ * · 素材走 `/v2/assets/<文件名>`;选中态按地址算(`v2NavActive`:登录 / 注册页背后挂首页 → 「首页」,其余取 `v2DockActive`;
+ *   与宽屏侧栏同一份,X12 · D-712),不读浏览器才有的值,服务端直出即正确。
  *
  * 五个入口与设计稿一致:首页 · 游戏 · 充值 · 优惠 · 我的。
  * 游戏:在大厅里时动作换成 `search`、文案标「游戏，搜索游戏」(设计稿:再点一次「游戏」搜游戏,由大厅页 P3 注册);
@@ -37,7 +39,7 @@ const ITEMS: readonly Item[] = [
 const asset = (file: string) => `/v2/assets/${file}`;
 
 export default function Dock() {
-  const active = v2DockActive(usePathname() ?? '');
+  const active = v2NavActive(usePathname() ?? '');
   return (
     <div className="f161 bottom-nav" role="navigation" aria-label="底部导航">
       {ITEMS.map((it) => {

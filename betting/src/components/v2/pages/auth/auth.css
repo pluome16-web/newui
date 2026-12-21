@@ -1,0 +1,15 @@
+/* /v2 手机登录 / 注册浮层的摆位(X12 · D-712,PO 答 §7 Q11 5①B:照设计稿盖在首页上,遮罩连底栏一起盖住)。
+   结构:`#stage` 里先是浮层 `.auth-cover`(外壳 `V2AuthCover`)> 设计稿那块 `.auth-board`(遮罩 `f163 auth-shade` + 底卡 `f164 auth-sheet`),
+   后面才是背后的手机首页(`HomeMobile behind`)。
+   为什么不进外壳的 `#auth-layer`:那里只能 createPortal,服务端直出没有挂载点 → 第一帧没有表单(D-678 ① 当初的理由,PO 推翻 D-678 ① 后仍要保住)。
+   所以浮层画在 `#stage` 里,用下面三条做成与 `#auth-layer` 等价的样子:
+   · sticky + top 0 + 高 0:钉在滚动区一屏的顶上、不占文档流(首页照常从顶上排);层级 6 = 设计稿 `#auth-layer`,压住底栏 `#dock`(层级 3)——
+     `#stage` / `#scroller` 都不建层叠上下文,这个 6 直接排在 `#app`(isolation:isolate)那一层里;
+   · 里面的 `.auth-board` 高一屏(`--design-height`,`#stage` 已按 `--s` 缩放,与设计稿 `#auth-layer .auth-board{zoom:var(--s)}` 同尺寸);
+   · 底卡 / 出错提示照设计稿 `#auth-layer .auth-sheet` / `.auth-error` 那几条抄过来(选择器换成 `.auth-cover`)。
+   出错提示与设计稿不同处:居中、限宽可换行(接口原文长短不一;设计稿是固定文案、左 239 定宽),见 closing-diff-P1.md 第 9 条。
+   每条选择器都比 w2.css 里同一元素的规则多一层(`.w2 #stage .board` 1,2,0 → 这里 1,3,0),压得住。 */
+.w2 #stage>.auth-cover{position:sticky;top:0;z-index:6;height:0;overflow:visible}
+.w2 #stage>.auth-cover>.auth-board{width:750px;height:var(--design-height);min-height:0;padding:0;overflow:hidden}
+.w2 #stage>.auth-cover .auth-sheet{bottom:-.444px;max-height:calc(var(--design-height) - 18px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;z-index:2;outline:none}
+.w2 #stage>.auth-cover .auth-error{z-index:3;pointer-events:none;top:auto;bottom:min(453px,calc(var(--design-height) * .4));left:50%;transform:translateX(-50%);max-width:calc(100% - 64px)}

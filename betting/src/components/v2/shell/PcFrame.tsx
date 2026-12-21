@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useV2Surfaces } from '../common/V2Surfaces';
 import { V2Logo } from '../common/V2Brand';
-import { v2DockActive } from '@/lib/v2/actions';
+import { v2NavActive } from '@/components/v2/pages/auth/homeBehind';
 import { V2_AVATAR_SRC, v2MaskMoney } from '../common/shellActions';
 
 /**
@@ -31,21 +31,17 @@ const MenuIcon = ({ id }: { id: string }) => (
   <span aria-hidden="true" className="pc-icon" style={{ ['--menu-icon' as string]: `url('${asset(`${id}.svg`)}')` }} />
 );
 
-/** 宽屏时背后挂着首页的认证页(T02c,设计稿 `pcAuth()`):侧栏把它们算作「首页」。 */
-const WIDE_HOME_BEHIND: readonly string[] = ['/v2/login', '/v2/register'];
-
 /**
- * 当前地址在侧栏里对应哪一项。「首页 / 游戏」那一级与手机底栏同一份判定(`v2DockActive`,D-670 ④),
+ * 当前地址在侧栏里对应哪一项。「首页 / 游戏」那一级与手机底栏同一份判定(`v2NavActive`,D-670 ④),
  * 分类那一级由侧栏自己细分(fish-db 归在捕鱼下)。
  *
- * **刻意不同的一处(D-682,T02c)**:`/v2/login` `/v2/register` 侧栏选中「首页」,底栏不选中。
- * · 共用的:除这两条地址外,「首页 / 游戏」一律取 `v2DockActive` 的结论,侧栏不自己比地址。
- * · 为什么不同:侧栏只在宽屏出现,宽屏登录 / 注册弹窗背后挂的就是首页(`HomeWideBackdrop`,与设计稿 `pcAuth()` 一致,
- *   设计稿此时侧栏「首页」选中);手机登录卡放在 `#stage`、背后是空白(D-678 ①),底栏选中「首页」会指向一个看不见的页面。
- * · 收敛条件:手机登录也改成浮层、背后挂首页时(D-678 ① 待 PO 收口),把这两条并进 `v2DockActive`,删掉这里的例外。
+ * 勘误(X12 · D-712):原判定「`/v2/login` `/v2/register` 侧栏选中首页、底栏不选中」(D-682,本文件自留一份 `WIDE_HOME_BEHIND`)
+ * 被 PO 推翻 —— 那条「刻意不同」的理由是手机登录卡放在 `#stage`、背后是空白(D-678 ①);PO 答 §7 Q11 5①B 后手机也盖在首页上,
+ * 两边都该选中「首页」。按原注释写好的收敛条件,名单并成一份放进 `pages/auth/homeBehind.ts`,底栏与侧栏都经 `v2NavActive` 读。
+ * (没并进 `@/lib/v2/actions` 的 `v2DockActive`:X12 不许碰 `src/lib/`;`v2DockActive` 仍是「按地址认页面」那一份。)
  */
 export function sideState(pathname: string): { primary: 'home' | 'games' | null; section: string | null } {
-  const dock = WIDE_HOME_BEHIND.includes(pathname) ? 'home' : v2DockActive(pathname);
+  const dock = v2NavActive(pathname);
   const primary = dock === 'home' || dock === 'games' ? dock : null;
   const m = primary === 'games' ? /^\/v2\/games\/([^/?#]+)/.exec(pathname) : null;
   return { primary, section: m ? (m[1] === 'fish-db' ? 'fish' : m[1]) : null };
