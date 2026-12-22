@@ -2,7 +2,10 @@ import { inSchedule } from './promoDailyWindow';
 import 'server-only';
 import type { PromoRule } from '@prisma/client';
 import { prisma } from './prisma';
-import { parseRuleSpec, amountFor, gamesFromConditions, ACCOUNT_TRIGGER_EVENTS, windowEnded, windowNotStarted, type RuleSpec, type TriggerEvent } from './promoRules';
+import { parseRuleSpec, amountFor, gamesFromConditions, ACCOUNT_TRIGGER_EVENTS, windowEnded, windowNotStarted, needsAccountState, type RuleSpec, type TriggerEvent } from './promoRules';
+import { conditionsMet } from './promoRuleEval';
+import { playerContextsFor, accountStateFor, accountStatesFor, type AccountState, type PlayerContext } from './promoPlayerContext';
+import { hasWithheldCondition, toldPlayerConditions } from './promoConditionDisclosure';
 import { MECHANICS, windowKeyOf } from './promoProgress';
 import { applyMinBasis, netLossByUser, netDepositByUser } from './cashback';
 import { periodStartUtc, type LimitPeriod } from './promoLimitPeriods';
@@ -18,10 +21,10 @@ import { requiresReview, allowsSelfApply } from './promoApplicationSpec';
 import { isApplicationInFlight, type PromoApplicationStatusKey } from './promoApplicationStates';
 import { tenantTzOffsetMin } from './tenant';
 import { reportTzOf } from './reportTz';
-import { currentPeriodTz } from './cashbackPeriods';
+import { currentPeriodTz, previousPeriodTz } from './cashbackPeriods';
 import { sgDay } from './singaporeTime';
 import { formatUsdCents, fromMinorUnits, ACCOUNT_CURRENCY } from './money';
-import { eventTermLines, participationTerms, withdrawalTermsOf, gameLabel, type ScopeNames } from './promoPlayerTerms';
+import { eventTermLines, playerTermLines, CONDITION_UNMET_TEXT, participationTerms, withdrawalTermsOf, gameLabel, type ScopeNames } from './promoPlayerTerms';
 
 // 玩家侧促销的**单一读侧解析器**(2c C6)。
 //
@@ -73,7 +76,7 @@ export interface PlayerPromotion {
   name: string;
   description: string | null;
   state: PromoState;
-  /** 要跟玩家解释的那一句:参加不了的原因(`full` / `outside`),或周期返现「本期不参与结算」(`running`)。null = 不用解释。 */
+  /** 要跟玩家解释的那一句:参加不了的原因(`full` / `outside`),周期返现「本期不参与结算」(`running`),或写明的玩家条件此刻不符合。null = 不用解释。 */
   stateNote: string | null;
   /** 「你已于 X 月 X 日参与本活动」——**服务端按租户时区算好的整句**,null = 没报名
    *  (或这条活动不要求报名)。传整句而不是时间戳:客户端自己格式化会按**浏览器时区**算,
@@ -146,7 +149,8 @@ export interface PlayerPromotion {
     /** **按第 N 次充值的百分比阶梯**(FIRST_N / DSL 的 ladder),下标 0 = 第 1 次。 */
     ladderPercents: number[] | null;
   };
-  /** 仅返现 + 已登录:本结算期至今的进度(**估算**,文案必须声明以结算为准)。**本期不会结算时为 null**,原因在 `stateNote`。 */
+  /** 仅返现 + 已登录:本结算期至今的进度(**估算**,文案必须声明以结算为准)。**本期不会结算时为 null**,原因在 `stateNote`;
+   *  活动带不透露的玩家条件时**对所有人**为 null(挑战进度同样)。 */
   progress: {
     basisCents: string;
     estimatedCents: string;
@@ -410,7 +414,9 @@ export function betTermsOf(spec: RuleSpec) {
   };
 }
 
-function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: number, cashbackBasis: bigint | null, challengeState: { count: number; amountCents: bigint } | null = null, capBlocked: CapBlock | null = null, scopeNames: ScopeNames = {}, offsetMin = 0, guest = false, enrolledAt: Date | null = null, application: PlayerApplication | null = null, unsettledNote: string | null = null): PlayerPromotion {
+const termMoney = (c: string | number) => `$${fromMinorUnits(BigInt(c), ACCOUNT_CURRENCY)}`;
+
+function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: number, cashbackBasis: bigint | null, challengeState: { count: number; amountCents: bigint } | null = null, capBlocked: CapBlock | null = null, scopeNames: ScopeNames = {}, offsetMin = 0, guest = false, enrolledAt: Date | null = null, application: PlayerApplication | null = null, unsettledNote: string | null = null, conditionUnmet = false): PlayerPromotion {
   const kind: PromoKind = promoKindOf(spec);
   const triggerEvent = spec.trigger.kind === 'event' ? spec.trigger.event : null;
   const endsAt = spec.window.endsAt ? new Date(spec.window.endsAt) : null;
@@ -453,10 +459,19 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
   else if (canApply) state = 'applicable';
   else state = kind === 'cashback' ? 'running' : 'available';
 
+  // 只在他还会继续操作的那几种状态说。**状态与按钮不因此改变**:条件会变(今天 VIP 2、明天 VIP 3),
+  // 而报名要赶在期初,拦了就误事。
+  const conditionNote = conditionUnmet
+    && (state === 'available' || state === 'enrollable' || state === 'applicable' || state === 'running')
+    ? CONDITION_UNMET_TEXT : null;
+
   const t = specTerms(spec);
   let progress: PlayerPromotion['progress'] = null;
   let belowMinNote: string | null = null;
-  if (kind === 'challenge' && spec.progress) {
+  // 带不透露的玩家条件 → 个人数字对所有人一律不给(X23):返现预计金额按符合与否给,就等于告诉他在不在那一档。
+  // 挑战进度同理 —— 引擎只给符合条件的人推进度(`promoExecutor.runProgressRules`),「玩了却一直 0」就是答案。
+  const withheld = hasWithheldCondition(spec.conditions);
+  if (kind === 'challenge' && spec.progress && !withheld) {
     // 「已连中 2/3」。**没有进度行时显示 0**,而不是不显示 —— 一张挑战卡片上没有进度,
     // 玩家读不出这是「还没开始」还是「这活动不显示进度」。
     const byAmount = spec.progress.kind === 'periodSum' && spec.progress.basis === 'amount';
@@ -469,9 +484,10 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
   } else if (state === 'running' && cashbackBasis != null && spec.trigger.kind === 'sweep' && unsettledNote === null) {
     // 本期不会结算(`unsettledNote` 非空)就不报数 —— 报了就是「页面说预计发 $100,实发 0」。
     // 会结算的那一期:累计照报,预计金额与门槛那句都由 `sweepEstimate` 给。
-    const est = sweepEstimate(spec, cashbackBasis);
+    // 写明的玩家条件此刻不符合:累计照报、预计报 0,原因由 `conditionNote` 说。
+    const est = conditionUnmet ? { estimatedCents: 0n, note: null } : sweepEstimate(spec, cashbackBasis);
     belowMinNote = est.note;
-    progress = {
+    if (!withheld) progress = {
       basisCents: cashbackBasis.toString(),
       estimatedCents: est.estimatedCents.toString(),
       periodLabel: periodLabel(spec.trigger.period),
@@ -494,7 +510,8 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
       : state === 'outside'
         ? (notStarted ? '活动还没开始,开始后就能参与。' : '现在不在活动的参与时段内 —— 时段见上方「参与条件」,到点再来。')
         // 周期返现照常「进行中」,但本期不参与结算:说清为什么、从哪天起算(活动时间那三句登录与否都给)。
-        : state === 'running' ? (unsettledNote ?? belowMinNote) : null,
+        // 同时命中时:活动时间 → 期中报名(都在 `unsettledNote`)→ 条件不符 → 门槛。
+        : state === 'running' ? (unsettledNote ?? conditionNote ?? belowMinNote) : conditionNote,
     participation: playerActionOf(spec),
     terms: {
       percent: t.percent,
@@ -514,7 +531,12 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
       boostKind: kind === 'boost' && spec.actions[0].type === 'grantRateBoost' ? spec.actions[0].params.boostKind : null,
       boostBps: kind === 'boost' && spec.actions[0].type === 'grantRateBoost' ? spec.actions[0].params.boostBps : null,
       // 金额换算走 money.ts 那一份(玩家端不碰 BigInt) —— 注入而不是在纯层里再写一遍
-      eventTerms: [...participationTerms(spec), ...eventTermLines(spec.conditions, (c) => `$${fromMinorUnits(BigInt(c), ACCOUNT_CURRENCY)}`, scopeNames, triggerEvent).map((l) => l.text)],
+      // 玩家条件排最后:其中「只面向部分玩家」那句是对整张卡的说明。
+      eventTerms: [
+        ...participationTerms(spec),
+        ...eventTermLines(spec.conditions, termMoney, scopeNames, triggerEvent).map((l) => l.text),
+        ...playerTermLines(spec.conditions, termMoney),
+      ],
       // 「本注」还是「本局」——**文案层据此分叉**(对价 ②)。整局口径下说「单注最高 $X」
       // 是错的:那个上限判的是本局总投注。
       betBasis: triggerEvent === 'round.settled' ? 'perRound' : bet ? 'perBet' : null,
@@ -675,6 +697,10 @@ export async function listPlayerPromotions(tenantId: string, userId: string | nu
     }
     : {};
 
+  const unmet = userId
+    ? await unmetConditionRules(tenantId, userId, usable.map((p) => ({ id: p.rule.id, spec: p.spec.spec })), now, offsetMin)
+    : new Set<string>();
+
   return sort(usable.map((p) => {
     // 取基数的键 **必须与 `sweepBasisFor` 写进去的那个同源**(`sweepBasisKey`)——
     // 两处各拼一次字符串的形态是「算了但取不到」,表现为卡片上基数恒为空,零报错。
@@ -686,8 +712,51 @@ export async function listPlayerPromotions(tenantId: string, userId: string | nu
     return ruleToPromo(p.rule, p.spec.spec, now, countBy.get(p.rule.id) ?? 0, (basisKey ? basis.get(basisKey) ?? null : null), progressBy.get(p.rule.id) ?? null, capBy.get(p.rule.id) ?? null, scopeNames, offsetMin, !userId, enrolledAt,
       // BigInt 不进接口(JSON 精度)—— 与 terms 里的金额同一条口径。
       app ? { id: app.id, status: app.status, amountCents: app.amountCents.toString() } : null,
-      unsettledPeriodNote(p.spec.spec, now, offsetMin, enrolledAt));
+      unsettledPeriodNote(p.spec.spec, now, offsetMin, enrolledAt), unmet.has(p.rule.id));
   }));
+}
+
+/**
+ * 哪几条活动的**写明的**玩家条件,这个玩家此刻不满足(X23)。不透露的条件不参与 —— 见 `promoConditionDisclosure`。
+ * **只为真配了这类条件的活动查**(绝大多数活动没配,零开销)。
+ *
+ * 比较只走 `conditionsMet`;取数按这条活动将来**由哪条发放路径判**来选,用那条路径自己的取数函数与窗口:
+ *   · 事件触发 → `accountStateFor`,无窗口(`promoExecutor`);
+ *   · 申请制 → `accountStateFor` + 被申请的那一期,即上一期(`promoApplications.selfApplyQuote`)——
+ *     于是「你目前不符合」⇔ 现在点申请会被拒;
+ *   · 其余周期结算 → 批量版 `accountStatesFor` + 本期起点至今(`promoSweepExecutor`)。
+ *     ⚠️ 不许换成单人版:批量版不给「距上次充值 / 登录天数」,那类条件在定时结算里恒不满足、一分不发,
+ *     换成单人版就成了「页面报预计、实际不发」。
+ */
+async function unmetConditionRules(
+  tenantId: string, userId: string, rules: ReadonlyArray<{ id: string; spec: RuleSpec }>, now: Date, tzOffsetMin: number,
+): Promise<Set<string>> {
+  const out = new Set<string>();
+  const players = new Map<number, PlayerContext | undefined>();
+  const states = new Map<string, AccountState | undefined>();
+  for (const { id, spec } of rules) {
+    const conditions = toldPlayerConditions(spec.conditions);
+    if (conditions.length === 0) continue;
+    const period = spec.trigger.kind === 'sweep' ? spec.trigger.period : null;
+    const selfApply = period !== null && allowsSelfApply(spec);
+    const window = period === null ? undefined
+      : selfApply ? previousPeriodTz(period, now, tzOffsetMin)
+        : { start: currentPeriodTz(period, now, tzOffsetMin).start, end: now };
+    const asOf = selfApply && window ? window.end : now;
+    if (!players.has(asOf.getTime())) {
+      players.set(asOf.getTime(), (await playerContextsFor(tenantId, [userId], asOf)).get(userId));
+    }
+    const key = `${selfApply}:${period}`;
+    if (needsAccountState(conditions) && !states.has(key)) {
+      states.set(key, period !== null && !selfApply
+        ? (await accountStatesFor(tenantId, [userId], window)).get(userId)
+        : await accountStateFor(tenantId, userId, window));
+    }
+    if (!conditionsMet(conditions, {
+      eventVersion: 1, asOf, player: players.get(asOf.getTime()), accountState: states.get(key),
+    })) out.add(id);
+  }
+  return out;
 }
 
 /** 玩家页上「本期你的基数是多少」:本结算期起点(`currentPeriodTz`)到此刻。
@@ -800,6 +869,7 @@ export async function promoRuleNamesForGrants(
  *    「预览写对、玩家页写错」—— 那比没有预览更糟,因为运营刚刚亲眼确认过。
  * ② **零 IO、不落库**:草稿还没保存,这里只是把 spec 翻一遍。
  * ③ 用**没有本人数据**的口径(未登录玩家视角):限领次数 0、返现基数 null、进度 null。
+ *    玩家条件的条款照出(与玩家页同一份),「你目前不符合」不出 —— 没有指定玩家。
  *    「本期不参与结算」那一句也不算:这里拿不到租户时区,按 0 时区算会说错。
  *    预览的是「这张卡长什么样」,不是「某个人看到什么」—— 后者要指定玩家,而那是另一件事。
  */

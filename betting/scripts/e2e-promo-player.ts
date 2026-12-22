@@ -10,7 +10,9 @@
 
 import assert from 'node:assert/strict';
 import { prisma } from '../src/lib/prisma';
-import { contentHashOf, amountFor } from '../src/lib/promoRules';
+import type { Prisma } from '@prisma/client';
+import { contentHashOf, amountFor, parseRuleSpec } from '../src/lib/promoRules';
+import { selfApplyQuote } from '../src/lib/promoApplications';
 import { listPlayerPromotions, countPlayerPromotions, promoRuleNamesForGrants, type PlayerPromotion } from '../src/lib/promoPlayer';
 import { windowFromDays } from '../src/lib/promoWindowDays';
 import { runSweepExecutorForTenant, emptySweepExecSummary } from '../src/lib/promoSweepExecutor';
@@ -375,6 +377,216 @@ async function x21bSection() {
   ok(`X21b · 对拍:页面报不报数 ⇔ 结算发不发,日 / 周 / 月 × +480 / 0 共 ${shown + hidden} 期 0 不一致,${amounts} 期期末预计 = 实发`);
 }
 
+// ── X23 · 玩家条件(D-750 / D-752)──────────────────────────────────────────────────────────────────
+// ① 可写明的条件:「预计金额 > 0 ⇔ 那一期结算会发」。每条活动自己一个租户(别的活动发的钱会改余额),
+//    三个玩家:符合 / 恰好在边界 / 不符合;应不应发由人手列。夹具让条件在看页面到结算之间不变。
+// ② 不透露的条件:符合与不符合的两个玩家,累计与动作完全相同 → 拿到的活动数据逐字节相同。
+interface CondFacts { vip?: number; streak?: number; registeredAt?: number; balance?: bigint; wagering?: boolean; depositedAt?: number; loginAt?: number; withdrawals?: Array<[at: number, status: 'COMPLETED' | 'PENDING' | 'CANCELLED']> }
+interface CondCase { field: string; op: string; value: unknown; users: Array<[label: string, facts: CondFacts, paid: boolean]> }
+
+/** 注册时刻:让「看页面到结算」整段里注册天数满足 / 不满足不变。`s` = 期初,`e` = 期末(排他)。 */
+const conditionCases = (s: number, e: number): CondCase[] => [
+  { field: 'vipLevel', op: 'gte', value: 3, users: [['VIP 4', { vip: 4 }, true], ['恰好 VIP 3', { vip: 3 }, true], ['VIP 2', { vip: 2 }, false]] },
+  { field: 'vipLevel', op: 'lte', value: 3, users: [['VIP 0', { vip: 0 }, true], ['恰好 VIP 3', { vip: 3 }, true], ['VIP 4', { vip: 4 }, false]] },
+  { field: 'vipLevel', op: 'eq', value: 3, users: [['VIP 3', { vip: 3 }, true], ['VIP 4', { vip: 4 }, false], ['VIP 2', { vip: 2 }, false]] },
+  { field: 'vipLevel', op: 'ne', value: 0, users: [['VIP 1', { vip: 1 }, true], ['VIP 5', { vip: 5 }, true], ['VIP 0', { vip: 0 }, false]] },
+  { field: 'daysSinceRegister', op: 'gte', value: 30, users: [['注册很久', { registeredAt: s - 200 * DAY }, true], ['期初恰好满 30 天', { registeredAt: s - 30 * DAY }, true], ['期末才注册', { registeredAt: e - DAY }, false]] },
+  { field: 'daysSinceRegister', op: 'lte', value: 40, users: [['期初注册', { registeredAt: s }, true], ['期末恰好第 40 天', { registeredAt: e - 40 * DAY }, true], ['期初已满 41 天', { registeredAt: s - 41 * DAY }, false]] },
+  { field: 'checkinStreak', op: 'gte', value: 7, users: [['签到 9 天', { streak: 9 }, true], ['恰好 7 天', { streak: 7 }, true], ['6 天', { streak: 6 }, false]] },
+  { field: 'balanceCents', op: 'lte', value: 500, users: [['没有账户行', {}, true], ['恰好 $5.00', { balance: 500n }, true], ['$5.01', { balance: 501n }, false]] },
+  { field: 'balanceCents', op: 'gte', value: 500, users: [['$9.00', { balance: 900n }, true], ['恰好 $5.00', { balance: 500n }, true], ['$4.99', { balance: 499n }, false]] },
+  { field: 'hasWithdrawnInWindow', op: 'eq', value: false, users: [['没提过', {}, true], ['上一期最后一毫秒提的 + 本期被驳回一笔', { withdrawals: [[s - 1, 'COMPLETED'], [s + 5, 'CANCELLED']] }, true], ['期初整点提的', { withdrawals: [[s, 'PENDING']] }, false]] },
+  { field: 'hasWithdrawnInWindow', op: 'eq', value: true, users: [['期初整点提的', { withdrawals: [[s, 'COMPLETED']] }, true], ['没提过', {}, false], ['上一期最后一毫秒提的', { withdrawals: [[s - 1, 'COMPLETED']] }, false]] },
+  { field: 'hasOpenWagering', op: 'eq', value: false, users: [['没有', {}, true], ['有一笔正在打码', { wagering: true }, false]] },
+  { field: 'hasOpenWagering', op: 'eq', value: true, users: [['有一笔正在打码', { wagering: true }, true], ['没有', {}, false]] },
+  { field: 'depositedEver', op: 'eq', value: true, users: [['充过', { depositedAt: s - 90 * DAY }, true], ['没充过', {}, false]] },
+  { field: 'depositedEver', op: 'eq', value: false, users: [['没充过', {}, true], ['充过', { depositedAt: s - 90 * DAY }, false]] },
+  // 定时结算的批量取数不给这两个天数 → 谁都不发(发放侧现状,X23 只报不修)。页面必须跟着说不发,不许报数。
+  { field: 'daysSinceLastDeposit', op: 'gte', value: 15, users: [['充过、很久没充', { depositedAt: s - 90 * DAY }, false], ['没充过', {}, false]] },
+  { field: 'daysSinceLastLogin', op: 'gte', value: 15, users: [['登录过、很久没来', { loginAt: s - 90 * DAY }, false], ['没登录过', {}, false]] },
+];
+const CONDITION_NOTE = '你目前不符合参与条件,见上方「参与条件」。';
+const WITHHELD_LINE = '本活动只面向部分玩家,是否符合以实际发放为准。';
+
+async function condUser(tenantId: string, name: string, f: CondFacts, extra: Record<string, unknown> = {}) {
+  const u = await prisma.user.create({ data: {
+    tenantId, username: `x23-${name}-${tenantId.slice(-6)}`, passwordHash: 'x'.repeat(60), vipLevel: f.vip ?? 0, checkinStreak: f.streak ?? 0,
+    createdAt: new Date(f.registeredAt ?? Date.parse('2025-01-01T00:00:00.000Z')), ...extra,
+  } });
+  if (f.balance !== undefined) await prisma.account.create({ data: { tenantId, userId: u.id, type: 'USER', currency: 'USD', balance: f.balance, ownerKey: u.id } });
+  if (f.wagering) await prisma.bonusGrant.create({ data: { tenantId, userId: u.id, amountCents: 100n, wageringRequiredCents: 300n, expiresAt: new Date('2099-01-01') } });
+  if (f.depositedAt) await prisma.depositOrder.create({ data: { tenantId, userId: u.id, method: 'CRYPTO', channel: 'x23', status: 'CREDITED', requestedCurrency: 'USDT', requestedAmount: '1', creditedUsdCents: 100n, creditedAt: new Date(f.depositedAt), createdAt: new Date(f.depositedAt) } });
+  if (f.loginAt) await prisma.loginEvent.create({ data: { tenantId, userId: u.id, deviceHash: 'x', deviceLabel: 'x', createdAt: new Date(f.loginAt) } });
+  for (const [at, status] of f.withdrawals ?? []) await prisma.transaction.create({ data: { tenantId, userId: u.id, type: 'WITHDRAWAL', status, currency: 'USD', amount: 100n, createdAt: new Date(at) } });
+  return u;
+}
+/** 任意触发的活动行(`parityRule` 只收周返现那一种)。 */
+async function anyRule(tenantId: string, name: string, spec: Record<string, unknown>, kind: 'EVENT' | 'SWEEP') {
+  assert.ok(parseRuleSpec(spec).ok, `夹具 spec 过不了校验:${name} ${JSON.stringify(parseRuleSpec(spec))}`);
+  const r = await prisma.promoRule.create({ data: {
+    tenantId, spec: spec as Prisma.InputJsonValue, triggerKind: kind, version: 1, contentHash: contentHashOf(spec), source: 'OPERATOR',
+    status: 'ACTIVE', priority: 100, minEventVersion: 1, displayName: name, visible: true,
+  } });
+  await prisma.rewardBudget.create({ data: { tenantId, scopeKey: `promo:${r.id}`, currency: 'USD', budgetCents: null, grantedCents: 0n } });
+  return r;
+}
+const withConditions = (spec: Record<string, unknown>, conditions: unknown[]) => ({ ...spec, conditions });
+const FULL = { startsAt: null, endsAt: null };
+
+async function conditionParity(tz: number, period: Period): Promise<{ bad: string[]; paid: number; unpaid: number }> {
+  const [first, next] = period === 'DAILY' ? ['2025-12-10', '2025-12-11'] : period === 'MONTHLY' ? ['2025-12-01', '2026-01-01'] : ['2025-12-08', '2025-12-15'];
+  const s = midnight(first, tz); const e = midnight(next, tz);
+  const bad: string[] = []; let paidN = 0; let unpaid = 0;
+  for (const c of conditionCases(s, e)) {
+    const { t } = await parityTenant(tz, 'cond');
+    const rule = await parityRule(t.id, '带条件的返现', withConditions(cashbackSpec(period, FULL), [{ field: `player.${c.field}`, op: c.op, value: c.value }]) as ReturnType<typeof cashbackSpec>);
+    const users = [];
+    for (const [label, facts, paid] of c.users) {
+      const u = await condUser(t.id, String(users.length), facts);
+      await prisma.gameRound.create({ data: lossRow(t.id, u.id, 100_000n, s, 1) });
+      users.push({ label, paid, id: u.id });
+    }
+    const pages = new Map<string, Array<PlayerPromotion | undefined>>();
+    for (const at of [s + 60_000, (s + e) / 2, e - 1]) {
+      const guest = (await listPlayerPromotions(t.id, null, new Date(at))).find((p) => p.id === rule.id);
+      if (!guest || guest.stateNote !== null || guest.progress !== null) bad.push(`${c.field} ${c.op}:没登录却看到个人状态 ${guest?.stateNote}`);
+      for (const u of users) {
+        const card = (await listPlayerPromotions(t.id, u.id, new Date(at))).find((p) => p.id === rule.id);
+        pages.set(u.id, [...(pages.get(u.id) ?? []), card]);
+      }
+    }
+    for (let i = 0; i < 2; i++) await runSweepExecutorForTenant(t.id, new Date(e), emptySweepExecSummary());
+    for (const u of users) {
+      const where = `tz=${tz} ${period} | ${c.field} ${c.op} ${String(c.value)} | ${u.label}`;
+      const grants = await prisma.rewardGrant.findMany({ where: { tenantId: t.id, ruleId: rule.id, userId: u.id }, select: { amountCents: true } });
+      if ((grants.length === 1) !== u.paid) bad.push(`${where}:夹具自检 —— 应${u.paid ? '' : '不'}发,实发 ${grants.length} 笔`);
+      if (grants.length > 0) paidN += 1; else unpaid += 1;
+      for (const card of pages.get(u.id)!) {
+        const est = card?.progress?.estimatedCents ?? null;
+        const want = grants.length > 0 ? grants[0].amountCents.toString() : '0';
+        if (card?.state !== 'running') bad.push(`${where}:状态变成了 ${card?.state}`);
+        if (card?.progress?.basisCents !== '100000') bad.push(`${where}:累计应照常报 100000,实得 ${card?.progress?.basisCents}`);
+        if (est !== want) bad.push(`${where}:预计 ${est} ≠ 实发 ${want}`);
+        if ((card?.stateNote ?? null) !== (grants.length > 0 ? null : CONDITION_NOTE)) bad.push(`${where}:说明不对「${card?.stateNote}」`);
+      }
+    }
+  }
+  return { bad, paid: paidN, unpaid };
+}
+
+/** ② 不透露:两个玩家只差那一档。返回不一致清单 + 结算侧实发(证明夹具里这两个人真的不同)。 */
+async function withheldParity(): Promise<{ bad: string[]; cards: number }> {
+  const tz = 480; const s = midnight('2025-12-08', tz); const e = midnight('2025-12-15', tz);
+  const WITHHELD: Array<[field: string, op: string, value: unknown]> = [
+    ['valueBand', 'in', ['S', 'A']], ['lifecycle', 'eq', 'declining'], ['churnScore', 'gte', 70], ['tags', 'eq', 'x23-secret'], ['country', 'in', ['SG']], ['status', 'eq', 'ACTIVE'],
+  ];
+  const { t } = await parityTenant(tz, 'withheld');
+  const match = await condUser(t.id, 'in', { vip: 3 }, { valueBand: 'S', lifecycle: 'declining', churnScore: 90, tags: ['x23-secret'], country: 'SG', status: 'ACTIVE' });
+  const other = await condUser(t.id, 'out', { vip: 3 }, { valueBand: 'C', lifecycle: 'growing', churnScore: 5, tags: [], country: 'CN', status: 'SUSPENDED' });
+  const sweepIds: string[] = [];
+  const names: string[] = [];
+  for (const [f, op, value] of WITHHELD) {
+    const cond = { field: `player.${f}`, op, value };
+    const week = cashbackSpec('WEEKLY', FULL);
+    const add = async (label: string, spec: Record<string, unknown>, conds: unknown[], kind: 'EVENT' | 'SWEEP') => { names.push(`${f}:${label}`); return anyRule(t.id, `活动 ${names.length}`, withConditions(spec, conds), kind); };
+    sweepIds.push((await add('周返现', week, [cond], 'SWEEP')).id);
+    await add('周返现 + 门槛', cashbackSpec('WEEKLY', FULL, { minBasisCents: '100001' }), [cond], 'SWEEP');
+    await add('周返现 + VIP 9', week, [cond, { field: 'player.vipLevel', op: 'gte', value: 9 }], 'SWEEP');
+    await add('净存款', { ...week, trigger: { kind: 'sweep', population: 'netDeposit', period: 'WEEKLY' } }, [cond], 'SWEEP');
+    await add('充值', DEPOSIT_SPEC, [cond], 'EVENT');
+    const chal = await add('挑战', { ...DEPOSIT_SPEC, trigger: { kind: 'event', event: 'bet.settled' }, window: { startsAt: '2025-01-01T00:00:00.000Z', endsAt: null }, progress: { kind: 'winStreak', target: 3 }, limits: { perUser: { max: 1 } },
+      actions: [{ ...DEPOSIT_SPEC.actions[0], amount: { kind: 'fixed', amountCents: '500' } }] }, [{ field: 'event.game', op: 'eq', value: 'dice' }, cond], 'EVENT');
+    // 引擎只给符合条件的人推进度(promoExecutor.runProgressRules),所以只有 match 有这一行
+    await prisma.promoProgress.create({ data: { tenantId: t.id, ruleId: chal.id, userId: match.id, count: 2 } });
+  }
+  for (const u of [match, other]) await prisma.gameRound.create({ data: lossRow(t.id, u.id, 100_000n, s + DAY, 1) });
+  const bad: string[] = []; let cards = 0;
+  for (const at of [s, s + 2 * DAY, e - 1]) {
+    const [a, b] = [await listPlayerPromotions(t.id, match.id, new Date(at)), await listPlayerPromotions(t.id, other.id, new Date(at))];
+    if (a.length !== names.length) bad.push(`夹具自检:应有 ${names.length} 张卡,实得 ${a.length}`);
+    for (const [i, card] of a.entries()) {
+      cards += 1;
+      const label = names[Number(card.name.slice(3)) - 1];
+      const twin = JSON.stringify(b[i]);
+      if (JSON.stringify(card) !== twin) bad.push(`${label}:符合与不符合的人看到的不同\n        ${JSON.stringify({ n: card.stateNote, p: card.progress })} / ${JSON.stringify({ n: b[i]?.stateNote, p: b[i]?.progress })}`);
+      if (card.progress !== null) bad.push(`${label}:带不透露的条件却给了个人数字`);
+      if (card.terms.eventTerms.filter((x) => x === WITHHELD_LINE).length !== 1) bad.push(`${label}:笼统那句应恰好一次`);
+      if (/x23-secret|declining|价值|生命周期|流失|标签|国家|账号状态/.test(twin + JSON.stringify(card))) bad.push(`${label}:返回里出现了不透露的名字或取值`);
+      if (label.endsWith('VIP 9') !== (card.stateNote === CONDITION_NOTE)) bad.push(`${label}:可写明的那条判得不对「${card.stateNote}」`);
+    }
+  }
+  // 夹具有区分度:同一期结算,每条返现都只发给 match
+  await runSweepExecutorForTenant(t.id, new Date(e), emptySweepExecSummary());
+  for (const [i, id] of sweepIds.entries()) {
+    const got = (await prisma.rewardGrant.findMany({ where: { tenantId: t.id, ruleId: id }, select: { userId: true } })).map((g) => g.userId);
+    if (got.join() !== match.id) bad.push(`夹具自检:${WITHHELD[i][0]} 应只发给符合的人,实发 ${got.length} 笔`);
+  }
+  return { bad, cards };
+}
+
+/** ③ 四种状态、说明的先后、申请制的窗口。 */
+async function conditionStates(): Promise<string[]> {
+  const tz = 480; const s = midnight('2025-12-08', tz); const now = s + 3 * DAY;
+  const { t } = await parityTenant(tz, 'states');
+  const lo = await condUser(t.id, 'lo', { vip: 0, withdrawals: [[s - 3 * DAY, 'COMPLETED']] });
+  const hi = await condUser(t.id, 'hi', { vip: 3, withdrawals: [[s + DAY, 'COMPLETED']] });
+  for (const u of [lo, hi]) await prisma.gameRound.create({ data: lossRow(t.id, u.id, 50_000n, s, 1) });
+  for (const u of [lo, hi]) await prisma.gameRound.create({ data: lossRow(t.id, u.id, 50_000n, s - 2 * DAY, 2) });
+  const vip = { field: 'player.vipLevel', op: 'gte', value: 3 };
+  const mk = (name: string, spec: Record<string, unknown>, conds: unknown[], kind: 'EVENT' | 'SWEEP') => anyRule(t.id, name, withConditions(spec, conds), kind);
+  await mk('充值', DEPOSIT_SPEC, [vip], 'EVENT');
+  await mk('充值 · 没提条件', DEPOSIT_SPEC, [], 'EVENT');
+  await mk('要报名', cashbackSpec('WEEKLY', FULL, { optIn: true }), [vip], 'SWEEP');
+  await mk('周二开始', cashbackSpec('WEEKLY', windowFromDays({ startDay: '2025-12-09', endDay: null }, tz)), [vip], 'SWEEP');
+  await mk('有门槛', cashbackSpec('WEEKLY', FULL, { minBasisCents: '100000' }), [vip], 'SWEEP');
+  const late = await mk('期中报名', cashbackSpec('WEEKLY', FULL, { optIn: true }), [vip], 'SWEEP');
+  for (const u of [lo, hi]) await prisma.promoEnrollment.create({ data: { tenantId: t.id, ruleId: late.id, userId: u.id, enrolledAt: new Date(s + DAY) } });
+  // 申请的是**上一期**:lo 上一期提过款(点申请会被拒),hi 是本期提的(申请得到)
+  const apply = await mk('申请制 · 没提过款', { ...cashbackSpec('WEEKLY', FULL), review: { selfApply: true } }, [{ field: 'player.hasWithdrawnInWindow', op: 'eq', value: false }], 'SWEEP');
+  const WANT: Record<string, [state: string, lo: string | null, hi: string | null]> = {
+    充值: ['available', CONDITION_NOTE, null], '充值 · 没提条件': ['available', null, null], 要报名: ['enrollable', CONDITION_NOTE, null],
+    周二开始: ['running', noteFrom('2025/12/15'), noteFrom('2025/12/15')], 有门槛: ['running', CONDITION_NOTE, noteMin('$1,000.00')],
+    期中报名: ['running', lateFrom('2025/12/15'), lateFrom('2025/12/15')], '申请制 · 没提过款': ['applicable', CONDITION_NOTE, null],
+  };
+  const bad: string[] = [];
+  for (const [who, u, i] of [['不符合', lo, 1], ['符合', hi, 2]] as const) {
+    const list = await listPlayerPromotions(t.id, u.id, new Date(now));
+    for (const [name, want] of Object.entries(WANT)) {
+      const card = list.find((p) => p.name === name);
+      if (card?.state !== want[0]) bad.push(`${name} | ${who}:状态应为 ${want[0]},实得 ${card?.state}`);
+      if ((card?.stateNote ?? null) !== want[i]) bad.push(`${name} | ${who}:说明应为「${want[i]}」,实得「${card?.stateNote}」`);
+    }
+    const spec = parseRuleSpec(apply.spec);
+    assert.ok(spec.ok);
+    const quote = await selfApplyQuote({ tenantId: t.id, userId: u.id, rule: apply, spec: spec.spec, now: new Date(now) });
+    if ((quote.blockReason !== null) !== (who === '不符合')) bad.push(`申请制 | ${who}:页面说明与现在点申请的结果对不上(${quote.blockReason})`);
+  }
+  return bad;
+}
+
+async function x23Section() {
+  const bad: string[] = [];
+  let paid = 0; let unpaid = 0;
+  for (const tz of [480, 0]) for (const period of ['DAILY', 'WEEKLY', 'MONTHLY'] as const) {
+    const r = await conditionParity(tz, period);
+    bad.push(...r.bad); paid += r.paid; unpaid += r.unpaid;
+  }
+  console.log(`    对拍(可写明的玩家条件):会发 ${paid} · 不发 ${unpaid} · 不一致 ${bad.length}`);
+  const hid = await withheldParity();
+  console.log(`    对拍(不透露的玩家条件):比了 ${hid.cards} 对卡 · 不一致 ${hid.bad.length}`);
+  const states = await conditionStates();
+  for (const b of bad.slice(0, 40)) console.log(`    ✗ ${b}`);
+  for (const b of hid.bad.slice(0, 40)) console.log(`    ✗ 不透露 | ${b}`);
+  for (const b of states) console.log(`    ✗ 状态 | ${b}`);
+  assert.equal(bad.length + hid.bad.length + states.length, 0, `玩家条件对拍不一致:可写明 ${bad.length} · 不透露 ${hid.bad.length} · 状态 ${states.length}(明细见上)`);
+  // 区分度:两个方向都要有
+  const want = conditionCases(0, DAY).flatMap((c) => c.users.map((u) => u[2]));
+  assert.equal(paid, 6 * want.filter(Boolean).length); assert.equal(unpaid, 6 * want.filter((x) => !x).length);
+  ok(`X23 · 可写明的玩家条件:预计金额 > 0 ⇔ 结算会发,日 / 周 / 月 × +480 / 0 共 ${paid + unpaid} 人期 0 不一致(含恰好在边界)`);
+  ok(`X23 · 不透露的玩家条件:符合与不符合的人拿到的活动数据逐字节相同(${hid.cards} 对),都没有个人数字`);
+  ok('X23 · 「目前不符合」在四种状态下都说、状态不变;先后 = 活动时间 → 期中报名 → 条件 → 门槛;申请制与现在点申请的结果一致');
+}
+
 async function main() {
   try {
     const t = await prisma.tenant.create({ data: { slug: `pp-${Date.now()}`, name: 'Player E2E' } });
@@ -540,6 +752,7 @@ async function main() {
 
     await x21bSection();
     await d748Section();
+    await x23Section();
 
     console.log(`\n✅ 玩家侧读侧解析器 E2E 通过(${passed} 组断言)\n`);
   } finally {
