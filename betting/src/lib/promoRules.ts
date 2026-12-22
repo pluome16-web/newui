@@ -167,6 +167,8 @@ export const POPULATION_PROVIDERS = ['netLoss', 'netDeposit'] as const;
 // 条件字段白名单搬去了零依赖叶子模块 `promoFields.ts`(客户端组件要引用它,
 // 而本文件的依赖链上有 node:crypto,打包不进浏览器)。这里原样再导出,既有 import 不受影响。
 import { CONDITION_FIELDS } from './promoFields';
+import { SINCE_LAST_FIELDS, sinceLastReject } from './promoSinceLastSpec';
+import { CONDITION_FIELD_META } from './specFieldMeta';
 import { BOOST_KINDS } from './promoBoostSpec';
 // 限领「按谁算」的值集与口径(批 1)。零 import 的叶子,zod / 积木台 / 执行器共用一份 ——
 // 手抄的那一份漂掉的形态是「面板让你勾、保存时被弹回来」,或者「存进去了没人读」。
@@ -685,6 +687,14 @@ export const RuleSpecSchema = z.object({
       code: z.ZodIssueCode.custom, path: ['conditions'],
       message: '「以前充过值」不能用在充值到账的活动上 —— 那一刻这笔充值已经入账,它恒为「是」;要表达首充请用「这是第几笔充值 = 1」',
     });
+  }
+  // ②′ 「距上次充值 / 登录天数」:有的触发下取到的是本次自己、有的根本取不到(X24 · D-754)。
+  //    哪些不行、为什么,只在 `promoSinceLastSpec` 那一张表;积木面板问的是同一张。
+  const sinceTrigger = spec.trigger.kind === 'event' ? spec.trigger.event : spec.trigger.kind;
+  for (const field of SINCE_LAST_FIELDS) {
+    if (!spec.conditions.some((c) => c.field === field)) continue;
+    const why = sinceLastReject(field, sinceTrigger);
+    if (why) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['conditions'], message: `「${CONDITION_FIELD_META[field].label}」${why}` });
   }
   // ── **限领「按谁算」的准入**(批 1,PRD §3.3D)──────────────────────────────
   const pu = spec.limits.perUser;
