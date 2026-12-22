@@ -11,7 +11,10 @@
 import assert from 'node:assert/strict';
 import { prisma } from '../src/lib/prisma';
 import { contentHashOf, amountFor } from '../src/lib/promoRules';
-import { listPlayerPromotions, countPlayerPromotions, promoRuleNamesForGrants } from '../src/lib/promoPlayer';
+import { listPlayerPromotions, countPlayerPromotions, promoRuleNamesForGrants, type PlayerPromotion } from '../src/lib/promoPlayer';
+import { windowFromDays } from '../src/lib/promoWindowDays';
+import { runSweepExecutorForTenant, emptySweepExecSummary } from '../src/lib/promoSweepExecutor';
+import { purgeTenants, countTenantRows } from './e2eCleanup';
 import { assertTestDb } from './assertTestDb';
 
 // 只许连测试库(betting_test)。档位与理由:scripts/dbScriptScopes.ts
@@ -52,6 +55,191 @@ async function cleanup(tenantId: string) {
   await prisma.tenant.delete({ where: { id: tenantId } });
 }
 
+// ── ⑩ X21b · 「预计返现」按真实结算期算,不发的那一期不报数 ─────────────────────────────────
+// 对拍:同一条活动、同一个玩家,逐日走完整个生命周期,**页面报不报数 ⇔ 那一期结算发不发**;
+// 报数那几期,期末最后一毫秒的预计金额 = 下一期第一刻结算的实发金额。
+//
+// ⚠️ 时间线**整体放在真实今天的同一侧**(这里全在过去):发放按真实时钟入账(`createdAt = now()`),
+// 时间线若跨过真实今天,净亏口径会把刚发的奖金扣掉,造成假不一致(X21 验收踩过)。放过去而不放将来 ——
+// 将来的日期总有一天会变成今天。
+// 应发期数由人手列,不经被测函数推导(2025-12-01 = 周一)。
+const DAY = 86_400_000;
+const parityTenants: string[] = [];
+const midnight = (day: string, tz: number) => Date.parse(`${day}T00:00:00.000Z`) - tz * 60_000;
+const daysFrom = (first: string, n: number) =>
+  Array.from({ length: n }, (_, i) => new Date(Date.parse(`${first}T00:00:00.000Z`) + i * DAY).toISOString().slice(0, 10));
+
+const NOTE_END = '活动会在本期结束前截止,本期不参与结算。';
+const NOTE_SHORT = '活动时间不足一个完整结算周期,本期不参与结算。';
+const noteFrom = (day: string) => `本期在活动开始前就已起算,不参与结算;从 ${day} 起累计。`;
+
+type Period = 'DAILY' | 'WEEKLY' | 'MONTHLY';
+/** `notes`:人手列的「这一天页面该说哪一句」抽样(租户墙钟日期 → 整句;null = 照常报数、没有那句话)。 */
+const PARITY_CASES: ReadonlyArray<{ name: string; period: Period; start: string; end: string; paid: string[]; notes: Record<string, string | null> }> = [
+  { name: '日 12/10–12/31', period: 'DAILY', start: '2025-12-10', end: '2025-12-31', paid: daysFrom('2025-12-10', 22).map((d) => `D:${d}`), notes: { '2025-12-10': null, '2025-12-31': null } },
+  { name: '日 只一天 12/15', period: 'DAILY', start: '2025-12-15', end: '2025-12-15', paid: ['D:2025-12-15'], notes: { '2025-12-15': null } },
+  { name: '周 周三 12/10–周三 12/31', period: 'WEEKLY', start: '2025-12-10', end: '2025-12-31', paid: ['W:2025-12-15~2025-12-21', 'W:2025-12-22~2025-12-28'],
+    notes: { '2025-12-10': noteFrom('2025/12/15'), '2025-12-14': noteFrom('2025/12/15'), '2025-12-15': null, '2025-12-28': null, '2025-12-29': NOTE_END, '2025-12-31': NOTE_END } },
+  { name: '周 周一 12/08–周日 12/28', period: 'WEEKLY', start: '2025-12-08', end: '2025-12-28', paid: ['W:2025-12-08~2025-12-14', 'W:2025-12-15~2025-12-21', 'W:2025-12-22~2025-12-28'], notes: { '2025-12-08': null, '2025-12-28': null } },
+  { name: '周 周二 12/16–周五 12/26(不足一整周)', period: 'WEEKLY', start: '2025-12-16', end: '2025-12-26', paid: [], notes: { '2025-12-16': NOTE_SHORT, '2025-12-21': NOTE_SHORT, '2025-12-22': NOTE_END } },
+  { name: '周 周二 12/16–周四 12/18(两头都在同一周)', period: 'WEEKLY', start: '2025-12-16', end: '2025-12-18', paid: [], notes: { '2025-12-16': NOTE_SHORT, '2025-12-18': NOTE_SHORT } },
+  { name: '月 12/10–2/20', period: 'MONTHLY', start: '2025-12-10', end: '2026-02-20', paid: ['M:2026-01'],
+    notes: { '2025-12-10': noteFrom('2026/01/01'), '2025-12-31': noteFrom('2026/01/01'), '2026-01-01': null, '2026-01-31': null, '2026-02-01': NOTE_END } },
+  { name: '月 1/01–1/31', period: 'MONTHLY', start: '2026-01-01', end: '2026-01-31', paid: ['M:2026-01'], notes: { '2026-01-01': null, '2026-01-31': null } },
+  { name: '月 12/10–1/20(不足一整月)', period: 'MONTHLY', start: '2025-12-10', end: '2026-01-20', paid: [], notes: { '2025-12-31': NOTE_SHORT, '2026-01-01': NOTE_END } },
+];
+
+/** 这一天属于哪一期(人手写的日历算术,不经 `cashbackPeriods`)。 */
+function keyOfDay(period: Period, day: string): string {
+  if (period === 'DAILY') return `D:${day}`;
+  if (period === 'MONTHLY') return `M:${day.slice(0, 7)}`;
+  const at = Date.parse(`${day}T00:00:00.000Z`);
+  const monday = at - ((new Date(at).getUTCDay() + 6) % 7) * DAY;
+  return `W:${new Date(monday).toISOString().slice(0, 10)}~${new Date(monday + 6 * DAY).toISOString().slice(0, 10)}`;
+}
+
+const cashbackSpec = (period: Period, window: { startsAt: string | null; endsAt: string | null }) => ({
+  trigger: { kind: 'sweep', population: 'netLoss', period }, window, conditions: [],
+  actions: [{ type: 'creditCash', amount: { kind: 'percentOf', of: 'event.usdCents', percent: 10, capCents: '100000000' }, params: {} }],
+  limits: {}, budgetRef: { kind: 'rule', mode: 'strict' },
+});
+
+async function parityTenant(tz: number, tag: string) {
+  const t = await prisma.tenant.create({ data: { slug: `pp-x21b-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`, name: 'X21b', config: { timezone: tz } } });
+  parityTenants.push(t.id);
+  const u = await prisma.user.create({ data: { tenantId: t.id, username: `x21b-${t.id.slice(-8)}`, passwordHash: 'x'.repeat(60) } });
+  return { t, u };
+}
+async function parityRule(tenantId: string, name: string, spec: ReturnType<typeof cashbackSpec>) {
+  const r = await prisma.promoRule.create({
+    data: {
+      tenantId, spec, triggerKind: 'SWEEP', version: 1, contentHash: contentHashOf(spec), source: 'OPERATOR',
+      status: 'ACTIVE', priority: 100, minEventVersion: 1, displayName: name, visible: true,
+    },
+  });
+  await prisma.rewardBudget.create({ data: { tenantId, scopeKey: `promo:${r.id}`, currency: 'USD', budgetCents: null, grantedCents: 0n } });
+  return r;
+}
+const lossRow = (tenantId: string, userId: string, cents: bigint, at: number, nonce: number) => ({
+  tenantId, userId, game: 'dice', currency: 'USD', betAmount: cents, payoutAmount: 0n,
+  serverSeed: 's', serverSeedHash: 'h', clientSeed: 'c', nonce, result: {}, createdAt: new Date(at),
+});
+
+async function lifecycleParity(tz: number): Promise<{ bad: string[]; shown: number; hidden: number; amounts: number }> {
+  const { t, u } = await parityTenant(tz, 'life');
+  const days = daysFrom('2025-11-20', 106); // 2025-11-20 → 2026-03-05
+  assert.ok(midnight(days[days.length - 1], tz) + 2 * DAY < Date.now(), '夹具自检:时间线必须整体早于真实今天(见上方说明)');
+  // 每天期初那一毫秒、期末倒数第二毫秒各亏一笔,金额逐天不同(取错几天、取错边界,数都会变)。
+  await prisma.gameRound.createMany({
+    data: days.flatMap((d, i) => [0, DAY - 2].map((off, j) =>
+      lossRow(t.id, u.id, BigInt(1_000 + i * 10 + j * 100_000), midnight(d, tz) + off, i * 2 + j))),
+  });
+  const rules = [];
+  for (const c of PARITY_CASES) {
+    const spec = cashbackSpec(c.period, windowFromDays({ startDay: c.start, endDay: c.end }, tz));
+    rules.push({ c, id: (await parityRule(t.id, c.name, spec)).id });
+  }
+
+  const bad: string[] = [];
+  // 每条活动、每一期:页面在期内各时刻是否报数 / 期末那一刻报的金额
+  const seen = new Map<string, { reported: Set<boolean>; last: string | null }>();
+  for (const d of days) {
+    const at0 = midnight(d, tz);
+    // 下一期第一刻(= 今天 00:00:00.000)结算,跑两遍:幂等
+    for (let i = 0; i < 2; i++) await runSweepExecutorForTenant(t.id, new Date(at0), emptySweepExecSummary());
+    for (const [label, at] of [['期初', at0], ['正午', at0 + DAY / 2], ['期末', at0 + DAY - 1]] as const) {
+      const [mine, guest] = await Promise.all([
+        listPlayerPromotions(t.id, u.id, new Date(at)), listPlayerPromotions(t.id, null, new Date(at)),
+      ]);
+      for (const { c, id } of rules) {
+        const card: PlayerPromotion | undefined = mine.find((p) => p.id === id);
+        const guestCard = guest.find((p) => p.id === id);
+        const where = `tz=${tz} | ${c.name} | ${d} ${label}`;
+        const k = `${id}|${keyOfDay(c.period, d)}`;
+        const s = seen.get(k) ?? { reported: new Set<boolean>(), last: null };
+        s.reported.add(card?.progress != null);
+        s.last = card?.progress?.estimatedCents ?? null;
+        seen.set(k, s);
+        // 卡在跑:报数与那句说明恰好二选一(不许两样都有,也不许两样都没有)
+        if (card?.state === 'running' && (card.progress != null) === (card.stateNote != null)) {
+          bad.push(`${where}:报数=${card.progress != null} 说明=${card.stateNote}(两者应恰有其一)`);
+        }
+        if (guestCard?.progress != null) bad.push(`${where}:没登录却有个人进度`);
+        if ((guestCard?.stateNote ?? null) !== (card?.stateNote ?? null)) bad.push(`${where}:没登录看到的说明与登录后不同:${guestCard?.stateNote} / ${card?.stateNote}`);
+        if (d in c.notes && (card === undefined || card.stateNote !== c.notes[d])) {
+          bad.push(`${where}:说明应为「${c.notes[d]}」,实得「${card === undefined ? '(没有这张卡)' : card.stateNote}」`);
+        }
+      }
+    }
+  }
+
+  let shown = 0; let hidden = 0; let amounts = 0;
+  const verdictBad: string[] = []; // 「报不报 ⇔ 发不发」与金额这一组,明细排在最前
+  for (const { c, id } of rules) {
+    const grants = await prisma.rewardGrant.findMany({ where: { tenantId: t.id, ruleId: id }, select: { idempotencyKey: true, amountCents: true } });
+    const paid = new Map(grants.map((g) => [/[DWM]:[0-9~-]+/.exec(g.idempotencyKey)?.[0] ?? g.idempotencyKey, g.amountCents]));
+    if ([...paid.keys()].sort().join() !== [...c.paid].sort().join()) verdictBad.push(`tz=${tz} | ${c.name}:实发的期与人手列的不同:实 ${[...paid.keys()].sort().join()} / 应 ${c.paid.join()}`);
+    // 时间线最后一天所在的那一期还没结算,不比
+    const open = keyOfDay(c.period, days[days.length - 1]);
+    for (const key of new Set(days.map((d) => keyOfDay(c.period, d)))) {
+      if (key === open) continue;
+      const s = seen.get(`${id}|${key}`)!;
+      const amount = paid.get(key);
+      if (amount === undefined) {
+        hidden += 1;
+        if (s.reported.has(true)) verdictBad.push(`tz=${tz} | ${c.name} | ${key}:这一期不发,页面却报了预计返现`);
+      } else {
+        shown += 1;
+        if (s.reported.has(false)) verdictBad.push(`tz=${tz} | ${c.name} | ${key}:这一期会发 ${amount},页面有时没报数`);
+        if (s.last === amount.toString()) amounts += 1;
+        else verdictBad.push(`tz=${tz} | ${c.name} | ${key}:期末最后一刻预计 ${s.last} ≠ 实发 ${amount}`);
+      }
+    }
+  }
+  return { bad: [...verdictBad, ...bad], shown, hidden, amounts };
+}
+
+/** 验收原例(REVIEW-X21 B-1):周二开始的周返现、已亏 $1,000。 */
+async function reviewCaseReplay(): Promise<string[]> {
+  const tz = 480;
+  const { t, u } = await parityTenant(tz, 'b1');
+  const rule = await parityRule(t.id, '周返现(周二起)', cashbackSpec('WEEKLY', windowFromDays({ startDay: '2026-01-06', endDay: null }, tz)));
+  await prisma.gameRound.create({ data: lossRow(t.id, u.id, 100_000n, midnight('2026-01-07', tz) + DAY / 2, 1) });
+  const cardAt = async (at: number) => (await listPlayerPromotions(t.id, u.id, new Date(at))).find((p) => p.id === rule.id)!;
+  const bad: string[] = [];
+  const thu = await cardAt(midnight('2026-01-08', tz) + DAY / 2);
+  if (thu.progress !== null) bad.push(`第一周(不发)仍报「预计返现 ${thu.progress.estimatedCents} 分」`);
+  if (thu.stateNote !== noteFrom('2026/01/12')) bad.push(`第一周的说明不对:${thu.stateNote}`);
+  const monday = midnight('2026-01-12', tz);
+  const sum = emptySweepExecSummary();
+  await runSweepExecutorForTenant(t.id, new Date(monday), sum);
+  if (sum.granted !== 0 || sum.outsideWindow !== 1) bad.push(`夹具自检:第一周应不发(granted=${sum.granted} outsideWindow=${sum.outsideWindow})`);
+  const mon = await cardAt(monday + 3_600_000);
+  if (mon.progress?.basisCents !== '0' || mon.progress?.estimatedCents !== '0') bad.push(`首个会发的那周的周一、没有新亏损,应报 0 / 0,实得 ${mon.progress?.basisCents} / ${mon.progress?.estimatedCents}`);
+  if (mon.stateNote !== null) bad.push(`首个会发的那周不该有说明:${mon.stateNote}`);
+  return bad;
+}
+
+async function x21bSection() {
+  const replay = await reviewCaseReplay();
+  for (const b of replay) console.log(`    ✗ 原例 | ${b}`);
+  const bad: string[] = [];
+  let shown = 0; let hidden = 0; let amounts = 0;
+  for (const tz of [480, 0]) {
+    const r = await lifecycleParity(tz);
+    bad.push(...r.bad); shown += r.shown; hidden += r.hidden; amounts += r.amounts;
+  }
+  console.log(`    对拍:会发的期 ${shown}(期末金额相等 ${amounts})· 不发的期 ${hidden} · 不一致 ${bad.length}`);
+  for (const b of bad.slice(0, 40)) console.log(`    ✗ ${b}`);
+  assert.deepEqual(replay, [], '验收原例重放不符');
+  assert.equal(bad.length, 0, `页面报数与结算不一致 ${bad.length} 处(明细见上)`);
+  // 区分度:两个方向都要有,不许靠「一律不报数」或「一律报数」过关。每时区:日 23 + 周 5 + 月 2 = 30 期会发。
+  assert.equal(shown, 60, '会发的期数与人手列的不同');
+  assert.ok(hidden >= 60, `不发的期太少,对拍没有区分度:${hidden}`);
+  ok('X21b · 验收原例:周二开始的周返现,第一周不报数 + 说明从哪天起;首个会发的周一从 0 起算');
+  ok(`X21b · 对拍:页面报不报数 ⇔ 结算发不发,日 / 周 / 月 × +480 / 0 共 ${shown + hidden} 期 0 不一致,${amounts} 期期末预计 = 实发`);
+}
+
 async function main() {
   try {
     const t = await prisma.tenant.create({ data: { slug: `pp-${Date.now()}`, name: 'Player E2E' } });
@@ -86,12 +274,13 @@ async function main() {
         bonusAmountCents: 1_000n, wageringMultiplier: 1, expiryDays: 7, wageringBasis: 'BONUS', budgetCents: 10_000n,
       },
     });
-    // 净亏夹具:最近窗口内亏 30000(bet 40000, payout 10000)
+    // 净亏夹具:本期(本周)内亏 30000(bet 40000, payout 10000)。
+    // 时刻取「此刻」而不是「一天前」:X21b 起基数按本结算期(本周一起)算,周一跑时「一天前」落在上一期。
     await prisma.gameRound.create({
       data: {
         tenantId: t.id, userId: u.id, game: 'dice', currency: 'USD', betAmount: 40_000n, payoutAmount: 10_000n,
         serverSeed: 's', serverSeedHash: 'h', clientSeed: 'c', nonce: 1, result: {},
-        createdAt: new Date(Date.now() - 86_400_000),
+        createdAt: new Date(),
       },
     });
 
@@ -214,9 +403,17 @@ async function main() {
       '不该再有 ended 这个状态 —— 已结束的活动根本不进列表,而不是进来了再灰显');
     ok('已结束不进玩家页:status=ENDED 与 window 过期两个来源都滤');
 
+    await x21bSection();
+
     console.log(`\n✅ 玩家侧读侧解析器 E2E 通过(${passed} 组断言)\n`);
   } finally {
     for (const id of created) await cleanup(id);
+    // ⑩ 的夹具走过真发路径(账本 / AnalyticsEvent 等都有行):按租户整删并回查,断言失败也走这里
+    await purgeTenants(parityTenants);
+    const left = (await countTenantRows(parityTenants)).filter((r) => r.count > 0);
+    const tenantsLeft = await prisma.tenant.count({ where: { id: { in: parityTenants } } });
+    console.log(`  ⑩ 夹具清理回查:残留表 ${left.length} 张 · 租户行 ${tenantsLeft}`);
+    if (left.length > 0 || tenantsLeft > 0) throw new Error(`⑩ 夹具残留:${JSON.stringify(left)} · 租户行 ${tenantsLeft}`);
   }
 }
 

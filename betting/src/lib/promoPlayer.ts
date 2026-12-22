@@ -2,7 +2,7 @@ import { inSchedule } from './promoDailyWindow';
 import 'server-only';
 import type { PromoRule } from '@prisma/client';
 import { prisma } from './prisma';
-import { parseRuleSpec, amountFor, gamesFromConditions, ACCOUNT_TRIGGER_EVENTS, windowEnded, type RuleSpec, type TriggerEvent } from './promoRules';
+import { parseRuleSpec, amountFor, gamesFromConditions, ACCOUNT_TRIGGER_EVENTS, windowEnded, windowNotStarted, type RuleSpec, type TriggerEvent } from './promoRules';
 import { MECHANICS, windowKeyOf } from './promoProgress';
 import { netLossByUser, netDepositByUser } from './cashback';
 import { periodStartUtc, type LimitPeriod } from './promoLimitPeriods';
@@ -18,7 +18,8 @@ import { requiresReview, allowsSelfApply } from './promoApplicationSpec';
 import { isApplicationInFlight, type PromoApplicationStatusKey } from './promoApplicationStates';
 import { tenantTzOffsetMin } from './tenant';
 import { reportTzOf } from './reportTz';
-import { tzDayStartUtc } from './reportWindow';
+import { currentPeriodTz } from './cashbackPeriods';
+import { sgDay } from './singaporeTime';
 import { fromMinorUnits, ACCOUNT_CURRENCY } from './money';
 import { eventTermLines, participationTerms, withdrawalTermsOf, gameLabel, type ScopeNames } from './promoPlayerTerms';
 
@@ -31,11 +32,11 @@ import { eventTermLines, participationTerms, withdrawalTermsOf, gameLabel, type 
 // (退役批次2 起数据源只剩 PromoRule;Campaign 读侧分支与 promoRulesV2 开关均已删除。)
 //
 // ── 返现"预计金额"的口径(用户拍板:显示,措辞"预计") ──────────────────────
-// 展示的是**滑动窗口估算**,不是结算金额:结算窗口由 settleCashback 的
-// `previousPeriod` 在跑批时刻确定,提前无法精确知道哪些注单会落进去,
-// 且结算前净亏还会变、风控可能拦。这里刻意不复刻结算窗口逻辑 ——
-// 复刻出来的"精确窗口"一旦与结算侧漂移,展示金额就会**看起来精确实际错误**,
-// 比明说"估算"更糟。文案必须带「预计 · 以实际结算为准」。
+// 展示的是**本结算期从起点到此刻**的估算,不是结算金额:结算前净亏还会变、风控可能拦。
+// 文案必须带「预计 · 以实际结算为准」。窗口取 `currentPeriodTz`(由结算用的 `previousPeriodTz` 推出,
+// 不是第二份周期算法),这一期不会发时不报数、改说一句话(`unsettledPeriodNote`)。
+// 勘误(2026-12-22,X21b · D-746):原来取「最近 7 天」、并写着「刻意不复刻结算窗口」——
+// 那会把上一期(含活动开始前、不发的那一期)的亏损算进「本期」,月结活动也只看 7 天。
 // 金额公式:新侧与 sweep 影子**同一个 `amountFor`**(等价性靠共用函数,不靠测试对齐);
 // 旧侧按 Campaign 字段(percent/cap/minLoss)现算,与 settleCashback 同源字段。
 
@@ -72,7 +73,7 @@ export interface PlayerPromotion {
   name: string;
   description: string | null;
   state: PromoState;
-  /** 状态为什么是这样的那一句(目前只有 `full` 会有)。null = 不用解释。 */
+  /** 要跟玩家解释的那一句:参加不了的原因(`full` / `outside`),或周期返现「本期不参与结算」(`running`)。null = 不用解释。 */
   stateNote: string | null;
   /** 「你已于 X 月 X 日参与本活动」——**服务端按租户时区算好的整句**,null = 没报名
    *  (或这条活动不要求报名)。传整句而不是时间戳:客户端自己格式化会按**浏览器时区**算,
@@ -145,7 +146,7 @@ export interface PlayerPromotion {
     /** **按第 N 次充值的百分比阶梯**(FIRST_N / DSL 的 ladder),下标 0 = 第 1 次。 */
     ladderPercents: number[] | null;
   };
-  /** 仅返现 + 已登录:本期进度(**估算**,文案必须声明以结算为准)。 */
+  /** 仅返现 + 已登录:本结算期至今的进度(**估算**,文案必须声明以结算为准)。**本期不会结算时为 null**,原因在 `stateNote`。 */
   progress: {
     basisCents: string;
     estimatedCents: string;
@@ -155,11 +156,6 @@ export interface PlayerPromotion {
   startsAt: string | null;
   endsAt: string | null;
 }
-
-// 「最近这个周期长度里」的回看天数(**不是**结算窗口,见 `estimateWindowStart`)。
-// MONTHLY 取 29 天(= 30 个自然日含今天):月长在 28–31 之间浮动,而这只是给玩家看的
-// 直观口径,取一个固定值比按真实月长算更容易解释,也不会让「本期」随月份忽长忽短。
-const CUR_WINDOW_MS = { DAILY: 0, WEEKLY: 6 * 86_400_000, MONTHLY: 29 * 86_400_000 } as const;
 
 /**
  * 把规则里明确声明的一级游戏分类收成玩家页左栏需要的键。
@@ -188,15 +184,26 @@ function periodLabel(period: string): string {
   return '每周结算';
 }
 
-/** 估算窗口的起点:DAILY = 今天 0 点起;WEEKLY = 最近 7 个自然日(含今天)。
- *  这**不是**结算窗口(见文件头),只是"最近这个周期长度里你亏了多少"的直观口径。
+/**
+ * 本期不参与结算时给玩家的那一句;**null = 本期会照常结算**(X21b · D-746)。
  *
- *  「今天 0 点」按**租户时区**(ADR-42 批六,2026-08-12)。原来用 `setHours(0,0,0,0)`,
- *  那是服务器进程时区的今天 —— 玩家看到的"本期亏损"与真正结算用的窗口错开半天,
- *  于是玩家页显示的估算金额和第二天真发的钱对不上,而两处都不会报错。 */
-function estimateWindowStart(period: string, now: Date, tzOffsetMin: number): Date {
-  const p = period === 'DAILY' ? 'DAILY' : 'WEEKLY';
-  return new Date(tzDayStartUtc(now, tzOffsetMin).getTime() - CUR_WINDOW_MS[p]);
+ * 判据与定时结算**同一句**(`promoSweepExecutor`:只发整期都在活动时间内的周期),两个函数也是同一对 ——
+ * 不在这里另写日期比较。分两份的形态就是验收 B-1:页面写「预计返现 $100」,那一期实发 0。
+ *
+ * 三句按「玩家接下来该怎么理解」分:还有下一期会发 → 告诉他从哪天起算;一期都轮不到 → 说活动不够长;
+ * 活动先截止 → 说活动先截止。日期按新加坡时间显示,与卡片「截止」那句同一个函数(D-673 ⑤)。
+ */
+export function unsettledPeriodNote(spec: RuleSpec, now: Date, tzOffsetMin: number): string | null {
+  if (spec.trigger.kind !== 'sweep') return null;
+  const { period } = spec.trigger;
+  const settles = (p: { start: Date; end: Date }) => !(windowNotStarted(spec, p.start) || windowEnded(spec, p.end));
+  const current = currentPeriodTz(period, now, tzOffsetMin);
+  if (settles(current)) return null;
+  if (!windowNotStarted(spec, current.start)) return '活动会在本期结束前截止,本期不参与结算。';
+  const next = currentPeriodTz(period, current.end, tzOffsetMin);
+  return settles(next)
+    ? `本期在活动开始前就已起算,不参与结算;从 ${sgDay(next.start)} 起累计。`
+    : '活动时间不足一个完整结算周期,本期不参与结算。';
 }
 
 /** 阶梯档位 → 玩家可读列表(按门槛升序)。金额转字符串:JSON 里的数字过 2^53 会丢精度,
@@ -367,7 +374,7 @@ export function betTermsOf(spec: RuleSpec) {
   };
 }
 
-function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: number, cashbackBasis: bigint | null, challengeState: { count: number; amountCents: bigint } | null = null, capBlocked: CapBlock | null = null, scopeNames: ScopeNames = {}, offsetMin = 0, guest = false, enrolledAt: Date | null = null, application: PlayerApplication | null = null): PlayerPromotion {
+function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: number, cashbackBasis: bigint | null, challengeState: { count: number; amountCents: bigint } | null = null, capBlocked: CapBlock | null = null, scopeNames: ScopeNames = {}, offsetMin = 0, guest = false, enrolledAt: Date | null = null, application: PlayerApplication | null = null, unsettledNote: string | null = null): PlayerPromotion {
   const kind: PromoKind = promoKindOf(spec);
   const triggerEvent = spec.trigger.kind === 'event' ? spec.trigger.event : null;
   const endsAt = spec.window.endsAt ? new Date(spec.window.endsAt) : null;
@@ -422,7 +429,8 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
       estimatedCents: String(spec.progress.target),
       periodLabel: byAmount ? 'amount' : 'count', // 渲染侧据此决定是按金额还是按次数显示
     };
-  } else if (state === 'running' && cashbackBasis != null && spec.trigger.kind === 'sweep') {
+  } else if (state === 'running' && cashbackBasis != null && spec.trigger.kind === 'sweep' && unsettledNote === null) {
+    // 本期不会结算(`unsettledNote` 非空)就不报数 —— 报了就是「页面说预计发 $100,实发 0」。
     // **与 sweep 影子/执行同一个公式函数** —— 展示、影子、真发三者等价靠共用代码。
     const est = amountFor(spec.actions[0].amount, { basisCents: cashbackBasis, depositIndex: 1 });
     progress = {
@@ -447,7 +455,8 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
       ? (guest && capBlocked === 'total-users' ? '新参与名额已满,登录后查看已有资格。' : capPlayerLine(capBlocked))
       : state === 'outside'
         ? (notStarted ? '活动还没开始,开始后就能参与。' : '现在不在活动的参与时段内 —— 时段见上方「参与条件」,到点再来。')
-        : null,
+        // 周期返现照常「进行中」,但本期不参与结算:说清为什么、从哪天起算(登录与否都给)。
+        : state === 'running' ? unsettledNote : null,
     participation: playerActionOf(spec),
     terms: {
       percent: t.percent,
@@ -637,11 +646,12 @@ export async function listPlayerPromotions(tenantId: string, userId: string | nu
     const app = applications?.get(p.rule.id) ?? null;
     return ruleToPromo(p.rule, p.spec.spec, now, countBy.get(p.rule.id) ?? 0, (basisKey ? basis.get(basisKey) ?? null : null), progressBy.get(p.rule.id) ?? null, capBy.get(p.rule.id) ?? null, scopeNames, offsetMin, !userId, enrollments?.enrolledAt(p.rule.id) ?? null,
       // BigInt 不进接口(JSON 精度)—— 与 terms 里的金额同一条口径。
-      app ? { id: app.id, status: app.status, amountCents: app.amountCents.toString() } : null);
+      app ? { id: app.id, status: app.status, amountCents: app.amountCents.toString() } : null,
+      unsettledPeriodNote(p.spec.spec, now, offsetMin));
   }));
 }
 
-/** 玩家页上「本期你的基数是多少」的估算值(**不是结算窗口**,见 `estimateWindowStart`)。
+/** 玩家页上「本期你的基数是多少」:本结算期起点(`currentPeriodTz`)到此刻。
  *
  *  键是 `{population}:{period}`,**每个组合只算一次**。
  *  ⚠️ **键里的人群不能省**(2026-09-20):同为 WEEKLY 的净亏活动与净存款活动
@@ -667,7 +677,7 @@ async function sweepBasisFor(
     if (seen.has(key)) continue;
     seen.add(key);
     const [population, period] = key.split(':');
-    const start = estimateWindowStart(period, now, tz);
+    const { start } = currentPeriodTz(period, now, tz);
     const rows = population === 'netDeposit'
       ? await netDepositByUser(tenantId, start, now, { userId })
       : await netLossByUser(tenantId, start, now, { userId });
@@ -751,6 +761,7 @@ export async function promoRuleNamesForGrants(
  *    「预览写对、玩家页写错」—— 那比没有预览更糟,因为运营刚刚亲眼确认过。
  * ② **零 IO、不落库**:草稿还没保存,这里只是把 spec 翻一遍。
  * ③ 用**没有本人数据**的口径(未登录玩家视角):限领次数 0、返现基数 null、进度 null。
+ *    「本期不参与结算」那一句也不算:这里拿不到租户时区,按 0 时区算会说错。
  *    预览的是「这张卡长什么样」,不是「某个人看到什么」—— 后者要指定玩家,而那是另一件事。
  */
 export function previewPlayerPromotion(

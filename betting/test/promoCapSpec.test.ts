@@ -297,7 +297,8 @@ test('接线:玩家卡片上,名额满了不许再给「去充值」按钮', () 
   // **断言取本地**(`outside` 那一档是本地那条线加的,合并后的源码里确实是两态一起判)。
   // 各取一半不是折中 —— 拿旧断言配新路径的话,守卫会漏掉「不在活动时段」那一态。
   const src = readFileSync(join(ROOT, 'src/app/(promo)/promotions/PromotionsClient.tsx'), 'utf8');
-  assert.match(src, /\(p\.state === 'full' \|\| p\.state === 'outside'\) && p\.stateNote/,
+  // X21b:`running`(周期返现「本期不参与结算」)也要说出来,三档一起判;渲染行为另由 test/promoUnsettledNote.test.ts 钉。
+  assert.match(src, /\(p\.state === 'full' \|\| p\.state === 'outside' \|\| p\.state === 'running'\) && p\.stateNote/,
     '卡片没有「名额已满」这一档 —— 玩家看不出自己为什么参加不了');
   // CTA 的渲染条件一律是 `state === 'available'`,所以 full 天然拿不到按钮;
   // 这条钉的是**那个条件不许被放宽**(改成 `!== 'participated'` 之类的形态最常见)。

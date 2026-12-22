@@ -742,6 +742,14 @@ runPromoSweepExecutor  ← 调度器 job `promo-sweep-settle` 每 1h 遍历 ACTI
            + RewardGrant 键 promo:{ruleId}:{periodKey}:{userId}
 ```
 
+**玩家页的「本期累计净亏 / 预计返现」**(X21b,2026-12-22;`promoPlayer.ts`,`/promotions` 与客服数据接口同一份):
+
+- 基数 = **本结算期起点到此刻**(租户时区的今天 / 本周一起 / 本月 1 日起),窗口取 `cashbackPeriods.currentPeriodTz`
+  (由结算用的 `previousPeriodTz` 推出),聚合与公式仍是 `netLossByUser` + `amountFor`。改前取「最近 7 天」(月结也是)。
+- **这一期不会发就不报数**:`unsettledPeriodNote` 用上面「时间窗」那同一句判本期,命中时 `progress = null`,改在 `stateNote` 说一句
+  (从哪天起累计 / 活动不足一个完整周期 / 活动先截止),登录与否都给。客服数据接口随之不带 `progress`。
+- 只看时间窗。人群门槛、`conditions`、风控、报名是否早于本期起点**不在**这个预计里,以实际结算为准。
+
 ### 人群二:按周期累计净存款(`netDeposit`,2026-09-20)
 
 **本期净存款 = Σ(本期入账成功的充值) − Σ(本期未被退回的提现)**,负数不参与(与净亏 `> 0n` 同一行判定)。
