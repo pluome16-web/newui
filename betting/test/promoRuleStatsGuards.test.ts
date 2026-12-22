@@ -156,7 +156,8 @@ test('积木台常驻人话回读,且认不出来的配置整条挡下(不是画
 });
 test('回读渲染层的金额走共享 fmtUsd(纯层只给分,不许有第二套格式化)', () => {
   const c = read('src/app/admin/promo-rules/SpecReadback.tsx');
-  assert.match(c, /import \{ fmtUsd \} from '@\/components\/admin'/, '没用共享金额外壳');
+  // X21:同一行还引了 `useAdminTime`(回读卡按租户时区切日)。原守卫钉整行 `import { fmtUsd } from …`,改钉「从共享外壳引了 fmtUsd」。
+  assert.match(c, /import \{[^}]*\bfmtUsd\b[^}]*\} from '@\/components\/admin'/, '没用共享金额外壳');
   // 渲染改成了「比较词 + 数值」两段(2026-08-08 白屏修复),断言跟着改成钉 fmtUsd 的调用本身
   assert.match(c, /l\.kind === 'money'[\s\S]{0,220}?fmtUsd\(l\.value\)/, '金额行没走 fmtUsd');
   // **比较词必须单独渲染**:拼进数值就是那次白屏的成因(fmtUsd 拿到中文 → BigInt 抛异常)

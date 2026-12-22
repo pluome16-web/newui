@@ -24,6 +24,7 @@
 import { prisma } from '../src/lib/prisma';
 import { draftSpec, specDraftFailureText, type SpecDraftOutcome } from '../src/lib/promoSpecDraftService';
 import { confirmItems, unconfirmed, quoteHolds } from '../src/lib/specConfirm';
+import { tenantTzOffsetMin } from '../src/lib/tenant';
 import { llmView, setLlmProvider } from '../src/lib/llm/config';
 import type { ReadbackSpec } from '../src/lib/specReadback';
 import type { Tenant } from '@prisma/client';
@@ -190,7 +191,7 @@ async function batchCorpus(tenant: Tenant) {
     if (r.ok === true) {
       const items = confirmItems({
         spec: r.draft.spec as unknown as ReadbackSpec, name: r.draft.name, visible: r.draft.visible,
-        stated: r.draft.stated, operatorText: c.text,
+        stated: r.draft.stated, operatorText: c.text, tzOffsetMin: tenantTzOffsetMin(tenant),
       });
       const held = r.draft.stated.filter((s) => quoteHolds(s.quote, c.text)).length;
       console.log(`    ${items.length} 项 · 待确认 ${unconfirmed(items, {}).length} · 声称说过 ${r.draft.stated.length}(核对通过 ${held})`);
@@ -215,7 +216,7 @@ async function batchWeak(tenant: Tenant, weakModel: string) {
     if (r.ok !== true) { console.log(`   ${detailOf(r)}`); continue; }
     const items = confirmItems({
       spec: r.draft.spec as unknown as ReadbackSpec, name: r.draft.name, visible: r.draft.visible,
-      stated: r.draft.stated, operatorText: text,
+      stated: r.draft.stated, operatorText: text, tzOffsetMin: tenantTzOffsetMin(tenant),
     });
     console.log(`   调用 ${r.rounds} 次 · ${items.length} 项 · 待确认 ${unconfirmed(items, {}).length} · 声称说过 ${r.draft.stated.length}`);
     const s = signals(r.draft.spec);

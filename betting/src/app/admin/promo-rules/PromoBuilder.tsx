@@ -5,7 +5,8 @@ import {
   Modal, Radio, Select, Space, Switch, Tag, TimePicker, Typography,
 } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { AdminEmpty, centsToAmount, fmtUsd, MoneyAmountInput} from '@/components/admin';
+import { AdminEmpty, centsToAmount, fmtUsd, MoneyAmountInput, useAdminTime } from '@/components/admin';
+import { windowDays, windowFromDays } from '@/lib/promoWindowDays';
 import { toMinorUnits, ACCOUNT_CURRENCY } from '@/lib/money';
 import { BET_TRIGGER_SCOPE_NOTE } from '@/lib/promoScopeCopy';
 import {
@@ -86,6 +87,8 @@ const specEditable = (status: string | undefined) => status === undefined || sta
 
 export function PromoBuilder({ open, rule, budget, llmReady, draftScope, onClose, onSaved }: PromoBuilderProps) {
   const { message, modal } = App.useApp();
+  // 起止日的显示与存一律按**租户时区**(X21 §3.1 / §3.4),时区来源与 `TenantDateTimePicker` 同一个。
+  const { tzOffsetMin } = useAdminTime();
   const [graph, setGraph] = useState<RuleGraph>(emptyGraph);
   const [decompileError, setDecompileError] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -626,8 +629,9 @@ export function PromoBuilder({ open, rule, budget, llmReady, draftScope, onClose
           <div className="pb-bar">
             <span className="pb-bar-lab">名称 · 时间 · 限领 · 预算 · 展示</span>
             <BarChip k="名称" v={name || undefined} onClick={() => setSettingsOpen(true)} />
-            <BarChip k="开始" v={graph.globals.startsAt ? graph.globals.startsAt.slice(0, 10) : '立即'} onClick={() => setSettingsOpen(true)} />
-            <BarChip k="结束" v={graph.globals.endsAt ? graph.globals.endsAt.slice(0, 10) : '不自动结束'} onClick={() => setSettingsOpen(true)} />
+            {/* 起止日按租户时区切、结束日 = 结束时刻减 1ms 那天(`windowDays`)。原来截 ISO 前 10 位 = 按 UTC 切日(X18 §4)。 */}
+            <BarChip k="开始" v={windowDays(graph.globals, tzOffsetMin).startDay ?? '立即'} onClick={() => setSettingsOpen(true)} />
+            <BarChip k="结束" v={windowDays(graph.globals, tzOffsetMin).endDay ?? '不自动结束'} onClick={() => setSettingsOpen(true)} />
             <BarChip k="时段" v={windowScheduleText(graph.globals) ?? '全天全周'} onClick={() => setSettingsOpen(true)} />
             <BarChip k="总量" v={capsSummaryOf(graph.globals) ?? '不限'} onClick={() => setSettingsOpen(true)} />
             <BarChip
@@ -737,6 +741,8 @@ export function PromoBuilder({ open, rule, budget, llmReady, draftScope, onClose
         showPriority={trigger === 'trigger.deposit'}
         manualTrigger={trigger === 'trigger.manual'}
         sweepTrigger={trigger === 'trigger.sweep'}
+        sweepPeriod={trigger === 'trigger.sweep' ? String(blocksIn(graph, 'trigger')[0]?.values.period ?? '') : null}
+        tzOffsetMin={tzOffsetMin}
         values={{ name, desc, visible, priority, budgetLimited, budgetAmt, globals: graph.globals }}
         onChange={(patch) => {
           if (patch.name !== undefined) setName(patch.name);
@@ -898,7 +904,7 @@ interface SettingsValues {
  * 底栏那几项的编辑。**一张表,不是七个弹窗** —— 它们是同一件事的不同侧面
  * (这条活动对谁、多久、花多少),分七处只会让运营来回点。
  */
-function SettingsModal({ open, onClose, readOnly, showPriority, manualTrigger, sweepTrigger, values, onChange }: {
+function SettingsModal({ open, onClose, readOnly, showPriority, manualTrigger, sweepTrigger, sweepPeriod, tzOffsetMin, values, onChange }: {
   open: boolean; onClose: () => void; readOnly: boolean; showPriority: boolean;
   /** 手动发放的活动**不许配报名**(zod 也拒)——玩家在活动页看不到这类活动,
    *  没有可点「参与」的地方,配了就是一条永远发不出的活动。这里把开关关掉并说明原因,
@@ -907,14 +913,24 @@ function SettingsModal({ open, onClose, readOnly, showPriority, manualTrigger, s
   /** 周期结算触发。**「按谁算」那个控件在它下面不给** —— 那条路径不读
    *  `limits.perUser`(一期一人一次),zod 也拒 identity 档。 */
   sweepTrigger: boolean;
+  /** 周期结算的周期(DAILY / WEEKLY / MONTHLY);不是周期结算 = null。周 / 月结算要多一句起止提示(X21 §3.1)。 */
+  sweepPeriod: string | null;
+  /** 租户时区(`useAdminTime().tzOffsetMin`)。起止日按它存、按它显示。 */
+  tzOffsetMin: number;
   values: SettingsValues;
   onChange: (patch: Partial<Omit<SettingsValues, 'globals'>> & { globals?: Partial<RuleGraph['globals']> }) => void;
 }) {
   const g = values.globals;
+  // **选择器只表达「哪一天」**(X21 · PRD §3.1):显示值由 `windowDays`(租户时区、结束减 1ms)得出,
+  // 再画成浏览器本地的同一个日历日;`onChange` 只取选中格子的年月日数字,经 `windowFromDays` 存成
+  // 「租户开始日 00:00 / 租户结束日次日 00:00」。不再经 dayjs 本地 `startOf` / `endOf` 产生时刻 ——
+  // 那是运营电脑的时区,三台电脑存出三个值(X18 §1)。
+  const days = windowDays(g, tzOffsetMin);
   const range: [Dayjs | null, Dayjs | null] = [
-    g.startsAt ? dayjs(g.startsAt) : null,
-    g.endsAt ? dayjs(g.endsAt) : null,
+    days.startDay ? dayjs(days.startDay) : null,
+    days.endDay ? dayjs(days.endDay) : null,
   ];
+  const weeklyOrMonthly = sweepPeriod === 'WEEKLY' || sweepPeriod === 'MONTHLY';
   return (
     <Modal open={open} onCancel={onClose} onOk={onClose} okText="好了" cancelButtonProps={{ style: { display: 'none' } }} title="活动设置" width={520} destroyOnHidden>
       <Form layout="vertical" style={{ marginTop: 8 }}>
@@ -929,12 +945,17 @@ function SettingsModal({ open, onClose, readOnly, showPriority, manualTrigger, s
             style={{ width: '100%' }} disabled={readOnly}
             value={range[0] || range[1] ? range : null}
             onChange={(v) => onChange({
-              globals: {
-                startsAt: v?.[0] ? v[0].startOf('day').toISOString() : null,
-                endsAt: v?.[1] ? v[1].endOf('day').toISOString() : null,
-              },
+              globals: windowFromDays({
+                startDay: v?.[0] ? v[0].format('YYYY-MM-DD') : null,
+                endDay: v?.[1] ? v[1].format('YYYY-MM-DD') : null,
+              }, tzOffsetMin),
             })}
           />
+          {weeklyOrMonthly ? (
+            <Text type="secondary" style={{ display: 'block', marginTop: 6, fontSize: 12 }}>
+              每周 / 每月结算的活动,只发整期都在活动时间内的那几期;建议从周一 / 每月 1 日开始,否则第一期不发。
+            </Text>
+          ) : null}
         </Form.Item>
         <Form.Item
           label="每周哪几天发(不勾 = 每天都发)"

@@ -8,9 +8,14 @@
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../src/lib/prisma';
 import { contentHashOf } from '../src/lib/promoRules';
-import { previousPeriodTz } from '../src/lib/cashbackPeriods';
+import { previousPeriodTz, periodBoundsOfKey } from '../src/lib/cashbackPeriods';
+import { windowFromDays } from '../src/lib/promoWindowDays';
+import { runExecutorForEvent, emptyExecSummary } from '../src/lib/promoExecutor';
+import { _clearPromoRuleCacheForTest } from '../src/lib/promoRuleCache';
+import type { DispatchEvent } from '../src/lib/promoDispatch';
 
 /** 夹具租户没配时区 → `reportTzOf` 回落 480,与执行器实际用的值一致。
  *  **两处必须同值** —— 夹具按一个时区造数据、执行器按另一个切窗口的话,
@@ -138,6 +143,238 @@ async function refusal(fn: () => Promise<unknown>): Promise<string | null> {
   try { await fn(); return null; } catch (e) { return e instanceof Error ? e.message : String(e); }
 }
 const dayOf = (iso: string) => new Date(new Date(iso).getTime() + APP_TZ * 60_000).toISOString().slice(0, 10);
+
+// ── ⑧ X21 · 活动起止按租户时区存 + 周期结算只发整期在活动内(PRD `2026-12-22-promo-window-tenant-days.md` §4 第 3–6 条)──
+// 存值一律经 `windowFromDays`(积木台的同一个函数)得出,不在夹具里手写偏移。
+// 每个探测一个租户:租户时区按 `config.timezone` 设(+480 / 0;对拍段再加 −300 / +330),一名玩家
+// 在被探测那一期的期初后 1 分钟、期末前 1 分钟各亏 10000 → 发就是 2000(10%)。
+// 结论先**全部收集**再统一断言:红的时候一次看见所有红档(证伪 / 改前跑红的日志要能逐档点名)。
+const X21_DAY = 86_400_000;
+const x21Spec = (period: string, window: { startsAt: string | null; endsAt: string | null }, review = false) => ({
+  trigger: { kind: 'sweep', population: 'netLoss', period },
+  window,
+  conditions: [],
+  actions: [{ type: 'creditCash', amount: { kind: 'percentOf', of: 'event.usdCents', percent: 10, capCents: '1000000' }, params: {} }],
+  limits: {},
+  budgetRef: { kind: 'rule', mode: 'strict' },
+  ...(review ? { review: { selfApply: true } } : {}),
+});
+
+async function x21Tenant(tz: number, tag: string) {
+  const t = await prisma.tenant.create({
+    data: { slug: `swx-x21-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`, name: 'X21', config: { timezone: tz } },
+  });
+  appTenants.push(t.id); // 与 ⑦ 同一个收尾:按租户整删 + 回查
+  return t;
+}
+async function x21Player(tenantId: string, n: string) {
+  return prisma.user.create({ data: { tenantId, username: `x21-${n}-${tenantId.slice(-8)}`, passwordHash: 'x'.repeat(60) } });
+}
+/** 那一期期初后 1 分钟、期末前 1 分钟各亏 10000(两笔都在期内,第一笔紧贴期初 —— 「期初前的亏损也算」时它会被算进去)。 */
+async function x21Loss(tenantId: string, userId: string, p: { start: Date; end: Date }) {
+  for (const [i, at] of [new Date(p.start.getTime() + 60_000), new Date(p.end.getTime() - 60_000)].entries()) {
+    await prisma.gameRound.create({ data: { tenantId, userId, game: 'dice', currency: 'USD', betAmount: 10_000n, payoutAmount: 0n, serverSeed: 's', serverSeedHash: 'h', clientSeed: 'c', nonce: i + 1, result: {}, createdAt: at } });
+  }
+}
+async function x21Rule(tenantId: string, spec: Prisma.InputJsonObject, name: string, triggerKind: 'SWEEP' | 'EVENT' = 'SWEEP') {
+  const r = await prisma.promoRule.create({ data: { tenantId, spec, triggerKind, version: 1, contentHash: contentHashOf(spec), source: 'MIGRATION', status: 'ACTIVE', priority: 100, minEventVersion: triggerKind === 'EVENT' ? 2 : 1, displayName: name, visible: true } });
+  await prisma.rewardBudget.create({ data: { tenantId, scopeKey: `promo:${r.id}`, currency: 'USD', budgetCents: null, grantedCents: 0n } });
+  return r;
+}
+
+type X21Probe = {
+  label: string; tz: number; period: 'DAILY' | 'WEEKLY' | 'MONTHLY';
+  window: { startsAt: string | null; endsAt: string | null };
+  probeKey: string; expect: boolean;
+};
+
+/** 定时结算真库探测:在「被探测那一期终点 + 1 小时」跑一次 `runSweepExecutorForTenant`,看发没发、发多少。 */
+async function x21SweepProbe(c: X21Probe): Promise<string | null> {
+  const t = await x21Tenant(c.tz, 'sw');
+  const u = await x21Player(t.id, 'p');
+  const p = periodBoundsOfKey(c.probeKey, c.tz);
+  if (!p) return `${c.label}:夹具自检失败 —— 认不出期键 ${c.probeKey}`;
+  await x21Loss(t.id, u.id, p);
+  const rule = await x21Rule(t.id, x21Spec(c.period, c.window), c.label);
+  const now = new Date(p.end.getTime() + 3_600_000);
+  const key = previousPeriodTz(c.period, now, c.tz).key;
+  if (key !== c.probeKey) return `${c.label}:夹具自检失败 —— 结算时刻取到的期是 ${key},不是 ${c.probeKey}`;
+  const sw = emptySweepExecSummary();
+  await runSweepExecutorForTenant(t.id, now, sw);
+  const grants = await prisma.rewardGrant.findMany({ where: { tenantId: t.id, ruleId: rule.id }, select: { amountCents: true } });
+  const paid = grants.reduce((a, g) => a + g.amountCents, 0n);
+  const outside = (sw as { outsideWindow?: number }).outsideWindow;
+  const line = `${c.label} | tz=${c.tz} | ${c.probeKey} | 起 ${c.window.startsAt ?? '不限'} 止 ${c.window.endsAt ?? '不限'} | 应${c.expect ? '发' : '不发'} | 真库 granted=${sw.granted} 笔数=${grants.length} 金额=${paid} outsideWindow=${outside}`;
+  console.log(`    ${line}`);
+  if (c.expect && !(sw.granted === 1 && grants.length === 1 && paid === 2_000n)) return `应发却没发(或金额不是 2000):${line}`;
+  if (!c.expect && (sw.granted !== 0 || grants.length !== 0)) return `应不发却发了:${line}`;
+  // 跳过要留一个数(PRD §3.5):因时间窗跳过 → outsideWindow = 1;发了 → 0。
+  if (outside !== (c.expect ? 0 : 1)) return `汇总计数 outsideWindow 不对(应 ${c.expect ? 0 : 1}):${line}`;
+  return null;
+}
+
+async function x21Section(now: Date) {
+  // ── ⑧-a 结束一侧(§4 第 3 条)+ 开始一侧(§4 第 4 条):定时结算真库 ──────────────────────────
+  const probes: X21Probe[] = [];
+  for (const tz of [480, 0]) {
+    const w = (startDay: string | null, endDay: string | null) => windowFromDays({ startDay, endDay }, tz);
+    // 结束一侧:「运营以为的最后一期」= 以所选结束日为最后一天的那一期 → 发;它的下一期 → 不发。
+    probes.push(
+      { label: '结束·日·最后一天', tz, period: 'DAILY', window: w('2026-12-09', '2026-12-31'), probeKey: 'D:2026-12-31', expect: true },
+      { label: '结束·日·次日', tz, period: 'DAILY', window: w('2026-12-09', '2026-12-31'), probeKey: 'D:2027-01-01', expect: false },
+      { label: '结束·周·最后一周(止于周日)', tz, period: 'WEEKLY', window: w('2026-12-07', '2026-12-27'), probeKey: 'W:2026-12-21~2026-12-27', expect: true },
+      { label: '结束·周·下一周', tz, period: 'WEEKLY', window: w('2026-12-07', '2026-12-27'), probeKey: 'W:2026-12-28~2027-01-03', expect: false },
+      // 止于周四:跨截止那一周整周在活动外 → 不发(题一 A 的已知形状,PRD §-1 Q3a / X18 §6)
+      { label: '结束·周·跨截止那一周(止于周四)', tz, period: 'WEEKLY', window: w('2026-12-07', '2026-12-31'), probeKey: 'W:2026-12-28~2027-01-03', expect: false },
+      { label: '结束·月·起止同月(12/01–12/31)', tz, period: 'MONTHLY', window: w('2026-12-01', '2026-12-31'), probeKey: 'M:2026-12', expect: true },
+      { label: '结束·月·下一月', tz, period: 'MONTHLY', window: w('2026-12-01', '2026-12-31'), probeKey: 'M:2027-01', expect: false },
+    );
+    // 开始一侧:只发整期都在活动内的周期(题二 A)。
+    probes.push(
+      { label: '开始·周·周三开始的那一周', tz, period: 'WEEKLY', window: w('2026-12-09', null), probeKey: 'W:2026-12-07~2026-12-13', expect: false },
+      { label: '开始·周·周三开始的下一周', tz, period: 'WEEKLY', window: w('2026-12-09', null), probeKey: 'W:2026-12-14~2026-12-20', expect: true },
+      { label: '开始·周·周一开始的第一周', tz, period: 'WEEKLY', window: w('2026-12-07', null), probeKey: 'W:2026-12-07~2026-12-13', expect: true },
+      { label: '开始·日·开始日前一天', tz, period: 'DAILY', window: w('2026-12-09', null), probeKey: 'D:2026-12-08', expect: false },
+      { label: '开始·日·开始日', tz, period: 'DAILY', window: w('2026-12-09', null), probeKey: 'D:2026-12-09', expect: true },
+      { label: '开始·月·9 日开始的那一月', tz, period: 'MONTHLY', window: w('2026-12-09', null), probeKey: 'M:2026-12', expect: false },
+      { label: '开始·月·下一月', tz, period: 'MONTHLY', window: w('2026-12-09', null), probeKey: 'M:2027-01', expect: true },
+    );
+    // 边界:起点恰等于那一期期初 → 发;晚 1ms → 不发(按期起点判,`startsAt > 起点` 才算未开始)。
+    const d9 = periodBoundsOfKey('D:2026-12-09', tz)!;
+    probes.push(
+      { label: '开始·边界·起点恰为期初', tz, period: 'DAILY', window: { startsAt: d9.start.toISOString(), endsAt: null }, probeKey: 'D:2026-12-09', expect: true },
+      { label: '开始·边界·起点晚期初 1ms', tz, period: 'DAILY', window: { startsAt: new Date(d9.start.getTime() + 1).toISOString(), endsAt: null }, probeKey: 'D:2026-12-09', expect: false },
+    );
+  }
+  console.log('  ⑧-a 定时结算真库探测(结束一侧 / 开始一侧):');
+  const sweepBad: string[] = [];
+  for (const c of probes) { const bad = await x21SweepProbe(c); if (bad) sweepBad.push(bad); }
+  const expIn = probes.filter((c) => c.expect).length;
+  assert.ok(expIn >= 8 && probes.length - expIn >= 8, `探测没有区分度:应发 ${expIn} · 应不发 ${probes.length - expIn}`);
+  assert.deepEqual(sweepBad, [], `定时结算首尾两期与 PRD §4 第 3 / 4 条不符(${sweepBad.length} 档):\n${sweepBad.join('\n')}`);
+  ok(`X21 · 定时结算真库 ${probes.length} 档(+480 / 0):最后一期发、下一期不发;跨开始那一期不发、整期在内的第一期发;起点恰为期初发、晚 1ms 不发;跳过计 outsideWindow`);
+
+  // ── ⑧-b 事件类(§4 第 6 条):充值送在结束日 23:59 的充值发、次日 00:00:00.001 的不发 ─────────────
+  const eventBad: string[] = [];
+  for (const tz of [480, 0]) {
+    const t = await x21Tenant(tz, 'ev');
+    const u = await x21Player(t.id, 'e');
+    const win = windowFromDays({ startDay: '2026-12-09', endDay: '2026-12-31' }, tz);
+    const spec = {
+      trigger: { kind: 'event', event: 'deposit.credited' },
+      window: { startsAt: win.startsAt, endsAt: win.endsAt },
+      conditions: [],
+      actions: [{ type: 'creditCash', amount: { kind: 'percentOf', of: 'event.usdCents', percent: 10, capCents: '1000000' }, params: {} }],
+      limits: {},
+      budgetRef: { kind: 'rule', mode: 'strict' },
+    };
+    const rule = await x21Rule(t.id, spec, '充值送', 'EVENT');
+    _clearPromoRuleCacheForTest();
+    const endsAt = new Date(win.endsAt!).getTime();
+    const startsAt = new Date(win.startsAt!).getTime();
+    const cases: Array<[string, number, boolean]> = [
+      ['结束日 23:59', endsAt - 60_000, true],
+      ['次日 00:00:00.001', endsAt + 1, false],
+      ['开始日 00:00', startsAt, true],
+      ['开始日前一刻(23:59:59.999)', startsAt - 1, false],
+    ];
+    for (const [i, [label, at, expect]] of cases.entries()) {
+      const ev: DispatchEvent = {
+        id: `ev-x21-${t.id.slice(-8)}-${i}`, tenantId: t.id, userId: u.id, type: 'deposit.credited', version: 2,
+        payload: { orderId: `x21-${t.id.slice(-8)}-${i}`, usdCents: '20000', depositIndex: i + 1, method: 'fiat' },
+        occurredAt: new Date(at),
+      };
+      const before = await prisma.rewardGrant.count({ where: { tenantId: t.id, ruleId: rule.id } });
+      const s = emptyExecSummary();
+      await runExecutorForEvent(ev, s);
+      const after = await prisma.rewardGrant.count({ where: { tenantId: t.id, ruleId: rule.id } });
+      const line = `事件类 | tz=${tz} | ${label} ${new Date(at).toISOString()} | 应${expect ? '发' : '不发'} | 真库 新增 RewardGrant=${after - before}`;
+      console.log(`    ${line}`);
+      if ((after - before) !== (expect ? 1 : 0)) eventBad.push(line);
+    }
+  }
+  assert.deepEqual(eventBad, [], `事件类首尾与 PRD §4 第 6 条不符:\n${eventBad.join('\n')}`);
+  ok('X21 · 事件类(+480 / 0):结束日 23:59 发、次日 00:00:00.001 不发;开始日 00:00 发、前 1ms 不发');
+
+  // ── ⑧-c 两条路一致(§4 第 5 条):申请四入口 vs 定时结算,4 种租户时区 × 日 / 周 / 月 × 起止各档 ─────────
+  // 申请这条路的入口按「此刻」取上一期(`applySelf` 内部 new Date()),所以这一段用真实的此刻;
+  // 夹具日期全部从同一个周期对象派生,跑前跑后各核一次期键没有跨过期界。
+  const parityBad: string[] = [];
+  let parityIn = 0; let parityOut = 0;
+  for (const tz of [480, 0, -300, 330]) {
+    const t = await x21Tenant(tz, 'par');
+    const [pa, pb, pc, pd] = [await x21Player(t.id, 'a'), await x21Player(t.id, 'b'), await x21Player(t.id, 'c'), await x21Player(t.id, 'd')];
+    const mkOp = (n: string) => prisma.operator.create({ data: { tenantId: t.id, email: `x21-${n}-${t.id.slice(-8)}@x.local`, passwordHash: 'x', isSuper: true, status: 'ACTIVE' } });
+    const submitter = await mkOp('sub'); const approver = await mkOp('apr');
+    type Case = { label: string; period: 'DAILY' | 'WEEKLY' | 'MONTHLY'; key: string; window: { startsAt: string | null; endsAt: string | null }; expect: boolean; rule?: { id: string; version: number; contentHash: string } };
+    const cases: Case[] = [];
+    for (const period of ['DAILY', 'WEEKLY', 'MONTHLY'] as const) {
+      const p = previousPeriodTz(period, now, tz);
+      for (const pl of [pa, pb, pc, pd]) await x21Loss(t.id, pl.id, p);
+      const S = p.start.getTime(); const E = p.end.getTime();
+      const iso = (ms: number) => new Date(ms).toISOString();
+      for (const [lab, ms] of [['S−1d', S - X21_DAY], ['S−1ms', S - 1], ['S', S], ['S+1ms', S + 1], ['E−1ms', E - 1], ['E', E], ['E+1ms', E + 1]] as const) {
+        cases.push({ label: `起=${lab}`, period, key: p.key, window: { startsAt: iso(ms), endsAt: null }, expect: ms <= S });
+      }
+      for (const [lab, ms] of [['E−1d', E - X21_DAY], ['E−1ms', E - 1], ['E', E], ['E+1ms', E + 1], ['E+1d', E + X21_DAY]] as const) {
+        cases.push({ label: `止=${lab}`, period, key: p.key, window: { startsAt: null, endsAt: iso(ms) }, expect: ms >= E });
+      }
+      // 积木台存法:选「期初那天 – 期末前一天」→ 整期在内;开始日晚一天 → 不在。
+      const firstDay = new Date(S + tz * 60_000).toISOString().slice(0, 10);
+      const lastDay = new Date(E - 1 + tz * 60_000).toISOString().slice(0, 10);
+      const nextDay = new Date(S + X21_DAY + tz * 60_000).toISOString().slice(0, 10);
+      cases.push({ label: '积木台·整期', period, key: p.key, window: windowFromDays({ startDay: firstDay, endDay: lastDay }, tz), expect: true });
+      cases.push({ label: '积木台·开始晚一天', period, key: p.key, window: windowFromDays({ startDay: nextDay, endDay: lastDay }, tz), expect: false });
+    }
+    for (const c of cases) {
+      const r = await x21Rule(t.id, x21Spec(c.period, c.window, true), `对拍-${c.period}-${c.label}`);
+      c.rule = { id: r.id, version: r.version, contentHash: r.contentHash };
+    }
+    for (const c of cases) {
+      const rule = c.rule!;
+      // ① 报价 + 玩家申请(applySelf 经 selfApplyQuote)
+      const applyMsg = await refusal(() => applySelf({ tenantId: t.id, userId: pa.id, ruleId: rule.id }));
+      // ② 提交审批(存量 PENDING 单)
+      const pend = await ensureApplication({ tenantId: t.id, rule, userId: pb.id, origin: 'PLAYER', sourceRef: `${c.key}:${pb.id}`, periodKey: c.key, amountCents: 1_000n, basisCents: 10_000n });
+      const submitMsg = await refusal(() => submitApplicationApproval({ tenantId: t.id, applicationId: pend.id, ...who(submitter) }));
+      // ③ 审批执行(存量 SUBMITTED 单 → 批准)
+      const sub = await ensureApplication({ tenantId: t.id, rule, userId: pc.id, origin: 'PLAYER', sourceRef: `${c.key}:${pc.id}`, periodKey: c.key, amountCents: 1_000n, basisCents: 10_000n });
+      const req = await requireApproval({
+        tenantId: t.id, actionKey: 'promo.applicationApprove', targetId: sub.id, targetFingerprint: rule.contentHash,
+        payload: { applicationId: sub.id, ruleName: c.label, username: pc.username, periodKey: c.key, amountCents: '1000' },
+        ...who(submitter),
+      });
+      await prisma.promoApplication.updateMany({ where: { id: sub.id, status: 'PENDING' }, data: { status: 'SUBMITTED', approvalRequestId: req!.id } });
+      const dec = await approveRequest({ tenantId: t.id, requestId: req!.id, ...who(approver) });
+      (c as Case & { got?: Record<string, unknown> }).got = { apply: applyMsg, submit: submitMsg, exec: dec.status, execReason: (dec as { failReason?: string }).failReason ?? null };
+    }
+    // ④ 定时结算(pd 没有任何申请单 → 在窗口内就代建一张 SYSTEM 单)
+    const sw = emptySweepExecSummary();
+    await runSweepExecutorForTenant(t.id, now, sw);
+    for (const c of cases) {
+      const got = (c as Case & { got: { apply: string | null; submit: string | null; exec: string; execReason: string | null } }).got;
+      const sys = await prisma.promoApplication.count({ where: { tenantId: t.id, ruleId: c.rule!.id, userId: pd.id, origin: 'SYSTEM' } });
+      const verdicts = { 申请: got.apply === null, 提交审批: got.submit === null, 审批执行: got.exec === 'APPROVED', 定时结算: sys === 1 };
+      const line = `对拍 | tz=${tz} | ${c.period} ${c.key} | ${c.label} | 应${c.expect ? '在' : '不在'} | ${Object.entries(verdicts).map(([k, v]) => `${k}=${v ? '在' : '不在'}`).join(' ')}`
+        + (got.apply ? ` | 玩家文案=${got.apply}` : '') + (got.execReason ? ` | 运营文案=${got.execReason}` : '');
+      console.log(`    ${line}`);
+      if (Object.values(verdicts).some((v) => v !== c.expect)) parityBad.push(line);
+      if (c.expect) parityIn += 1; else parityOut += 1;
+    }
+    // 资金:这个租户的分录借贷相抵
+    const sum = await prisma.posting.aggregate({ where: { journalEntry: { tenantId: t.id } }, _sum: { amount: true } });
+    assert.equal(sum._sum.amount ?? 0n, 0n, `对拍租户 tz=${tz} 分录借贷不相抵`);
+  }
+  for (const period of ['DAILY', 'WEEKLY', 'MONTHLY'] as const) {
+    for (const tz of [480, 0, -300, 330]) {
+      assert.equal(previousPeriodTz(period, new Date(), tz).key, previousPeriodTz(period, now, tz).key,
+        `夹具自检:跑的过程中跨过了期界(${period} tz=${tz}),这一轮结论不可信 —— 重跑`);
+    }
+  }
+  assert.ok(parityIn >= 20 && parityOut >= 20, `对拍没有区分度:在 ${parityIn} · 不在 ${parityOut}`);
+  assert.deepEqual(parityBad, [], `申请四入口与定时结算结论不一致,或与「只发整期在活动内」不符(${parityBad.length} 档):\n${parityBad.join('\n')}`);
+  ok(`X21 · 两条路一致:申请 / 提交审批 / 审批执行 / 定时结算 在 4 时区 × 日周月 × ${parityIn + parityOut} 档上 0 不一致(在 ${parityIn} · 不在 ${parityOut}),分录相抵`);
+}
 
 async function main() {
   try {
@@ -329,16 +566,18 @@ async function main() {
     assert.equal(sw.granted, 0, '要审核的规则定时结算不直接发钱');
     ok('申请制 · 对拍:定时结算与申请这条路对四条规则的结论一致(IN / EDGE 在窗口内,OUT / PRE 不在)');
 
+    await x21Section(now);
+
     console.log(`\n✅ L3 SWEEP 发放执行器 E2E 通过(${passed} 组断言)\n`);
   } finally {
     for (const id of created) await cleanup(id);
-    // ⑦ 的夹具租户:按租户整删并回查(收尾挂在「跑完」上,断言失败也走这里)
+    // ⑦ / ⑧ 的夹具租户:按租户整删并回查(收尾挂在「跑完」上,断言失败也走这里)
     if (appTenants.length > 0) {
       await purgeTenants(appTenants);
       const left = (await countTenantRows(appTenants)).filter((r) => r.count > 0);
       const tenantsLeft = await prisma.tenant.count({ where: { id: { in: appTenants } } });
-      console.log(`  ⑦ 夹具清理回查:残留表 ${left.length} 张 · 租户行 ${tenantsLeft}`);
-      if (left.length > 0 || tenantsLeft > 0) throw new Error(`⑦ 夹具残留:${JSON.stringify(left)} · 租户行 ${tenantsLeft}`);
+      console.log(`  ⑦ / ⑧ 夹具清理回查:残留表 ${left.length} 张 · 租户行 ${tenantsLeft}`);
+      if (left.length > 0 || tenantsLeft > 0) throw new Error(`⑦ / ⑧ 夹具残留:${JSON.stringify(left)} · 租户行 ${tenantsLeft}`);
     }
   }
 }

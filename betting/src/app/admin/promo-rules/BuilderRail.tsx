@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Divider, Space, Spin, Tag, Typography } from 'antd';
-import { AdminEmpty, fmtUsd } from '@/components/admin';
+import { AdminEmpty, fmtUsd, useAdminTime } from '@/components/admin';
 import { DryRunCard, type DryRunData } from './DryRunCard';
 import { SpecReadback } from './SpecReadback';
 import type { ReadbackSpec } from '@/lib/specReadback';
@@ -38,7 +38,8 @@ export interface BuilderRailProps {
 export function BuilderRail(props: BuilderRailProps) {
   const { graph, spec, displayName, ready, onLocate, onPick, budgetText, budgetMissing } = props;
   const issues = graphIssues(graph);
-  const summary = graphSummary(graph);
+  const { tzOffsetMin } = useAdminTime();
+  const summary = graphSummary(graph, tzOffsetMin);
 
   return (
     <Space direction="vertical" size={12} style={{ width: '100%' }}>

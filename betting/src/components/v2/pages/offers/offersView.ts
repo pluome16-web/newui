@@ -4,7 +4,7 @@
 // 换成卡片要显示的话。**本文件不算任何活动口径**:状态、分类、结束时刻都原样来自 `PlayerPromotion`。
 
 import type { PromoState } from '@/lib/promoStates';
-import { SG_TZ_OFFSET_MIN, sgDateTime, sgDay } from '@/lib/singaporeTime';
+import { SG_TZ_OFFSET_MIN, sgDateTime, sgDay, sgEndShownAt } from '@/lib/singaporeTime';
 
 /**
  * 状态词:**沿用旧活动页的中文**(`src/app/(promo)/promotions/PromotionsClient.tsx` 的 `STATE_BADGE`,
@@ -39,14 +39,15 @@ export function v2OfferSgTime(at: Date): string {
   return sgDateTime(at);
 }
 
-/** 卡片上那一行:有结束时刻 →「截止 2026/04/23 23:59」;没有 →「长期有效」。 */
+/** 卡片上那一行:有结束时刻 →「截止 2026/04/23 23:59」;没有 →「长期有效」。
+ *  结束一侧一律经 `sgEndShownAt`(减 1ms,X21 §3.4):存的是「结束日次日 00:00」,显示回结束日。 */
 export function v2OfferEndText(endsAt: Date | null): string {
-  return endsAt ? `截止 ${v2OfferSgTime(endsAt)}` : V2_OFFER_NO_END;
+  return endsAt ? `截止 ${v2OfferSgTime(sgEndShownAt(endsAt))}` : V2_OFFER_NO_END;
 }
 
 /** 读屏与悬停提示用的整句(卡片一行放不下时区说明,放在这里)。 */
 export function v2OfferEndLabel(endsAt: Date | null): string {
-  return endsAt ? `截止 ${v2OfferSgTime(endsAt)}(${V2_OFFER_TZ_NAME})` : V2_OFFER_NO_END;
+  return endsAt ? `截止 ${v2OfferSgTime(sgEndShownAt(endsAt))}(${V2_OFFER_TZ_NAME})` : V2_OFFER_NO_END;
 }
 
 /** 「2026/04/23」—— 一个时刻在新加坡时区落在哪一天(转调共用 `sgDay`,与旧活动页同一份切日口径)。 */
@@ -64,13 +65,13 @@ export function v2OfferSgDay(at: Date): string {
  */
 export function v2OfferWindowText(startsAt: Date | null, endsAt: Date | null): string {
   if (!startsAt) return v2OfferEndText(endsAt);
-  return `${v2OfferSgDay(startsAt)}-${endsAt ? v2OfferSgDay(endsAt) : V2_OFFER_NO_END}`;
+  return `${v2OfferSgDay(startsAt)}-${endsAt ? v2OfferSgDay(sgEndShownAt(endsAt)) : V2_OFFER_NO_END}`;
 }
 
 /** 时间行的悬停 / 读屏整句:起止精确到分,时区只写在这里(卡面放不下)。 */
 export function v2OfferWindowLabel(startsAt: Date | null, endsAt: Date | null): string {
   if (!startsAt) return v2OfferEndLabel(endsAt);
-  return `${v2OfferSgTime(startsAt)} 至 ${endsAt ? v2OfferSgTime(endsAt) : V2_OFFER_NO_END}(${V2_OFFER_TZ_NAME})`;
+  return `${v2OfferSgTime(startsAt)} 至 ${endsAt ? v2OfferSgTime(sgEndShownAt(endsAt)) : V2_OFFER_NO_END}(${V2_OFFER_TZ_NAME})`;
 }
 
 export type V2Countdown = { d: number; h: number; m: number };

@@ -336,7 +336,7 @@ test('后台回读也按触发口径说话(运营与玩家看到的是同一句)
     limits: { perUser: { max: 1, period: 'day' } }, budgetRef: { kind: 'rule', mode: 'strict' },
     actions: [{ type: 'grantLockedBonus', amount: { kind: 'percentOf', of: 'event.betUsdCents', percent: 5, capCents: '2000' }, params: { maxConvertCents: null, expiryDays: 7, wageringMultiplier: 5, wageringBasis: 'BONUS', wageringScope: 'ALL_GAMES' } }],
   });
-  const flat = readbackSpec(spec as never).flatMap((b) => b.lines).map((l) => `${l.label}=${l.value}${l.note ?? ''}`).join('\n');
+  const flat = readbackSpec(spec as never, 0).flatMap((b) => b.lines).map((l) => `${l.label}=${l.value}${l.note ?? ''}`).join('\n');
   assert.match(flat, /本局总投注额/, '右栏对每局结算活动仍说「本注投注额」');
   assert.doesNotMatch(flat, /本注投注额/, '右栏还留着逐注的说法');
   assert.match(flat, /按本局总投注额计算/, '「按什么算」那句话还在说充值额');

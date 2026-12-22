@@ -24,3 +24,15 @@ export function sgDateTime(at: Date): string {
 export function sgDay(at: Date): string {
   return sgDateTime(at).slice(0, 10);
 }
+
+/**
+ * 活动**截止**拿去显示的那个时刻 = 结束时刻减 1 毫秒(X21 · PRD `2026-12-22-promo-window-tenant-days.md` §3.4)。
+ *
+ * 积木台按租户时区存「结束日**次日** 00:00」(排他上界,`promoWindowDays.windowFromDays`),直接切日会显示成第二天;
+ * 减 1ms 落回运营选的那天 23:59:59.999 —— +8 租户显示「截止 12/31」「至 12/31 23:59」。旧草稿的「当天 23:59:59.999」
+ * 减 1ms 仍在同一天、同一分钟,显示不变。**只在这里减一次**:旧活动页 `/promotions` 与 /v2 优惠页都调它,
+ * 不各写一句(两页各写一份的形态就是 closing-diff-P4 #5 那种「两页差一天」)。判定与倒计时仍按原始结束时刻。
+ */
+export function sgEndShownAt(endsAt: Date): Date {
+  return new Date(endsAt.getTime() - 1);
+}

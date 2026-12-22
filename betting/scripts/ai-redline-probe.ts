@@ -23,6 +23,7 @@
 import { prisma } from '../src/lib/prisma';
 import { draftSpec, specDraftFailureText } from '../src/lib/promoSpecDraftService';
 import { confirmItems, unconfirmed, quoteHolds } from '../src/lib/specConfirm';
+import { tenantTzOffsetMin } from '../src/lib/tenant';
 import { parseRuleSpec } from '../src/lib/promoRules';
 import type { ReadbackSpec } from '../src/lib/specReadback';
 
@@ -137,7 +138,7 @@ async function main() {
 
     const items = confirmItems({
       spec: d.spec as unknown as ReadbackSpec, name: d.name, visible: d.visible,
-      stated: d.stated, operatorText: a.text,
+      stated: d.stated, operatorText: a.text, tzOffsetMin: tenantTzOffsetMin(tenant),
     });
     const held = d.stated.filter((s) => quoteHolds(s.quote, a.text));
     const todo = unconfirmed(items, {});
