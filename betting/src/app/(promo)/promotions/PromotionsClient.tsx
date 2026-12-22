@@ -29,7 +29,7 @@ import { Modal } from '@/components/ui/Modal';
 //
 // 设计稿已确认的两点:①「已参与/已结束」灰显排尾部,不折叠不消失(玩家常问
 // "我是不是错过了");②返现卡显示预计金额,但**必须**带「预计 · 以实际结算为准」
-// —— 展示的是滑动窗口估算,结算前净亏还会变(口径见 promoPlayer.ts 文件头)。
+// —— 展示的是本结算期至今的估算,结算前净亏还会变(口径见 promoPlayer.ts 文件头)。
 
 export interface PromoView {
   id: string;
@@ -43,7 +43,7 @@ export interface PromoView {
   /** 状态清单**从零依赖叶子模块引**,不在这里手抄一份 union ——
    *  抄一份的话,加新状态时这里不会编译报错,而卡片会静默少一档(自审第 10 条)。 */
   state: PromoState;
-  /** 「为什么参加不了」那一句(目前只有 `full` 有)。措辞由服务端给,页面不自己拼。 */
+  /** 要跟玩家解释的那一句(参加不了的原因 / 本期不参与结算)。措辞由服务端给,页面不自己拼。 */
   stateNote: string | null;
   /** 「你已于 X 月 X 日参与本活动」。**服务端按租户时区算好的整句**,null = 没报名
    *  或这条活动不要求报名。页面不自己格式化日期 —— 按浏览器时区算会与服务端直出的
@@ -319,7 +319,7 @@ function FullPromoCard({ p, loggedIn }: { p: PromoView; loggedIn: boolean }) {
             <span className="font-mono text-sm font-extrabold tabular-nums" style={{ color: 'var(--au-amt)' }}>{formatUsd(p.progress.estimated)}</span>
           </div>
           <p className="mt-1.5 text-xs" style={{ color: 'var(--au-sub)' }}>
-            按最近周期估算,以实际结算为准;结算前净亏变动会影响金额。
+            按本期至今估算,以实际结算为准;结算前净亏变动会影响金额。
           </p>
         </div>
       ) : null}
@@ -385,8 +385,9 @@ function FullPromoCard({ p, loggedIn }: { p: PromoView; loggedIn: boolean }) {
         </div>
       ) : null}
       {/* 名额发完了。**必须说出来,而且不给「去充值」按钮** —— 照常给按钮的形态是
-          玩家充完一分没拿到,而页面从头到尾看起来都正常。 */}
-      {(p.state === 'full' || p.state === 'outside') && p.stateNote ? (
+          玩家充完一分没拿到,而页面从头到尾看起来都正常。
+          `running` 那一档是周期返现「本期不参与结算」:此时没有预计金额,不说原因就只剩一张空卡。 */}
+      {(p.state === 'full' || p.state === 'outside' || p.state === 'running') && p.stateNote ? (
         <p className="mt-3 text-xs" style={{ color: 'var(--au-sub)' }}>{p.stateNote}</p>
       ) : null}
     </div>

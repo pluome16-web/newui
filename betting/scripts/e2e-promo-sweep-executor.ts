@@ -55,6 +55,10 @@ const SWEEP_SPEC = (campaignId: string, cash: boolean) => ({
 });
 
 async function cleanup(tenantId: string) {
+  // X21b(验收 O-2):`AnalyticsEvent` 没有外键,漏了它租户照样删得掉,每跑一次静默留 2 条孤儿行。
+  // 下面 finally 里的回查按 schema 枚举,这张清单再漏一张表就会红。
+  await prisma.eventDispatch.deleteMany({ where: { tenantId } }); // 删事件行就要同删投递行(test/schedulerSplit.test.ts)
+  await prisma.analyticsEvent.deleteMany({ where: { tenantId } });
   await prisma.rewardBudget.deleteMany({ where: { tenantId } });
   await prisma.bonusGrant.deleteMany({ where: { tenantId } });
   await prisma.rewardGrant.deleteMany({ where: { tenantId } });
@@ -570,15 +574,15 @@ async function main() {
 
     console.log(`\n✅ L3 SWEEP 发放执行器 E2E 通过(${passed} 组断言)\n`);
   } finally {
+    // 收尾挂在「跑完」上,断言失败也走这里:①–⑥ 逐个清,⑦ / ⑧ 按租户整删,然后**两批一起**回查
+    // (原来只回查 ⑦ / ⑧,①–⑥ 漏删的行看不见)。
     for (const id of created) await cleanup(id);
-    // ⑦ / ⑧ 的夹具租户:按租户整删并回查(收尾挂在「跑完」上,断言失败也走这里)
-    if (appTenants.length > 0) {
-      await purgeTenants(appTenants);
-      const left = (await countTenantRows(appTenants)).filter((r) => r.count > 0);
-      const tenantsLeft = await prisma.tenant.count({ where: { id: { in: appTenants } } });
-      console.log(`  ⑦ / ⑧ 夹具清理回查:残留表 ${left.length} 张 · 租户行 ${tenantsLeft}`);
-      if (left.length > 0 || tenantsLeft > 0) throw new Error(`⑦ / ⑧ 夹具残留:${JSON.stringify(left)} · 租户行 ${tenantsLeft}`);
-    }
+    await purgeTenants(appTenants);
+    const all = [...created, ...appTenants];
+    const left = (await countTenantRows(all)).filter((r) => r.count > 0);
+    const tenantsLeft = await prisma.tenant.count({ where: { id: { in: all } } });
+    console.log(`  夹具清理回查(${all.length} 个租户):残留表 ${left.length} 张 · 租户行 ${tenantsLeft}`);
+    if (left.length > 0 || tenantsLeft > 0) throw new Error(`夹具残留:${JSON.stringify(left)} · 租户行 ${tenantsLeft}`);
   }
 }
 

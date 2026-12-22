@@ -98,6 +98,26 @@ export function previousPeriodTz(
 }
 
 /**
+ * **此刻所在的那一期**(租户时区的今天 / 本周 / 本月)及其幂等键 —— 等这一期走完,
+ * `previousPeriodTz` 取到的「上一期」就是它,逐字相等(X21b)。`end` 同样是排他上界。
+ *
+ * 玩家页「本期累计 / 预计返现」用它:预计金额的窗口必须与将来真正结算的那一期是同一段。
+ *
+ * **不另写周期算法**:本期起点 = 上一期终点;再往后挪到必然落在下一期里的一刻,让 `previousPeriodTz`
+ * 自己给出起止与键。月长 28–31 天,月初 + 32 天必在下个月(与 `periodBoundsOfKey` 同一取法)。
+ * `tzOffsetMin` 必填,理由同上。
+ */
+export function currentPeriodTz(
+  period: string,
+  now: Date,
+  tzOffsetMin: number,
+): { start: Date; end: Date; key: string } {
+  const start = previousPeriodTz(period, now, tzOffsetMin).end;
+  const daysIntoNext = period === 'DAILY' ? 1 : period === 'MONTHLY' ? 32 : 7;
+  return previousPeriodTz(period, new Date(start.getTime() + daysIntoNext * 86_400_000), tzOffsetMin);
+}
+
+/**
  * `previousPeriodTz` 的**逆**:周期键 + 租户时区 → 那一期的 `{ start, end }`(`end` 排他)。
  * 认不出的键返回 `null`,**调用方按「不在活动时间内」拒(fail-closed)**,不许兜底成某一期。
  *
