@@ -379,7 +379,7 @@ test('⑪ 改了什么:diff 说得出人话', () => {
 });
 
 test('⑫ 人话摘要:七行固定,没配的那行要说清是没配', () => {
-  const lines = graphSummary(emptyGraph());
+  const lines = graphSummary(emptyGraph(), 0);
   // 批 3 起第七行是「总量上限」。**行数与逐行 key 都钉** —— 只钉行数的话,
   // 把某一行换成另一行照样绿,而那正是「有一项从回读里消失了」的形态。
   assert.deepEqual(lines.map((l) => l.key), ['when', 'who', 'task', 'give', 'window', 'limit', 'caps']);

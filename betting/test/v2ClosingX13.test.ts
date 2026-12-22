@@ -161,6 +161,8 @@ test('④ 7①A 开关说明写明「自建分类」里的游戏新版同样不�
 // ── ⑤ 8①B 优惠卡起止日期 ───────────────────────────────────────────────
 
 // 起:2026-12-01 16:30Z = 新加坡 12/02 00:30(UTC 日期是 12/01 —— 切日按新加坡才对得上);止:2026-12-31 17:30Z = 新加坡 2027/01/01 01:30
+// X21(PRD `2026-12-22-promo-window-tenant-days.md` §3.4):结束一侧显示「结束时刻减 1ms」(`singaporeTime.sgEndShownAt`),
+// 所以止显示成 01:29(原期望 01:30 → 新期望 01:29;日期不变)。新存法下结束时刻落在租户 00:00,减 1ms 才显示成运营选的那天 23:59。
 const OFFER: V2OfferSource = { id: 'o1', name: '首存加赠', description: null, state: 'running', categoryKeys: [], startsAt: '2026-12-01T16:30:00.000Z', endsAt: '2026-12-31T17:30:00.000Z' };
 const OFFER_NOW = new Date('2026-12-21T00:00:00Z');
 
@@ -168,23 +170,23 @@ test('⑤ 8①B 优惠卡(展示口径):有起有止 → 起止两个日期「YY
   const [c] = v2OfferCards([OFFER], OFFER_NOW);
   assert.equal(c.endText, '2026/12/02-2027/01/01', `⑤ 卡面时间行不是起止两个日期(新加坡切日):${c.endText}`);
   assert.ok(!c.endText.includes('新加坡'), '⑤ 卡面上写了时区(应只在悬停 / 读屏)');
-  assert.equal(c.endLabel, '2026/12/02 00:30 至 2027/01/01 01:30(新加坡时间)', `⑤ 悬停 / 读屏整句不对:${c.endLabel}`);
+  assert.equal(c.endLabel, '2026/12/02 00:30 至 2027/01/01 01:29(新加坡时间)', `⑤ 悬停 / 读屏整句不对:${c.endLabel}`);
   assert.ok(c.remainingMs !== null && c.remainingMs > 0, '⑤ 有截止的活动没有倒计时');
 });
 
 test('⑤ 8①B 优惠卡(缺一头的写法):有起无止 / 无起有止 / 都没有', () => {
   const at = (p: Partial<V2OfferSource>) => v2OfferCards([{ ...OFFER, ...p }], OFFER_NOW)[0].endText;
   assert.equal(at({ endsAt: null }), '2026/12/02-长期有效', '⑤ 有起无止的写法不对');
-  assert.equal(at({ startsAt: null }), '截止 2027/01/01 01:30', '⑤ 无起有止应沿用改前「截止」写法');
+  assert.equal(at({ startsAt: null }), '截止 2027/01/01 01:29', '⑤ 无起有止应沿用改前「截止」写法');
   assert.equal(at({ startsAt: null, endsAt: null }), '长期有效', '⑤ 都没有时不是「长期有效」');
-  assert.equal(at({ startsAt: '不是时刻' }), '截止 2027/01/01 01:30', '⑤ 坏的开始时刻没当成「没配」');
+  assert.equal(at({ startsAt: '不是时刻' }), '截止 2027/01/01 01:29', '⑤ 坏的开始时刻没当成「没配」');
 });
 
 test('⑤ 8①B 手机优惠卡渲染出起止两个日期 + 倒计时', () => {
   const cards = v2OfferCards([OFFER], OFFER_NOW);
   const html = inShell(createElement(OffersPage, { cards, filters: [{ key: 'all', label: '全部活动' }], failed: false }));
   assert.match(html, /<p class="f376">2026\/12\/02-2027\/01\/01<\/p>/, '⑤ 手机优惠卡没渲染出起止两个日期');
-  assert.match(html, /title="2026\/12\/02 00:30 至 2027\/01\/01 01:30\(新加坡时间\)"/, '⑤ 手机优惠卡悬停提示没带起止与时区');
+  assert.match(html, /title="2026\/12\/02 00:30 至 2027\/01\/01 01:29\(新加坡时间\)"/, '⑤ 手机优惠卡悬停提示没带起止与时区');
   assert.match(html, /role="timer" aria-label="剩余 \d+ 天/, '⑤ 手机优惠卡没有倒计时');
 });
 

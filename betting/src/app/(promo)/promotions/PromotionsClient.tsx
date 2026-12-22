@@ -13,7 +13,7 @@ import {
 import { headline, termChips } from '@/lib/promoPlayerCopy';
 import { formatUsd } from '@/lib/money';
 // 截止日按新加坡时间切日,与 /v2 优惠页同一份函数(X15 · D-712):两页同一条活动的日期必须对得上。
-import { sgDay } from '@/lib/singaporeTime';
+import { sgDay, sgEndShownAt } from '@/lib/singaporeTime';
 import { EnrollButton } from './EnrollButton';
 import { ApplyButton, CancelApplyButton } from './ApplyButton';
 import type { PromoState } from '@/lib/promoStates';
@@ -397,10 +397,11 @@ function FullPromoCard({ p, loggedIn }: { p: PromoView; loggedIn: boolean }) {
  * 活动时段那一句(不含「已参与」说明)。手机卡片与电脑卡片共用。
  * 截止日按**新加坡时间**切(`sgDay`),不是截 ISO 串的前 10 位 —— 那是按 UTC 切日,
  * 结束时刻落在新加坡 0–8 点时会比 /v2 早一天。卡面只到日、不写时区字样(写法不变)。
+ * 结束时刻先经 `sgEndShownAt` 减 1ms(X21:存的是「结束日次日 00:00」),与 /v2 同一个函数。
  */
 export function windowLabel(p: Pick<PromoView, 'endsAt'>): string {
   if (!p.endsAt) return '长期有效';
-  return `截止 ${sgDay(new Date(p.endsAt))}`;
+  return `截止 ${sgDay(sgEndShownAt(new Date(p.endsAt)))}`;
 }
 
 function mobileWindowLabel(p: PromoView): string {

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, App, Button, Card, Drawer, Input, Modal, Select, Space, Tag, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { AdminEmpty, AdminPageHeader, AdminTable, FilterBar, StatusTag, fmtUsd, useAdminTime } from '@/components/admin';
+import { windowDays } from '@/lib/promoWindowDays';
 import { RuleStatsDrawer } from './RuleStatsDrawer';
 import { PromoBuilder, type BuilderRule } from './PromoBuilder';
 
@@ -212,7 +213,8 @@ export function PromoRulesClient() {
         <Space direction="vertical" size={0}>
           <StatusTag status={`RULE_${v}`} fallback={STATUS_LABEL[v] ?? v} />
           {/* 到期但状态还写着「生效中」—— 这一行就是那个缺失的信号(D-10)。 */}
-          {exp ? <Tooltip title={`结束时间 ${T.date(exp)} 已过,不再发放。要继续发就改结束时间,或结束它。`}><Tag color="orange">已到期</Tag></Tooltip> : null}
+          {/* 显示的日子 = 运营选的结束日(`windowDays`:租户时区、结束时刻减 1ms,X21 §3.4);是否到期仍按绝对时刻(`expiredAt`)。 */}
+          {exp ? <Tooltip title={`结束时间 ${windowDays({ startsAt: null, endsAt: exp }, T.tzOffsetMin).endDay ?? T.date(exp)} 已过,不再发放。要继续发就改结束时间,或结束它。`}><Tag color="orange">已到期</Tag></Tooltip> : null}
         </Space>
       );
     } },

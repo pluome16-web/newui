@@ -252,14 +252,14 @@ test('积木台:认不出的 scope 回落成按账号,不猜成按身份', () =>
 });
 
 test('摘要里说得出「按身份」(运营在确认页只看这一行)', () => {
-  const plain = graphSummary(graphWith({})).find((l) => l.key === 'limit')!.text;
+  const plain = graphSummary(graphWith({}), 0).find((l) => l.key === 'limit')!.text;
   assert.doesNotMatch(plain, /按身份/, '按账号的活动摘要里冒出了「按身份」');
-  const ident = graphSummary(graphWith({ perUserScope: 'identity' })).find((l) => l.key === 'limit')!.text;
+  const ident = graphSummary(graphWith({ perUserScope: 'identity' }), 0).find((l) => l.key === 'limit')!.text;
   assert.match(ident, /按身份/, '勾了按身份而摘要不说 —— 勾了与没勾长得一模一样');
   assert.match(ident, /提现地址/, '摘要没说按哪几条边判');
   const both = graphSummary(graphWith({
     perUserScope: 'identity', perUserIdentitySignals: ['withdrawAddress', 'ipDevice'],
-  })).find((l) => l.key === 'limit')!.text;
+  }), 0).find((l) => l.key === 'limit')!.text;
   assert.match(both, /IP/, '勾了 IP 那一维而摘要不说 —— 它的误伤面最大,最该被看见');
   // ⚠️ **摘要里不许出现下拉那两个后缀**(2026-09-18 实机截图才看出来的)。
   // 下拉标签是「同一个提现地址(推荐)」,直接塞进摘要就读成**括号套括号**:

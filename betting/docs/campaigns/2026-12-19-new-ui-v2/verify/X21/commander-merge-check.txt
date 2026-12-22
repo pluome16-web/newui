@@ -1,0 +1,9 @@
+# X21 指挥官合入核验(2026-12-22)
+分支 cmdr/X21 提交 a96c0b7 + 7bbeaa0(基点 4f10610);0 个 .log / tsconfig 入库。
+读 diff(产品代码全部):定时结算 promoSweepExecutor、报价 / 申请 promoApplications、提交审批 / 审批执行 promoApplicationExec 三处开始一侧同批改喂那一期起点,结束一侧仍喂终点;windowEnded / windowNotStarted 本体未改;存与显示走 promoWindowDays 一对函数;玩家两页只经 singaporeTime.sgEndShownAt 减 1ms;AI 提示词按 D-743 写 Z 串、实例现算。触碰面外的调用方(specConfirm、AiBar、SpecReadback、BuilderRail、两个 AI 探针脚本)是必填参数的连带,接受。
+合并树上指挥官重跑:typecheck EXIT=0;npm test EXIT=0,# tests 9942 · pass 9925 · fail 0 · todo 15,not ok 15 条与已知名单同一集合;docs:check EXIT=0;e2e-promo-sweep-executor(betting_test)EXIT=0,夹具残留 0。
+指挥官证伪(与执行方 F1–F6 不同的一处):玩家报价 selfApplyQuote 开始一侧改回喂 end → 单测红 ⑧「跨开始那一期报价没按只发整期在活动内拒」与 ⑪ 源码守卫;E2E 红「申请四入口与定时结算结论不一致 …(48 档)」;cp -p 新鲜备份恢复、cmp 一致。
+看过的截图:设置弹窗(+480)、后台列表已到期(1440)、/v2/offers(375)、/promotions(1440)—— 日期均等于运营所选。
+未重跑:执行方的 test:rewards(SKIP_HTTP=1)、三浏览器时区实机矩阵(只读了日志);AI 真模型探针谁都没跑(要外部模型额度)。
+基线说明:单上写 9915,执行方在基点实跑 9923(差 8 条的来源未查清),本次按 9923 + 17 + 2 = 9942 对上。
+小瑕疵(不阻塞):promoSpecDraft.ts 里 buildSpecKnowledgeCard 的说明注释被新函数 cardExampleSpec 隔开,落在了它上面。

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { windowLabel } from '../src/app/(promo)/promotions/PromotionsClient';
-import { v2OfferSgDay } from '../src/components/v2/pages/offers/offersView';
+import { v2OfferSgDay, v2OfferWindowText } from '../src/components/v2/pages/offers/offersView';
 
 // X15(§7 Q11 8②A · D-712):旧活动页 `/promotions` 的「截止 YYYY/MM/DD」按**新加坡时间**切日,
 // 与 /v2 优惠页同一份函数 —— 新旧两页同一条活动的结束日期必须对得上(以新版口径为准)。
@@ -31,10 +31,18 @@ test('旧活动页截止日边界另一侧:UTC 2026-12-22 15:59 = 新加坡 12/2
   assert.equal(label(null), '长期有效');
 });
 
+// X21(PRD `2026-12-22-promo-window-tenant-days.md` §3.4):结束一侧两页都先减 1ms 再切日(`sgEndShownAt`)。
+// 原期望「旧页 == v2OfferSgDay(结束时刻)」在 UTC 16:00:00.000(= 新加坡次日 00:00,新存法的结束时刻)那一刻不再成立 ——
+// 那一刻要显示回前一天。所以对拍的对象换成 /v2 卡面时间行里**结束那一半**(同样经 `sgEndShownAt`)。
 test('新旧两页同一时刻切出同一天(UTC 16:00 前后、跨年各一刻)', () => {
+  const start = new Date('2026-12-01T00:00:00.000Z');
   for (const iso of ['2026-12-22T15:59:00.000Z', '2026-12-22T16:00:00.000Z', '2026-12-22T17:30:00.000Z', '2026-12-31T23:59:00.000Z']) {
-    assert.equal(label(iso), `截止 ${v2OfferSgDay(new Date(iso))}`, `${iso}:旧页与 /v2 切出的日期不同 —— 两页不是同一份口径`);
+    const v2End = v2OfferWindowText(start, new Date(iso)).split('-')[1];
+    assert.equal(label(iso), `截止 ${v2End}`, `${iso}:旧页与 /v2 切出的结束日不同 —— 两页不是同一份口径`);
   }
+  // 结束时刻恰为新加坡 00:00 → 两页都显示前一天(减 1ms)
+  assert.equal(label('2026-12-22T16:00:00.000Z'), '截止 2026/12/22');
+  assert.equal(v2OfferSgDay(new Date('2026-12-22T16:00:00.000Z')), '2026/12/23', '开始一侧(不减)仍按原时刻切日');
 });
 
 test('接线:旧页与 /v2 都从同一个共用模块取新加坡日期,旧页不再按 UTC 截 ISO 串', () => {

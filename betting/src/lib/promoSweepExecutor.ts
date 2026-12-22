@@ -62,6 +62,11 @@ export interface SweepExecSummary {
   conditionUnmet: number;
   /** **非预算异常**的发放失败人次(#223)。>0 = 有人该拿没拿到,且不会自动补 —— 必须有人看。 */
   failed: number;
+  /** **因活动时间窗整条跳过**的规则数(X21 · PRD `2026-12-22-promo-window-tenant-days.md` §3.5)。
+   *  每条规则每轮最多 +1(那一期不整期在活动内:起点早于开始,或终点晚于结束)。
+   *  **只进汇总,不进 `DEGRADED_OF`、不标黄** —— 活动结束后每轮都跳是正常态(change-discipline「正常的不许黄」);
+   *  它存在的理由是把「因时间窗跳过」与「没人符合条件」在汇总里分开。 */
+  outsideWindow: number;
   /** 第一条失败样本(userId + 错误信息,截断)。只有计数没有样本,排查得从零开始。 */
   firstError?: string;
   /** 整租户级失败数(#223):runSweepExecutorForTenant 自身抛出被此计数,不再静默吞掉。 */
@@ -79,7 +84,7 @@ export function emptySweepExecSummary(): SweepExecSummary {
     rules: 0, candidates: 0, granted: 0, deduped: 0, invalidRules: 0, riskBlocked: 0,
     optInMissing: 0,
     unknownPopulation: 0, budgetUnconfigured: 0, rejected: 0, conditionUnmet: 0,
-    failed: 0, tenantErrors: 0, heldForReview: 0, reviewPending: 0,
+    failed: 0, outsideWindow: 0, tenantErrors: 0, heldForReview: 0, reviewPending: 0,
   };
 }
 
@@ -114,8 +119,11 @@ export async function runSweepExecutorForTenant(tenantId: string, now: Date, sum
     summary.candidates += batch.candidates.length;
 
     const asOf = batch.end;
-    // 时间窗:与申请制四个入口同一对函数(X17b,行为不变 —— 原字面比较 `startsAt > asOf || endsAt < asOf`)。
-    if (windowNotStarted(spec, asOf) || windowEnded(spec, asOf)) continue;
+    // 时间窗:与申请制四个入口同一对函数。**只发整期都在活动内的周期**(X21 · PRD
+    // `2026-12-22-promo-window-tenant-days.md` §3.3,PO D-736 题二 A):开始一侧喂**那一期的起点**
+    // (起点早于活动开始 → 这一期不发,活动开始前的亏损一分不返),结束一侧仍喂终点(X17b 起不变)。
+    // 跳过计一个数(§3.5):只进汇总,不进 `DEGRADED_OF` —— 活动结束后每轮都跳是正常态。
+    if (windowNotStarted(spec, batch.start) || windowEnded(spec, batch.end)) { summary.outsideWindow += 1; continue; }
 
     // 预算档 fail-closed(C1):声明自有预算却没配额度 → 整条规则跳过并计数(影子同口径)。
     const budgetRef = budgetRefFor(spec, { id: rule.id });

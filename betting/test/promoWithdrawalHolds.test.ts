@@ -147,7 +147,7 @@ test('⑨ 出款条件进配置、进回读、进积木,三处都有落点', () 
   };
   assert.ok(RuleSpecSchema.safeParse(spec).success, '带出款条件的配置过不了 zod');
   // 回读:**三项都要有落点**。漏掉的形态是「确认页上看不见的资金参数」。
-  const blocks = readbackSpec(spec as ReadbackSpec);
+  const blocks = readbackSpec(spec as ReadbackSpec, 0);
   const w = blocks.find((b) => b.key === 'withdrawal');
   assert.ok(w, '回读里没有出款条件这一块');
   assert.equal(w!.lines.length, 4, '出款条件的回读行数不对(稽核 1 + 打码 2 + 时间锁 1)');
