@@ -11,6 +11,7 @@ import {
   WAGERING_BASIS_OPTIONS, WAGERING_SCOPE_OPTIONS,
   type FieldMeta,
 } from './specFieldMeta';
+import { SINCE_LAST_REJECT_MARK } from './promoSinceLastSpec';
 import type { StatedClaim } from './specConfirm';
 import { windowFromDays, type WindowInstantPair } from './promoWindowDays';
 
@@ -631,6 +632,11 @@ const REDLINE_MARKERS: ReadonlyArray<{ marker: string; reason: string }> = [
   {
     marker: '带进度的活动只能由投注结算触发',
     reason: '连胜、累计注数这类要跨多注累计的玩法,只有逐注结算才有事实可累计。充值 / 定时 / 手动发放下它永远不会推进,是一条看起来在跑、实际不动的活动。',
+  },
+  // X24:模型要让它过校验,最省事的改法是把这条条件删掉 —— 「只给很久没充值的人」就成了人人都发。
+  {
+    marker: SINCE_LAST_REJECT_MARK,
+    reason: '「距上次充值天数」「距上次登录天数」在这种触发方式下算不对(取到的是这一次自己,或者根本取不到)。去掉它就成了人人都发,所以不替你改 —— 要奖励很久没充值的玩家,可以改成「当日首次登录」触发配「距上次充值天数」。',
   },
 ];
 

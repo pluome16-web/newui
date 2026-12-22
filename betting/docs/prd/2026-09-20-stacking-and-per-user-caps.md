@@ -191,6 +191,8 @@ limits.perUserDailyCapCents?: string   // 省略 = 不限
 
 ### 3.5 回归存送要的两个条件字段
 
+> 〔指针 2026-12-22 · X24〕旧引擎里回归存送配不出来(充值触发 +「距上次充值天数」保存时即拒),见战役 `2026-12-19-new-ui-v2` 的 D-754 与新引擎登记表 `2026-09-30-promo-block-registry.md` P21。
+
 ```
 player.daysSinceLastDeposit   // 距上一笔成功充值多少天
 player.daysSinceLastLogin     // 距上一次登录多少天

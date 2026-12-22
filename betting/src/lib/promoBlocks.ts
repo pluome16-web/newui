@@ -42,6 +42,7 @@ import { WEEKDAY_LABELS, scheduleText, type Weekday } from './promoDailyWindow';
 import { capSummaryText, type CapSpec } from './promoCapSpec';
 import { DEFAULT_BOOST_DAYS } from './promoBoostSpec';
 import { CONDITION_FIELDS } from './promoFields';
+import { isSinceLastField, sinceLastReject, type SinceLastTrigger } from './promoSinceLastSpec';
 // 限领「按谁算」的值集与口径(批 1)。**零 import 的叶子**,与 zod / 执行器共用一份 ——
 // 这里手抄一份的形态是「面板让你勾、保存时被弹回来」。
 import {
@@ -419,6 +420,13 @@ export const TRIGGER_TYPES = [
   'trigger.register', 'trigger.login', 'trigger.bindWallet',
 ] as const;
 
+/** 触发积木 → `promoSinceLastSpec` 那张表的键。与 `compileTrigger` 编译出来的是同一个触发(单测逐块比对保存校验)。 */
+const SINCE_LAST_TRIGGER_OF: Record<(typeof TRIGGER_TYPES)[number], SinceLastTrigger> = {
+  'trigger.deposit': 'deposit.credited', 'trigger.bet': 'bet.settled', 'trigger.round': 'round.settled',
+  'trigger.sweep': 'sweep', 'trigger.manual': 'invocation',
+  'trigger.register': 'user.registered', 'trigger.login': 'user.login', 'trigger.bindWallet': 'wallet.bound',
+};
+
 /** 条件积木的类型名 = `cond:` + DSL 字段名。**一一对应,不另起名字** —— 另起一套名字
  *  就要维护一张映射表,而那张表漏一行的形态是「面板里有这块、存进去字段名不对」。 */
 export function condType(field: string): string { return `cond:${field}`; }
@@ -494,6 +502,8 @@ const CONDITION_DEFS: readonly BlockDef[] = CONDITION_FIELDS.map((field) => {
       // 不手写:手写的那一份在批 4 加三块触发时必然漏,而漏掉的表现是
       // 「这个字段在注册活动里拖不进去」,运营只会以为系统坏了。
       : field === 'player.depositedEver' ? TRIGGER_TYPES.filter((t) => t !== 'trigger.deposit')
+      // 「距上次充值 / 登录天数」(X24):与保存校验问同一张表。
+      : isSinceLastField(field) ? TRIGGER_TYPES.filter((t) => sinceLastReject(field, SINCE_LAST_TRIGGER_OF[t]) === null)
       : undefined,
   };
 });
@@ -599,6 +609,10 @@ export function availability(type: string, g: RuleGraph): { ok: true } | { ok: f
     const t = triggerTypeOf(g);
     if (!t) return { ok: false, why: '先放一块触发积木,才知道这一块适不适用' };
     if (!def.triggers.includes(t)) {
+      // 这两个字段说得出具体原因,就不用「只在……触发下可用」那句笼统的(X24)—— 与保存被拒时同一句。
+      const field = type.slice(condType('').length);
+      const reason = isSinceLastField(field) ? sinceLastReject(field, SINCE_LAST_TRIGGER_OF[t as (typeof TRIGGER_TYPES)[number]]) : null;
+      if (reason) return { ok: false, why: reason };
       const names = def.triggers.map((x) => blockDef(x)?.label ?? x).join(' / ');
       return { ok: false, why: `只在「${names}」触发下可用` };
     }
