@@ -90,6 +90,20 @@
 
 ## 7. 未做 / 已知
 
-- AI 摆积木提示词(PRD §3.2)**未改**:PRD 要求模型写带偏移的 ISO 串(`+08:00`),而 `promoRules.ts` 的 zod `z.string().datetime()` 拒绝带偏移的串(实测 `safeParse('2026-12-09T00:00:00+08:00')` = false),且提示词拿不到租户偏移(要改 `promoSpecDraftService.ts`,不在可写范围)。已停下写成选择题。
+- ~~AI 摆积木提示词(PRD §3.2)未改~~ → 已由第二个提交补上(指挥官 D-743 选 A),见 §8。
 - 实机未打玩家申请接口验 O-2(单测 + E2E 已覆盖两句的分支与真库四入口)。
-- `promoBlocks.diffGraphs` 仍显示原始 ISO 串(不在 PRD §3.4 表里)。
+- `promoBlocks.diffGraphs` 仍显示原始 ISO 串(不在 PRD §3.4 表里;指挥官记入收尾小项)。
+
+## 8. 第二轮(r2):AI 摆积木的起止口径(PRD §3.2 · 指挥官 D-743 选 A)
+
+- **为什么不是 PRD 原文的 `+08:00`**:`promoRules.ts` 的 zod `z.string().datetime()` 不收带偏移的串,照写会让 AI 草稿整条被拒。改为:提示词要求**以 Z 结尾的 UTC ISO 串**,口径写明「租户时区开始日 00:00 / 结束日第二天 00:00」,知识卡里放一组按本租户时区**现算**的实例。
+- **改动**:
+  - `promoSpecDraft.ts`:`SpecDraftContext` 加必填 `tzOffsetMin`;新 `cardWindowExample`(租户「今天 ~ 7 天后」经 `windowFromDays`)与 `cardExampleSpec`(范例渲染进卡时,有起止的那条换成同一个现算值);「时间窗」段加口径句与实例行;骰子范例的静态起点由 UTC 0 点 `2026-08-01T00:00:00.000Z` 改成 +8 租户 8/1 00:00 = `2026-07-31T16:00:00.000Z`(只作为过 zod 的静态样本,进卡时被现算值替换)。
+  - `promoSpecDraftService.ts`:把本租户 `tenantTzOffsetMin` 传进 `buildSpecKnowledgeCard`(与「今天」同一个值)。
+  - `llm/prompts/specDraft.ts`:时间那条指令改为「Z 结尾 UTC 串,按说明书口径与实例换算,不要写带偏移的串」。
+- **单测**(`test/promoSpecDraft.test.ts` +2 条):+480 与 0 两种租户喂 `today = 2026-12-09`,断言卡里的实例串逐字等于 `windowFromDays({2026-12-09 ~ 2026-12-16})`(+480 = `2026-12-08T16:00:00.000Z` / `2026-12-16T16:00:00.000Z`;0 = `2026-12-09T00:00:00.000Z` / `2026-12-17T00:00:00.000Z`),骰子范例渲染出同一个起点,卡里不留 UTC 0 点旧示例、不出现 `+08:00`;另一条:三种偏移下现算后的范例逐条过 zod。`test/specDraftPrompt.test.ts` 只补 `tzOffsetMin` 参数。
+- **证伪**(字节级备份放 scratchpad、不经 git 拷回、`cmp` 一致):
+  - F5 `cardWindowExample` 改回 UTC 0 点 → 红「tz=480:知识卡「时间窗」实例不是 windowFromDays 的输出(应为 2026-12-08T16:00:00.000Z / 2026-12-16T16:00:00.000Z)」(`falsify-F5-r2.log`)。
+  - F6 骰子范例改回 `2026-08-01T00:00:00.000Z` 且渲染不换现算值 → 红「tz=480:范例的开始时刻没换成现算值」(`falsify-F6-r2.log`)。
+- **三绿 r2**:typecheck EXIT=0(`typecheck-r2.log`)· `npm test` `# tests 9942` · pass 9925 · fail 0 · todo 15 · EXIT=0,`not ok` 去编号 15 条与基点逐行相同(`test-r2.log`;9923 基点 + 17 + 2 = 9942)· docs:check 通过 EXIT=0(`docs-check-r2.log`)。
+- 未跑:AI 真模型探针(要外部模型额度);r2 只动提示词构建,不碰判定 / 发放,未重跑 test:rewards 与实机。
