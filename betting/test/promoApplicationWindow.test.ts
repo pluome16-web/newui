@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../src/lib/prisma';
 import { contentHashOf, parseRuleSpec, windowEnded, windowNotStarted } from '../src/lib/promoRules';
 import { previousPeriodTz, tenantDayKey } from '../src/lib/cashbackPeriods';
+import { windowDays } from '../src/lib/promoWindowDays';
 import {
   selfApplyQuote, applySelf, submitApplicationApproval, executeApprovedApplication,
 } from '../src/lib/promoApplications';
@@ -248,12 +249,16 @@ test('⑤ 替身自证:别的租户查不到活动 / 申请单(承重入参是 i
 // (change-discipline「时钟 = 此刻」:从 Date.now() 派生两个有约束的日期,要问月末 / 周末还成不成立)。
 const PLAYER_ENDED = '活动已结束,不能再申请';
 const PLAYER_NOT_STARTED = '活动尚未开始,不能申请';
+/** X21 O-2:此刻活动已开始、被申请的那一期在开始之前(PRD `2026-12-22-promo-window-tenant-days.md` §3.6)。 */
+const PLAYER_PERIOD_BEFORE_START = '这一期在活动开始之前,不能申请';
 const iso = (d: Date) => d.toISOString();
 const plus = (d: Date, ms: number) => new Date(d.getTime() + ms);
+// 运营文案里的日期按 `windowDays` 切(X21 §3.4):结束日 = 结束时刻减 1ms 那天。下面夹具里的结束时刻都不落在
+// 租户 00:00 上(或者落在 00:00 时要的正是前一天),所以这里的期望值与改前逐字相同 —— 只是取法换成了同一个函数。
 const opEnded = (endsAt: string, key: string) =>
-  `活动已于 ${tenantDayKey(new Date(endsAt), TZ)} 结束,这一期(${key.slice(2)})不在活动时间内,不发放`;
+  `活动已于 ${windowDays({ startsAt: null, endsAt }, TZ).endDay} 结束,这一期(${key.slice(2)})不在活动时间内,不发放`;
 const opNotStarted = (startsAt: string, key: string) =>
-  `活动于 ${tenantDayKey(new Date(startsAt), TZ)} 开始,这一期(${key.slice(2)})在活动开始之前,不在活动时间内,不发放`;
+  `活动于 ${windowDays({ startsAt, endsAt: null }, TZ).startDay} 开始,这一期(${key.slice(2)})在活动开始之前,不在活动时间内,不发放`;
 /** 一段整期在过去的「那一期」(10 天前那天)—— 提交审批 / 审批执行用它的键,此刻必然已过它的终点。 */
 const pastPeriod = () => previousPeriodTz('DAILY', new Date(Date.now() - 10 * DAY), TZ);
 /** 报价:显式喂「此刻」—— 报价按 `now` 取上一期,所以「此刻」与「那一期」能被同时钉死。 */
@@ -296,50 +301,74 @@ test('⑦ 口径 3c(随 3a = B):截止后才批 —— 那一期在窗口内就�
   assert.deepEqual(s2, { kind: 'refused', message: opEnded(endsAtEarly, p.key) }, `那一期终点晚于截止,提交审批没按运营文案拒:${show(s2)}`);
 });
 
-test('⑧ 口径 3b(本单不动):积木台结束日 = 23:59:59.999 → 最后一期两条路都不发;截止 / 起点 ±1ms 边界', async () => {
+test('⑧ 口径 3b(旧存法):积木台结束日 = 23:59:59.999 → 最后一期两条路都不发;起点按期起点 ±1ms 边界(X21 题二 A)', async () => {
   const p = pastPeriod();
-  // 积木台存法:结束日那天 23:59:59.999(租户时区)= 那一期终点前 1ms。
+  // 旧存法(X21 之前的积木台):结束日那天 23:59:59.999(租户时区)= 那一期终点前 1ms。
+  // X21 改的是「存」(新存法存次日 00:00,见 test/promoWindowDays.test.ts),判定不动 —— 旧存法的最后一期仍然两条路都不发。
   const builderEnd = iso(plus(p.end, -1));
   assert.equal(tenantDayKey(new Date(builderEnd), TZ), p.key.slice(2), '夹具自检:积木台结束日就是这一期那天');
   const { spec } = sweepSpec(builderEnd);
-  assert.equal(windowEnded(spec, p.end), true, '定时结算那一侧(asOf = 那一期终点)对最后一期也是「已结束」—— 两条路结论一致');
+  assert.equal(windowEnded(spec, p.end), true, '定时结算那一侧(结束一侧喂那一期终点)对最后一期也是「已结束」—— 两条路结论一致');
   const e = await run(ruleRow(builderEnd), applicationRow('SUBMITTED', p.key), exec);
   assert.equal(e.kind, 'refused', `积木台最后一期,审批执行放行了 —— 与定时结算不一致:${show(e)}`);
 
-  // 结束一侧:endsAt == T 算期内,早 1ms 算期外(与 windowEnded 同方向,上面 ⑦ 已各跑一次);
-  // 开始一侧:startsAt == T 算期内(`startsAt > T` 才算未开始),晚 1ms 算期外。
+  // 结束一侧:endsAt == 那一期终点算期内,早 1ms 算期外(与 windowEnded 同方向,上面 ⑦ 已各跑一次);
+  // 开始一侧(X21 · PRD `2026-12-22-promo-window-tenant-days.md` §3.3,PO D-736 题二 A):按**那一期的起点**判 ——
+  // startsAt == 起点算期内(`startsAt > 起点` 才算未开始),晚 1ms 算期外。
+  // 原期望(X17b,按终点判):startsAt == 终点 → 放行(pastGate);终点 + 1ms → 拒。
+  // 新期望:startsAt == 起点 → 放行;起点 + 1ms → 拒;startsAt == 终点(原来放行的那一档)→ 拒。
   const open = OPEN();
-  const atT = await run(ruleRow(open, iso(p.end)), applicationRow('SUBMITTED', p.key), exec);
-  assert.equal(atT.kind, 'pastGate', `起点 == 那一期终点应算期内:${show(atT)}`);
-  const late = iso(plus(p.end, 1));
-  const afterT = await run(ruleRow(open, late), applicationRow('SUBMITTED', p.key), exec);
-  assert.deepEqual(afterT, { kind: 'refused', message: opNotStarted(late, p.key) }, `起点晚于那一期终点 1ms,审批执行没按运营文案拒:${show(afterT)}`);
+  const atS = await run(ruleRow(open, iso(p.start)), applicationRow('SUBMITTED', p.key), exec);
+  assert.equal(atS.kind, 'pastGate', `起点 == 那一期起点应算期内:${show(atS)}`);
+  const late = iso(plus(p.start, 1));
+  const afterS = await run(ruleRow(open, late), applicationRow('SUBMITTED', p.key), exec);
+  assert.deepEqual(afterS, { kind: 'refused', message: opNotStarted(late, p.key) }, `起点晚于那一期起点 1ms,审批执行没按运营文案拒:${show(afterS)}`);
   const subAfter = await run(ruleRow(open, late), applicationRow('PENDING', p.key), submit);
-  assert.deepEqual(subAfter, { kind: 'refused', message: opNotStarted(late, p.key) }, `起点晚于那一期终点 1ms,提交审批没拒:${show(subAfter)}`);
+  assert.deepEqual(subAfter, { kind: 'refused', message: opNotStarted(late, p.key) }, `起点晚于那一期起点 1ms,提交审批没拒:${show(subAfter)}`);
+  const atEnd = iso(p.end);
+  const crossing = await run(ruleRow(open, atEnd), applicationRow('SUBMITTED', p.key), exec);
+  assert.deepEqual(crossing, { kind: 'refused', message: opNotStarted(atEnd, p.key) },
+    `活动开始时刻 == 那一期终点(这一期整期在开始之前)仍放行 —— 开始一侧还在按终点判:${show(crossing)}`);
 
-  // 开始前那一侧的报价:活动今天 00:30 才开始,玩家 01:00 来申请「昨天」那一期 → 拒,给玩家文案。
+  // 开始前那一侧的报价(O-2,X21 §3.6):活动今天 00:30 才开始,玩家 01:00 来申请「昨天」那一期 → 拒。
+  // 原期望(X17b):「活动尚未开始,不能申请」;新期望:此刻活动**已经开始**,只是那一期在开始之前 →「这一期在活动开始之前,不能申请」。
   const y = previousPeriodTz('DAILY', new Date(), TZ);
   const now = plus(y.end, 3_600_000);
   const q = await run(ruleRow(open, iso(plus(y.end, 1_800_000))), null, quoteAt(now, open, iso(plus(y.end, 1_800_000))));
   assert.equal(q.kind, 'returned', `开始前那一期报价仍放行:${show(q)}`);
   const v = (q as { value: { amountCents: bigint; blockReason: string | null } }).value;
   assert.equal(v.amountCents, 0n);
-  assert.equal(v.blockReason, PLAYER_NOT_STARTED, `开始前那一期报价的玩家文案不对:${show(q)}`);
+  assert.equal(v.blockReason, PLAYER_PERIOD_BEFORE_START, `活动已开始、那一期在开始之前 —— 玩家文案不对(O-2):${show(q)}`);
+  // 此刻活动还没开始(02:00 才开始,玩家 01:00 来)→ 仍是「活动尚未开始」。
+  const q2 = await run(ruleRow(open, iso(plus(y.end, 7_200_000))), null, quoteAt(now, open, iso(plus(y.end, 7_200_000))));
+  const v2 = (q2 as { value: { amountCents: bigint; blockReason: string | null } }).value;
+  assert.equal(v2?.blockReason, PLAYER_NOT_STARTED, `此刻活动还没开始 —— 玩家文案应是「活动尚未开始」(O-2):${show(q2)}`);
+  // 跨开始那一期(活动昨天 12:00 开始,申请昨天那一期)→ 拒,且此刻已开始 → O-2 那句。
+  const q3 = await run(ruleRow(open, iso(plus(y.start, 12 * 3_600_000))), null, quoteAt(now, open, iso(plus(y.start, 12 * 3_600_000))));
+  const v3 = (q3 as { value: { amountCents: bigint; blockReason: string | null } }).value;
+  assert.equal(v3?.blockReason, PLAYER_PERIOD_BEFORE_START, `跨开始那一期报价没按「只发整期在活动内」拒:${show(q3)}`);
+  // 起点恰为那一期起点 → 报价放行(走到算钱)。
+  const q4 = await run(ruleRow(open, iso(y.start)), null, quoteAt(now, open, iso(y.start)));
+  assert.equal(q4.kind, 'pastGate', `活动开始 == 那一期起点,报价被拦了:${show(q4)}`);
 });
 
-test('⑨ 对拍:申请这条路(周期键反解)与定时结算(那一期终点)逐期结论一致 —— 一串截止 × 一串周期 × 三种时区', () => {
+test('⑨ 对拍:申请这条路(周期键反解)与定时结算(起点 / 终点)逐期结论一致 —— 一串截止 × 一串起点 × 一串周期 × 三种时区', () => {
   let inside = 0; let outside = 0;
   for (const tz of [480, 0, -300]) {
     for (const period of ['DAILY', 'WEEKLY', 'MONTHLY'] as const) {
       for (const anchor of ['2026-12-21T10:00:00Z', '2027-01-02T03:00:00Z', '2026-03-01T20:00:00Z']) {
         const p = previousPeriodTz(period, new Date(anchor), tz);
         for (const dEnd of [-DAY, -1, 0, 1, DAY]) {
-          for (const dStart of [-DAY, 0, 1]) {
-            const { spec } = sweepSpec(iso(plus(p.end, dEnd)), iso(plus(p.end, dStart)));
-            const sweepSkips = windowNotStarted(spec, p.end) || windowEnded(spec, p.end); // 定时结算那一句(asOf = 那一期终点)
+          for (const dStart of [-DAY, -1, 0, 1, DAY]) {
+            const { spec } = sweepSpec(iso(plus(p.end, dEnd)), iso(plus(p.start, dStart)));
+            // 定时结算那一句(X21 题二 A:开始一侧喂那一期起点,结束一侧喂终点)。原 X17b:两侧都喂 p.end、起点相对 p.end 取。
+            const sweepSkips = windowNotStarted(spec, p.start) || windowEnded(spec, p.end);
             const refusal = applicationWindowRefusal(spec, p.key, tz);
             assert.equal(refusal === null, !sweepSkips,
-              `两条路结论不一致:${period} ${p.key} tz=${tz} endsAt=终点${dEnd >= 0 ? '+' : ''}${dEnd}ms startsAt=终点+${dStart}ms → 定时结算${sweepSkips ? '跳过' : '发'}、申请${refusal ?? '放行'}`);
+              `两条路结论不一致:${period} ${p.key} tz=${tz} endsAt=终点${dEnd >= 0 ? '+' : ''}${dEnd}ms startsAt=起点${dStart >= 0 ? '+' : ''}${dStart}ms → 定时结算${sweepSkips ? '跳过' : '发'}、申请${refusal ?? '放行'}`);
+            // 与「只发整期在活动内」这句人话本身对拍(独立写的字面判据,不经被测函数)。
+            const wholeInside = new Date(spec.window.startsAt!) <= p.start && new Date(spec.window.endsAt!) >= p.end;
+            assert.equal(refusal === null, wholeInside, `申请这条路与「整期在活动内」不符:${period} ${p.key} tz=${tz} dEnd=${dEnd} dStart=${dStart}`);
             if (refusal === null) inside += 1; else outside += 1;
           }
         }
@@ -385,7 +414,9 @@ test('⑪ 源码守卫:四个入口与定时结算都调同一对函数(windowEn
 
   const quote = fnBody(apps, 'selfApplyQuote', '报价');
   assert.match(quote, /windowEnded\(a\.spec, end\)/, 'selfApplyQuote 没有按那一期终点调 windowEnded(a.spec, end)');
-  assert.match(quote, /windowNotStarted\(a\.spec, end\)/, 'selfApplyQuote 没有按那一期终点调 windowNotStarted(a.spec, end)');
+  // X21 题二 A:开始一侧喂那一期起点(原守卫:windowNotStarted(a.spec, end))。
+  assert.match(quote, /windowNotStarted\(a\.spec, start\)/, 'selfApplyQuote 开始一侧没有按那一期起点调 windowNotStarted(a.spec, start)');
+  assert.doesNotMatch(quote, /windowNotStarted\(a\.spec, end\)/, 'selfApplyQuote 开始一侧还在喂那一期终点 —— 跨开始那一期会整期照发');
   const money = quote.search(/net(Loss|Deposit)ByUser\(/);
   assert.ok(money > 0 && quote.indexOf('windowEnded(a.spec, end)') < money, 'selfApplyQuote 的时间窗判定不在算钱(取净亏 / 净存)之前');
 
@@ -407,12 +438,17 @@ test('⑪ 源码守卫:四个入口与定时结算都调同一对函数(windowEn
   const helper = regionFrom(exec, 'export function applicationWindowRefusal(', '\n}\n', '申请单时间窗判定');
   assert.match(helper, /periodBoundsOfKey\(periodKey, tzOffsetMin\)/, 'applicationWindowRefusal 没有经 cashbackPeriods 反解周期键');
   assert.match(helper, /windowEnded\(spec, bounds\.end\)/, 'applicationWindowRefusal 没有按那一期终点调 windowEnded');
-  assert.match(helper, /windowNotStarted\(spec, bounds\.end\)/, 'applicationWindowRefusal 没有按那一期终点调 windowNotStarted');
+  // X21 题二 A:开始一侧喂 bounds.start(原守卫:windowNotStarted(spec, bounds.end))。
+  assert.match(helper, /windowNotStarted\(spec, bounds\.start\)/, 'applicationWindowRefusal 开始一侧没有按那一期起点调 windowNotStarted');
+  assert.doesNotMatch(helper, /windowNotStarted\(spec, bounds\.end\)/, 'applicationWindowRefusal 开始一侧还在喂那一期终点');
+  // 文案日期走 windowDays(X21 §3.4),不再对 endsAt 直接切日
+  assert.match(helper, /windowDays\(spec\.window, tzOffsetMin\)/, 'applicationWindowRefusal 的文案日期没有走 windowDays');
 
   const sweepRun = fnBody(sweep, 'runSweepExecutorForTenant', '定时结算');
   assert.match(sweepRun, /const asOf = batch\.end;/, '定时结算的 asOf 不再是那一期终点');
-  assert.match(sweepRun, /if \(windowNotStarted\(spec, asOf\) \|\| windowEnded\(spec, asOf\)\) continue;/,
-    'runSweepExecutorForTenant 没有调 windowNotStarted(spec, asOf) || windowEnded(spec, asOf) —— 定时结算与申请这条路不再是同一句');
+  // X21 题二 A(原守卫:`windowNotStarted(spec, asOf) || windowEnded(spec, asOf)`,asOf = batch.end)。
+  assert.match(sweepRun, /if \(windowNotStarted\(spec, batch\.start\) \|\| windowEnded\(spec, batch\.end\)\) \{ summary\.outsideWindow \+= 1; continue; \}/,
+    'runSweepExecutorForTenant 没有调 windowNotStarted(spec, batch.start) || windowEnded(spec, batch.end)(并计 outsideWindow)—— 定时结算与申请这条路不再是同一句');
 
   for (const [name, body] of [
     ['selfApplyQuote', quote], ['applySelf', self], ['submitApplicationApproval', submit],

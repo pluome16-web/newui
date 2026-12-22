@@ -50,15 +50,14 @@ const TWO_ACTIONS: ReadbackSpec = {
 };
 
 const build = (over: Partial<Parameters<typeof confirmItems>[0]> = {}) => confirmItems({
-  spec: DEPOSIT_SPEC, name: '首充礼', visible: true, stated: [], operatorText: '', ...over,
-});
+  spec: DEPOSIT_SPEC, name: '首充礼', visible: true, stated: [], operatorText: '', ...over, tzOffsetMin: 0 });
 
 const byPath = (items: readonly ConfirmItem[], p: string) => items.find((i) => i.path === p);
 
 // ── ① 一项都不许漏 ──────────────────────────────────────────────────────────
 
 test('① 回读的每一行都变成一个待确认项 —— 逐行对照,不是只数个数', () => {
-  const lines = readbackSpec(DEPOSIT_SPEC).flatMap((b) => b.lines);
+  const lines = readbackSpec(DEPOSIT_SPEC, 0).flatMap((b) => b.lines);
   assert.ok(lines.length >= 12, `回读只有 ${lines.length} 行 —— 夹具太弱,下面的对照证明不了什么`);
   const items = build();
   // **逐行断言**,不写 `equal(items.length, lines.length)`:数量相等可以靠"漏一个又多一个"
@@ -169,8 +168,7 @@ test('② 下标有歧义时不许命中 —— 两个动作,不带下标的声�
   const two = confirmItems({
     spec: TWO_ACTIONS, name: 'x', visible: true,
     operatorText: '封顶 200 刀',
-    stated: [{ path: 'actions.amount.capCents', quote: '封顶 200 刀' }],
-  });
+    stated: [{ path: 'actions.amount.capCents', quote: '封顶 200 刀' }], tzOffsetMin: 0 });
   const hit = two.filter((i) => i.path.endsWith('amount.capCents') && i.stated);
   assert.equal(hit.length, 0, '不带下标的声明命中了 —— 另一个动作的封顶被当成运营确认过');
 
@@ -269,7 +267,7 @@ test('③ 「不限次」那一行要能当场填一个数,而且补成完整形
   // 实机第一句「首充送 100%,封顶 200 刀,3 倍打码」出来就是「不限次」——
   // 首充活动不限次是会真发钱的,这一项改不了等于逼运营回去跟 AI 重说一遍。
   const noLimit: ReadbackSpec = { ...DEPOSIT_SPEC, limits: {} };
-  const items = confirmItems({ spec: noLimit, name: 'x', visible: true, stated: [], operatorText: '' });
+  const items = confirmItems({ spec: noLimit, name: 'x', visible: true, stated: [], operatorText: '', tzOffsetMin: 0 });
   const it = byPath(items, 'limits.perUser')!;
   assert.equal(it.display, '不限次');
   assert.equal(it.edit, 'count', '「不限次」这一行改不了 —— 运营只能接受一个会反复发钱的默认值');
@@ -318,8 +316,7 @@ test('④ 确认过的项被改了值,要自动退回待确认', () => {
   // AI 改了打码倍数(或运营自己改的)—— 同一个 path,值不一样了
   const changed = confirmItems({
     spec: applyEdit(DEPOSIT_SPEC, 'actions[0].params.wageringMultiplier', 9) as ReadbackSpec,
-    name: '首充礼', visible: true, stated: [], operatorText: '',
-  });
+    name: '首充礼', visible: true, stated: [], operatorText: '', tzOffsetMin: 0 });
   assert.equal(
     unconfirmed(changed, confirmed).some((i) => i.path === target.path), true,
     '值变了还带着他确认过的勾 —— 他确认的是 3 倍,存下去的是 9 倍',
@@ -331,8 +328,7 @@ test('④ 没改的项不用重新确认 —— 否则改一处要把其余十�
   const confirmed = Object.fromEntries(items.map((i) => [i.path, i.display]));
   const changed = confirmItems({
     spec: applyEdit(DEPOSIT_SPEC, 'actions[0].params.wageringMultiplier', 9) as ReadbackSpec,
-    name: '首充礼', visible: true, stated: [], operatorText: '',
-  });
+    name: '首充礼', visible: true, stated: [], operatorText: '', tzOffsetMin: 0 });
   assert.deepEqual(
     unconfirmed(changed, confirmed).map((i) => i.path),
     ['actions[0].params.wageringMultiplier'],
@@ -371,8 +367,7 @@ const TIERED: ReadbackSpec = {
 
 test('⑥ 充值门槛能就地改 —— 它只是一个数,不该为它重开一轮对话', () => {
   const items = confirmItems({
-    spec: WITH_THRESHOLD, name: '首充礼', visible: true, stated: [], operatorText: '',
-  });
+    spec: WITH_THRESHOLD, name: '首充礼', visible: true, stated: [], operatorText: '', tzOffsetMin: 0 });
   const it = items.find((i) => /^conditions\[1\]$/.test(i.path));
   assert.ok(it, '第二条条件(充值门槛)不在确认清单里');
   assert.notEqual(it.edit, 'none', '充值门槛被判成了结构性 —— 运营改一个数要重开一轮对话');
@@ -391,8 +386,7 @@ test('⑥ 充值门槛能就地改 —— 它只是一个数,不该为它重开�
 
 test('⑥ 整块 conditions 仍然是结构性的 —— 加减条件会连带改别的字段', () => {
   const items = confirmItems({
-    spec: WITH_THRESHOLD, name: '首充礼', visible: true, stated: [], operatorText: '',
-  });
+    spec: WITH_THRESHOLD, name: '首充礼', visible: true, stated: [], operatorText: '', tzOffsetMin: 0 });
   const block = items.find((i) => i.path === 'conditions');
   // 夹具里不一定有这一行;有的话它必须仍是不可就地改的
   if (block) assert.equal(block.edit, 'none', '整块条件被放开了 —— 加减条件不能就地做');
@@ -400,8 +394,7 @@ test('⑥ 整块 conditions 仍然是结构性的 —— 加减条件会连带�
 
 test('⑥ 分档金额能逐档改,而且按门槛排好序 —— 引擎取「满足条件里最高的一档」', () => {
   const items = confirmItems({
-    spec: TIERED, name: '分档送', visible: true, stated: [], operatorText: '',
-  });
+    spec: TIERED, name: '分档送', visible: true, stated: [], operatorText: '', tzOffsetMin: 0 });
   const it = items.find((i) => i.path.endsWith('amount.tiers'));
   assert.ok(it, '金额档位不在确认清单里');
   assert.equal(it.edit, 'tiers', '分档金额被判成不可改 —— 每一档的钱都改不了');
@@ -531,8 +524,7 @@ const SWEEP_SPEC: ReadbackSpec = {
 
 test('⑦ 亏损返现的「打码基准」不许摆充值选项 —— 只有一个合法值就不摆选择题', () => {
   const items = confirmItems({
-    spec: SWEEP_SPEC, name: '周亏损返现', visible: true, stated: [], operatorText: '',
-  });
+    spec: SWEEP_SPEC, name: '周亏损返现', visible: true, stated: [], operatorText: '', tzOffsetMin: 0 });
   const basis = items.find((i) => i.path.endsWith('params.wageringBasis'));
   assert.ok(basis, '打码基准这一项不见了 —— 夹具或回读坏了,下面证明不了什么');
   // 系统只接受 BONUS:选项整个撤掉,edit 退成 none,note 讲清为什么
@@ -551,7 +543,7 @@ test('⑦ 充值触发的「打码基准」仍然三档都在 —— 过滤只�
 
 test('⑦ 「花多少钱有上限吗」在清单里只有一段 —— 活动总额度必须与预算块相邻', () => {
   for (const [label, spec] of [['充值', DEPOSIT_SPEC], ['sweep', SWEEP_SPEC]] as const) {
-    const items = confirmItems({ spec, name: 'x', visible: true, stated: [], operatorText: '' });
+    const items = confirmItems({ spec, name: 'x', visible: true, stated: [], operatorText: '', tzOffsetMin: 0 });
     // 右栏按出现顺序相邻分组:同名 block 不相邻 = 渲成两个同名组(用户截图实证)。
     // 按「相邻分组后组名不重复」断言 —— 这是渲染层真实的分组算法。
     const groups: string[] = [];

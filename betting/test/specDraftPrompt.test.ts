@@ -8,7 +8,7 @@ import { buildSpecKnowledgeCard, buildRepairMessage } from '../src/lib/promoSpec
 // **少拼了一段** —— 少了知识卡,模型不知道系统能配什么,表现为「AI 老是配不出来」;
 // 自修那一轮少了知识卡或历史,表现为「越修越离谱」。两者都不会报错。
 
-const CARD = buildSpecKnowledgeCard({ today: '2026-08-08' });
+const CARD = buildSpecKnowledgeCard({ today: '2026-08-08', tzOffsetMin: 480 });
 
 function build(over: Partial<Parameters<typeof specDraftMessages>[0]> = {}) {
   return specDraftMessages({ knowledgeCard: CARD, description: '首充送 100%', history: [], ...over });

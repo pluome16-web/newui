@@ -218,10 +218,10 @@ export function applicableOptions(
 
 /** 未标注「运营说过」的原始清单 —— 回读有几行,这里就有几项,不多不少。 */
 function baseItems(
-  spec: ReadbackSpec, name: string, visible: boolean, budget: BudgetValue,
+  spec: ReadbackSpec, name: string, visible: boolean, budget: BudgetValue, tzOffsetMin: number,
 ): ConfirmItem[] {
   const items: ConfirmItem[] = [];
-  for (const block of readbackSpec(spec)) {
+  for (const block of readbackSpec(spec, tzOffsetMin)) {
     for (const line of block.lines) {
       const meta = conditionMetaAt(spec, line.path) ?? metaForPath(line.path);
       // 选项先按活动形态过滤,只剩一个合法值就整个撤掉 —— 没得选的事不摆成选择题
@@ -348,8 +348,10 @@ export function confirmItems(args: {
   budget?: BudgetValue;
   stated: readonly StatedClaim[];
   operatorText: string;
+  /** 租户时区(X21):起止那两项的显示日按它切,与回读卡同一份(`readbackSpec`)。 */
+  tzOffsetMin: number;
 }): ConfirmItem[] {
-  const items = baseItems(args.spec, args.name, args.visible, args.budget ?? null);
+  const items = baseItems(args.spec, args.name, args.visible, args.budget ?? null, args.tzOffsetMin);
   const paths = items.map((i) => i.path);
   const marks = new Map<string, string>();
   // **同一段原话只能给一项当依据**:一句话论证不了两个不同的决定。

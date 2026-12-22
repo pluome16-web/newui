@@ -150,8 +150,10 @@ export async function draftSpec(req: SpecDraftRequest): Promise<SpecDraftOutcome
   const now = req.now ?? new Date();
   const history = req.history ?? [];
   // 「今天」按**租户时区**算 —— 用服务器时区的话,跨日界时运营说的「今天」和系统算的差一天
-  const today = tenantDayKey(now, tenantTzOffsetMin(tenant));
-  const knowledgeCard = buildSpecKnowledgeCard({ today });
+  const tzOffsetMin = tenantTzOffsetMin(tenant);
+  const today = tenantDayKey(now, tzOffsetMin);
+  // 起止实例按本租户时区现算(X21 · D-743)
+  const knowledgeCard = buildSpecKnowledgeCard({ today, tzOffsetMin });
   const run = req.complete ?? realComplete;
 
   let rounds = 0;

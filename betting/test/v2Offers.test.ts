@@ -40,8 +40,10 @@ test('结束时刻:按新加坡时区格式化(UTC 17:30 → 次日 01:30),与�
   const local = `${CROSS.getFullYear()}/${String(CROSS.getMonth() + 1).padStart(2, '0')}/${String(CROSS.getDate()).padStart(2, '0')}`;
   assert.notEqual(local, '2027/01/01', `前置失败:运行环境时区(TZ=${process.env.TZ ?? '未设'})恰好与新加坡同日,换一个时区跑`);
   assert.equal(v2OfferSgTime(CROSS), '2027/01/01 01:30', '结束时刻没有按新加坡时区(UTC+8)显示');
-  assert.equal(v2OfferEndText(CROSS), '截止 2027/01/01 01:30');
-  assert.equal(v2OfferEndLabel(CROSS), '截止 2027/01/01 01:30(新加坡时间)');
+  // X21(PRD §3.4):结束一侧显示前减 1ms(`sgEndShownAt`)—— 17:30:00.000 显示成 01:29(原期望 01:30)。
+  // 新存法的结束时刻都是「结束日次日 00:00」,减 1ms 落回结束日 23:59;这里的任意时刻只是同一条规则的普通一例。
+  assert.equal(v2OfferEndText(CROSS), '截止 2027/01/01 01:29');
+  assert.equal(v2OfferEndLabel(CROSS), '截止 2027/01/01 01:29(新加坡时间)');
 });
 
 test('结束时刻:没有结束时刻 →「长期有效」(旧活动页同一句),不显示倒计时', () => {
@@ -73,7 +75,7 @@ test('卡片:剩余毫秒 = 结束时刻 − 服务端此刻;没有结束时刻 
   const cards = v2OfferCards(SRC, now);
   assert.equal(cards[0].remainingMs, 90 * 60_000);
   assert.equal(cards[0].endsAtMs, CROSS.getTime());
-  assert.equal(cards[0].endText, '截止 2027/01/01 01:30');
+  assert.equal(cards[0].endText, '截止 2027/01/01 01:29', '结束一侧减 1ms 再显示(X21);倒计时仍按原始结束时刻(上两行)');
   assert.equal(cards[0].stateText, '可报名');
   assert.equal(cards[1].remainingMs, null);
   assert.equal(cards[1].endText, '长期有效');

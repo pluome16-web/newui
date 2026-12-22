@@ -1,6 +1,6 @@
 'use client';
 import { Alert, Descriptions, Space, Typography } from 'antd';
-import { fmtUsd } from '@/components/admin';
+import { fmtUsd, useAdminTime } from '@/components/admin';
 import { readbackSpec, type ReadbackLine, type ReadbackSpec } from '@/lib/specReadback';
 
 const { Text } = Typography;
@@ -39,7 +39,9 @@ export function SpecReadback({ spec, notes, onPick }: {
    */
   onPick?: (path: string) => void;
 }) {
-  const blocks = readbackSpec(spec);
+  // 起止日按租户时区切(X21 §3.4)—— 与积木台底栏 / 设置弹窗同一个时区来源。
+  const { tzOffsetMin } = useAdminTime();
+  const blocks = readbackSpec(spec, tzOffsetMin);
   return (
     <Space direction="vertical" style={{ width: '100%' }} size={12}>
       {blocks.map((b) => (

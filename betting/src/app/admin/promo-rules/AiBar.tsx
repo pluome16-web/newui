@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Alert, App, Button, Card, Input, Space, Tag, Typography } from 'antd';
 import Link from 'next/link';
+import { useAdminTime } from '@/components/admin';
 import { confirmItems, type StatedClaim } from '@/lib/specConfirm';
 import type { ReadbackSpec } from '@/lib/specReadback';
 
@@ -53,6 +54,7 @@ export function AiBar({ llmReady, currentSpec, onDraft }: {
   onDraft: (p: AiDraftPayload) => void;
 }) {
   const { message } = App.useApp();
+  const { tzOffsetMin } = useAdminTime();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   /**
@@ -104,6 +106,7 @@ export function AiBar({ llmReady, currentSpec, onDraft }: {
         visible: d.draft.visible,
         stated: d.draft.stated ?? [],
         operatorText,
+        tzOffsetMin,
       });
       const statedPaths = items.filter((i) => i.stated).map((i) => i.path);
       setDropped(d.draft.notes ?? []);

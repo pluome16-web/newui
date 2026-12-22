@@ -168,11 +168,16 @@ export async function selfApplyQuote(a: {
   const tz = await reportTzOf(a.tenantId);
   const { start, end, key } = previousPeriodTz(a.spec.trigger.period, a.now, tz);
   // **时间窗闸**(X17b · PRD `2026-12-21-promo-application-window.md`,PO D-724):按**被申请的这一期**判,
-  // T = 这一期的终点 `end`,与定时结算(`promoSweepExecutor` 的 `asOf = batch.end`)逐字同一句(Q3a = B)。
-  // 判在**算钱之前**:不在窗口内就不取数、不算钱,给 0 和玩家文案(Q3d = A);`applySelf` 经这里抛出。
-  // 提交审批 / 审批执行手里只有周期键,走 `applicationWindowRefusal`(同一对函数)。
+  // 与定时结算(`promoSweepExecutor`)逐字同一句:结束一侧喂这一期的终点 `end`,开始一侧喂这一期的
+  // **起点** `start`(X21 · PRD `2026-12-22-promo-window-tenant-days.md` §3.3,PO D-736 题二 A:
+  // 只发整期都在活动内的周期)。判在**算钱之前**:不在窗口内就不取数、不算钱,给 0 和玩家文案;
+  // `applySelf` 经这里抛出。提交审批 / 审批执行手里只有周期键,走 `applicationWindowRefusal`(同一对函数)。
+  //
+  // 开始一侧的玩家文案分两句(§3.6 · O-2):**此刻**活动还没开始 →「活动尚未开始」;此刻已开始、
+  // 只是被申请的这一期在开始之前 →「这一期在活动开始之前」。判「此刻」用同一个 `windowNotStarted`。
   const outside = windowEnded(a.spec, end) ? '活动已结束,不能再申请'
-    : windowNotStarted(a.spec, end) ? '活动尚未开始,不能申请'
+    : windowNotStarted(a.spec, start)
+      ? (windowNotStarted(a.spec, a.now) ? '活动尚未开始,不能申请' : '这一期在活动开始之前,不能申请')
       : null;
   if (outside) {
     return { periodKey: key, periodStart: start, periodEnd: end, basisCents: 0n, amountCents: 0n, blockReason: outside };

@@ -40,7 +40,7 @@ const created: string[] = [];
 // ── 从回读里取「运营看到的那句话」 ─────────────────────────────────────────
 
 function lineOf(spec: ReadbackSpec, path: string): ReadbackLine {
-  const l = readbackSpec(spec).flatMap((b) => b.lines).find((x) => x.path === path);
+  const l = readbackSpec(spec, 0).flatMap((b) => b.lines).find((x) => x.path === path);
   // **扫不到目标不是通过**:回读改了路径命名而这里没跟上时,要红在这句话上,
   // 而不是悄悄跳过一条断言(#196)。
   assert.ok(l, `回读里没有 ${path} 这一行 —— 守卫已失去目标`);

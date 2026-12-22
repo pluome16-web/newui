@@ -13,7 +13,7 @@ import {
 import { headline, termChips } from '@/lib/promoPlayerCopy';
 import { formatUsd } from '@/lib/money';
 // 截止日按新加坡时间切日,与 /v2 优惠页同一份函数(X15 · D-712):两页同一条活动的日期必须对得上。
-import { sgDay } from '@/lib/singaporeTime';
+import { sgDay, sgEndShownAt } from '@/lib/singaporeTime';
 import { EnrollButton } from './EnrollButton';
 import { ApplyButton, CancelApplyButton } from './ApplyButton';
 import type { PromoState } from '@/lib/promoStates';
@@ -29,7 +29,7 @@ import { Modal } from '@/components/ui/Modal';
 //
 // 设计稿已确认的两点:①「已参与/已结束」灰显排尾部,不折叠不消失(玩家常问
 // "我是不是错过了");②返现卡显示预计金额,但**必须**带「预计 · 以实际结算为准」
-// —— 展示的是滑动窗口估算,结算前净亏还会变(口径见 promoPlayer.ts 文件头)。
+// —— 展示的是本结算期至今的估算,结算前净亏还会变(口径见 promoPlayer.ts 文件头)。
 
 export interface PromoView {
   id: string;
@@ -43,7 +43,7 @@ export interface PromoView {
   /** 状态清单**从零依赖叶子模块引**,不在这里手抄一份 union ——
    *  抄一份的话,加新状态时这里不会编译报错,而卡片会静默少一档(自审第 10 条)。 */
   state: PromoState;
-  /** 「为什么参加不了」那一句(目前只有 `full` 有)。措辞由服务端给,页面不自己拼。 */
+  /** 要跟玩家解释的那一句(参加不了的原因 / 本期不参与结算)。措辞由服务端给,页面不自己拼。 */
   stateNote: string | null;
   /** 「你已于 X 月 X 日参与本活动」。**服务端按租户时区算好的整句**,null = 没报名
    *  或这条活动不要求报名。页面不自己格式化日期 —— 按浏览器时区算会与服务端直出的
@@ -319,7 +319,7 @@ function FullPromoCard({ p, loggedIn }: { p: PromoView; loggedIn: boolean }) {
             <span className="font-mono text-sm font-extrabold tabular-nums" style={{ color: 'var(--au-amt)' }}>{formatUsd(p.progress.estimated)}</span>
           </div>
           <p className="mt-1.5 text-xs" style={{ color: 'var(--au-sub)' }}>
-            按最近周期估算,以实际结算为准;结算前净亏变动会影响金额。
+            按本期至今估算,以实际结算为准;结算前净亏变动会影响金额。
           </p>
         </div>
       ) : null}
@@ -385,8 +385,9 @@ function FullPromoCard({ p, loggedIn }: { p: PromoView; loggedIn: boolean }) {
         </div>
       ) : null}
       {/* 名额发完了。**必须说出来,而且不给「去充值」按钮** —— 照常给按钮的形态是
-          玩家充完一分没拿到,而页面从头到尾看起来都正常。 */}
-      {(p.state === 'full' || p.state === 'outside') && p.stateNote ? (
+          玩家充完一分没拿到,而页面从头到尾看起来都正常。
+          `running` 那一档是周期返现「本期不参与结算」:此时没有预计金额,不说原因就只剩一张空卡。 */}
+      {(p.state === 'full' || p.state === 'outside' || p.state === 'running') && p.stateNote ? (
         <p className="mt-3 text-xs" style={{ color: 'var(--au-sub)' }}>{p.stateNote}</p>
       ) : null}
     </div>
@@ -397,10 +398,11 @@ function FullPromoCard({ p, loggedIn }: { p: PromoView; loggedIn: boolean }) {
  * 活动时段那一句(不含「已参与」说明)。手机卡片与电脑卡片共用。
  * 截止日按**新加坡时间**切(`sgDay`),不是截 ISO 串的前 10 位 —— 那是按 UTC 切日,
  * 结束时刻落在新加坡 0–8 点时会比 /v2 早一天。卡面只到日、不写时区字样(写法不变)。
+ * 结束时刻先经 `sgEndShownAt` 减 1ms(X21:存的是「结束日次日 00:00」),与 /v2 同一个函数。
  */
 export function windowLabel(p: Pick<PromoView, 'endsAt'>): string {
   if (!p.endsAt) return '长期有效';
-  return `截止 ${sgDay(new Date(p.endsAt))}`;
+  return `截止 ${sgDay(sgEndShownAt(new Date(p.endsAt)))}`;
 }
 
 function mobileWindowLabel(p: PromoView): string {

@@ -1,0 +1,7 @@
+# X21b 指挥官合入核验(2026-12-22)
+分支 cmdr/X21b 提交 30db8cc + e7e26c2(基点 6475e02);合并提交 2eda5d1;发放侧文件(promoSweepExecutor / promoApplications / promoApplicationExec / promoRules / 账本 / schema)与 .log 入库均为 0。
+合并树由指挥官跑:typecheck EXIT=0;npm test EXIT=0,9955 / pass 9938 / fail 0 / todo 15,not ok 与已知 15 条同一集合;docs:check EXIT=0;e2e-promo-player EXIT=0(活动时间 564 期 0 不一致,其中会发的 60 期期末预计 = 实发;报名 / 门槛 / 固定金额 764 期 0 不一致);e2e-promo-sweep-executor EXIT=0;夹具残留 0。
+指挥官证伪(与子代理的不同处):期中报名判断改喂本期终点 → 单测红 2 条、真库对拍红 28 处;恢复后 cmp=0。
+看过截图:/promotions 1440(两批)、375 详情。/v2/offers 只有卡面、无详情,点进 /promotions 可见说明(closing-diff-P4 #7 既定)。
+没有由指挥官重跑:实机页面、客服数据接口探针(子代理日志)。
+接受不处理(D-749):租户停用、预算没配 / 不够、总量剩余不够这一笔、人工审核没过、活动条件、风控 —— 运营侧或结算当时才定,CHANGELOG 已写明。

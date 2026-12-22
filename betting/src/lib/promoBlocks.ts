@@ -52,6 +52,7 @@ import { MECHANICS, PROGRESS_KINDS, supportsStreak, type ProgressKind } from './
 import { PLAYS } from './lotteryRules';
 import { formatUsdCents, CURRENCIES, ACCOUNT_CURRENCY } from './money';
 import { ALL_DEPOSIT_TOKENS } from './networkSpec';
+import { windowDays } from './promoWindowDays';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 一、轨道
@@ -1511,13 +1512,18 @@ export const WEEKDAY_OPTIONS: readonly OptionMeta[] =
   WEEKDAY_LABELS.map((label, value) => ({ value: String(value), label }));
 
 /** 右栏「这条活动会怎么发钱」。**七行固定**,没配的那行说清是没配,不省略 ——
- *  省略会让运营以为那一项不存在(预算那行尤其:没配 = 启用了一分不发)。 */
-export function graphSummary(g: RuleGraph): SummaryLine[] {
+ *  省略会让运营以为那一项不存在(预算那行尤其:没配 = 启用了一分不发)。
+ *
+ *  `tzOffsetMin`(X21 §3.4):「时间」那行的起止日按**租户时区**切,结束日 = 结束时刻减 1ms 那天
+ *  (`windowDays`,与积木台底栏 / 设置弹窗 / 回读卡同一个函数)。**必填,不给默认值** —— 给了默认值
+ *  就是一条「忘了传也能跑」的路,那条路上显示的是另一个时区的日子。 */
+export function graphSummary(g: RuleGraph, tzOffsetMin: number): SummaryLine[] {
   const conds = blocksIn(g, 'cond');
   const task = blocksIn(g, 'task')[0];
   const reward = blocksIn(g, 'reward')[0];
   const trig = blocksIn(g, 'trigger')[0];
   const gl = g.globals;
+  const days = windowDays(gl, tzOffsetMin);
   const line = (key: string, label: string, text: string, empty = false): SummaryLine => ({ key, label, text, empty });
   return [
     line('when', '何时', trig ? blockSummary(trig, g) : '还没选触发方式', !trig),
@@ -1528,7 +1534,7 @@ export function graphSummary(g: RuleGraph): SummaryLine[] {
     line('give', '发什么', reward ? blockSummary(reward, g) : '还没选奖励', !reward),
     // 时段 / 星期跟在起止日期后面同一行:它们回答的是同一个问题(这条活动什么时候发钱),
     // 拆两行会让运营以为「时间」那行已经说完了。
-    line('window', '时间', `${gl.startsAt ? gl.startsAt.slice(0, 10) : '立即生效'} 到 ${gl.endsAt ? gl.endsAt.slice(0, 10) : '不自动结束'}`
+    line('window', '时间', `${days.startDay ?? '立即生效'} 到 ${days.endDay ?? '不自动结束'}`
       + (windowScheduleText(gl) ? ` · ${windowScheduleText(gl)}` : '')),
     // 按身份那一档**必须出现在这一行里**(批 1):它决定「同一个人能领几次」,
     // 而运营在确认页只看这一行 —— 不说的话,勾了与没勾长得一模一样。

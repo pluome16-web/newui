@@ -12,6 +12,7 @@ import { DEFAULT_BOOST_DAYS } from './promoBoostSpec';
 // 这里**不许自己 `?? ['withdrawAddress']`** —— 那就是第二份默认值,
 // 而它漂掉的形态是确认页说「按提现地址判」而引擎实际还认了 IP。
 import { identitySignalsOf } from './promoLimitScope';
+import { windowDays } from './promoWindowDays';
 
 // 活动规则 → **人话回读**(纯函数,零 IO)。
 //
@@ -121,12 +122,6 @@ export interface ReadbackSpec {
 const line = (path: string, label: string, kind: ValueKind, value: string, note?: string, op?: string): ReadbackLine =>
   ({ path, label, kind, value, ...(op ? { op } : {}), ...(note ? { note } : {}) });
 
-/** 日期只显示到天 —— 时分秒对运营核对活动没有意义,反而挤掉了他要看的东西。 */
-function day(iso: string | null): string {
-  if (!iso) return '不限';
-  const m = /^(\d{4}-\d{2}-\d{2})/.exec(iso);
-  return m ? m[1] : iso;
-}
 
 /** 条件的值翻成人话。数组用顿号连,布尔用是/否,金额保留分(由展示层格式化)。 */
 function conditionValue(field: string, value: unknown): { kind: ValueKind; text: string } {
@@ -412,12 +407,20 @@ function capLines(spec: ReadbackSpec): ReadbackLine[] {
   return out;
 }
 
-function windowBlock(spec: ReadbackSpec): ReadbackBlock {
+/**
+ * 起止只显示到天 —— 时分秒对运营核对活动没有意义,反而挤掉了他要看的东西。
+ * 切日按**租户时区**、结束日 = 结束时刻减 1ms 那天(X21 §3.4,`windowDays` —— 与积木台底栏 / 右栏 / 设置弹窗同一个函数)。
+ * 原来是截 ISO 串前 10 位 = 按 UTC 切日:UTC+8 电脑选「12/09 开始」显示成 12-08(X18 §4)。
+ * 时刻写坏了(解析不出)→ 原样显示,不显示成「不限」(那会把一个错的值说成没配)。
+ */
+function windowBlock(spec: ReadbackSpec, tzOffsetMin: number): ReadbackBlock {
+  const days = windowDays(spec.window, tzOffsetMin);
+  const shown = (iso: string | null, d: string | null) => (!iso ? '不限' : d ?? iso);
   return {
     key: 'window', title: '活动起止',
     lines: [
-      line('window.startsAt', '开始时间', 'text', day(spec.window.startsAt), SPEC_FIELD_META['window.startsAt'].hint),
-      line('window.endsAt', '结束时间', 'text', day(spec.window.endsAt), SPEC_FIELD_META['window.endsAt'].hint),
+      line('window.startsAt', '开始时间', 'text', shown(spec.window.startsAt, days.startDay), SPEC_FIELD_META['window.startsAt'].hint),
+      line('window.endsAt', '结束时间', 'text', shown(spec.window.endsAt, days.endDay), SPEC_FIELD_META['window.endsAt'].hint),
       // 每日时段 / 星期(批 3)。**只在配了的时候才出这一行** —— 绝大多数活动没配,
       // 恒出一行「不限」会把回读撑长,而运营要核对的恰恰是那几个非默认值。
       ...(scheduleText(spec.window) ? [line(
@@ -507,8 +510,11 @@ function withdrawalBlock(spec: ReadbackSpec): ReadbackBlock | null {
  * 顺序是**按运营的关注顺序**排的:什么时候发 → 发给谁 → 发多少 → 打码 →
  * 领几次 → 起止 → 预算 → 进度玩法。不是按 DSL 的字段顺序 ——
  * 后者是给机器看的。
+ *
+ * `tzOffsetMin`(X21 §3.4):起止日按租户时区切(`useAdminTime().tzOffsetMin` / 服务端 `tenantTzOffsetMin`)。
+ * 必填 —— 回读卡说的日子必须与积木台底栏、设置弹窗是同一天。
  */
-export function readbackSpec(spec: ReadbackSpec): ReadbackBlock[] {
+export function readbackSpec(spec: ReadbackSpec, tzOffsetMin: number): ReadbackBlock[] {
   return [
     triggerBlock(spec),
     conditionsBlock(spec),
@@ -516,7 +522,7 @@ export function readbackSpec(spec: ReadbackSpec): ReadbackBlock[] {
     boostBlock(spec),
     wageringBlock(spec),
     limitsBlock(spec),
-    windowBlock(spec),
+    windowBlock(spec, tzOffsetMin),
     budgetBlock(spec),
     progressBlock(spec),
     withdrawalBlock(spec),

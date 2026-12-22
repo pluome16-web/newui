@@ -12,6 +12,7 @@ import {
   type FieldMeta,
 } from './specFieldMeta';
 import type { StatedClaim } from './specConfirm';
+import { windowFromDays, type WindowInstantPair } from './promoWindowDays';
 
 // AI 直接生成活动配置的**纯判定层**(PRD `2026-08-08-ai-campaign-spec-generation.md` 批 3)。
 //
@@ -39,6 +40,25 @@ import type { StatedClaim } from './specConfirm';
 export interface SpecDraftContext {
   /** 租户时区的今天,`YYYY-MM-DD`。 */
   today: string;
+  /** 租户时区(分钟,`tenantTzOffsetMin`)。知识卡里的起止实例按它现算(X21 · D-743)。 */
+  tzOffsetMin: number;
+}
+
+/** `YYYY-MM-DD` 往后数 n 个日历日(纯日历算术,与时区无关)。 */
+function addDays(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/**
+ * 知识卡「时间窗」那段的现算实例:租户时区「今天 ~ 7 天后」经 `windowFromDays` 存成的那一对 Z 串
+ * (X21 · PRD `2026-12-22-promo-window-tenant-days.md` §3.2,指挥官 D-743 选 A:写 Z 串、不写带偏移的串 ——
+ * `promoRules` 的 zod `z.string().datetime()` 不收 `+08:00`)。模型照抄格式即可;与积木台同一个函数,不另写偏移算术。
+ */
+export function cardWindowExample(ctx: SpecDraftContext): { startDay: string; endDay: string; window: WindowInstantPair } {
+  const startDay = ctx.today;
+  const endDay = addDays(ctx.today, 7);
+  return { startDay, endDay, window: windowFromDays({ startDay, endDay }, ctx.tzOffsetMin) };
 }
 
 /** 自修最多几轮。**每一轮都是租户自己的模型额度**,界面按轮如实计数(PRD §3.2)。 */
@@ -135,7 +155,8 @@ export const CARD_EXAMPLES: Readonly<Record<string, unknown>> = {
   },
   '骰子单注满 $10 且赔率不低于 5 倍,送投注额 3% 锁定奖金,每人每天 1 次': {
     trigger: { kind: 'event', event: 'bet.settled' },
-    window: { startsAt: '2026-08-01T00:00:00.000Z', endsAt: null },
+    // 起点 = +8 租户 2026-08-01 00:00(X21 新存法)。渲染进知识卡时换成按本租户今天现算的值(`cardExampleSpec`)。
+    window: { startsAt: '2026-07-31T16:00:00.000Z', endsAt: null },
     conditions: [
       { field: 'event.game', op: 'eq', value: 'dice' },
       { field: 'event.betUsdCents', op: 'gte', value: 1000 },
@@ -171,6 +192,14 @@ export const CARD_EXAMPLES: Readonly<Record<string, unknown>> = {
  * 猜错的形态是活动被配到**去年** —— 起止校验照过(去年 8/1 确实早于去年 8/31)、
  * 界面上显示一个"看起来是自己选的"错误年份、全程零报错(v2 的教训,原样继承)。
  */
+/** 范例渲染进知识卡时,有开始时刻的那条换成本租户现算的开始(`cardWindowExample`),与「时间窗」那段同一个值。 */
+export function cardExampleSpec(spec: unknown, ctx: SpecDraftContext): unknown {
+  const w = (spec as { window?: { startsAt?: string | null; endsAt?: string | null } }).window;
+  if (!w || (w.startsAt == null && w.endsAt == null)) return spec;
+  const ex = cardWindowExample(ctx).window;
+  return { ...(spec as object), window: { ...w, startsAt: w.startsAt == null ? null : ex.startsAt, endsAt: w.endsAt == null ? null : ex.endsAt } };
+}
+
 export function buildSpecKnowledgeCard(ctx: SpecDraftContext): string {
   const L: string[] = [];
 
@@ -288,6 +317,13 @@ export function buildSpecKnowledgeCard(ctx: SpecDraftContext): string {
   L.push('· `window`:`{ startsAt, endsAt }`,**必须两个键都在**,值是完整 ISO 时间串或 null(null = 不限)。');
   L.push(`  ${metaLine('window.startsAt', SPEC_FIELD_META['window.startsAt'])}`);
   L.push(`  ${metaLine('window.endsAt', SPEC_FIELD_META['window.endsAt'])}`);
+  {
+    // X21 · D-743:口径 + 现算实例。不写带偏移的串(zod 不收),一律 Z(UTC)结尾。
+    const ex = cardWindowExample(ctx);
+    L.push('  · **起止口径(按租户时区)**:`startsAt` = 开始日那天 00:00;`endsAt` = **结束日的第二天** 00:00(不是结束日 23:59:59)。'
+      + '换算成 UTC,写成以 `Z` 结尾的完整 ISO 串;**不要**写成 `+08:00` 这类带偏移的串(系统不收),也不要写 UTC 当天 0 点。');
+    L.push(`  · 实例(照抄格式):活动从 ${ex.startDay} 到 ${ex.endDay}(含这两天)→ \`"startsAt": "${ex.window.startsAt}"\`、\`"endsAt": "${ex.window.endsAt}"\`。`);
+  }
   // 批 3:时段 / 星期。**只在运营真说了「几点到几点」「只在周几」时才写这两个键** ——
   // 凭空补一个时段的后果不是多一个可选项,是活动在一天里大部分时间静默不发。
   L.push('· `window.daily`(可选):`{ fromMin, toMin }`,租户本地零点起的分钟数(0–1439)。'
@@ -323,7 +359,7 @@ export function buildSpecKnowledgeCard(ctx: SpecDraftContext): string {
   for (const [desc, spec] of Object.entries(CARD_EXAMPLES)) {
     L.push(`### ${desc}`);
     L.push('```json');
-    L.push(JSON.stringify(spec, null, 2));
+    L.push(JSON.stringify(cardExampleSpec(spec, ctx), null, 2));
     L.push('```');
     L.push('');
   }

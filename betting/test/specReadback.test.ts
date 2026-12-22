@@ -99,7 +99,7 @@ const DEPOSIT: ReadbackSpec = {
   budgetRef: { kind: 'rule', mode: 'strict' },
 };
 
-const block = (spec: ReadbackSpec, key: string) => readbackSpec(spec).find((b) => b.key === key);
+const block = (spec: ReadbackSpec, key: string) => readbackSpec(spec, 0).find((b) => b.key === key);
 const values = (spec: ReadbackSpec, key: string) => (block(spec, key)?.lines ?? []).map((l) => `${l.label}:${l.value}`);
 
 test('充值活动:每一块都翻成人话', () => {
@@ -129,7 +129,7 @@ test('**每一个 money 行的值都必须能直接转成数**(转不了 = 页�
   }];
   let checked = 0;
   for (const spec of specs) {
-    for (const b of readbackSpec(spec)) {
+    for (const b of readbackSpec(spec, 0)) {
       for (const l of b.lines) {
         if (l.kind !== 'money') continue;
         checked++;
@@ -142,7 +142,7 @@ test('**每一个 money 行的值都必须能直接转成数**(转不了 = 页�
 });
 
 test('比较词走 `op` 字段,不许拼进 value(拼进去就是上面那个白屏)', () => {
-  const cond = readbackSpec(DEPOSIT).find((b) => b.key === 'conditions')!.lines[0];
+  const cond = readbackSpec(DEPOSIT, 0).find((b) => b.key === 'conditions')!.lines[0];
   assert.equal(cond.value, '2000', 'value 必须是纯粹的分');
   assert.equal(cond.op, '不低于', '比较词要单独带出来');
 });
@@ -151,7 +151,7 @@ test('**金额行带的是分,不是拼好的 $**(展示层用共享的 fmtUsd,�
   const cap = block(DEPOSIT, 'reward')!.lines.find((l) => l.label === '单笔封顶')!;
   assert.equal(cap.kind, 'money');
   assert.equal(cap.value, '50000', '带 $ 或已除以 100 的话,页面上的金额就有两套算法了');
-  for (const b of readbackSpec(DEPOSIT)) {
+  for (const b of readbackSpec(DEPOSIT, 0)) {
     for (const l of b.lines) assert.ok(!l.value.includes('$'), `「${l.label}」自己拼了 $:${l.value}`);
   }
 });

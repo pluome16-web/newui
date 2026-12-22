@@ -13,9 +13,10 @@ import { CHALLENGE_ALL_GAMES } from '../src/lib/promoBlocks';
 import {
   buildSpecKnowledgeCard, validateSpecDraft, classifyIssues, canRepair,
   buildRepairMessage, classifyExhausted, wageringDemand, wageringDemandIssue,
-  CARD_EXAMPLES, CARD_DEFAULTS, MAX_REPAIR_ROUNDS, NAME_MAX,
+  CARD_EXAMPLES, CARD_DEFAULTS, MAX_REPAIR_ROUNDS, NAME_MAX, cardWindowExample, cardExampleSpec,
 } from '../src/lib/promoSpecDraft';
 import { knownPath, ACTION_PARAM_META } from '../src/lib/specFieldMeta';
+import { windowFromDays } from '../src/lib/promoWindowDays';
 
 // AI 直接生成活动配置的纯层。这份测试钉三件事:
 //   ① 知识卡与 DSL 注册表**双向一致** —— 漂了的形态是「AI 说做不到,可系统明明能做」
@@ -23,7 +24,7 @@ import { knownPath, ACTION_PARAM_META } from '../src/lib/specFieldMeta';
 //   ② 范例是**真的能用的配置**(逐条过 zod),而不是照着记忆写的样子;
 //   ③ 红线类报错**不许自修** —— 判定喂真实的违规配置跑真的 zod,不 grep 源码。
 
-const CTX = { today: '2026-08-08' };
+const CTX = { today: '2026-08-08', tzOffsetMin: 480 };
 const card = buildSpecKnowledgeCard(CTX);
 
 /**
@@ -535,5 +536,38 @@ test('一致性 issue 必须落在「可自修」一类 —— 撞了红线/穷�
   ]) {
     assert.equal(classifyIssues([issue]).kind, 'repair', `被错分成红线:${issue}`);
     assert.equal(classifyExhausted([issue]), null, `被错分进穷尽表:${issue}`);
+  }
+});
+
+// ── X21 · D-743:知识卡「时间窗」的起止实例 = windowFromDays 现算(Z 串,不带偏移)──────────────
+test('X21 知识卡起止实例:+480 / 0 两种租户,实例串逐字等于 windowFromDays 的输出(今天 ~ 7 天后)', () => {
+  const cases: Array<[number, string, string]> = [
+    [480, '2026-12-08T16:00:00.000Z', '2026-12-16T16:00:00.000Z'],
+    [0, '2026-12-09T00:00:00.000Z', '2026-12-17T00:00:00.000Z'],
+  ];
+  for (const [tz, start, end] of cases) {
+    const ctx = { today: '2026-12-09', tzOffsetMin: tz };
+    const w = windowFromDays({ startDay: '2026-12-09', endDay: '2026-12-16' }, tz);
+    assert.deepEqual(w, { startsAt: start, endsAt: end }, `夹具自检 tz=${tz}`);
+    const c = buildSpecKnowledgeCard(ctx);
+    assert.ok(c.includes(`"startsAt": "${w.startsAt}"`) && c.includes(`"endsAt": "${w.endsAt}"`),
+      `tz=${tz}:知识卡「时间窗」实例不是 windowFromDays 的输出(应为 ${w.startsAt} / ${w.endsAt})`);
+    assert.deepEqual(cardWindowExample(ctx).window, w);
+    // 范例里有开始时刻的那条(骰子)渲染成同一个起点,不再是 UTC 0 点
+    assert.ok(c.includes(`"startsAt": "${w.startsAt}",\n    "endsAt": null`), `tz=${tz}:范例的开始时刻没换成现算值`);
+    assert.ok(!c.includes('"startsAt": "2026-08-01T00:00:00.000Z"'), `tz=${tz}:知识卡里还留着 UTC 0 点的旧示例`);
+    assert.doesNotMatch(c, /\+08:00"/, '知识卡写了带偏移的串(zod 不收)');
+  }
+  // 口径句在
+  const c = buildSpecKnowledgeCard({ today: '2026-12-09', tzOffsetMin: 480 });
+  assert.match(c, /`endsAt` = \*\*结束日的第二天\*\* 00:00/);
+});
+
+test('X21 知识卡里的范例(含现算起止)仍逐条过 zod', () => {
+  for (const tz of [480, 0, -300]) {
+    for (const [desc, spec] of Object.entries(CARD_EXAMPLES)) {
+      const r = parseRuleSpec(cardExampleSpec(spec, { today: '2026-12-09', tzOffsetMin: tz }));
+      assert.ok(r.ok, `tz=${tz} 范例「${desc}」现算起止后不过 zod:${JSON.stringify(r)}`);
+    }
   }
 });

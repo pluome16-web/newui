@@ -241,7 +241,7 @@ test('④ 回读 · 「先充一笔」必须**真的进了确认页的行**,不�
     // 于是红在「整块都没出来」那句上 —— 下面那条逐行断言根本走不到(纪律 ②⁶:
     // 走到了那一行,不等于这个初始状态能让它显出差异)。
     withdrawal: { depositFirst: {}, timeLock: { hours: 24 } },
-  } as never);
+  } as never, 0);
   const w = blocks.find((b) => b.key === 'withdrawal');
   assert.ok(w, '确认页上整个「拿了之后怎么才能提」那一块都没出来');
   assert.ok(w!.lines.some((l) => l.path === 'withdrawal.depositFirst'),

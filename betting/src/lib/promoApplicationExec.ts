@@ -2,7 +2,8 @@ import 'server-only';
 import { prisma } from './prisma';
 import { tenantById, tenantTzOffsetMin, DEFAULT_TZ_OFFSET_MIN } from './tenant';
 import { parseRuleSpec, budgetRefFor, riskBandBlocks, windowEnded, windowNotStarted, type RuleSpec } from './promoRules';
-import { periodBoundsOfKey, tenantDayKey } from './cashbackPeriods';
+import { periodBoundsOfKey } from './cashbackPeriods';
+import { windowDays } from './promoWindowDays';
 import { materializedRiskBands } from './riskProfile';
 import { capsFromLimits } from './promoCapSpec';
 import { grantSweepAward } from './promoGrantCore';
@@ -25,9 +26,10 @@ import { PromoApplicationError } from './promoApplicationErrors';
  * 「提交审批」(`promoApplications.submitApplicationApproval`)与「审批执行」(下面
  * `executeApprovedApplication`)共用这一份;报价那一处手里有现成的周期终点,直接调同一对函数。
  *
- * 口径(PRD `2026-12-21-promo-application-window.md` §3.1,PO D-724 Q3a = B):按**被申请的那一期**判,
- * T = 那一期的终点,`windowEnded(spec, T) || windowNotStarted(spec, T)` 即不在 —— 与定时结算
- * (`promoSweepExecutor` 里 `asOf = batch.end`)逐字同一句;与此刻几点、何时提交、何时批准都无关(Q3c)。
+ * 口径(PRD `2026-12-21-promo-application-window.md` §3.1,PO D-724 Q3a = B;开始一侧由
+ * `2026-12-22-promo-window-tenant-days.md` §3.3 改为按起点,PO D-736 题二 A):按**被申请的那一期**判,
+ * `windowEnded(spec, 那一期终点) || windowNotStarted(spec, 那一期起点)` 即不在 —— 与定时结算
+ * (`promoSweepExecutor`)逐字同一句;与此刻几点、何时提交、何时批准都无关(Q3c)。
  * 周期键反解不出起止 → 按「不在」拒(Q5 fail-closed),不放行。
  *
  * 文案(PO Q3d = A):结束一侧照 PRD 原句;开始一侧同一句式,说「这一期在活动开始之前」——
@@ -37,12 +39,13 @@ export function applicationWindowRefusal(spec: RuleSpec, periodKey: string, tzOf
   const bounds = periodBoundsOfKey(periodKey, tzOffsetMin);
   if (!bounds) return `这张申请的周期(${periodKey})无法识别,判断不了是否在活动时间内,不发放`;
   const period = periodKey.slice(2);
-  const dayOf = (iso: string | null) => (iso ? tenantDayKey(new Date(iso), tzOffsetMin) : '');
+  // 文案里的日期按日切走 `windowDays`(X21 §3.4):结束日 = 结束时刻减 1ms 那天(新存法「次日 00:00」显示回运营选的那天)。
+  const days = windowDays(spec.window, tzOffsetMin);
   if (windowEnded(spec, bounds.end)) {
-    return `活动已于 ${dayOf(spec.window.endsAt)} 结束,这一期(${period})不在活动时间内,不发放`;
+    return `活动已于 ${days.endDay ?? ''} 结束,这一期(${period})不在活动时间内,不发放`;
   }
-  if (windowNotStarted(spec, bounds.end)) {
-    return `活动于 ${dayOf(spec.window.startsAt)} 开始,这一期(${period})在活动开始之前,不在活动时间内,不发放`;
+  if (windowNotStarted(spec, bounds.start)) {
+    return `活动于 ${days.startDay ?? ''} 开始,这一期(${period})在活动开始之前,不在活动时间内,不发放`;
   }
   return null;
 }
