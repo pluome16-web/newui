@@ -1696,8 +1696,10 @@ function gamesPicked(g: RuleGraph): string[] {
  * 一个版本号,那样运营出事时没人说得出上一次改动动了哪一块。
  *
  * 按**类型 + 序号**配对,不按 id:id 是画布内的临时值,同一块积木重新反编译一次就换了。
+ *
+ * `tzOffsetMin`(X22):起止写成**租户时区的日期**,只经 `windowDays`,与积木台底栏 / 右栏同一个日子。
  */
-export function diffGraphs(before: RuleGraph, after: RuleGraph): string[] {
+export function diffGraphs(before: RuleGraph, after: RuleGraph, tzOffsetMin: number): string[] {
   const out: string[] = [];
   const key = (b: Block, i: number) => `${b.type}#${i}`;
   const index = (g: RuleGraph) => {
@@ -1720,13 +1722,25 @@ export function diffGraphs(before: RuleGraph, after: RuleGraph): string[] {
   for (const [k, b] of a) {
     if (!z.has(k)) out.push(`删了「${blockDef(b.type)?.label ?? b.type}」:${blockSummary(b, before)}`);
   }
-  const gl = (['startsAt', 'endsAt', 'perUserMax', 'perUserPeriod', 'optIn', 'review', 'reviewSelfApply', 'budgetKind', 'budgetMode'] as const);
+  const gl = (['perUserMax', 'perUserPeriod', 'optIn', 'review', 'reviewSelfApply', 'budgetKind', 'budgetMode'] as const);
   const GL_LABEL: Record<string, string> = {
-    startsAt: '开始时间', endsAt: '结束时间', perUserMax: '每人限领',
+    perUserMax: '每人限领',
     perUserPeriod: '限领周期', optIn: '需要玩家自己参与',
     review: '发放前须人工审核', reviewSelfApply: '由玩家自己申请',
     budgetKind: '预算来源', budgetMode: '额度模式',
   };
+  // 起止:「改没改」按**原始时刻**比,显示才换成日期。时刻变了而日期没变(旧草稿的 23:59:59.999 → 次日 00:00)
+  // 要说明白 —— 写成「12-31 → 12-31」看不出改了什么。解析不出的时刻原样显示。
+  const daysBefore = windowDays(before.globals, tzOffsetMin);
+  const daysAfter = windowDays(after.globals, tzOffsetMin);
+  for (const [at, day, label] of [['startsAt', 'startDay', '开始时间'], ['endsAt', 'endDay', '结束时间']] as const) {
+    if (before.globals[at] === after.globals[at]) continue;
+    if (daysBefore[day] !== null && daysBefore[day] === daysAfter[day]) {
+      out.push(`改了「${label}」:日期没变(仍是 ${daysAfter[day]}),只是存的具体时刻变了`);
+    } else {
+      out.push(`改了「${label}」:${daysBefore[day] ?? before.globals[at] ?? '未设置'} → ${daysAfter[day] ?? after.globals[at] ?? '未设置'}`);
+    }
+  }
   for (const k of gl) {
     if (before.globals[k] !== after.globals[k]) {
       out.push(`改了「${GL_LABEL[k]}」:${before.globals[k] ?? '未设置'} → ${after.globals[k] ?? '未设置'}`);

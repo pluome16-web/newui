@@ -426,7 +426,7 @@ export function SettingsForm({ v2HiddenHalls }: { v2HiddenHalls: readonly string
         </Form.Item>
 
         {/* 新版玩家前端(PRD 2026-12-19-new-ui-v2-integration §3.4 · §11 D):按租户灰度,未配 = 关。
-            唯一读取方是 `/v2` 的路由布局(关着 → /v2 下任何地址 404)。 */}
+            生效处是 `/v2` 的开关闸 `src/app/v2/gate.ts`(每个 layout / page 都调;关着 → /v2 下任何地址 404);本页也读它来显示开关状态。 */}
         <Form.Item
           label="启用新版玩家前端(/v2)"
           extra={playerUiV2Help(v2HiddenHalls, origin)}

@@ -7,6 +7,7 @@ import { savePromoRuleSpec, transitionPromoRule, updateRuleDisplay, PromoRuleAdm
 import { requireApproval } from '@/lib/approvals';
 import { PromoLifecycleError } from '@/lib/promoLifecycle';
 import { decompileSpec, diffGraphs } from '@/lib/promoBlocks';
+import { tenantById, tenantTzOffsetMin, DEFAULT_TZ_OFFSET_MIN } from '@/lib/tenant';
 
 // 单条规则的编辑与状态转移(阶段 2a A6)。
 //
@@ -52,14 +53,14 @@ const actionSchema = z.object({
 /**
  * 「这次改了哪几块积木」。**尽力而为**:任何一边反编译不出来就返回空数组 ——
  * 审计算不出人话 diff 不该让一次正常的保存失败(而 `contentHash` 那一列仍然完整,
- * 真要逐字节对照时它还在)。
+ * 真要逐字节对照时它还在)。`tzOffsetMin` = 本租户时区,起止日按它切。
  */
-function blockChanges(before: unknown, after: unknown): string[] {
+function blockChanges(before: unknown, after: unknown, tzOffsetMin: number): string[] {
   try {
     const a = decompileSpec(before);
     const b = decompileSpec(after);
     if (!a.ok || !b.ok) return [];
-    return diffGraphs(a.graph, b.graph).slice(0, 40);
+    return diffGraphs(a.graph, b.graph, tzOffsetMin).slice(0, 40);
   } catch { return []; }
 }
 
@@ -80,7 +81,12 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     // **改之前先把旧配置读出来**(2026-09-11,PRD D-20):审计要回答的不是「版本 +1 了」,
     // 是「这次改动了哪一块、从什么改成了什么」。版本号答不了这个问题,而运营出事时问的
     // 正是这个。读不到旧行不算错(下面 save 会抛「规则不存在」),所以这里不抛。
-    const before = await prisma.promoRule.findFirst({ where: { id: params.id, tenantId }, select: { spec: true } });
+    // 租户时区也在保存**之前**取:放到保存之后,这一步读失败会变成「已经存了,却报错且没写审计」。
+    const [before, tenant] = await Promise.all([
+      prisma.promoRule.findFirst({ where: { id: params.id, tenantId }, select: { spec: true } }),
+      tenantById(tenantId),
+    ]);
+    const tzOffsetMin = tenant ? tenantTzOffsetMin(tenant) : DEFAULT_TZ_OFFSET_MIN;
 
     const { rule, bumped } = await savePromoRuleSpec(tenantId, params.id, parsed.data.spec, {
       displayName: parsed.data.displayName,
@@ -94,7 +100,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       // 记 contentHash 与是否 bump:事后追「哪次编辑改了发放语义」靠它,而不是靠人回忆
       metadata: {
         version: rule.version, bumped, contentHash: rule.contentHash, status: rule.status,
-        changes: blockChanges(before?.spec, rule.spec),
+        changes: blockChanges(before?.spec, rule.spec, tzOffsetMin),
       },
     });
     if (parsed.data.confirm) {
