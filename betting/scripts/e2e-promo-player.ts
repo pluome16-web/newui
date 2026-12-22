@@ -16,6 +16,8 @@ import { selfApplyQuote } from '../src/lib/promoApplications';
 import { listPlayerPromotions, countPlayerPromotions, promoRuleNamesForGrants, type PlayerPromotion } from '../src/lib/promoPlayer';
 import { windowFromDays } from '../src/lib/promoWindowDays';
 import { runSweepExecutorForTenant, emptySweepExecSummary } from '../src/lib/promoSweepExecutor';
+import { createPromoRule } from '../src/lib/promoRuleAdmin';
+import { CONDITION_FIELD_META } from '../src/lib/specFieldMeta';
 import { purgeTenants, countTenantRows } from './e2eCleanup';
 import { assertTestDb } from './assertTestDb';
 
@@ -401,7 +403,10 @@ const conditionCases = (s: number, e: number): CondCase[] => [
   { field: 'hasOpenWagering', op: 'eq', value: true, users: [['有一笔正在打码', { wagering: true }, true], ['没有', {}, false]] },
   { field: 'depositedEver', op: 'eq', value: true, users: [['充过', { depositedAt: s - 90 * DAY }, true], ['没充过', {}, false]] },
   { field: 'depositedEver', op: 'eq', value: false, users: [['没充过', {}, true], ['充过', { depositedAt: s - 90 * DAY }, false]] },
-  // 定时结算的批量取数不给这两个天数 → 谁都不发(发放侧现状,X23 只报不修)。页面必须跟着说不发,不许报数。
+];
+// 定时结算的批量取数不给「距上次充值 / 登录天数」→ 谁都不发。X23 时这两组在上表里钉着「页面跟着报 $0.00」;
+// X24(D-754)起这种活动存不进去,改由 `sinceLastSection` 断言。
+const sinceLastCases = (s: number): CondCase[] => [
   { field: 'daysSinceLastDeposit', op: 'gte', value: 15, users: [['充过、很久没充', { depositedAt: s - 90 * DAY }, false], ['没充过', {}, false]] },
   { field: 'daysSinceLastLogin', op: 'gte', value: 15, users: [['登录过、很久没来', { loginAt: s - 90 * DAY }, false], ['没登录过', {}, false]] },
 ];
@@ -562,6 +567,50 @@ async function conditionStates(): Promise<string[]> {
     if ((quote.blockReason !== null) !== (who === '不符合')) bad.push(`申请制 | ${who}:页面说明与现在点申请的结果对不上(${quote.blockReason})`);
   }
   return bad;
+}
+
+/** X24:带这两个天数的周期返现存不进去;绕过保存直接写进库的,玩家页不列出来、结算跳过并计 invalidRules、一分不发。 */
+async function sinceLastSection() {
+  const bad: string[] = [];
+  let rejected = 0; let skipped = 0;
+  for (const tz of [480, 0]) for (const period of ['DAILY', 'WEEKLY', 'MONTHLY'] as const) {
+    const [first, next] = period === 'DAILY' ? ['2025-12-10', '2025-12-11'] : period === 'MONTHLY' ? ['2025-12-01', '2026-01-01'] : ['2025-12-08', '2025-12-15'];
+    const s = midnight(first, tz); const e = midnight(next, tz);
+    for (const c of sinceLastCases(s)) {
+      const where = `tz=${tz} ${period} | ${c.field}`;
+      const { t } = await parityTenant(tz, 'since');
+      const spec = withConditions(cashbackSpec(period, FULL), [{ field: `player.${c.field}`, op: c.op, value: c.value }]);
+      const why = await createPromoRule(t.id, { displayName: '存不进去', spec }).then(() => null, (err: Error) => err.message);
+      const rows = await prisma.promoRule.count({ where: { tenantId: t.id } });
+      if (!why?.includes(`「${CONDITION_FIELD_META[`player.${c.field}`].label}」`) || rows !== 0) bad.push(`${where}:应被拒且不落行,实得 ${why ?? '保存成功'} · ${rows} 行`);
+      else rejected += 1;
+      // 对照:同一个租户、同一批玩家,不带条件的那条照常列出来、照常发
+      const plain = await parityRule(t.id, '不带条件的返现', cashbackSpec(period, FULL));
+      const legacy = await parityRule(t.id, '旧的坏活动', spec as ReturnType<typeof cashbackSpec>);
+      const users = [];
+      for (const [i, [label, facts]] of c.users.entries()) {
+        const u = await condUser(t.id, String(i), facts);
+        await prisma.gameRound.create({ data: lossRow(t.id, u.id, 100_000n, s, 1) });
+        users.push({ label, id: u.id });
+      }
+      for (const u of [...users, { label: '没登录', id: null }]) {
+        const names = (await listPlayerPromotions(t.id, u.id, new Date((s + e) / 2))).map((p) => p.name);
+        if (names.join() !== '不带条件的返现') bad.push(`${where} | ${u.label}:玩家页应只有不带条件的那条,实得 ${names.join('、')}`);
+      }
+      const sum = emptySweepExecSummary();
+      await runSweepExecutorForTenant(t.id, new Date(e), sum);
+      if (sum.invalidRules !== 1) bad.push(`${where}:坏活动应计 1 次 invalidRules,实得 ${sum.invalidRules}`);
+      for (const u of users) {
+        const paid = (ruleId: string) => prisma.rewardGrant.count({ where: { tenantId: t.id, ruleId, userId: u.id } });
+        const got = [await paid(plain.id), await paid(legacy.id)];
+        if (got.join() !== '1,0') bad.push(`${where} | ${u.label}:[对照, 坏活动] 应发 1,0 笔,实得 ${got}`); else skipped += 1;
+      }
+    }
+  }
+  for (const b of bad.slice(0, 40)) console.log(`    ✗ 天数条件 | ${b}`);
+  assert.equal(bad.length, 0, `「距上次充值 / 登录天数」配在周期结算上不符 ${bad.length} 处(明细见上)`);
+  assert.equal(rejected, 12); assert.equal(skipped, 24);
+  ok(`X24 · 周期返现 + 「距上次充值 / 登录天数」:日 / 周 / 月 × +480 / 0 共 ${rejected} 次保存都被拒、不落行;直写库的 ${skipped} 人期页面不列、结算一分不发(对照照发)`);
 }
 
 async function x23Section() {
@@ -753,6 +802,7 @@ async function main() {
     await x21bSection();
     await d748Section();
     await x23Section();
+    await sinceLastSection();
 
     console.log(`\n✅ 玩家侧读侧解析器 E2E 通过(${passed} 组断言)\n`);
   } finally {
