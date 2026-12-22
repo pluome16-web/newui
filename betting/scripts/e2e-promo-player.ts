@@ -98,10 +98,10 @@ function keyOfDay(period: Period, day: string): string {
   return `W:${new Date(monday).toISOString().slice(0, 10)}~${new Date(monday + 6 * DAY).toISOString().slice(0, 10)}`;
 }
 
-const cashbackSpec = (period: Period, window: { startsAt: string | null; endsAt: string | null }) => ({
-  trigger: { kind: 'sweep', population: 'netLoss', period }, window, conditions: [],
-  actions: [{ type: 'creditCash', amount: { kind: 'percentOf', of: 'event.usdCents', percent: 10, capCents: '100000000' }, params: {} }],
-  limits: {}, budgetRef: { kind: 'rule', mode: 'strict' },
+const cashbackSpec = (period: Period, window: { startsAt: string | null; endsAt: string | null }, extra: { optIn?: boolean; minBasisCents?: string; fixedCents?: string } = {}) => ({
+  trigger: { kind: 'sweep', population: 'netLoss', period, ...(extra.minBasisCents ? { minBasisCents: extra.minBasisCents } : {}) }, window, conditions: [],
+  actions: [{ type: 'creditCash', amount: extra.fixedCents ? { kind: 'fixed', amountCents: extra.fixedCents } : { kind: 'percentOf', of: 'event.usdCents', percent: 10, capCents: '100000000' }, params: {} }],
+  limits: {}, budgetRef: { kind: 'rule', mode: 'strict' }, ...(extra.optIn ? { optIn: {} } : {}),
 });
 
 async function parityTenant(tz: number, tag: string) {
@@ -218,6 +218,141 @@ async function reviewCaseReplay(): Promise<string[]> {
   if (mon.progress?.basisCents !== '0' || mon.progress?.estimatedCents !== '0') bad.push(`首个会发的那周的周一、没有新亏损,应报 0 / 0,实得 ${mon.progress?.basisCents} / ${mon.progress?.estimatedCents}`);
   if (mon.stateNote !== null) bad.push(`首个会发的那周不该有说明:${mon.stateNote}`);
   return bad;
+}
+
+// ── D-748:期中报名 / 参与门槛 / 固定金额,同一套对拍 ─────────────────────────────────────────────────
+// 判据:**报的预计金额 > 0 ⇔ 那一期结算会发**(除 1/20 那笔赢钱外只有亏损,每一期的基数一旦为正就不会再回到 0 或门槛以下,所以期内任一时刻都成立)。
+// 每周亏损是人手定的(2025-12-01 = 周一),让「恰好等于门槛」「差一分」各占一周:
+//   12/01 周 30000 · 12/08 周 100000(最后一分落在周日倒数第二毫秒)· 12/15 周 99999 · 12/22 周 250000 · 12/29 周 0
+//   · 1/05 周 500000 · 1/12 周 0 · 1/19 周 −4900(只有一笔赢钱)。12 月合计 479999,1 月合计 495100。
+const D748_LOSSES: ReadonlyArray<[string, number, bigint]> = [
+  ['2025-12-03', DAY / 4, 30_000n],
+  ['2025-12-08', 0, 40_000n], ['2025-12-10', DAY / 4, 59_999n], ['2025-12-14', DAY - 2, 1n],
+  ['2025-12-16', DAY / 4, 99_999n], ['2025-12-24', DAY / 4, 250_000n], ['2026-01-06', DAY / 4, 500_000n], ['2026-01-20', DAY / 4, -4_900n],
+];
+const LATE_LAST = '你在本期开始后才参与,活动截止前没有下一个完整周期,不参与结算。';
+const lateFrom = (day: string) => `你在本期开始后才参与,本期不参与结算;从 ${day} 起累计。`;
+const noteMin = (usd: string) => `本期净亏满 ${usd} 才参与结算。`;
+/** `enroll`:[租户墙钟日期, 当天第几毫秒](省略 = 不要求报名);`notes` 键:`日期 期初|正午|期末`。 */
+const D748_CASES: ReadonlyArray<{ name: string; period: Period; start?: string; end?: string; enroll?: [string, number]; min?: string; fixed?: string; paid: string[]; notes: Record<string, string | null> }> = [
+  { name: '周 · 周三正午报名', period: 'WEEKLY', enroll: ['2025-12-10', DAY / 2], paid: ['W:2025-12-15~2025-12-21', 'W:2025-12-22~2025-12-28', 'W:2026-01-05~2026-01-11'],
+    notes: { '2025-12-10 期初': null, '2025-12-10 正午': lateFrom('2025/12/15'), '2025-12-14 期末': lateFrom('2025/12/15'), '2025-12-15 期初': null } },
+  { name: '周 · 周一零点整报名(反方向)', period: 'WEEKLY', enroll: ['2025-12-08', 0], paid: ['W:2025-12-08~2025-12-14', 'W:2025-12-15~2025-12-21', 'W:2025-12-22~2025-12-28', 'W:2026-01-05~2026-01-11'],
+    notes: { '2025-12-08 期初': null, '2025-12-14 期末': null } },
+  { name: '周 · 周一零点过 1 毫秒报名', period: 'WEEKLY', enroll: ['2025-12-08', 1], paid: ['W:2025-12-15~2025-12-21', 'W:2025-12-22~2025-12-28', 'W:2026-01-05~2026-01-11'],
+    notes: { '2025-12-08 正午': lateFrom('2025/12/15') } },
+  { name: '周 · 期中报名且活动 12/18 截止', period: 'WEEKLY', end: '2025-12-18', enroll: ['2025-12-10', DAY / 2], paid: [],
+    notes: { '2025-12-10 正午': LATE_LAST, '2025-12-14 期末': LATE_LAST, '2025-12-15 期初': NOTE_END } },
+  { name: '周 · 活动周二开始、周三报名', period: 'WEEKLY', start: '2025-12-09', enroll: ['2025-12-10', DAY / 2], paid: ['W:2025-12-15~2025-12-21', 'W:2025-12-22~2025-12-28', 'W:2026-01-05~2026-01-11'],
+    notes: { '2025-12-10 正午': noteFrom('2025/12/15'), '2025-12-15 期初': null } },
+  { name: '日 · 当天正午报名', period: 'DAILY', enroll: ['2025-12-10', DAY / 2], paid: ['D:2025-12-16', 'D:2025-12-24', 'D:2026-01-06'],
+    notes: { '2025-12-10 正午': lateFrom('2025/12/11'), '2025-12-11 期初': null } },
+  { name: '日 · 当天零点整报名(反方向)', period: 'DAILY', enroll: ['2025-12-10', 0], paid: ['D:2025-12-10', 'D:2025-12-16', 'D:2025-12-24', 'D:2026-01-06'], notes: { '2025-12-10 期末': null } },
+  { name: '月 · 月中报名', period: 'MONTHLY', enroll: ['2025-12-10', DAY / 2], paid: ['M:2026-01'], notes: { '2025-12-31 期末': lateFrom('2026/01/01'), '2026-01-01 期初': null } },
+  { name: '月 · 1 日零点整报名(反方向)', period: 'MONTHLY', enroll: ['2025-12-01', 0], paid: ['M:2025-12', 'M:2026-01'], notes: { '2025-12-31 期末': null } },
+  { name: '周 · 门槛 $1,000(含恰好等于、差一分)', period: 'WEEKLY', min: '100000', paid: ['W:2025-12-08~2025-12-14', 'W:2025-12-22~2025-12-28', 'W:2026-01-05~2026-01-11'],
+    notes: { '2025-12-14 正午': noteMin('$1,000.00'), '2025-12-14 期末': null, '2025-12-15 期初': noteMin('$1,000.00'), '2025-12-21 期末': noteMin('$1,000.00'), '2025-12-24 期末': null, '2026-01-04 期末': noteMin('$1,000.00') } },
+  { name: '日 · 门槛 $400(12/08 恰好等于)', period: 'DAILY', min: '40000', paid: ['D:2025-12-08', 'D:2025-12-10', 'D:2025-12-16', 'D:2025-12-24', 'D:2026-01-06'],
+    notes: { '2025-12-03 期末': noteMin('$400.00'), '2025-12-08 期初': noteMin('$400.00'), '2025-12-08 期末': null, '2025-12-14 期末': noteMin('$400.00') } },
+  { name: '月 · 门槛恰好等于 12 月合计(反方向)', period: 'MONTHLY', min: '479999', paid: ['M:2025-12', 'M:2026-01'], notes: { '2025-12-31 期末': null } },
+  { name: '月 · 门槛比 12 月合计多一分', period: 'MONTHLY', min: '480000', paid: ['M:2026-01'], notes: { '2025-12-31 期末': noteMin('$4,800.00') } },
+  { name: '周 · 期中报名 + 门槛', period: 'WEEKLY', enroll: ['2025-12-10', DAY / 2], min: '100000', paid: ['W:2025-12-22~2025-12-28', 'W:2026-01-05~2026-01-11'],
+    notes: { '2025-12-14 期末': lateFrom('2025/12/15'), '2025-12-21 期末': noteMin('$1,000.00'), '2025-12-24 期末': null } },
+  { name: '日 · 固定 $5(没亏 / 赢钱那天不发;12/14 只亏 1 分照发)', period: 'DAILY', fixed: '500', paid: ['D:2025-12-03', 'D:2025-12-08', 'D:2025-12-10', 'D:2025-12-14', 'D:2025-12-16', 'D:2025-12-24', 'D:2026-01-06'],
+    notes: { '2025-12-02 期末': null, '2025-12-14 期末': null, '2026-01-20 期末': null } },
+  { name: '周 · 固定 $5', period: 'WEEKLY', fixed: '500', paid: ['W:2025-12-01~2025-12-07', 'W:2025-12-08~2025-12-14', 'W:2025-12-15~2025-12-21', 'W:2025-12-22~2025-12-28', 'W:2026-01-05~2026-01-11'],
+    notes: { '2025-12-29 期末': null, '2026-01-20 期末': null } },
+  { name: '日 · 固定 $5 + 门槛 $400', period: 'DAILY', fixed: '500', min: '40000', paid: ['D:2025-12-08', 'D:2025-12-10', 'D:2025-12-16', 'D:2025-12-24', 'D:2026-01-06'],
+    notes: { '2025-12-02 期末': noteMin('$400.00'), '2025-12-03 期末': noteMin('$400.00'), '2025-12-08 期末': null } },
+];
+
+async function eligibilityParity(tz: number): Promise<{ bad: string[]; paid: number; unpaid: number }> {
+  const { t, u } = await parityTenant(tz, 'elig');
+  const days = daysFrom('2025-12-01', 63); // → 2026-02-01(周日):月结的 1 月在这天期初结
+  assert.ok(midnight(days[days.length - 1], tz) + 2 * DAY < Date.now(), '夹具自检:时间线必须整体早于真实今天');
+  await prisma.gameRound.createMany({ data: D748_LOSSES.map(([d, off, cents], i) => (cents > 0n
+    ? lossRow(t.id, u.id, cents, midnight(d, tz) + off, i)
+    : { ...lossRow(t.id, u.id, 100n, midnight(d, tz) + off, i), payoutAmount: 100n - cents })) });
+  const rules: Array<{ c: (typeof D748_CASES)[number]; id: string; enrolled: boolean }> = [];
+  for (const c of D748_CASES) {
+    const spec = cashbackSpec(c.period, windowFromDays({ startDay: c.start ?? null, endDay: c.end ?? null }, tz), { optIn: c.enroll !== undefined, minBasisCents: c.min, fixedCents: c.fixed });
+    rules.push({ c, id: (await parityRule(t.id, c.name, spec)).id, enrolled: false });
+  }
+  const bad: string[] = [];
+  const seen = new Map<string, { positive: string | null; last: string | null }>();
+  for (const d of days) {
+    const at0 = midnight(d, tz);
+    for (let i = 0; i < 2; i++) await runSweepExecutorForTenant(t.id, new Date(at0), emptySweepExecSummary());
+    for (const [label, at] of [['期初', at0], ['正午', at0 + DAY / 2], ['期末', at0 + DAY - 1]] as const) {
+      // 报名行按时间线到点才写(先写的话,报名前那几天的页面看到的就是未来的事)
+      for (const r of rules) {
+        if (r.enrolled || !r.c.enroll) continue;
+        const enrolledAt = midnight(r.c.enroll[0], tz) + r.c.enroll[1];
+        if (enrolledAt > at) continue;
+        await prisma.promoEnrollment.create({ data: { tenantId: t.id, ruleId: r.id, userId: u.id, enrolledAt: new Date(enrolledAt) } });
+        r.enrolled = true;
+      }
+      const [mine, guest] = await Promise.all([listPlayerPromotions(t.id, u.id, new Date(at)), listPlayerPromotions(t.id, null, new Date(at))]);
+      for (const { c, id, enrolled } of rules) {
+        const card = mine.find((p) => p.id === id);
+        const guestCard = guest.find((p) => p.id === id);
+        const where = `tz=${tz} | ${c.name} | ${d} ${label}`;
+        const k = `${id}|${keyOfDay(c.period, d)}`;
+        const s = seen.get(k) ?? { positive: null, last: null };
+        const est = card?.progress?.estimatedCents ?? null;
+        if (est !== null && BigInt(est) > 0n) s.positive ??= `${label} ${d} 报 ${est}`;
+        s.last = est;
+        seen.set(k, s);
+        const note = card?.stateNote ?? null;
+        if (c.enroll && !enrolled && card && card.state !== 'outside' && (card.state !== 'enrollable' || card.progress != null || note != null)) bad.push(`${where}:还没报名,却是 ${card.state} / 报数=${card.progress != null} / 说明=${note}`);
+        if (card?.state === 'running') {
+          // 门槛那句只跟「有累计、预计 0」一起出现;其余说明一律不带数
+          const isMin = note?.startsWith('本期净亏满') ?? false;
+          if (isMin ? est !== '0' : (card.progress != null) === (note != null)) bad.push(`${where}:预计=${est} 与说明=${note} 对不上`);
+        }
+        // 个人的两句不许漏给没登录的人
+        if (guestCard?.progress != null || /你在本期|净亏满/.test(guestCard?.stateNote ?? '')) bad.push(`${where}:没登录却看到个人状态:${guestCard?.stateNote}`);
+        const key = `${d} ${label}`;
+        if (key in c.notes && (card === undefined || note !== c.notes[key])) bad.push(`${where}:说明应为「${c.notes[key]}」,实得「${card === undefined ? '(没有这张卡)' : note}」`);
+      }
+    }
+  }
+  let paidN = 0; let unpaid = 0;
+  const verdictBad: string[] = [];
+  for (const { c, id } of rules) {
+    const grants = await prisma.rewardGrant.findMany({ where: { tenantId: t.id, ruleId: id }, select: { idempotencyKey: true, amountCents: true } });
+    const paid = new Map(grants.map((g) => [/[DWM]:[0-9~-]+/.exec(g.idempotencyKey)?.[0] ?? g.idempotencyKey, g.amountCents]));
+    if ([...paid.keys()].sort().join() !== [...c.paid].sort().join()) verdictBad.push(`tz=${tz} | ${c.name}:实发的期与人手列的不同:实 ${[...paid.keys()].sort().join()} / 应 ${c.paid.join()}`);
+    const open = keyOfDay(c.period, days[days.length - 1]);
+    for (const key of new Set(days.map((d) => keyOfDay(c.period, d)))) {
+      if (key === open) continue; // 时间线最后一天所在的那一期还没结算
+      const s = seen.get(`${id}|${key}`)!;
+      const amount = paid.get(key);
+      if (amount === undefined) {
+        unpaid += 1;
+        if (s.positive !== null) verdictBad.push(`tz=${tz} | ${c.name} | ${key}:这一期不发,页面却报了预计返现(${s.positive})`);
+      } else {
+        paidN += 1;
+        if (s.last !== amount.toString()) verdictBad.push(`tz=${tz} | ${c.name} | ${key}:期末最后一刻预计 ${s.last} ≠ 实发 ${amount}`);
+      }
+    }
+  }
+  return { bad: [...verdictBad, ...bad], paid: paidN, unpaid };
+}
+
+async function d748Section() {
+  const bad: string[] = [];
+  let paid = 0; let unpaid = 0;
+  for (const tz of [480, 0]) {
+    const r = await eligibilityParity(tz);
+    bad.push(...r.bad); paid += r.paid; unpaid += r.unpaid;
+  }
+  console.log(`    对拍(报名 / 门槛 / 固定金额):会发的期 ${paid} · 不发的期 ${unpaid} · 不一致 ${bad.length}`);
+  for (const b of bad.slice(0, 60)) console.log(`    ✗ ${b}`);
+  assert.equal(bad.length, 0, `报名 / 门槛 / 固定金额对拍不一致 ${bad.length} 处(明细见上)`);
+  assert.equal(paid, 2 * D748_CASES.reduce((n, c) => n + c.paid.length, 0), '会发的期数与人手列的不同');
+  assert.ok(unpaid >= 60, `不发的期太少,对拍没有区分度:${unpaid}`);
+  ok(`D-748 · 对拍:预计金额 > 0 ⇔ 结算会发,期中报名 / 参与门槛 / 固定金额 × +480 / 0 共 ${paid + unpaid} 期 0 不一致(含期初整点报名、恰好等于门槛、固定金额只亏 1 分)`);
 }
 
 async function x21bSection() {
@@ -404,6 +539,7 @@ async function main() {
     ok('已结束不进玩家页:status=ENDED 与 window 过期两个来源都滤');
 
     await x21bSection();
+    await d748Section();
 
     console.log(`\n✅ 玩家侧读侧解析器 E2E 通过(${passed} 组断言)\n`);
   } finally {

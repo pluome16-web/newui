@@ -4,7 +4,7 @@ import type { PromoRule } from '@prisma/client';
 import { prisma } from './prisma';
 import { parseRuleSpec, amountFor, gamesFromConditions, ACCOUNT_TRIGGER_EVENTS, windowEnded, windowNotStarted, type RuleSpec, type TriggerEvent } from './promoRules';
 import { MECHANICS, windowKeyOf } from './promoProgress';
-import { netLossByUser, netDepositByUser } from './cashback';
+import { applyMinBasis, netLossByUser, netDepositByUser } from './cashback';
 import { periodStartUtc, type LimitPeriod } from './promoLimitPeriods';
 import { capPlayerLine, capsFromLimits, type CapBlock } from './promoCapSpec';
 import { venueNameMap } from './venues';
@@ -12,7 +12,7 @@ import { loadCategoryMaps } from './gameCategories';
 import { needsGameScope } from './promoRules';
 import { playerCapBlocks } from './promoCaps';
 import { enrollmentsOf } from './promoOptIn';
-import { requiresOptIn, enrolledNoteText } from './promoOptInSpec';
+import { requiresOptIn, enrolledNoteText, periodCountsForEnrollment } from './promoOptInSpec';
 import { applicationsOf } from './promoApplications';
 import { requiresReview, allowsSelfApply } from './promoApplicationSpec';
 import { isApplicationInFlight, type PromoApplicationStatusKey } from './promoApplicationStates';
@@ -20,7 +20,7 @@ import { tenantTzOffsetMin } from './tenant';
 import { reportTzOf } from './reportTz';
 import { currentPeriodTz } from './cashbackPeriods';
 import { sgDay } from './singaporeTime';
-import { fromMinorUnits, ACCOUNT_CURRENCY } from './money';
+import { formatUsdCents, fromMinorUnits, ACCOUNT_CURRENCY } from './money';
 import { eventTermLines, participationTerms, withdrawalTermsOf, gameLabel, type ScopeNames } from './promoPlayerTerms';
 
 // 玩家侧促销的**单一读侧解析器**(2c C6)。
@@ -192,18 +192,54 @@ function periodLabel(period: string): string {
  *
  * 三句按「玩家接下来该怎么理解」分:还有下一期会发 → 告诉他从哪天起算;一期都轮不到 → 说活动不够长;
  * 活动先截止 → 说活动先截止。日期按新加坡时间显示,与卡片「截止」那句同一个函数(D-673 ⑤)。
+ *
+ * 活动时间没问题时再看报名(D-748):要报名的活动,期中才报名的那一期结算不发(`periodCountsForEnrollment`,
+ * 与结算同一个函数)。**活动时间那三句优先**,其中「从 X 起累计」对期中报名的人也成立:X 是下一期首日,
+ * 而他已经报名(报名时刻 ≤ 此刻 < X)。没报名的传 null,不说这句 —— 那张卡是「参与活动」。
  */
-export function unsettledPeriodNote(spec: RuleSpec, now: Date, tzOffsetMin: number): string | null {
+export function unsettledPeriodNote(spec: RuleSpec, now: Date, tzOffsetMin: number, enrolledAt: Date | null = null): string | null {
   if (spec.trigger.kind !== 'sweep') return null;
   const { period } = spec.trigger;
   const settles = (p: { start: Date; end: Date }) => !(windowNotStarted(spec, p.start) || windowEnded(spec, p.end));
   const current = currentPeriodTz(period, now, tzOffsetMin);
-  if (settles(current)) return null;
-  if (!windowNotStarted(spec, current.start)) return '活动会在本期结束前截止,本期不参与结算。';
   const next = currentPeriodTz(period, current.end, tzOffsetMin);
+  if (settles(current)) {
+    if (!requiresOptIn(spec) || !enrolledAt || periodCountsForEnrollment(enrolledAt, current.start)) return null;
+    return settles(next)
+      ? `你在本期开始后才参与,本期不参与结算;从 ${sgDay(next.start)} 起累计。`
+      : '你在本期开始后才参与,活动截止前没有下一个完整周期,不参与结算。';
+  }
+  if (!windowNotStarted(spec, current.start)) return '活动会在本期结束前截止,本期不参与结算。';
   return settles(next)
     ? `本期在活动开始前就已起算,不参与结算;从 ${sgDay(next.start)} 起累计。`
     : '活动时间不足一个完整结算周期,本期不参与结算。';
+}
+
+/**
+ * 本期净亏还没到参与门槛(`trigger.minBasisCents`)时的那一句;**null = 没设门槛或已达到**(D-748)。
+ * 比较走结算用的 `applyMinBasis`(恰好等于就算达到),不另写一份。
+ */
+export function minBasisNote(spec: RuleSpec, basisCents: bigint): string | null {
+  if (spec.trigger.kind !== 'sweep') return null;
+  const { minBasisCents } = spec.trigger;
+  if (applyMinBasis([{ userId: '', basisCents }], minBasisCents).length > 0) return null;
+  return `本期净亏满 ${formatUsdCents(minBasisCents)} 才参与结算。`;
+}
+
+/**
+ * 本期会照常结算时,「预计返现」报多少(D-748)。金额与 sweep 影子 / 执行**同一个 `amountFor`** ——
+ * 展示、影子、真发三者等价靠共用代码。两种情形结算不发,这里报 0:
+ *   · 没到参与门槛 —— 说一句(`minBasisNote`);
+ *   · 本期基数 <= 0 —— 结算根本不会把他取进人群。按比例的本来就算出 0,**固定金额的公式不看基数**,
+ *     不拦就是「没输钱也预计返 $5」。
+ * ⚠️ 基数那条没有现成函数可复用:结算侧是 `cashback.ts` 两个 provider 里内联的 `.filter(v > 0n)`,
+ *    而 provider 只取**上一期**、全租户。`test/promoUnsettledNote.test.ts` 钉着那两行,口径变了会红。
+ */
+export function sweepEstimate(spec: RuleSpec, basisCents: bigint): { estimatedCents: bigint; note: string | null } {
+  const note = minBasisNote(spec, basisCents);
+  if (note !== null || basisCents <= 0n) return { estimatedCents: 0n, note };
+  const est = amountFor(spec.actions[0].amount, { basisCents, depositIndex: 1 });
+  return { estimatedCents: est > 0n ? est : 0n, note };
 }
 
 /** 阶梯档位 → 玩家可读列表(按门槛升序)。金额转字符串:JSON 里的数字过 2^53 会丢精度,
@@ -419,6 +455,7 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
 
   const t = specTerms(spec);
   let progress: PlayerPromotion['progress'] = null;
+  let belowMinNote: string | null = null;
   if (kind === 'challenge' && spec.progress) {
     // 「已连中 2/3」。**没有进度行时显示 0**,而不是不显示 —— 一张挑战卡片上没有进度,
     // 玩家读不出这是「还没开始」还是「这活动不显示进度」。
@@ -431,11 +468,12 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
     };
   } else if (state === 'running' && cashbackBasis != null && spec.trigger.kind === 'sweep' && unsettledNote === null) {
     // 本期不会结算(`unsettledNote` 非空)就不报数 —— 报了就是「页面说预计发 $100,实发 0」。
-    // **与 sweep 影子/执行同一个公式函数** —— 展示、影子、真发三者等价靠共用代码。
-    const est = amountFor(spec.actions[0].amount, { basisCents: cashbackBasis, depositIndex: 1 });
+    // 会结算的那一期:累计照报,预计金额与门槛那句都由 `sweepEstimate` 给。
+    const est = sweepEstimate(spec, cashbackBasis);
+    belowMinNote = est.note;
     progress = {
       basisCents: cashbackBasis.toString(),
-      estimatedCents: (est > 0n ? est : 0n).toString(),
+      estimatedCents: est.estimatedCents.toString(),
       periodLabel: periodLabel(spec.trigger.period),
     };
   }
@@ -455,8 +493,8 @@ function ruleToPromo(r: PromoRule, spec: RuleSpec, now: Date, userGrantCount: nu
       ? (guest && capBlocked === 'total-users' ? '新参与名额已满,登录后查看已有资格。' : capPlayerLine(capBlocked))
       : state === 'outside'
         ? (notStarted ? '活动还没开始,开始后就能参与。' : '现在不在活动的参与时段内 —— 时段见上方「参与条件」,到点再来。')
-        // 周期返现照常「进行中」,但本期不参与结算:说清为什么、从哪天起算(登录与否都给)。
-        : state === 'running' ? unsettledNote : null,
+        // 周期返现照常「进行中」,但本期不参与结算:说清为什么、从哪天起算(活动时间那三句登录与否都给)。
+        : state === 'running' ? (unsettledNote ?? belowMinNote) : null,
     participation: playerActionOf(spec),
     terms: {
       percent: t.percent,
@@ -644,10 +682,11 @@ export async function listPlayerPromotions(tenantId: string, userId: string | nu
       ? sweepBasisKey(p.spec.spec.trigger.population, p.spec.spec.trigger.period)
       : null;
     const app = applications?.get(p.rule.id) ?? null;
-    return ruleToPromo(p.rule, p.spec.spec, now, countBy.get(p.rule.id) ?? 0, (basisKey ? basis.get(basisKey) ?? null : null), progressBy.get(p.rule.id) ?? null, capBy.get(p.rule.id) ?? null, scopeNames, offsetMin, !userId, enrollments?.enrolledAt(p.rule.id) ?? null,
+    const enrolledAt = enrollments?.enrolledAt(p.rule.id) ?? null;
+    return ruleToPromo(p.rule, p.spec.spec, now, countBy.get(p.rule.id) ?? 0, (basisKey ? basis.get(basisKey) ?? null : null), progressBy.get(p.rule.id) ?? null, capBy.get(p.rule.id) ?? null, scopeNames, offsetMin, !userId, enrolledAt,
       // BigInt 不进接口(JSON 精度)—— 与 terms 里的金额同一条口径。
       app ? { id: app.id, status: app.status, amountCents: app.amountCents.toString() } : null,
-      unsettledPeriodNote(p.spec.spec, now, offsetMin));
+      unsettledPeriodNote(p.spec.spec, now, offsetMin, enrolledAt));
   }));
 }
 

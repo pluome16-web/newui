@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { unsettledPeriodNote } from '../src/lib/promoPlayer';
+import { minBasisNote, sweepEstimate, unsettledPeriodNote } from '../src/lib/promoPlayer';
 import { parseRuleSpec, type RuleSpec } from '../src/lib/promoRules';
 import { windowFromDays } from '../src/lib/promoWindowDays';
 import { PromotionsClient, type PromoView } from '../src/app/(promo)/promotions/PromotionsClient';
@@ -16,11 +16,11 @@ import { PromotionsClient, type PromoView } from '../src/app/(promo)/promotions/
 (globalThis as unknown as { React: typeof React }).React = React;
 
 type Period = 'DAILY' | 'WEEKLY' | 'MONTHLY';
-function specOf(period: Period, startDay: string | null, endDay: string | null, tz: number, population = 'netLoss'): RuleSpec {
+function specOf(period: Period, startDay: string | null, endDay: string | null, tz: number, population = 'netLoss', extra: { optIn?: boolean; minBasisCents?: string; fixedCents?: string } = {}): RuleSpec {
   const r = parseRuleSpec({
-    trigger: { kind: 'sweep', population, period }, window: windowFromDays({ startDay, endDay }, tz), conditions: [],
-    actions: [{ type: 'creditCash', amount: { kind: 'percentOf', of: 'event.usdCents', percent: 10, capCents: '100000' }, params: {} }],
-    limits: {}, budgetRef: { kind: 'rule', mode: 'strict' },
+    trigger: { kind: 'sweep', population, period, ...(extra.minBasisCents ? { minBasisCents: extra.minBasisCents } : {}) }, window: windowFromDays({ startDay, endDay }, tz), conditions: [],
+    actions: [{ type: 'creditCash', amount: extra.fixedCents ? { kind: 'fixed', amountCents: extra.fixedCents } : { kind: 'percentOf', of: 'event.usdCents', percent: 10, capCents: '100000' }, params: {} }],
+    limits: {}, budgetRef: { kind: 'rule', mode: 'strict' }, ...(extra.optIn ? { optIn: {} } : {}),
   });
   assert.ok(r.ok, `夹具 spec 过不了校验:${JSON.stringify(r)}`);
   return r.spec;
@@ -84,6 +84,85 @@ test('判据与定时结算是同一句、同一对函数(不另写日期比较)
   assert.match(readFileSync('src/lib/promoSweepExecutor.ts', 'utf8'), /windowNotStarted\(spec, batch\.start\) \|\| windowEnded\(spec, batch\.end\)/);
 });
 
+// ── D-748:期中报名 / 参与门槛 ────────────────────────────────────────────────
+const late = (d: string) => `你在本期开始后才参与,本期不参与结算;从 ${d} 起累计。`;
+const LATE_LAST = '你在本期开始后才参与,活动截止前没有下一个完整周期,不参与结算。';
+
+test('要报名的周期返现:期中报名说哪一句 / 期初整点报名不说(日周月 × +480 / 0 / −300)', () => {
+  // [周期, 活动首日, 活动末日, 报名时刻(租户墙钟;null = 没报), 此刻, 期望]。2026-08-10 是周一。
+  const rows: Array<[Period, string | null, string | null, string | null, string, string | null]> = [
+    ['WEEKLY', null, null, '2026-08-12T12:00:00.000', '2026-08-13T12:00:00.000', late('2026/08/17')],
+    ['WEEKLY', null, null, '2026-08-10T00:00:00.001', '2026-08-16T23:59:59.999', late('2026/08/17')], // 晚 1 毫秒也算期中
+    ['DAILY', null, null, '2026-08-12T12:00:00.000', '2026-08-12T13:00:00.000', late('2026/08/13')],
+    ['MONTHLY', null, null, '2026-12-10T12:00:00.000', '2026-12-31T23:59:59.999', late('2027/01/01')],
+    // 下一期也轮不到:活动先截止
+    ['WEEKLY', null, '2026-08-20', '2026-08-12T12:00:00.000', '2026-08-13T12:00:00.000', LATE_LAST],
+    ['DAILY', null, '2026-08-12', '2026-08-12T12:00:00.000', '2026-08-12T13:00:00.000', LATE_LAST],
+    // 活动时间那三句优先;其中「从 X 起累计」对期中报名的人同样成立(X = 下一期首日,晚于此刻、更晚于报名)
+    ['WEEKLY', '2026-08-11', null, '2026-08-12T12:00:00.000', '2026-08-13T12:00:00.000', from('2026/08/17')],
+    ['WEEKLY', '2026-08-11', '2026-08-21', '2026-08-12T12:00:00.000', '2026-08-13T12:00:00.000', SHORT],
+    ['WEEKLY', null, '2026-08-15', '2026-08-12T12:00:00.000', '2026-08-13T12:00:00.000', END],
+    // **反方向:报名不晚于本期起点 → 不说(照常报数)**
+    ['WEEKLY', null, null, '2026-08-10T00:00:00.000', '2026-08-10T00:00:00.000', null], // 期初整点
+    ['WEEKLY', null, null, '2026-08-12T12:00:00.000', '2026-08-17T00:00:00.000', null], // 期中报名后的下一期第一刻
+    ['DAILY', null, '2026-08-12', '2026-08-12T00:00:00.000', '2026-08-12T13:00:00.000', null],
+    ['MONTHLY', null, null, '2026-12-01T00:00:00.000', '2026-12-31T23:59:59.999', null],
+    // 没报名:卡片是「参与活动」,不说这句
+    ['WEEKLY', null, null, null, '2026-08-13T12:00:00.000', null],
+  ];
+  for (const tz of [480, 0, -300]) {
+    for (const [period, s, e, enrolled, now, want] of rows) {
+      const spec = specOf(period, s, e, tz, 'netLoss', { optIn: true });
+      assert.equal(unsettledPeriodNote(spec, wallAt(now, tz), tz, enrolled === null ? null : wallAt(enrolled, tz)), want,
+        `tz=${tz} ${period} ${s}~${e} 报名 ${enrolled} 此刻 ${now}`);
+    }
+    // 不要求报名的活动:喂了报名时刻也不受影响
+    assert.equal(unsettledPeriodNote(specOf('WEEKLY', null, null, tz), wallAt('2026-08-13T12:00:00.000', tz), tz, wallAt('2026-08-12T12:00:00.000', tz)), null);
+  }
+});
+
+test('参与门槛:低于门槛说一句,恰好等于 / 高于 / 没设门槛不说', () => {
+  const spec = specOf('WEEKLY', null, null, 480, 'netLoss', { minBasisCents: '100000' });
+  assert.equal(minBasisNote(spec, 0n), '本期净亏满 $1,000.00 才参与结算。');
+  assert.equal(minBasisNote(spec, 99_999n), '本期净亏满 $1,000.00 才参与结算。');
+  assert.equal(minBasisNote(spec, 100_000n), null, '恰好等于门槛:结算会发(>=),不许说不参与');
+  assert.equal(minBasisNote(spec, 100_001n), null);
+  assert.equal(minBasisNote(specOf('WEEKLY', null, null, 480), 0n), null, '没设门槛的活动说了门槛');
+});
+
+test('预计金额:固定金额的活动,本期基数 <= 0 报 0,满 1 分就照常报(结算只取基数 > 0 的人)', () => {
+  const fixed = specOf('WEEKLY', null, null, 480, 'netLoss', { fixedCents: '500' });
+  assert.deepEqual(sweepEstimate(fixed, 0n), { estimatedCents: 0n, note: null }, '没有净亏却报了固定金额');
+  assert.deepEqual(sweepEstimate(fixed, -1n), { estimatedCents: 0n, note: null }, '本期是赢的却报了固定金额');
+  assert.deepEqual(sweepEstimate(fixed, 1n), { estimatedCents: 500n, note: null }, '净亏 1 分:结算会发,必须照常报');
+  // 同时低于门槛:沿用门槛那句
+  const both = specOf('WEEKLY', null, null, 480, 'netLoss', { fixedCents: '500', minBasisCents: '100000' });
+  const note = '本期净亏满 $1,000.00 才参与结算。';
+  assert.deepEqual(sweepEstimate(both, 0n), { estimatedCents: 0n, note });
+  assert.deepEqual(sweepEstimate(both, 99_999n), { estimatedCents: 0n, note });
+  assert.deepEqual(sweepEstimate(both, 100_000n), { estimatedCents: 500n, note: null });
+  // 按比例的照旧
+  assert.deepEqual(sweepEstimate(specOf('WEEKLY', null, null, 480), 100_000n), { estimatedCents: 10_000n, note: null });
+});
+
+test('取人口径没有漂:两个人群 provider 仍是「基数 > 0 才进人群」(玩家页的「基数 <= 0 报 0」跟着它)', () => {
+  const src = readFileSync('src/lib/cashback.ts', 'utf8');
+  for (const name of ['netLossPopulation', 'netDepositPopulation']) {
+    const at = src.indexOf(`export const ${name}:`);
+    assert.ok(at > 0, `${name} 不见了`);
+    assert.match(src.slice(at, src.indexOf('\n};\n', at)), /\.filter\(\(\[, v\]\) => v > 0n\)/, `${name} 的取人条件变了 —— 同批改 promoPlayer.sweepEstimate`);
+  }
+});
+
+test('两处判断都复用结算侧的函数,不另写比较', () => {
+  const src = readFileSync('src/lib/promoPlayer.ts', 'utf8');
+  const body = (name: string) => { const at = src.indexOf(`export function ${name}(`); assert.ok(at > 0, `${name} 不见了`); return src.slice(at, src.indexOf('\n}\n', at)); };
+  assert.match(body('unsettledPeriodNote'), /periodCountsForEnrollment\(enrolledAt, current\.start\)/);
+  assert.doesNotMatch(body('unsettledPeriodNote'), /getTime\(|enrolledAt\s*[<>]/, '在这里直接比了报名时刻');
+  assert.match(body('minBasisNote'), /applyMinBasis\(/);
+  assert.doesNotMatch(body('minBasisNote'), /BigInt\(|basisCents\s*[<>]/, '在这里直接比了门槛');
+});
+
 // ── 渲染 ────────────────────────────────────────────────────────────────────
 const view = (p: Partial<PromoView>): PromoView => ({
   id: 'r1', kind: 'cashback', categoryKeys: [], name: '周返现', description: null, state: 'running', stateNote: null,
@@ -114,4 +193,10 @@ test('渲染反方向:会发的那一期照常显示「本期累计净亏 / 预�
   assert.ok(html.includes('按本期至今估算,以实际结算为准'), '小字没说新口径');
   assert.ok(!html.includes('最近周期'), '小字还在说「最近周期」');
   assert.ok(!html.includes('不参与结算'));
+});
+
+test('渲染:低于门槛的卡片同时有累计、预计 $0.00 和门槛那句', () => {
+  const note = '本期净亏满 $1,000.00 才参与结算。';
+  const html = render({ stateNote: note, progress: { basis: '400.00', estimated: '0.00', periodLabel: '每周结算' } });
+  for (const t of ['本期累计净亏', '$400.00', '预计返现', '$0.00', note]) assert.ok(html.includes(t), `没渲染「${t}」`);
 });

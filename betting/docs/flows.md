@@ -748,7 +748,11 @@ runPromoSweepExecutor  ← 调度器 job `promo-sweep-settle` 每 1h 遍历 ACTI
   (由结算用的 `previousPeriodTz` 推出),聚合与公式仍是 `netLossByUser` + `amountFor`。改前取「最近 7 天」(月结也是)。
 - **这一期不会发就不报数**:`unsettledPeriodNote` 用上面「时间窗」那同一句判本期,命中时 `progress = null`,改在 `stateNote` 说一句
   (从哪天起累计 / 活动不足一个完整周期 / 活动先截止),登录与否都给。客服数据接口随之不带 `progress`。
-- 只看时间窗。人群门槛、`conditions`、风控、报名是否早于本期起点**不在**这个预计里,以实际结算为准。
+- **期中报名的那一期也不报数**(D-748):要报名的活动,报名晚于本期起点时结算不发(`periodCountsForEnrollment`,与结算同一个函数),
+  `stateNote` 说从下一期首日起累计;活动截止前没有下一个完整周期的另说一句。活动时间那三句优先。
+- **没到参与门槛 → 累计照报,预计报 0**(D-748):`minBasisNote` 复用结算的 `applyMinBasis`(基数 >= 门槛才发),`stateNote` 写「本期净亏满 $X 才参与结算。」,达到后不显示。没登录看不到这两句。
+- **本期基数 <= 0 → 预计报 0**(D-748):结算只取基数 > 0 的人(`cashback.ts` 两个 provider),而固定金额的公式不看基数;不另加说明。
+- `conditions` 与风控**不在**这个预计里(风控档不向玩家透露),预算没配 / 用完、人工审核结果也不在,以实际结算为准。
 
 ### 人群二:按周期累计净存款(`netDeposit`,2026-09-20)
 
