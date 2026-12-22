@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PROVIDER_CAPS } from '../src/lib/providerCapabilities';
 import { ALL_NETWORK_SPECS } from '../src/lib/networkSpec';
 import {
@@ -372,10 +373,69 @@ test('⑪ 改了什么:diff 说得出人话', () => {
     blocks: a.graph.blocks.map((x) => (x.type === 'reward.bonus' ? { ...x, values: { ...x.values, wageringMultiplier: 20 } } : x)),
     globals: { ...a.graph.globals, perUserMax: 2 },
   };
-  const d = diffGraphs(a.graph, b);
+  const d = diffGraphs(a.graph, b, 480);
   assert.match(d.join('|'), /锁定奖金/, 'diff 没说改了哪块积木');
   assert.match(d.join('|'), /每人限领/, 'diff 没说改了底栏');
-  assert.equal(diffGraphs(a.graph, a.graph).length, 0, '没改的时候不该产生 diff');
+  assert.equal(diffGraphs(a.graph, a.graph, 480).length, 0, '没改的时候不该产生 diff');
+});
+
+// ── ⑪b 起止日写成租户时区的日期(X22)──────────────────────────────────────────
+// 原来直接打印存库的 ISO 串:「改了「结束时间」:2026-12-31T16:00:00.000Z → …」,+8 租户选的 12-31 读成一串 UTC。
+// 期望值写死成**运营在积木台上选的那天**,不拿 `windowDays` 现算 —— 拿它算就成了自己证明自己。
+const windowGraph = ([startsAt, endsAt]: readonly [string | null, string | null]): RuleGraph => ({ ...emptyGraph(), globals: { ...emptyGlobals(), startsAt, endsAt } });
+
+test('⑪b 改了起止:三种租户偏移都写运营所选的日期,不写原始时刻', () => {
+  // 改前选「12/09 – 12/20」、改后选「12/10 – 12/31」,各偏移下积木台存出来的时刻(结束 = 次日 00:00)。
+  const CASES = [
+    { tz: 480, before: ['2026-12-08T16:00:00.000Z', '2026-12-20T16:00:00.000Z'], after: ['2026-12-09T16:00:00.000Z', '2026-12-31T16:00:00.000Z'] },
+    { tz: 0, before: ['2026-12-09T00:00:00.000Z', '2026-12-21T00:00:00.000Z'], after: ['2026-12-10T00:00:00.000Z', '2027-01-01T00:00:00.000Z'] },
+    { tz: -300, before: ['2026-12-09T05:00:00.000Z', '2026-12-21T05:00:00.000Z'], after: ['2026-12-10T05:00:00.000Z', '2027-01-01T05:00:00.000Z'] },
+  ] as const;
+  for (const c of CASES) {
+    assert.deepEqual(diffGraphs(windowGraph(c.before), windowGraph(c.after), c.tz), [
+      '改了「开始时间」:2026-12-09 → 2026-12-10',
+      '改了「结束时间」:2026-12-20 → 2026-12-31',
+    ], `tz=${c.tz}:起止没写成运营所选的日期`);
+    assert.deepEqual(diffGraphs(windowGraph([null, c.before[1]]), windowGraph([c.after[0], null]), c.tz), [
+      '改了「开始时间」:未设置 → 2026-12-10',
+      '改了「结束时间」:2026-12-20 → 未设置',
+    ], `tz=${c.tz}:一侧未设置时写错`);
+  }
+});
+
+test('⑪b 没改起止:不产生改动记录(含旧存法、坏时刻、未设置)', () => {
+  const WINDOWS = [['2026-12-08T16:00:00.000Z', '2026-12-31T16:00:00.000Z'], ['2026-12-08T16:00:00.000Z', '2026-12-31T15:59:59.999Z'], ['坏时刻', '坏时刻'], [null, null]] as const;
+  for (const w of WINDOWS) for (const tz of [480, 0, -300]) {
+    assert.deepEqual(diffGraphs(windowGraph(w), windowGraph(w), tz), [], `tz=${tz} ${JSON.stringify(w)}:没改起止却写了改动`);
+  }
+});
+
+test('⑪b 时刻变了、日期没变:说明是同一天,不写「12-31 → 12-31」', () => {
+  // 旧草稿存「当天 23:59:59.999」,重选同一天后存「次日 00:00」。是否改了按原始时刻判,所以仍有这一行。
+  const CASES = [
+    { tz: 480, before: '2026-12-31T15:59:59.999Z', after: '2026-12-31T16:00:00.000Z' },
+    { tz: 0, before: '2026-12-31T23:59:59.999Z', after: '2027-01-01T00:00:00.000Z' },
+    { tz: -300, before: '2027-01-01T04:59:59.999Z', after: '2027-01-01T05:00:00.000Z' },
+  ];
+  for (const c of CASES) {
+    assert.deepEqual(diffGraphs(windowGraph([null, c.before]), windowGraph([null, c.after]), c.tz),
+      ['改了「结束时间」:日期没变(仍是 2026-12-31),只是存的具体时刻变了'], `tz=${c.tz}:同一天那一档写错`);
+  }
+});
+
+test('⑪b 时刻解析不出:原样显示,不吞掉也不写成「未设置」', () => {
+  assert.deepEqual(diffGraphs(windowGraph(['坏时刻', '2026-12-31T16:00:00.000Z']), windowGraph(['2026-12-08T16:00:00.000Z', '另一个坏时刻']), 480), [
+    '改了「开始时间」:坏时刻 → 2026-12-09',
+    '改了「结束时间」:2026-12-31 → 另一个坏时刻',
+  ]);
+});
+
+test('⑪b 接线:保存接口把本租户的时区交给 diffGraphs(租户只取会话里的,偏移不写死)', () => {
+  const src = readFileSync('src/app/api/admin/promo-rules/[id]/route.ts', 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+  assert.match(src, /diffGraphs\(a\.graph, b\.graph, tzOffsetMin\)/, 'blockChanges 没把偏移交给 diffGraphs');
+  assert.match(src, /const tenantId = operator\.tenantId!;[\s\S]*tenantById\(tenantId\)[\s\S]*const tzOffsetMin = tenant \? tenantTzOffsetMin\(tenant\) : DEFAULT_TZ_OFFSET_MIN;/,
+    '偏移不是从会话租户取的');
+  assert.match(src, /changes: blockChanges\(before\?\.spec, rule\.spec, tzOffsetMin\)/, '保存时没把本租户偏移传给 blockChanges');
 });
 
 test('⑫ 人话摘要:七行固定,没配的那行要说清是没配', () => {

@@ -184,14 +184,6 @@ export const CARD_EXAMPLES: Readonly<Record<string, unknown>> = {
   },
 };
 
-/**
- * 生成喂给模型的知识卡。**唯一事实源是 DSL 的注册表与字段元数据** ——
- * 新增触发事件 / 条件字段 / 进度机制,这里自动跟上;守卫钉住双向一致。
- *
- * `today` 必须传:模型没有当前日期就只能猜年份,而运营会说「8 月 1 日到 31 日」。
- * 猜错的形态是活动被配到**去年** —— 起止校验照过(去年 8/1 确实早于去年 8/31)、
- * 界面上显示一个"看起来是自己选的"错误年份、全程零报错(v2 的教训,原样继承)。
- */
 /** 范例渲染进知识卡时,有开始时刻的那条换成本租户现算的开始(`cardWindowExample`),与「时间窗」那段同一个值。 */
 export function cardExampleSpec(spec: unknown, ctx: SpecDraftContext): unknown {
   const w = (spec as { window?: { startsAt?: string | null; endsAt?: string | null } }).window;
@@ -200,6 +192,14 @@ export function cardExampleSpec(spec: unknown, ctx: SpecDraftContext): unknown {
   return { ...(spec as object), window: { ...w, startsAt: w.startsAt == null ? null : ex.startsAt, endsAt: w.endsAt == null ? null : ex.endsAt } };
 }
 
+/**
+ * 生成喂给模型的知识卡。**唯一事实源是 DSL 的注册表与字段元数据** ——
+ * 新增触发事件 / 条件字段 / 进度机制,这里自动跟上;守卫钉住双向一致。
+ *
+ * `today` 必须传:模型没有当前日期就只能猜年份,而运营会说「8 月 1 日到 31 日」。
+ * 猜错的形态是活动被配到**去年** —— 起止校验照过(去年 8/1 确实早于去年 8/31)、
+ * 界面上显示一个"看起来是自己选的"错误年份、全程零报错(v2 的教训,原样继承)。
+ */
 export function buildSpecKnowledgeCard(ctx: SpecDraftContext): string {
   const L: string[] = [];
 
