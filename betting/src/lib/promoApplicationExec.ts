@@ -1,7 +1,8 @@
 import 'server-only';
 import { prisma } from './prisma';
 import { tenantById, tenantTzOffsetMin, DEFAULT_TZ_OFFSET_MIN } from './tenant';
-import { parseRuleSpec, budgetRefFor, riskBandBlocks } from './promoRules';
+import { parseRuleSpec, budgetRefFor, riskBandBlocks, windowEnded, windowNotStarted, type RuleSpec } from './promoRules';
+import { periodBoundsOfKey, tenantDayKey } from './cashbackPeriods';
 import { materializedRiskBands } from './riskProfile';
 import { capsFromLimits } from './promoCapSpec';
 import { grantSweepAward } from './promoGrantCore';
@@ -18,6 +19,33 @@ import { PromoApplicationError } from './promoApplicationErrors';
  *
  * 所以判据很简单:**这个文件不许 import `approvals` / `approvalActions`。**
  */
+
+/**
+ * 申请单那一期**在不在活动时间内** —— 不在就返回**给运营看的**原因,在就返回 null。
+ * 「提交审批」(`promoApplications.submitApplicationApproval`)与「审批执行」(下面
+ * `executeApprovedApplication`)共用这一份;报价那一处手里有现成的周期终点,直接调同一对函数。
+ *
+ * 口径(PRD `2026-12-21-promo-application-window.md` §3.1,PO D-724 Q3a = B):按**被申请的那一期**判,
+ * T = 那一期的终点,`windowEnded(spec, T) || windowNotStarted(spec, T)` 即不在 —— 与定时结算
+ * (`promoSweepExecutor` 里 `asOf = batch.end`)逐字同一句;与此刻几点、何时提交、何时批准都无关(Q3c)。
+ * 周期键反解不出起止 → 按「不在」拒(Q5 fail-closed),不放行。
+ *
+ * 文案(PO Q3d = A):结束一侧照 PRD 原句;开始一侧同一句式,说「这一期在活动开始之前」——
+ * 不写「活动尚未开始」,因为执行那一刻活动往往**已经开始了**,只是这一期早于开始时刻。
+ */
+export function applicationWindowRefusal(spec: RuleSpec, periodKey: string, tzOffsetMin: number): string | null {
+  const bounds = periodBoundsOfKey(periodKey, tzOffsetMin);
+  if (!bounds) return `这张申请的周期(${periodKey})无法识别,判断不了是否在活动时间内,不发放`;
+  const period = periodKey.slice(2);
+  const dayOf = (iso: string | null) => (iso ? tenantDayKey(new Date(iso), tzOffsetMin) : '');
+  if (windowEnded(spec, bounds.end)) {
+    return `活动已于 ${dayOf(spec.window.endsAt)} 结束,这一期(${period})不在活动时间内,不发放`;
+  }
+  if (windowNotStarted(spec, bounds.end)) {
+    return `活动于 ${dayOf(spec.window.startsAt)} 开始,这一期(${period})在活动开始之前,不在活动时间内,不发放`;
+  }
+  return null;
+}
 
 /** 审批闸的指纹比对:这张申请对应的活动**此刻**的内容指纹。 */
 export async function applicationRuleFingerprint(tenantId: string, applicationId: string): Promise<string | null> {
@@ -59,6 +87,14 @@ export async function executeApprovedApplication(a: {
   const spec = parsed.spec;
   if (spec.trigger.kind !== 'sweep') throw new PromoApplicationError('活动内容与申请不符,已停止发放');
 
+  // **时间窗闸**(X17b):那一期不在活动时间内就不发 —— 抛出后由审批闸的执行器经
+  // `failApplication` 把原因写回申请单(FAILED),审批单同落 FAILED。与报价 / 提交审批同一份判定。
+  const tenant = await tenantById(a.tenantId);
+  // **兜底只许有一个值**:裸写 0 的话同一个租户在两条路上按两把尺子切日界。时间窗判定与发放用同一个。
+  const offsetMin = tenant ? tenantTzOffsetMin(tenant) : DEFAULT_TZ_OFFSET_MIN;
+  const windowRefusal = applicationWindowRefusal(spec, row.periodKey, offsetMin);
+  if (windowRefusal) throw new PromoApplicationError(windowRefusal);
+
   // **风控硬闸在执行这一刻复查**(与调余额的上限、提现的状态同一条口径:挂起期间会变)。
   const bands = await materializedRiskBands(a.tenantId, [row.userId]);
   const riskBand = bands.get(row.userId) ?? null;
@@ -69,7 +105,6 @@ export async function executeApprovedApplication(a: {
     throw new PromoApplicationError('该玩家的风控档已变为高风险,引擎级硬闸不发放');
   }
 
-  const tenant = await tenantById(a.tenantId);
   const res = await grantSweepAward({
     tenantId: a.tenantId, tenant, rule, spec, action: spec.actions[0],
     userId: row.userId, amountCents: row.amountCents, basisCents: row.basisCents,
@@ -78,8 +113,7 @@ export async function executeApprovedApplication(a: {
     // 只进 sourceMeta 的 `occurredAt`,不参与任何窗口判定。
     occurredAt: row.createdAt,
     riskBand, caps: capsFromLimits(spec.limits),
-    // **兜底只许有一个值**:裸写 0 的话同一个租户在两条路上按两把尺子切日界。
-    offsetMin: tenant ? tenantTzOffsetMin(tenant) : DEFAULT_TZ_OFFSET_MIN,
+    offsetMin,
     budgetRef: budgetRefFor(spec, { id: rule.id }),
   });
   const deduped = res === null || !res.granted;

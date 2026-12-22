@@ -1,0 +1,8 @@
+# X17b 指挥官合入核验(2026-12-21)
+分支 cmdr/X17b 提交 233f82c(基点 04ae917,祖先关系 OK);触碰 17 个文件,0 个 .log / tsconfig。
+合入基点 db7fa75(PR #1 分支头),merge --no-ff;CHANGELOG 冲突保留两边、X17b 条目在最上。
+读 diff:四个入口(报价 / 申请 / 提交审批 / 审批执行)调同一对 windowEnded / windowNotStarted,T = 那一期终点;定时结算改调同一对、行为不变;提交审批与执行的时区都经 tenantTzOffsetMin(reportTzOf 内部同一函数)。
+三绿(合并后,指挥官重跑):typecheck EXIT=0;npm test EXIT=0,# tests 9915(= 9907 + 8)· fail 0 · todo 15,not ok 名单与已知 15 条逐字相同(SAME_15);docs:check EXIT=0(634 lib)。
+指挥官证伪(与执行方 F1–F4 不同处):把 submitApplicationApproval 的拒绝改成不抛 → npm test fail 4,③ 点名 submitApplicationApproval,⑦⑧⑩ 连带;cp -p 新鲜备份恢复、cmp 一致。
+截图:后台提交被拒提示为运营文案;375 玩家页已截止活动不显示。
+执行方未做:HTTP 层 E2E(SKIP_HTTP=1,worktree 禁 build;后台两处拒绝已在实机走真 HTTP)。

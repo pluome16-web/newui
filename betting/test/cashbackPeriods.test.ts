@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { previousPeriodTz, tenantDayKey, tenantMonthKey } from '../src/lib/cashbackPeriods';
+import { previousPeriodTz, periodBoundsOfKey, tenantDayKey, tenantMonthKey } from '../src/lib/cashbackPeriods';
 
 // 亏损返现周期键(#219 + ADR-42 批六)。这里钉的不是"实现长什么样",而是**资金不变量**:
 // 同一笔净亏,无论结算任务在哪天、跑多少次,都只能落进一个已结算窗口。
@@ -229,5 +229,70 @@ test('MONTHLY:相邻月首尾相接,既不重叠也不留空洞(含 2 月与年�
       assert.notEqual(p.key, q.key, `${name}:跨月必须换键(${a} vs ${b})`);
       assert.equal(p.end.getTime(), q.start.getTime(), `${name}:相邻月必须首尾相接(${a} vs ${b})`);
     }
+  }
+});
+
+// ── 反解:周期键 → 起止(2026-12-21,X17b · PRD `2026-12-21-promo-application-window.md` §5)──────────
+// 申请制的「提交审批 / 审批执行」手里只有申请单上的 `periodKey`,要按「那一期的终点」判时间窗(PO Q3a = B),
+// 就得从键反解起止。这里钉它是 `previousPeriodTz` 的逆:`previousPeriodTz → 键 → 反解` 必须逐毫秒得回同一段。
+// 反解错一天的表现是「判错一期」:截止前最后一期被拒、或截止后那一期被放 —— 零报错,钱多发或少发。
+
+/** 三种租户偏移(卡 §2-2:含正、零、负)+ 半小时偏移。 */
+const INV_TZS = [480, 0, -300, 330];
+
+test('反解往返 · DAILY:previousPeriodTz → 键 → periodBoundsOfKey 得回同一段(含跨月、跨年)', () => {
+  // 每个时刻都选在「下一期的第一天」附近,于是被反解的那一期落在月末 / 年末。
+  for (const iso of ['2026-12-21T10:00:00Z', '2027-01-01T05:00:00Z', '2026-03-01T12:00:00Z', '2028-03-01T03:00:00Z']) {
+    for (const off of INV_TZS) {
+      const p = previousPeriodTz('DAILY', at(iso), off);
+      const b = periodBoundsOfKey(p.key, off);
+      assert.deepEqual(b, { start: p.start, end: p.end }, `DAILY 反解不是逆(${iso} · ${off} · ${p.key})`);
+    }
+  }
+});
+
+test('反解往返 · WEEKLY:previousPeriodTz → 键 → periodBoundsOfKey 得回同一段(含跨月、跨年)', () => {
+  // 2026-12-28 ~ 2027-01-03 跨年;2026-11-30 ~ 2026-12-06 跨月。
+  for (const iso of ['2027-01-05T10:00:00Z', '2026-12-08T10:00:00Z', '2026-12-23T00:30:00Z']) {
+    for (const off of INV_TZS) {
+      const p = previousPeriodTz('WEEKLY', at(iso), off);
+      const b = periodBoundsOfKey(p.key, off);
+      assert.deepEqual(b, { start: p.start, end: p.end }, `WEEKLY 反解不是逆(${iso} · ${off} · ${p.key})`);
+    }
+  }
+});
+
+test('反解往返 · MONTHLY:previousPeriodTz → 键 → periodBoundsOfKey 得回同一段(含 2 月、跨年)', () => {
+  for (const iso of ['2027-01-15T10:00:00Z', '2026-03-10T10:00:00Z', '2028-03-10T10:00:00Z', '2026-12-01T02:00:00Z']) {
+    for (const off of INV_TZS) {
+      const p = previousPeriodTz('MONTHLY', at(iso), off);
+      const b = periodBoundsOfKey(p.key, off);
+      assert.deepEqual(b, { start: p.start, end: p.end }, `MONTHLY 反解不是逆(${iso} · ${off} · ${p.key})`);
+    }
+  }
+});
+
+test('反解 · 与 previousPeriodTz 不同源的固定值(防「两边一起错、往返照样相等」)', () => {
+  // 手算:UTC+8 的 2026-12-21(周一)00:00 = 2026-12-20T16:00Z。
+  assert.deepEqual(periodBoundsOfKey('D:2026-12-21', 480),
+    { start: at('2026-12-20T16:00:00.000Z'), end: at('2026-12-21T16:00:00.000Z') });
+  assert.deepEqual(periodBoundsOfKey('W:2026-12-28~2027-01-03', 480),
+    { start: at('2026-12-27T16:00:00.000Z'), end: at('2027-01-03T16:00:00.000Z') });
+  assert.deepEqual(periodBoundsOfKey('W:2026-12-21~2026-12-27', -300),
+    { start: at('2026-12-21T05:00:00.000Z'), end: at('2026-12-28T05:00:00.000Z') });
+  assert.deepEqual(periodBoundsOfKey('M:2027-02', 0),
+    { start: at('2027-02-01T00:00:00.000Z'), end: at('2027-03-01T00:00:00.000Z') });
+  assert.deepEqual(periodBoundsOfKey('M:2028-02', 480),
+    { start: at('2028-01-31T16:00:00.000Z'), end: at('2028-02-29T16:00:00.000Z') });
+});
+
+test('反解 · 认不出的键返回 null(调用方按「不在活动时间内」拒,fail-closed)', () => {
+  for (const bad of [
+    '', 'D:2026-2-1', 'D:2026-02-30', 'D:2026-13-01', 'X:2026-12-21',
+    'W:2026-12-22~2026-12-28', // 不是周一
+    'W:2026-12-21~2026-12-28', // 两端对不上
+    'M:2026-13', 'M:2026-12-01', 'D:2026-12-21:extra',
+  ]) {
+    assert.equal(periodBoundsOfKey(bad, 480), null, `认不出的键「${bad}」被反解成了某一期 —— 应当 null(fail-closed)`);
   }
 });

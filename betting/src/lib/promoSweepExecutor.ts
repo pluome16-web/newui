@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from './prisma';
 import { POPULATION_REGISTRY, applyMinBasis } from './cashback';
-import { parseRuleSpec, budgetRefFor, needsAccountState } from './promoRules';
+import { parseRuleSpec, budgetRefFor, needsAccountState, windowEnded, windowNotStarted } from './promoRules';
 import { readBudgetSnapshots } from './rewardBudget';
 import { RewardBudgetError } from './rewardBudget';
 import { materializedRiskBands } from './riskProfile';
@@ -114,9 +114,8 @@ export async function runSweepExecutorForTenant(tenantId: string, now: Date, sum
     summary.candidates += batch.candidates.length;
 
     const asOf = batch.end;
-    const startsAt = spec.window.startsAt ? new Date(spec.window.startsAt) : null;
-    const endsAt = spec.window.endsAt ? new Date(spec.window.endsAt) : null;
-    if ((startsAt && startsAt > asOf) || (endsAt && endsAt < asOf)) continue;
+    // 时间窗:与申请制四个入口同一对函数(X17b,行为不变 —— 原字面比较 `startsAt > asOf || endsAt < asOf`)。
+    if (windowNotStarted(spec, asOf) || windowEnded(spec, asOf)) continue;
 
     // 预算档 fail-closed(C1):声明自有预算却没配额度 → 整条规则跳过并计数(影子同口径)。
     const budgetRef = budgetRefFor(spec, { id: rule.id });
