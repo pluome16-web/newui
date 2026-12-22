@@ -1,0 +1,8 @@
+import fs from 'node:fs';
+(async()=>{const {prisma}=await import('/home/user/wt/review/betting/src/lib/prisma'); const o=JSON.parse(fs.readFileSync('/home/user/wt/live/seed.json','utf8'));
+const mods:any={}; for(const [n,r] of [['改后 eac9fd3','/home/user/wt/review/betting/'],['改前 99aad0e',process.env.BASE+'/']] as const) mods[n]={sw:await import(r+'src/lib/promoSweepExecutor'),pl:await import(r+'src/lib/promoPlayer')};
+for(const k of Object.keys(o)){const s=o[k];const now=new Date(Date.parse('2026-12-28T01:00:00Z')-s.tz*60_000); // 租户下周一 01:00
+ for(const [n,m] of Object.entries(mods) as any){const l=await m.pl.listPlayerPromotions(s.tenantId,s.userId); const c=l.find((x:any)=>x.id===s.ids.cross);
+  let res=''; await prisma.$transaction(async()=>{}).catch(()=>{}); const before=await prisma.rewardGrant.count({where:{ruleId:s.ids.cross}}); const x=m.sw.emptySweepExecSummary(); await m.sw.runSweepExecutorForTenant(s.tenantId,now,x); const g=await prisma.rewardGrant.findMany({where:{ruleId:s.ids.cross}});
+  console.log(`${n} | tz=${s.tz} | 今天开始的周返现 state=${c?.state} progress=${JSON.stringify(c?.progress)} | 下周一结算后该活动发放 ${g.length-before} 笔 ${g.map(y=>y.amountCents+' '+y.idempotencyKey.split(':').slice(2,4).join(':')).join()}`);}}
+await prisma.$disconnect()})().catch(e=>{console.error(e);process.exit(1)});
