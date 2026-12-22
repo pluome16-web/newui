@@ -3,6 +3,7 @@ import { requiresOptIn, OPT_IN_TERM_TEXT } from './promoOptInSpec';
 import { allowsSelfApply, requiresReview, SELF_APPLY_TERM_TEXT, REVIEW_TERM_TEXT } from './promoApplicationSpec';
 import { scheduleText } from './promoDailyWindow';
 import { describeWithdrawalBlockForPlayer } from './promoWithdrawalSpec';
+import { hasWithheldCondition, toldPlayerConditions } from './promoConditionDisclosure';
 import { ADDRESS_FAMILY_OPTIONS, CONDITION_FIELD_META, CONDITION_OPS, fieldLabelFor, optionLabel } from './specFieldMeta';
 import { CHALLENGE_ALL_GAMES, DEPOSIT_CURRENCY_OPTIONS, DEPOSIT_NETWORK_OPTIONS, GAME_PROVIDER_OPTIONS } from './promoBlocks';
 
@@ -22,9 +23,11 @@ import { CHALLENGE_ALL_GAMES, DEPOSIT_CURRENCY_OPTIONS, DEPOSIT_NETWORK_OPTIONS,
 // 结构守卫据此钉:**白名单里的每个 `event.*` 字段都必须产出一行**,
 // 且行里不许漏出裸字段名。
 //
-// ── `player.*` 刻意不渲染 ──────────────────────────────────────────────────
-// 圈人条件(价值档、流失分、VIP)**不是遗漏,是显式决定**:不能对玩家说
-// 「你是高价值玩家所以看得到这个活动」。返回 0 行,守卫钉住。
+// ── `player.*` 分两类(X23 · D-750)─────────────────────────────────────────
+// 勘误(2026-12-22):原来一律不渲染,于是「只给 VIP 3 以上」的活动卡上一个字不提 VIP,
+// VIP 0 的玩家照着做拿不到钱、也找不到原因。现在玩家自己知道的那几样(VIP、注册天数、余额……)逐条写明;
+// 内部分层与敏感项(价值档、流失分、标签……)仍然一个字不说,只加一句笼统的话。
+// 分类单源 `promoConditionDisclosure`,出句在 `playerTermLines`;`eventTermLines` 仍只管 `event.*`。
 
 export interface EventTermLine {
   /** 来源字段。渲染侧不用,但守卫要靠它证明「每个字段都有落点」。 */
@@ -116,7 +119,7 @@ function genericLine(c: Cond, fmt: MoneyFmt, event?: TriggerLike): string | null
 /**
  * 把活动条件翻成玩家条款。
  *
- * **只翻 `event.*`**(玩家自己能左右的那些);`player.*` 一行都不出,见文件头。
+ * **只翻 `event.*`**;`player.*` 走下面的 `playerTermLines`(分「写明 / 不透露」两类,见文件头)。
  * 认不出来的字段(白名单外)也不出行 —— 那种配置进不了库,出现在这里只可能是脏数据。
  */
 /**
@@ -289,6 +292,78 @@ function rewrite(c: Cond, fmt: MoneyFmt, names?: ScopeNames, event?: TriggerLike
     default:
       return null;
   }
+}
+
+/** 活动带不透露的玩家条件时,给玩家的唯一一句(多少条都只出这一句)。 */
+export const WITHHELD_TERM_TEXT = '本活动只面向部分玩家,是否符合以实际发放为准。';
+
+/** 写明的条件此刻不满足时,卡片上的那一句。 */
+export const CONDITION_UNMET_TEXT = '你目前不符合参与条件,见上方「参与条件」。';
+
+/**
+ * 玩家条件(`player.*`)→ 玩家条款。能写明的各出一句;不透露的**合成笼统的一句**,放最后。
+ * 能写明但取值写坏了(如 VIP 配成字符串,求值恒不满足)也落到笼统那句 —— 不出半截话,也不静默丢。
+ */
+export function playerTermLines(conditions: readonly Cond[], fmt: MoneyFmt): string[] {
+  const told = toldPlayerConditions(conditions).map((c) => toldPlayerLine(c, fmt));
+  const lines = told.filter((t): t is string => t !== null);
+  return hasWithheldCondition(conditions) || lines.length < told.length ? [...lines, WITHHELD_TERM_TEXT] : lines;
+}
+
+/** 「满 N 天、未满 N+1 天」:天数按整天向下取整(`promoPlayerContext`),所以「等于 N 天」是一段时间,不是一个时刻。 */
+const dayRange = (n: number) => (n <= 0 ? '未满 1 天' : `满 ${n} 天、未满 ${n + 1} 天`);
+
+function toldPlayerLine(c: Cond, fmt: MoneyFmt): string | null {
+  // 是非题:「不等于 是」就是「否」。
+  const flag = typeof c.value !== 'boolean' || (c.op !== 'eq' && c.op !== 'ne') ? null : (c.op === 'eq') === c.value;
+  switch (c.field) {
+    case 'player.hasWithdrawnInWindow':
+      return flag === null ? null : flag ? '仅限本结算期内提过款的玩家' : '仅限本结算期内没有提过款的玩家';
+    case 'player.hasOpenWagering':
+      return flag === null ? null : flag ? '仅限有奖金正在打码的玩家' : '仅限没有奖金正在打码的玩家';
+    case 'player.depositedEver':
+      return flag === null ? null : flag ? '仅限成功充值过的玩家' : '仅限从未成功充值过的玩家';
+    default: break;
+  }
+  const nums = c.op === 'in' && Array.isArray(c.value) ? c.value.filter((v): v is number => typeof v === 'number')
+    : c.op !== 'in' && typeof c.value === 'number' ? [c.value] : [];
+  if (nums.length === 0) return null;
+  const n = nums[0];
+  const list = (one: (v: number) => string) => nums.map(one).join('、');
+  switch (c.field) {
+    case 'player.vipLevel':
+      if (c.op === 'gte') return `仅限 VIP ${n} 级及以上`;
+      if (c.op === 'lte') return `仅限 VIP ${n} 级及以下`;
+      if (c.op === 'ne') return `VIP ${n} 级不参与`;
+      return `仅限 VIP ${list((v) => `${v} 级`)}`;
+    case 'player.daysSinceRegister':
+      if (c.op === 'gte') return `仅限注册满 ${n} 天的玩家`;
+      if (c.op === 'lte') return `仅限注册未满 ${n + 1} 天的玩家`;
+      if (c.op === 'ne') return `注册${dayRange(n)}的玩家不参与`;
+      return `仅限注册${nums.map(dayRange).join(',或')}的玩家`;
+    case 'player.checkinStreak':
+      if (c.op === 'gte') return `仅限已连续签到 ${n} 天及以上的玩家`;
+      if (c.op === 'lte') return `仅限连续签到不超过 ${n} 天的玩家`;
+      if (c.op === 'ne') return `连续签到正好 ${n} 天的玩家不参与`;
+      return `仅限连续签到正好 ${list((v) => `${v} 天`)}的玩家`;
+    case 'player.balanceCents':
+      if (c.op === 'gte') return `仅限可用余额不低于 ${fmt(n)} 的玩家`;
+      if (c.op === 'lte') return `仅限可用余额不超过 ${fmt(n)} 的玩家`;
+      if (c.op === 'ne') return `可用余额正好 ${fmt(n)} 的玩家不参与`;
+      return `仅限可用余额正好 ${list((v) => fmt(v))} 的玩家`;
+    // 从没充过值 / 没登录过的人取不到天数 = 判不满足,所以每一句都要带上「充过值」「登录过」这个前提。
+    case 'player.daysSinceLastDeposit': return sinceLine('充值', '充过值', c.op, nums);
+    case 'player.daysSinceLastLogin': return sinceLine('登录', '登录过', c.op, nums);
+    default: return null;
+  }
+}
+
+function sinceLine(act: string, done: string, op: string, nums: readonly number[]): string {
+  const n = nums[0];
+  if (op === 'gte') return n <= 0 ? `仅限${done}的玩家` : `仅限${done}、且距上次${act}已满 ${n} 天的玩家`;
+  if (op === 'lte') return `仅限最近 ${n + 1} 天内${done}的玩家`;
+  if (op === 'ne') return `仅限${done}的玩家,距上次${act}${dayRange(n)}的除外`;
+  return `仅限距上次${act}${nums.map(dayRange).join(',或')}的玩家`;
 }
 
 /**

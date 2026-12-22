@@ -128,9 +128,11 @@ test('没写过改写的运算符也能出话(泛化兜底 —— 新字段不�
   assert.ok(!line.text.includes('event.'));
 });
 
-// ── 圈人条件不渲染:显式决定,不是遗漏 ────────────────────────────────────
+// ── `eventTermLines` 只管 event.* ──────────────────────────────────────────
+// 勘误(X23 · D-750):原标题「player.* 一句都不出」。玩家条件现在由 `playerTermLines` 分两类出句
+// (test/promoPlayerConditions.test.ts);这里仍钉「不经这个函数出」—— 泛化兜底会把价值档原样写给玩家。
 
-test('player.* 一句都不出 —— 不能对玩家说「你是高价值玩家所以看得到」', () => {
+test('eventTermLines 不出 player.* —— 泛化兜底会写成「价值档等于 S」', () => {
   const playerFields = CONDITION_FIELDS.filter((f) => f.startsWith('player.'));
   assert.ok(playerFields.length >= 5, `前置:只有 ${playerFields.length} 个圈人字段`);
   for (const f of playerFields) {
@@ -146,6 +148,7 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 test('读侧解析器真的调了它,并把结果带进 terms', () => {
   const src = read('src/lib/promoPlayer.ts');
   assert.match(src, /eventTermLines\(spec\.conditions/, 'promoPlayer 没调条款渲染 —— 纯函数写对了也没人用');
+  assert.match(src, /playerTermLines\(spec\.conditions/, '玩家条件没接进卡片(X23)');
   assert.match(src, /eventTerms:/, '结果没进 terms');
 });
 
