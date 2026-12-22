@@ -1,0 +1,53 @@
+// 独立探针:每个租户逐日(租户墙钟 01:00)跑两遍定时结算,从 2027-01-20 跑到 2027-05-05;每天期初那一毫秒与期末最后一毫秒各亏 5000。
+// 期望期数由人手列(下表),不经被测函数推导;存值也手算(UTC 字面),不经 windowFromDays。
+const R='/home/user/wt/review/betting/';
+import type * as P from '/home/user/wt/review/betting/src/lib/prisma';
+async function main(){
+const { prisma }=await import(R+'src/lib/prisma') as typeof P;
+const { contentHashOf, parseRuleSpec }=await import(R+'src/lib/promoRules');
+const { runSweepExecutorForTenant, emptySweepExecSummary }=await import(R+'src/lib/promoSweepExecutor');
+const { selfApplyQuote }=await import(R+'src/lib/promoApplications');
+const { applicationWindowRefusal }=await import(R+'src/lib/promoApplicationExec');
+const { purgeTenants, countTenantRows }=await import(R+'scripts/e2eCleanup');
+const { assertTestDb }=await import(R+'scripts/assertTestDb'); assertTestDb();
+const D=86_400_000; const mid=(day:string,tz:number)=>Date.parse(day+'T00:00:00.000Z')-tz*60_000;
+const range=(a:string,n:number)=>Array.from({length:n},(_,i)=>new Date(Date.parse(a+'T00:00:00Z')+i*D).toISOString().slice(0,10));
+const cases=[
+ {n:'日 3/10–3/31',p:'DAILY',s:'2027-03-10',e:'2027-03-31',keys:range('2027-03-10',22).map(d=>'D:'+d),days:22},
+ {n:'日 只一天 3/15',p:'DAILY',s:'2027-03-15',e:'2027-03-15',keys:['D:2027-03-15'],days:1},
+ {n:'周 周三3/10–周三3/31',p:'WEEKLY',s:'2027-03-10',e:'2027-03-31',keys:['W:2027-03-15~2027-03-21','W:2027-03-22~2027-03-28'],days:14},
+ {n:'周 周一3/08–周日3/28',p:'WEEKLY',s:'2027-03-08',e:'2027-03-28',keys:['W:2027-03-08~2027-03-14','W:2027-03-15~2027-03-21','W:2027-03-22~2027-03-28'],days:21},
+ {n:'月 2/01–2/28',p:'MONTHLY',s:'2027-02-01',e:'2027-02-28',keys:['M:2027-02'],days:28},
+ {n:'月 3/01–3/31',p:'MONTHLY',s:'2027-03-01',e:'2027-03-31',keys:['M:2027-03'],days:31},
+ {n:'月 3/10–4/30',p:'MONTHLY',s:'2027-03-10',e:'2027-04-30',keys:['M:2027-04'],days:30},
+] as const;
+const ids:string[]=[]; const bad:string[]=[]; const lines:string[]=[]; let quotes=0;
+async function one(tz:number){
+ const t=await prisma.tenant.create({data:{slug:`rvx21-${tz}-${Date.now()}`,name:'RV',config:{timezone:tz}}}); ids.push(t.id);
+ const u=await prisma.user.create({data:{tenantId:t.id,username:`rv${t.id.slice(-8)}`,passwordHash:'x'.repeat(60)}});
+ const all=range('2027-01-20',106); let nonce=0;
+ await prisma.gameRound.createMany({data:all.flatMap(d=>[0,D-1].map(o=>({tenantId:t.id,userId:u.id,game:'dice',currency:'USD',betAmount:5000n,payoutAmount:0n,serverSeed:'s',serverSeedHash:'h',clientSeed:'c',nonce:++nonce,result:{},createdAt:new Date(mid(d,tz)+o)})))});
+ const rules:any[]=[];
+ for(const c of cases){const spec:any={trigger:{kind:'sweep',population:'netLoss',period:c.p},window:{startsAt:new Date(mid(c.s,tz)).toISOString(),endsAt:new Date(mid(c.e,tz)+D).toISOString()},conditions:[],actions:[{type:'creditCash',amount:{kind:'percentOf',of:'event.usdCents',percent:10,capCents:'1000000'},params:{}}],limits:{},budgetRef:{kind:'rule',mode:'strict'}};
+  const r=await prisma.promoRule.create({data:{tenantId:t.id,spec,triggerKind:'SWEEP',version:1,contentHash:contentHashOf(spec),source:'MIGRATION',status:'ACTIVE',priority:100,minEventVersion:1,displayName:c.n,visible:true}});
+  await prisma.rewardBudget.create({data:{tenantId:t.id,scopeKey:`promo:${r.id}`,currency:'USD',budgetCents:null,grantedCents:0n}}); rules.push({c,r,spec:(parseRuleSpec(spec) as any).spec});}
+ const sw=emptySweepExecSummary(); const qMis:string[]=[];
+ for(const d of all.slice(1)){const now=new Date(mid(d,tz)+3_600_000);
+  await runSweepExecutorForTenant(t.id,now,sw); await runSweepExecutorForTenant(t.id,now,sw);
+  for(const {c,r,spec} of rules){const q=await selfApplyQuote({tenantId:t.id,userId:u.id,rule:{id:r.id},spec,now});quotes++;
+   const want=(c.keys as readonly string[]).includes(q.periodKey); const op=applicationWindowRefusal(spec,q.periodKey,tz)===null;
+   const okMsg=want?q.blockReason===null:(now.getTime()>=mid(c.s,tz)?/已结束|这一期在活动开始之前/.test(q.blockReason??''):q.blockReason==='活动尚未开始,不能申请');
+   if((q.blockReason===null)!==want||op!==want||!okMsg) qMis.push(`${c.n} ${q.periodKey} want=${want} quote=${q.blockReason} op=${op}`);}}
+ let sum=0n;
+ for(const {c,r} of rules){const g=await prisma.rewardGrant.findMany({where:{tenantId:t.id,ruleId:r.id},select:{idempotencyKey:true,amountCents:true}});
+  const paid=g.reduce((a,x)=>a+x.amountCents,0n); sum+=paid; const got=g.map(x=>/[DWM]:[0-9~-]+/.exec(x.idempotencyKey)?.[0]).sort().join(); const want=[...c.keys].sort().join();
+  const good=got===want&&paid===BigInt(c.days*1000); lines.push(`tz=${tz} | ${c.n} | 应 ${c.keys.length} 期 ${c.days*1000} | 实 ${g.length} 期 ${paid} | ${good?'一致':'不一致 '+got}`); if(!good) bad.push(lines.at(-1)!);}
+ const bal=(await prisma.account.findMany({where:{tenantId:t.id,userId:u.id}})).reduce((a,x)=>a+x.balance,0n);
+ const post=(await prisma.posting.aggregate({where:{journalEntry:{tenantId:t.id}},_sum:{amount:true}}))._sum.amount??0n;
+ lines.push(`tz=${tz} | 玩家余额 ${bal} = 发放合计 ${sum} | 分录和 ${post} | granted=${sw.granted} deduped=${sw.deduped} outsideWindow=${sw.outsideWindow} failed=${sw.failed} tenantErrors=${sw.tenantErrors} | 申请对拍不一致 ${qMis.length}`);
+ if(bal!==sum||post!==0n||sw.failed||sw.granted!==cases.reduce((a,c)=>a+c.keys.length,0)) bad.push(lines.at(-1)!); bad.push(...qMis.slice(0,5));
+}
+try{await Promise.all([480,-300,330,-720].map(one));}finally{await purgeTenants(ids);const left=(await countTenantRows(ids)).filter((r:any)=>r.count>0);lines.push(`清理回查 残留表 ${left.length} 租户 ${await prisma.tenant.count({where:{id:{in:ids}}})}`);}
+console.log(lines.sort().join('\n')); console.log('申请报价次数',quotes,'不一致',bad.length,bad.join('\n')); await prisma.$disconnect(); process.exit(bad.length?1:0);
+}
+main().catch(e=>{console.error(e);process.exit(2)});
