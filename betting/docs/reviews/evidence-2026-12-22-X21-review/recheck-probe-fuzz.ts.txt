@@ -1,0 +1,36 @@
+// 复验探针 A:随机活动 × 逐日生命周期。判据:期末最后一毫秒页面预计 >0 ⇔ 下一期第一刻结算发了;且金额相等。
+// 与开发方对拍的不同:①发出去的返现改到模拟时刻入账(会回扣下一期净亏,形成链式依赖)②按比例/阶梯/固定/小封顶 ③极端时区 ④活动参数随机
+const R=process.env.ROOT!+'/';
+async function main(){
+const {prisma}=await import(R+'src/lib/prisma'); const {contentHashOf,parseRuleSpec}=await import(R+'src/lib/promoRules');
+const {runSweepExecutorForTenant,emptySweepExecSummary}=await import(R+'src/lib/promoSweepExecutor'); const {listPlayerPromotions}=await import(R+'src/lib/promoPlayer');
+const {purgeTenants,countTenantRows}=await import(R+'scripts/e2eCleanup'); const {assertTestDb}=await import(R+'scripts/assertTestDb'); assertTestDb();
+const D=86_400_000; let seed=Number(process.env.SEED??20261222); const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}; const ri=(a:number,b:number)=>a+Math.floor(rnd()*(b-a+1)); const pick=<T,>(a:readonly T[])=>a[ri(0,a.length-1)];
+const day0=Date.parse('2025-09-01T00:00:00Z'); const N=100; const iso=(i:number)=>new Date(day0+i*D).toISOString().slice(0,10); const ids:string[]=[]; const out:string[]=[]; let badN=0;
+// 期键与期初:手写日历算术,不经 cashbackPeriods
+const per=(p:string,i:number)=>{const t=new Date(day0+i*D); if(p==='DAILY')return{k:'D:'+iso(i),last:true}; if(p==='MONTHLY'){return{k:'M:'+iso(i).slice(0,7),last:iso(i+1).slice(0,7)!==iso(i).slice(0,7)}} const mon=i-((t.getUTCDay()+6)%7);return{k:`W:${iso(mon)}~${iso(mon+6)}`,last:i===mon+6}};
+const plan=[480,330,-720,840].map(tz=>({tz,rules:Array.from({length:30},(_,n)=>{const p=pick(['DAILY','WEEKLY','WEEKLY','MONTHLY','MONTHLY']);const s=rnd()<.25?null:ri(0,60);const e=rnd()<.3?null:(s??0)+ri(0,55);
+ const f=pick([{kind:'percentOf',of:'event.usdCents',percent:ri(1,30),capCents:'99999999'},{kind:'percentOf',of:'event.usdCents',percent:ri(5,50),capCents:String(ri(1,3000))},{kind:'fixed',amountCents:String(ri(1,900))},{kind:'tiered',of:'event.usdCents',tiers:[{minCents:ri(1,20000),bonusCents:ri(1,500)},{minCents:ri(30000,90000),bonusCents:ri(501,3000)}]}]);
+ return{n,p,s,e,f,min:rnd()<.3?String(ri(1,60000)):undefined,opt:rnd()<.35?ri(0,N*24-1)*3_600_000:rnd()<.1?ri(0,N-1)*D:null}}),loss:Array.from({length:N},()=>[0,ri(1,D-3),D-2].map(o=>[o,rnd()<.35?0:ri(-9000,14000)] as const))}));
+async function one({tz,rules,loss}:(typeof plan)[number]){
+ const t=await prisma.tenant.create({data:{slug:`rvfz${tz}-${Date.now()}`,name:'F',config:{timezone:tz}}}); ids.push(t.id); const u=await prisma.user.create({data:{tenantId:t.id,username:'fz'+t.id.slice(-8),passwordHash:'x'.repeat(60)}});
+ const mid=(i:number)=>day0+i*D-tz*60_000; let nonce=0;
+ await prisma.gameRound.createMany({data:loss.flatMap((l,i)=>l.filter(x=>x[1]!==0).map(([o,v])=>({tenantId:t.id,userId:u.id,game:'dice',currency:'USD',betAmount:BigInt(Math.max(v,0)),payoutAmount:BigInt(Math.max(-v,0)),serverSeed:'s',serverSeedHash:'h',clientSeed:'c',nonce:++nonce,result:{},createdAt:new Date(mid(i)+o)})))});
+ const rs:any[]=[]; for(const c of rules){const spec:any={trigger:{kind:'sweep',population:'netLoss',period:c.p,...(c.min?{minBasisCents:c.min}:{})},window:{startsAt:c.s===null?null:new Date(mid(c.s)).toISOString(),endsAt:c.e===null?null:new Date(mid(c.e+1)).toISOString()},conditions:[],actions:[{type:'creditCash',amount:c.f,params:{}}],limits:{},budgetRef:{kind:'rule',mode:'strict'},...(c.opt!==null?{optIn:{}}:{})};
+  const q=parseRuleSpec(spec); if(!q.ok) throw new Error(JSON.stringify(q)); const r=await prisma.promoRule.create({data:{tenantId:t.id,spec,triggerKind:'SWEEP',version:1,contentHash:contentHashOf(spec),source:'MIGRATION',status:'ACTIVE',priority:100,minEventVersion:1,displayName:'r'+c.n,visible:true}});
+  await prisma.rewardBudget.create({data:{tenantId:t.id,scopeKey:`promo:${r.id}`,currency:'USD',budgetCents:null,grantedCents:0n}}); rs.push({c,id:r.id,en:false});}
+ let paidN=0,unpaid=0,phantom=0,amt=0,missed=0,dates=0,dateOff=0,chain=0n; const sum=emptySweepExecSummary();
+ for(let i=0;i<N-1;i++){const last=mid(i)+D-1;
+  for(const x of rs) if(!x.en&&x.c.opt!==null&&mid(0)+x.c.opt<=last){x.en=true;await prisma.promoEnrollment.create({data:{tenantId:t.id,ruleId:x.id,userId:u.id,enrolledAt:new Date(mid(0)+x.c.opt)}});}
+  const cards=new Map<string,any>((await listPlayerPromotions(t.id,u.id,new Date(last))).map((c:any)=>[c.id,c]));
+  const now=new Date(mid(i+1)); await runSweepExecutorForTenant(t.id,now,sum);
+  const g=await prisma.rewardGrant.findMany({where:{tenantId:t.id,createdAt:{gt:new Date('2026-06-01')}},select:{id:true,ruleId:true,amountCents:true,idempotencyKey:true}});
+  await prisma.rewardGrant.updateMany({where:{id:{in:g.map((y:any)=>y.id)}},data:{createdAt:now}}); await prisma.bonusGrant.updateMany({where:{tenantId:t.id,createdAt:{gt:new Date('2026-06-01')}},data:{createdAt:now}}); chain+=g.reduce((a:bigint,y:any)=>a+y.amountCents,0n);
+  for(const {c,id} of rs){const card=cards.get(id); const m=/从 (\S+) 起累计/.exec(card?.stateNote??''); if(m){dates++; let j=i+1; while(!per(c.p,j-1).last) j++; if(m[1]!==iso(j).replaceAll('-','/')) dateOff++;}
+   const q=per(c.p,i); if(!q.last) continue; const hit=g.find((y:any)=>y.ruleId===id&&y.idempotencyKey.includes(q.k)); const est=BigInt(card?.progress?.estimatedCents??0);
+   if(hit) paidN++; else unpaid++; const w=`tz=${tz} r${c.n} ${JSON.stringify(c)} ${q.k} 预计=${card?.progress?.estimatedCents??'无'} 说明=${card?.stateNote} 状态=${card?.state} 实发=${hit?.amountCents??'无'}`;
+   if(est>0n&&!hit){phantom++;out.push('报了不发 '+w)} else if(hit&&est===0n){missed++;out.push('发了没报 '+w)} else if(hit&&est!==hit.amountCents){amt++;out.push('金额不等 '+w)}}}
+ badN+=phantom+missed+amt; console.log(`tz=${tz} | 活动 30 | 期 ${paidN+unpaid}(会发 ${paidN} · 不发 ${unpaid})| 报了不发 ${phantom} · 发了没报 ${missed} · 金额不等 ${amt} | 链式回扣总额 ${chain} | failed ${sum.failed} | 「从 X 起」${dates} 次,与租户当地首日不同 ${dateOff}`);}
+try{await Promise.all(plan.map(one))}finally{await purgeTenants(ids);console.log('残留表',(await countTenantRows(ids)).filter((r:any)=>r.count>0).length,'租户',await prisma.tenant.count({where:{id:{in:ids}}}))}
+console.log(out.slice(0,8).join('\n')); await prisma.$disconnect(); console.log('不一致合计',badN); process.exit(badN?1:0)}
+main().catch(e=>{console.error(e);process.exit(2)});

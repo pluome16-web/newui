@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { previousPeriodTz, periodBoundsOfKey, tenantDayKey, tenantMonthKey } from '../src/lib/cashbackPeriods';
+import { previousPeriodTz, currentPeriodTz, periodBoundsOfKey, tenantDayKey, tenantMonthKey } from '../src/lib/cashbackPeriods';
 
 // 亏损返现周期键(#219 + ADR-42 批六)。这里钉的不是"实现长什么样",而是**资金不变量**:
 // 同一笔净亏,无论结算任务在哪天、跑多少次,都只能落进一个已结算窗口。
@@ -294,5 +294,57 @@ test('反解 · 认不出的键返回 null(调用方按「不在活动时间内�
     'M:2026-13', 'M:2026-12-01', 'D:2026-12-21:extra',
   ]) {
     assert.equal(periodBoundsOfKey(bad, 480), null, `认不出的键「${bad}」被反解成了某一期 —— 应当 null(fail-closed)`);
+  }
+});
+
+// ── ⑥ 本期起止 `currentPeriodTz`(X21b):玩家页「本期累计 / 预计返现」的窗口 ─────────────────────
+
+test('本期 · 手算固定值:日 / 周 / 月 × +480 / 0 / −300(周一 00:00 整、周日 23:59、月末、跨年)', () => {
+  // [周期, 偏移, 此刻(UTC), 本期起(UTC), 本期止(UTC,排他), 键] —— 全部手算,不经被测函数。
+  // 2026-08-10 是周一;2025-12-29 是周一。
+  const rows: Array<[string, number, string, string, string, string]> = [
+    // 周一 00:00:00.000 整 = 新一周的第一刻
+    ['WEEKLY', 480, '2026-08-09T16:00:00.000Z', '2026-08-09T16:00:00.000Z', '2026-08-16T16:00:00.000Z', 'W:2026-08-10~2026-08-16'],
+    ['WEEKLY', 0, '2026-08-10T00:00:00.000Z', '2026-08-10T00:00:00.000Z', '2026-08-17T00:00:00.000Z', 'W:2026-08-10~2026-08-16'],
+    ['WEEKLY', -300, '2026-08-10T05:00:00.000Z', '2026-08-10T05:00:00.000Z', '2026-08-17T05:00:00.000Z', 'W:2026-08-10~2026-08-16'],
+    // 周日 23:59:59.999 = 本周的最后一刻(还不是下一周)
+    ['WEEKLY', 480, '2026-08-16T15:59:59.999Z', '2026-08-09T16:00:00.000Z', '2026-08-16T16:00:00.000Z', 'W:2026-08-10~2026-08-16'],
+    ['WEEKLY', 0, '2026-08-16T23:59:59.999Z', '2026-08-10T00:00:00.000Z', '2026-08-17T00:00:00.000Z', 'W:2026-08-10~2026-08-16'],
+    ['WEEKLY', -300, '2026-08-17T04:59:59.999Z', '2026-08-10T05:00:00.000Z', '2026-08-17T05:00:00.000Z', 'W:2026-08-10~2026-08-16'],
+    // 跨年的那一周
+    ['WEEKLY', 480, '2026-01-01T00:00:00.000Z', '2025-12-28T16:00:00.000Z', '2026-01-04T16:00:00.000Z', 'W:2025-12-29~2026-01-04'],
+    // 日:同一时刻在三个时区分属两天
+    ['DAILY', 480, '2025-12-31T17:00:00.000Z', '2025-12-31T16:00:00.000Z', '2026-01-01T16:00:00.000Z', 'D:2026-01-01'],
+    ['DAILY', 0, '2025-12-31T17:00:00.000Z', '2025-12-31T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 'D:2025-12-31'],
+    ['DAILY', -300, '2026-01-01T04:59:59.999Z', '2025-12-31T05:00:00.000Z', '2026-01-01T05:00:00.000Z', 'D:2025-12-31'],
+    // 月:月末最后一刻、2 月(28 天)、12 月跨年
+    ['MONTHLY', 480, '2026-01-31T15:59:59.999Z', '2025-12-31T16:00:00.000Z', '2026-01-31T16:00:00.000Z', 'M:2026-01'],
+    ['MONTHLY', 0, '2026-02-28T23:59:59.999Z', '2026-02-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z', 'M:2026-02'],
+    ['MONTHLY', -300, '2026-01-01T04:59:59.999Z', '2025-12-01T05:00:00.000Z', '2026-01-01T05:00:00.000Z', 'M:2025-12'],
+    ['MONTHLY', 480, '2025-12-31T16:00:00.000Z', '2025-12-31T16:00:00.000Z', '2026-01-31T16:00:00.000Z', 'M:2026-01'],
+  ];
+  for (const [period, off, now, start, end, key] of rows) {
+    const p = currentPeriodTz(period, at(now), off);
+    assert.deepEqual([p.start.toISOString(), p.end.toISOString(), p.key], [start, end, key], `${period} off=${off} now=${now}`);
+  }
+});
+
+test('本期 · 与 previousPeriodTz 互证:到了下一期再取「上一期」,逐字相等(含期初 / 期末那一毫秒,扫 420 天)', () => {
+  for (const period of ['DAILY', 'WEEKLY', 'MONTHLY']) {
+    for (const off of [480, 0, -300]) {
+      for (let i = 0; i < 420; i++) {
+        const now = new Date(Date.parse('2025-11-20T03:17:00.000Z') + i * 86_400_000);
+        const cur = currentPeriodTz(period, now, off);
+        assert.ok(cur.start <= now && now < cur.end, `${period} off=${off} ${now.toISOString()} 不在它自己的本期里`);
+        // 下一期的第一刻、与最后一刻,取到的「上一期」都必须是刚才那个「本期」
+        const next = currentPeriodTz(period, cur.end, off);
+        for (const later of [cur.end, new Date(next.end.getTime() - 1)]) {
+          assert.deepEqual(previousPeriodTz(period, later, off), cur, `${period} off=${off} ${now.toISOString()}:本期与将来结算的那一期不是同一段`);
+        }
+        // 本期内任何时刻(首 / 末毫秒)算出来都是同一期
+        assert.deepEqual(currentPeriodTz(period, cur.start, off), cur);
+        assert.deepEqual(currentPeriodTz(period, new Date(cur.end.getTime() - 1), off), cur);
+      }
+    }
   }
 });

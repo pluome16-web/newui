@@ -152,7 +152,8 @@ test('**每个判定落点各自钉一条** —— 不许合并成「至少有�
     // **这里改钉「不自己算窗口」** —— 它一旦自己算,就又有了第二把钟。
     ['src/lib/promoDryRun.ts', /const \{ start, end \} = batch;/, 'AI 建活动的试算窗口(取自人群 provider,不自己算)'],
     ['src/lib/risk.ts', /tzDayStartUtc\(new Date\(\), await reportTzOf\(args\.tenantId\)\)/, '充值高频风控的「一天」'],
-    ['src/lib/promoPlayer.ts', /tzDayStartUtc\(now, tzOffsetMin\)/, '玩家页「本期亏损」的估算窗口'],
+    // X21b:窗口不再自己算,改由周期口径单源给(`currentPeriodTz`,由 `previousPeriodTz` 推出)。
+    ['src/lib/promoPlayer.ts', /const \{ start \} = currentPeriodTz\(period, now, tz\)/, '玩家页「本期累计」的窗口'],
     // 批三
     ['src/lib/checkinDays.ts', /return tenantDayKey\(at, tzOffsetMin\)/, '签到日键'],
     ['src/lib/checkinDays.ts', /tzDayStartUtc\(now, tzOffsetMin\)\.getTime\(\) - 86_400_000/, '签到的「昨天」(连续签到判定)'],

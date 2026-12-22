@@ -1,0 +1,5 @@
+# X22 指挥官合入核验(2026-12-22)
+分支 cmdr/X22 提交 5bc0552 + 6154532(基点 a42b5f5),并入 main f497d69 后重跑;只有 docs/CHANGELOG.md 冲突,两条都保留。
+合并树:typecheck EXIT=0;npm test EXIT=0,9960(= main 9955 + 本单 5)/ fail 0 / todo 15,not ok 与已知 15 条同一集合;docs:check EXIT=0。
+指挥官证伪(并入 main 前):改后那半边租户偏移写死 0 → promoBlocks ⑪b 红 3 条;恢复后 cmp=0。
+看过截图:审计日志 1440、/v2/me 375。没有由指挥官重跑:实机页面。
