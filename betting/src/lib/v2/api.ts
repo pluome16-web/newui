@@ -150,3 +150,13 @@ export function v2WalletHistory<T>(p: { type: string; limit: number; offset: num
 export function v2AccountStats<T>(period: string) {
   return call<T>('GET', `/api/account/stats?period=${encodeURIComponent(period)}`, undefined, (d) => Array.isArray((d as { series?: unknown } | null)?.series));
 }
+
+/** `GET /api/account/bets`:一页 20 条;`cursor` 用上一页给的 `next`,第一页传 null。 */
+export function v2AccountBets<T>(p: { type: string; status: string; days: string; cursor: string | null }) {
+  const sp = new URLSearchParams({ type: p.type, status: p.status, days: p.days });
+  if (p.cursor) sp.set('cursor', p.cursor);
+  return call<T>('GET', `/api/account/bets?${sp.toString()}`, undefined, (d) => {
+    const x = d as { items?: unknown; next?: unknown } | null;
+    return Array.isArray(x?.items) && (x?.next === null || typeof x?.next === 'string');
+  });
+}
