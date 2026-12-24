@@ -18,7 +18,7 @@ import { providerRoundKey } from './providerCapabilities';
 
 /**
  * 注单合并查询 —— **AI 客服(`supportDataApi`)与玩家页 `/v2/bets`(`playerBets`)共用的唯一一份读函数**
- * (2026-12-24,战役 v2-features T02;D-768)。从 `supportDataApi.ts` 原样搬来,口径函数在纯层 `supportDataShape.ts`。
+ * (2026-12-24,战役 v2-features T02;D-766)。从 `supportDataApi.ts` 原样搬来,口径函数在纯层 `supportDataShape.ts`。
  *
  * 为什么只能有一份:两边各写一遍的话,玩家在页面上看到「已结算 · 赢 $12」,转头问 AI 得到另一个数,而两处代码单看都对。
  * 折叠、状态词、派彩置 0、翻页(含三方翻到扫描上限那一档)都在这里,**改这里 = 同时改两边**。
@@ -239,7 +239,7 @@ async function betOfProviderAnchor(tenantId: string, userId: string, anchorKey: 
 }
 
 /**
- * 小游戏(幸运转盘 / 猜单双)的局。**只有玩家页要**(D-768:AI 客服那边不加),所以由调用方的 `sources` 决定查不查。
+ * 小游戏(幸运转盘 / 猜单双)的局。**只有玩家页要**(D-766:AI 客服那边不加),所以由调用方的 `sources` 决定查不查。
  * 开局即结算,没有待结算 / 作废;状态词与自研同一个函数出。
  */
 async function queryMiniGameRounds(
