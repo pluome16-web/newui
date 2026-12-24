@@ -145,7 +145,8 @@ test('接线:四处 logo 位都用 V2Logo;品牌由布局按 Host 取(tenantBran
   assert.match(code('src/components/v2/pages/home/HomeMobile.tsx'), /<div className="f9">\s*\{[^}]*\}\s*<V2Logo className="f10" \/>/);
   const layout = code('src/app/v2/layout.tsx');
   assert.match(layout, /const tenant = await resolveTenant\(\);\s+const \{ wide, mark \} = tenantLogoUrls\(tenant\);\s+return \{ name: tenantBrandName\(tenant\), wide, mark \};/, '品牌不是按 Host 租户取');
-  assert.match(layout, /return <V2Shell member=\{member\} brand=\{brand\}>\{children\}<\/V2Shell>;/);
+  // 勘误(T01 · D-765):V2Shell 多了停用横幅的 `suspended`,外面多包一层 SiteTimeProvider;品牌照旧由布局传,只放宽后面的写法。
+  assert.match(layout, /<V2Shell member=\{member\} brand=\{brand\}[^>]*>\{children\}<\/V2Shell>/);
   const shell = code('src/components/v2/shell/V2Shell.tsx');
   assert.match(shell, /aria-label=\{brand\.name\}/, '#app 的无障碍名称不是本租户品牌名');
   assert.match(shell, /<V2BrandProvider brand=\{brand\}>\s*<V2SurfacesProvider/, '外壳没挂品牌 Provider');

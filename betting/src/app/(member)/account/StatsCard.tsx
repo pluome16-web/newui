@@ -1,65 +1,17 @@
 'use client';
 import { type PointerEvent, useCallback, useEffect, useId, useState } from 'react';
 import { formatUsd } from '@/lib/money';
+import {
+  STATS_TABS as TABS, recentStatPoints, signedUsd, statIndexAt, statsChartGeometry,
+  type AccountStats as Stats, type StatsTabKey as Period,
+} from '@/lib/accountStatsView';
 import { NfggStateCard } from '@/components/aurora/NfggStateCard';
-
-const TABS = [
-  { key: '7d', label: '近 7 天' },
-  { key: '30d', label: '近 30 天' },
-  { key: 'all', label: '累计' },
-] as const;
-
-type Period = (typeof TABS)[number]['key'];
-
-interface StatPoint {
-  key: string;
-  label: string;
-  bet: string;
-  net: string;
-  netPositive: boolean;
-}
-
-interface Stats {
-  period: Period;
-  granularity: 'day' | 'month';
-  bet: string;
-  net: string;
-  netPositive: boolean;
-  deposit: string;
-  series: StatPoint[];
-}
-
-function isZero(value: string): boolean {
-  return /^-?0(?:\.0+)?$/.test(value);
-}
-
-function signedUsd(value: string): string {
-  const negative = value.startsWith('-');
-  const prefix = isZero(value) ? '' : negative ? '−' : '+';
-  return `${prefix}${formatUsd(negative ? value.slice(1) : value)}`;
-}
 
 function StatsDetails({ data }: { data: Stats }) {
   const id = useId().replace(/:/g, '');
   const [active, setActive] = useState<number | null>(null);
   const points = data.series;
-  const n = Math.max(points.length, 1);
-  const width = 320;
-  const lineHeight = 96;
-  const barHeight = 62;
-  const zero = barHeight / 2;
-  const step = width / n;
-  const barWidth = Math.max(3, step - (n > 14 ? 1.5 : 4));
-  const betValues = points.map((point) => Math.max(0, Number(point.bet) || 0));
-  const netValues = points.map((point) => Number(point.net) || 0);
-  const maxBet = Math.max(...betValues, 1) * 1.08;
-  const maxNet = Math.max(...netValues.map(Math.abs), 1) * 1.15;
-  const xAt = (index: number) => step * index + step / 2;
-  const betY = (value: number) => lineHeight - (value / maxBet) * (lineHeight - 8);
-  const linePoints = points.map((_, i) => `${xAt(i).toFixed(1)},${betY(betValues[i]).toFixed(1)}`).join(' ');
-  const areaPath = points.length
-    ? `M${xAt(0).toFixed(1)},${lineHeight} L${linePoints.split(' ').join(' L')} L${xAt(points.length - 1).toFixed(1)},${lineHeight} Z`
-    : '';
+  const { width, lineHeight, barHeight, zero, xAt, betY, linePoints, areaPath, bars } = statsChartGeometry(points);
   const last = points.at(-1);
   const picked = active === null ? null : points[active];
   const pickedX = active === null ? 0 : xAt(active);
@@ -67,8 +19,7 @@ function StatsDetails({ data }: { data: Stats }) {
   const pick = (event: PointerEvent<SVGSVGElement>) => {
     if (!points.length) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const index = Math.max(0, Math.min(points.length - 1, Math.floor(((event.clientX - rect.left) / rect.width) * points.length)));
-    setActive(index);
+    setActive(statIndexAt((event.clientX - rect.left) / rect.width, points.length));
   };
 
   return (
@@ -99,12 +50,12 @@ function StatsDetails({ data }: { data: Stats }) {
             {areaPath && <path d={areaPath} fill={`url(#${id}-bet-area)`} />}
             {linePoints && <polyline points={linePoints} className="account-chart-line" />}
             {last && (
-              <circle cx={xAt(points.length - 1)} cy={betY(betValues.at(-1) ?? 0)} r="3.4" className="account-chart-last" />
+              <circle cx={xAt(points.length - 1)} cy={betY(points.length - 1)} r="3.4" className="account-chart-last" />
             )}
             {picked && (
               <g>
                 <line x1={pickedX} x2={pickedX} y1="0" y2={lineHeight} className="account-chart-cross" />
-                <circle cx={pickedX} cy={betY(betValues[active!] ?? 0)} r="4" className="account-chart-picked" />
+                <circle cx={pickedX} cy={betY(active!)} r="4" className="account-chart-picked" />
               </g>
             )}
           </svg>
@@ -130,21 +81,17 @@ function StatsDetails({ data }: { data: Stats }) {
                 <rect width="1.5" height="5" fill="var(--au-glass-solid)" fillOpacity=".58" />
               </pattern>
             </defs>
-            {points.map((point, index) => {
-              const value = netValues[index];
-              const height = Math.max(1.5, (Math.abs(value) / maxNet) * (zero - 6));
-              return (
-                <rect
-                  key={point.key}
-                  x={xAt(index) - barWidth / 2}
-                  y={value >= 0 ? zero - height : zero}
-                  width={barWidth}
-                  height={height}
-                  rx="1.5"
-                  fill={value >= 0 ? 'var(--au-up)' : `url(#${id}-loss-hatch)`}
-                />
-              );
-            })}
+            {bars.map((bar) => (
+              <rect
+                key={bar.key}
+                x={bar.x}
+                y={bar.y}
+                width={bar.width}
+                height={bar.height}
+                rx="1.5"
+                fill={bar.positive ? 'var(--au-up)' : `url(#${id}-loss-hatch)`}
+              />
+            ))}
             <line x1="0" y1={zero} x2={width} y2={zero} className="account-chart-zero" />
             {picked && <line x1={pickedX} x2={pickedX} y1="0" y2={barHeight} className="account-chart-cross account-chart-cross-muted" />}
           </svg>
@@ -178,7 +125,7 @@ function StatsDetails({ data }: { data: Stats }) {
             <th>净输赢</th>
           </tr></thead>
           <tbody>
-            {points.slice(-6).reverse().map((point) => (
+            {recentStatPoints(points).map((point) => (
               <tr key={point.key}>
                 <td>{point.label}</td>
                 <td>{formatUsd(point.bet)}</td>

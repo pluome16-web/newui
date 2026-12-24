@@ -1,0 +1,20 @@
+/* 资金明细的列表行(T01)。`--u` 与颜色变量来自 common/subpage.css。 */
+.w2 .v2s-records{list-style:none;margin:0;padding:0}
+.w2 .v2s-record{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(4*var(--u)) calc(12*var(--u));padding:calc(12*var(--u)) 0;border-bottom:calc(1*var(--u)) solid #eef3f5}
+.w2 .v2s-record:first-child{padding-top:0}
+.w2 .v2s-record-main,.w2 .v2s-record-side{display:grid;gap:calc(3*var(--u));align-content:start;font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-record-side{justify-items:end;text-align:right}
+.w2 .v2s-record b{font-size:calc(15*var(--u));font-weight:600;color:#333}
+.w2 .v2s-record strong{font-size:calc(16*var(--u));font-weight:600;font-variant-numeric:tabular-nums;color:#333}
+.w2 .v2s-record strong[data-dir=in]{color:var(--v2s-in)}
+.w2 .v2s-record i{font-style:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.w2 .v2s-record em{font-style:normal;font-size:calc(13*var(--u));padding:0 calc(8*var(--u));border-radius:calc(10*var(--u));background:#e9f8f7;color:var(--v2s-in)}
+.w2 .v2s-record em[data-tone=wait],.w2 .v2s-record em[data-tone=run]{background:#fff4e0;color:#8a5a00}
+.w2 .v2s-record em[data-tone=bad]{background:#eef1f2;color:#5b686b}
+.w2 .v2s-mini{font-size:calc(13*var(--u));line-height:calc(28*var(--u));padding:0 calc(6*var(--u));color:var(--v2s-in)}
+.w2 .v2s-record-ref{grid-column:1/-1;margin:0;font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-record-note,.w2 .v2s-record-detail{grid-column:1/-1;margin:0;font-size:calc(13*var(--u));padding:calc(8*var(--u)) calc(10*var(--u));border-radius:calc(9*var(--u));background:#f4f8fb;overflow-wrap:anywhere}
+.w2 .v2s-record-detail div{display:flex;gap:calc(10*var(--u))}
+.w2 .v2s-record-detail dt{flex:none;color:var(--v2s-sub)}
+.w2 .v2s-record-detail dd{margin:0}
+.w2 .v2s-record-detail a{color:var(--v2s-in);text-decoration:underline}

@@ -132,3 +132,21 @@ export type V2BrowseRaw = { items?: unknown[]; total?: number; nextOffset?: numb
 export function v2GamesBrowse(p: V2BrowseQuery) {
   return call<V2BrowseRaw>('GET', v2BrowseUrl(p), undefined, (d) => Boolean(d) && typeof d === 'object');
 }
+
+// ── 第二批(战役 2026-12-24-v2-features)──────────────────────────────────────
+// 条目 / 数据的类型由页面给(`T`),这里不引 `src/lib` 下的类型 —— 本文件的守卫不许它依赖 `./v2` 之外的 lib。
+
+/** `GET /api/wallet/history`:`type` 空串 = 全部。 */
+export function v2WalletHistory<T>(p: { type: string; limit: number; offset: number }) {
+  const sp = new URLSearchParams({ limit: String(p.limit), offset: String(p.offset) });
+  if (p.type) sp.set('type', p.type);
+  return call<{ items: T[]; total: number }>('GET', `/api/wallet/history?${sp.toString()}`, undefined, (d) => {
+    const x = d as { items?: unknown; total?: unknown } | null;
+    return Array.isArray(x?.items) && typeof x?.total === 'number';
+  });
+}
+
+/** `GET /api/account/stats`:近 7 天 / 近 30 天 / 累计。 */
+export function v2AccountStats<T>(period: string) {
+  return call<T>('GET', `/api/account/stats?period=${encodeURIComponent(period)}`, undefined, (d) => Array.isArray((d as { series?: unknown } | null)?.series));
+}
