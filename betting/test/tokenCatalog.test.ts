@@ -493,15 +493,17 @@ test('#3 充值页那句"唯一的防线"用的是入账口径,不是推荐口�
   const api = strip(readFileSync('src/app/api/wallet/deposit/route.ts', 'utf8'));
   assert.match(api, /creditedTokens: c\.tokens\.map\(\(t\) => t\.symbol\)/,
     '接口没有单独下发"我们实际认哪几个币" —— 前端只能拿推荐清单去写那句话');
+  // 【锚点更新 v2-features T07】那句话抽进 `depositView.tsx`、形状在 `depositFlow.ts`。话本身渲染出来验:`test/depositWarning.test.ts`。
+  const warn = regionFrom(strip(readFileSync('src/components/wallet/depositView.tsx', 'utf8')), 'export function wrongTransferText', '\n}', '转错币警告');
+  assert.match(warn, /只认 \{phraseOf\(a\.creditedTokens/, '警告文案还在用推荐清单');
+  assert.match(warn, /a\.creditedTokens\.filter\(Boolean\)\.length > 1/, '「这几种以外 / 别的币」的单复数判断还在用推荐清单');
+  assert.ok(!/a\.tokens/.test(warn), '警告文案里又混进了推荐清单');
+  // 旧站手机那句短的、电脑端那一段是自己的说法,币种同样只许取入账清单
   const form = strip(readFileSync('src/components/wallet/DepositForm.tsx', 'utf8'));
-  assert.match(form, /只认 \{phraseOf\(cryptoAddr\.creditedTokens/, '警告文案还在用推荐清单');
-  assert.match(form, /cryptoAddr\.creditedTokens\.filter\(Boolean\)\.length > 1/,
-    '「这几种以外 / 别的币」的单复数判断还在用推荐清单');
+  assert.match(form, /只转 \{cryptoAddr\.label\} 上的 \{phraseOf\(cryptoAddr\.creditedTokens/, '手机那句短警告还在用推荐清单');
+  assert.match(form, /只认 \{phraseOf\(addr\.creditedTokens/, '电脑端那段警告还在用推荐清单');
   // **必填,不许有兜底** —— 兜底回推荐清单的话,接口漏了这个字段时页面会静默说回谎话
-  assert.match(form, /creditedTokens: string\[\] \}/, 'creditedTokens 又变成可选的了');
-  // 反面:那一段里不许再出现推荐清单
-  const warn = regionFrom(form, '这个地址只认', '转之前请把交易所里的', '转错币警告');
-  assert.ok(!/cryptoAddr\.tokens/.test(warn), '警告文案里又混进了推荐清单');
+  assert.match(strip(readFileSync('src/components/wallet/depositFlow.ts', 'utf8')), /creditedTokens: string\[\] \}/, 'creditedTokens 又变成可选的了');
 });
 
 test('#9 单币种的链也要说清"平台把它关了"', () => {

@@ -13,12 +13,13 @@ import { HomeWide } from '../src/components/v2/pages/home/HomeWide';
 import V2AuthView from '../src/components/v2/pages/auth/V2AuthView';
 import { isAdminSurface } from '../src/lib/adminSides';
 import { playerSiteMeta } from '../src/lib/siteMeta';
+import { v2ActionTarget } from '../src/lib/v2/actions';
 import { repoFiles } from './scanFiles';
 import { regionFrom } from './sliceAt';
 
 // X9 · /v2 玩家端收口前七处(PO 实机清单 HS4 裁定 B 项,D-706;走查原表 verify/T09/walkthrough.md 的 #7 #11 #20 #22 #27 #32 #33)。
-// 每条至少一条会红的断言,报错文案以「#编号」开头。X9 新加的两个纯函数(`v2GuestDepositHref` / `v2MaskMoney`)用**动态导入**取:
-// 修前它们不存在时,只让用到它们的那几条各自红(点名编号),不把整份文件一起炸掉。
+// 每条至少一条会红的断言,报错文案以「#编号」开头。X9 新加的纯函数(`v2MaskMoney`)用**动态导入**取:
+// 修前它不存在时,只让用到它的那几条各自红(点名编号),不把整份文件一起炸掉。
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -96,25 +97,15 @@ test('#11 数同类:/v2 源码里不再有「近期获胜」(注释豁免)', () 
   assert.deepEqual(hits, [], `#11 这些 /v2 文件还写着「近期获胜」:${hits.join(' ')}`);
 });
 
-// ── #20 访客点「充值」与「我的」同口径:直接去登录,登录后回原处 ───────────────
+// ── #20 访客点「充值」与「我的」同口径:直接去登录 ───────────────────────────
+// 勘误(v2-features T07):原判定「登录后回点的那一页」是充值页没做时的权宜(外壳先截走);充值页做好后登录完直接到充值页,
+// 外壳那一步 `v2GuestDepositHref` 随之删掉,与别的入口同走 `lib/v2/entries.ts`(`test/v2Entries.test.ts` 点名)。
 
-test('#20 访客点充值(底栏 deposit / 钱包 wallet-deposit)→ /v2/login?next=<点的那一页>;已登录 / 别的动作不管', async () => {
-  const href = await shellFn('#20', 'v2GuestDepositHref');
-  assert.equal(href('deposit', false, '/v2/offers'), '/v2/login?next=%2Fv2%2Foffers', '#20 访客在优惠页点充值没去登录(或登录后回不到优惠页)');
-  assert.equal(href('deposit', false, '/v2/games/slots?x=1'), '/v2/login?next=%2Fv2%2Fgames%2Fslots%3Fx%3D1', '#20 回跳地址丢了查询串');
-  assert.equal(href('wallet-deposit', false, '/v2/me'), '/v2/login?next=%2Fv2%2Fme', '#20 钱包「充值」访客口径与底栏不同');
-  assert.equal(href('deposit', false, '//evil.example'), '/v2/login?next=%2Fv2', '#20 回跳地址没过 safeV2Next');
-  assert.equal(href('deposit', true, '/v2/offers'), null, '#20 已登录点充值也被送去登录了(应照旧弹「暂未开放」)');
-  for (const a of ['account', 'offers', 'info/提款', 'share']) assert.equal(href(a, false, '/v2'), null, `#20 「${a}」被当成充值了`);
-});
-
-test('#20 接线:外壳分派第一步就判访客充值、router.push 去登录(排在「暂未开放」弹层之前,否则还是弹「请先登录」)', () => {
-  const src = code(read('src/components/v2/common/V2Surfaces.tsx'));
-  const d = regionFrom(src, 'const dispatch = useCallback', '}, [member', '#20 外壳分派');
-  const guest = d.indexOf('v2GuestDepositHref(action, member !== null, `${window.location.pathname}${window.location.search}`)');
-  assert.ok(guest >= 0, '#20 外壳分派里没按「当前页地址」判访客充值');
-  assert.ok(guest < d.indexOf('v2ActionTarget('), '#20 访客充值的判断排在公共分派(「请先登录」弹层)之后');
-  assert.match(d, /if \(guestDeposit\) \{ router\.push\(guestDeposit\); return; \}/, '#20 访客充值算出了登录地址却没跳');
+test('#20 访客点充值:去登录而不是弹层,外壳没有第二套口径', () => {
+  for (const a of ['deposit', 'wallet-deposit']) {
+    assert.deepEqual(v2ActionTarget(a, false), { kind: 'href', href: '/v2/login?next=%2Fv2%2Fdeposit' }, `#20 访客点 ${a}`);
+  }
+  assert.doesNotMatch(code(read('src/components/v2/common/V2Surfaces.tsx')), /GuestDeposit/, '#20 外壳又自己截了一道充值');
 });
 
 // ── #22 直开 /v2/login(手机):遮罩 ────────────────────────────────────────

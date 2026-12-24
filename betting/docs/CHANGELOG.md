@@ -27,6 +27,14 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
+## 2026-12-24 · 新版玩家前端 /v2:充值(C 档 · T3 · v2-features T07)
+
+- **影响**:只影响开了 `playerUiV2` 的租户。充值按钮(底栏、右上角、首页、「我的」)不再弹「暂未开放」,进 `/v2/deposit`(需登录;访客登录后直接到这一页)。链上网络与法币通道排成一排,地址、最低额、确认数、可收币种、合约与旧页相同;法币下单与每一种订单状态、「已转账但没到账?」都有。「充值记录」进资金明细的充值分类。
+- **付完款跳回哪**:在新版下的单回 `/v2/deposit`,其余回 `/wallet/deposit`。请求只带来源标记,服务端在这两个固定地址里选(`depositReturnPath`);重试沿用建单时的来源。限额、牌价、入账、回调、扫链都没动。
+- **旧站的行为变化(两处,页面与游戏内弹窗)**:① 同一刻连点「下一步」「重新获取支付信息」「已转账但没到账」只发一次请求;② 连着点两条链时,先点的那条晚回来不再盖掉后点的地址。其余 HTML 改前改后逐字节相同。
+- **新版与旧站不同**:进页面就替玩家选好第一个方式(两种宽度都选)· 有没付完的订单先显示它,通道关掉了也看得到 · 断网统一说「网络异常,请稍后再试」· 会话没了回登录页。不出现写死的牌价、「1 倍流水」、「接入中」占位。
+- **文件**:`src/components/wallet/{depositFlow,submitForm,useDeposit}.ts` · `depositView.tsx`(新)· `DepositForm.tsx` · `addressBookFlow.ts` · `src/lib/deposits.ts` · `src/app/api/wallet/deposit/route.ts` · `src/app/v2/deposit/`(新)· `src/components/v2/pages/deposit/`(新)· `src/app/v2/funds/page.tsx` · `FundsPage.tsx`(认 `?type=deposit`)· `src/lib/v2/{entries,actions,api}.ts` · `src/components/v2/common/{shellActions.ts,V2Surfaces.tsx}` · `src/lib/trackPaths.ts` · `test/depositFlow.test.ts`(新)。
+
 ## 2026-12-24 · 新版玩家前端 /v2:钱包管理(收款地址)(C 档 · T3 · v2-features T06)
 
 - **影响**:只影响开了 `playerUiV2` 的租户。「钱包管理」不再弹「暂未开放」,进 `/v2/addresses`(需登录):看、复制、添加、删除提现用的收款地址。接口、规则(白名单、冷静期、支付密码、锁定)、提示语与旧站相同,新旧两边是同一批地址。

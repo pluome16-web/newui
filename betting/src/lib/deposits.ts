@@ -37,6 +37,7 @@ import { mismatchColumns, raiseFiatMismatch } from './fiatMismatch';
 import { sgpayRuntime, contractFeeSnapshotField, type SgpayRuntime } from './fiatPay';
 import { sgpayCreateDeposit, sgpayQueryDeposit, SgpayHttpError } from './sgpay';
 import { absoluteUrl } from './mailer';
+import { playerUiV2Enabled } from './playerUiV2Config';
 import { clearFundsHoldOnCredit, enterNegativeBalanceHold } from './fundsHold';
 import { fireAlert } from './opsAlert';
 import { normalizeTxHash, txHashVariants } from './manualDepositSpec';
@@ -344,11 +345,19 @@ export async function createDepositOrder(args: {
 // ---- SGPay: create / retry (PRD §3.2) -----------------------------------
 // 与 mock 法币建单(上面 createDepositOrder)是两个入口:mock 那条一行不动。
 
+/**
+ * 付完款跳回哪一页:**只有这两档**(v2-features T07,同 `passwordReset.ts` 的 `resetPagePath`)。`from` 来自请求体,
+ * 谁都能填 —— 只用来在两档之间选,**绝不拼进地址**。恰为 `'v2'` **且**本租户开着新版才回新版,其余一律旧站。
+ */
+export function depositReturnPath(from: unknown, tenantConfig: unknown): '/v2/deposit' | '/wallet/deposit' {
+  return from === 'v2' && playerUiV2Enabled(tenantConfig) ? '/v2/deposit' : '/wallet/deposit';
+}
+
 // ⚠️ metadata 的四处回写一律走 `patchDepositMetadata`(锁内读改写,FP-06)——
 // **不许**在 HTTP 之前读一次、返回后整包盖回去:往返期间(下单 10s / 查询 5s)回调
 // 若先到账,它写进去的 `sgpayCredit` 会被整包抹掉,而状态/余额/账本全对、零报错。
 /** 把一张 CREATED 的 sgpay 单提交到 SGPay(建单与玩家重试共用;order_no = 订单 id,重试不换号)。 */
-async function submitSgpayOrder(order: DepositOrder, rt: SgpayRuntime, args: { ip: string; host: string }): Promise<{ order: DepositOrder; payForm: SgpayPayForm | null }> {
+async function submitSgpayOrder(order: DepositOrder, rt: SgpayRuntime, args: { ip: string; host: string; tenantConfig: unknown }): Promise<{ order: DepositOrder; payForm: SgpayPayForm | null }> {
   const meta = (order.metadata as Record<string, unknown> | null) ?? {};
   const gateway = String(meta.gateway ?? '');
   // 建单行已提交,这里的 HTTP 调用**不在任何数据库事务内**(PRD §3.2·5 红线:
@@ -358,7 +367,7 @@ async function submitSgpayOrder(order: DepositOrder, rt: SgpayRuntime, args: { i
     res = await sgpayCreateDeposit(rt, {
       orderNo: order.id, amountCny: order.requestedAmount, gateway, ip: args.ip,
       notifyUrl: absoluteUrl(args.host, '/api/integrations/payments/sgpay'),
-      returnUrl: absoluteUrl(args.host, '/wallet/deposit'), // Q6:支付完跳回订单视图
+      returnUrl: absoluteUrl(args.host, depositReturnPath(meta.returnFrom, args.tenantConfig)), // Q6:支付完跳回订单视图
     });
   } catch (e) {
     if (e instanceof SgpayHttpError) {
@@ -422,6 +431,8 @@ async function submitSgpayOrder(order: DepositOrder, rt: SgpayRuntime, args: { i
 
 export async function createSgpayOrder(args: {
   tenantId: string; userId: string; gateway: string; amountCny: string; ip: string | null; host: string;
+  /** 在哪一版页面下的单(请求体原样,不可信;只经 `depositReturnPath` 判)。 */
+  from?: unknown;
 }): Promise<{ order: DepositOrder; payForm: SgpayPayForm | null }> {
   await assertTenantOperationalFresh(args.tenantId);
   const tenant = await tenantById(args.tenantId);
@@ -480,10 +491,14 @@ export async function createSgpayOrder(args: {
       expiresAt: new Date(Date.now() + SGPAY_ORDER_TTL_MS),
       // `contractFee`(T10d,D21):下单那一刻这条子通道的合同费率快照(与 `lockedRate` 同一思路)——
       // 复核只读它,不读当前配置,改费率后复核老单不会按新价误报。没配 = 不写(复核判「核不了」)。
-      metadata: { gateway: args.gateway, lockedRate: rt.rateCny, lockedUsdCents: lockedUsdCents.toString(), ...contractFeeSnapshotField(rt, args.gateway) },
+      // `returnFrom`:新版下的单才写,重试沿用它(不看重试时的请求)。
+      metadata: {
+        gateway: args.gateway, lockedRate: rt.rateCny, lockedUsdCents: lockedUsdCents.toString(), ...contractFeeSnapshotField(rt, args.gateway),
+        ...(depositReturnPath(args.from, tenant.config) === '/v2/deposit' ? { returnFrom: 'v2' } : {}),
+      },
     },
   });
-  return submitSgpayOrder(order, rt, { ip: args.ip, host: args.host });
+  return submitSgpayOrder(order, rt, { ip: args.ip, host: args.host, tenantConfig: tenant.config });
 }
 
 /** 玩家对「支付信息获取失败」态的重试:同 order_no 重新下单,绝不换号(10105 是 SGPay 侧幂等锚)。 */
@@ -500,7 +515,7 @@ export async function retrySgpayOrder(args: {
   if (!tenant) throw new DepositError('租户不存在');
   const rt = sgpayRuntime(tenant);
   if (!rt) throw new DepositError('法币充值未开通');
-  return submitSgpayOrder(order, rt, { ip: args.ip, host: args.host });
+  return submitSgpayOrder(order, rt, { ip: args.ip, host: args.host, tenantConfig: tenant.config });
 }
 
 async function loadOrder(orderId: string, tenantId?: string): Promise<DepositOrder> {

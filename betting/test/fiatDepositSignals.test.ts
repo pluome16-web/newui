@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import React, { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { SgpayOrder } from '../src/components/wallet/depositFlow';
+import { mismatchText, orderText, orderHead, orderPhase } from '../src/components/wallet/depositView';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const ROOT = join(__dirname, '..');
@@ -118,9 +122,19 @@ test('FP-02/FP-03 告警真的到得了人:走 sendToTenantOperators(后台消�
   assert.match(mm, /reconStatus: 'MISMATCH'/, '唯一出口里没有金额不符的写入值');
 });
 
+(globalThis as { React?: typeof React }).React = React; // 源码里的 JSX 在单测里按经典写法编译
+const text = (node: React.ReactNode) => renderToStaticMarkup(createElement(Fragment, null, node)).replace(/<[^>]+>/g, '');
+const sgOrder = (over: Partial<SgpayOrder> = {}): SgpayOrder => ({
+  orderId: 'ord12345678', status: 'CREATED', requestedCurrency: 'CNY', requestedAmount: '720.00', lockedRate: '7.20', expiresAt: null, payForm: null, pendingForm: true, retryable: false, ...over,
+});
+
 test('FP-02 玩家侧:入账被拒的单不许再说「到账后会自动入账」', () => {
-  const form = code('src/components/wallet/DepositForm.tsx');
-  const blocked = regionFrom(form, 'if (order.creditBlocked && !credited) {', 'if (credited) {', 'FP-02 需人工处理分支');
+  // 【锚点更新 v2-features T07】状态与话抽成共用件,直接跑:没到账的任何状态、带不带支付信息,都先说「转人工」。
+  for (const status of ['CREATED', 'FAILED', 'EXPIRED']) {
+    assert.equal(orderPhase(sgOrder({ status, creditBlocked: true, payForm: { url: 'https://x' } })), 'blocked', `${status} 的被拒单没走「需人工处理」`);
+  }
+  assert.equal(orderPhase(sgOrder({ status: 'CREDITED', creditBlocked: true })), 'credited', '补入账之后还在说转人工');
+  const blocked = text(orderText('blocked'));
   assert.match(blocked, /已转人工处理/, '没有表达「需人工处理」');
   assert.doesNotMatch(blocked, /自动入账/, '这张单没有任何自动路径会再碰它,这句话对它是假的');
   // 接口得先把这个事实给出来,否则组件里那个分支永远进不去(假配置面的镜像)
@@ -139,25 +153,14 @@ test('FP-01 接口:sgpay 单要给实付额与实际到账额(而且只给这两
 });
 
 test('FP-01 组件:到账态显示实付/实际到账,**不再**按下单额算「预计到账」', () => {
-  const form = code('src/components/wallet/DepositForm.tsx');
-  // 类型上先要有这个字段 —— 缺声明的后果不是报错,是结构上取不到(FP-01 的根因)
-  const iface = regionFrom(form, 'interface SgpayOrder {', '\n}', 'SgpayOrder 形状');
-  for (const f of ['usdCredited', 'paidAmount', 'reconStatus', 'creditBlocked']) {
-    assert.match(iface, new RegExp(`\\b${f}\\??:`), `SgpayOrder 少声明 ${f},CREDITED 分支取不到它`);
-  }
-  const head = regionFrom(form, 'const head = (', 'if (order.creditBlocked', 'FP-01 页头');
-  assert.match(head, /\{credited\s*\?/, '页头没有按是否到账分岔');
-  assert.match(head, /order\.usdCredited/, '到账后没显示实际到账额');
-  assert.match(head, /'实付 '/, '到账后没标明那个金额是实付额');
-  // 「预计到账」只能出现在未到账那一支里
-  const est = regionFrom(head, '预计到账', null, 'FP-01 预计到账');
-  assert.ok(est.length > 0);
-  assert.match(head, /: order\.lockedRate &&/, '「预计到账」没有被收进未到账分支');
+  const head = (o: SgpayOrder) => { const h = orderHead(o, (x) => x); return `${text(h.title)}|${text(h.sub)}`; };
+  assert.equal(head(sgOrder()), '订单 #ord12345 · ¥720.00|锁定牌价 ¥7.20/USD · 预计到账 $100.00');
+  const short = sgOrder({ status: 'CREDITED', paidAmount: '300.00', usdCredited: '41.66', reconStatus: 'MISMATCH' });
+  assert.equal(head(short), '订单 #ord12345 · 实付 ¥300.00|已到账 $41.66', '到账后还在显示下单额 / 预计到账,或没标明是实付额');
+  assert.equal(head(sgOrder({ status: 'CREDITED' })), '订单 #ord12345 · ¥720.00|', '没有实付证据时写了「实付」');
   // 实付与下单额不一致时必须明写出来,不能只换个数字
-  const ok = regionFrom(form, 'if (credited) {', 'if (order.status === \'FAILED\')', 'FP-01 到账态');
-  assert.match(ok, /order\.reconStatus === 'MISMATCH'/, '差额单没有任何说明');
-  assert.match(ok, /不一致/);
-  assert.match(ok, /已按实际支付金额入账/);
+  assert.equal(text(mismatchText(short, (x) => x)), '你实际支付 ¥300.00, 与下单金额 ¥720.00 不一致 ——已按实际支付金额入账。如有疑问请联系客服并提供订单号。');
+  assert.equal(mismatchText(sgOrder({ status: 'CREDITED', reconStatus: 'MATCHED' }), (x) => x), null);
 });
 
 // ── FP-06:metadata 只许锁内读改写 ────────────────────────────────────────

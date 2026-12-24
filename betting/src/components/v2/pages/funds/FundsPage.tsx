@@ -22,10 +22,11 @@ type FilterKey = (typeof HISTORY_FILTERS)[number]['v'];
 /**
  * 资金明细(T01)。与旧站「交易记录」同一个接口、同一份显示口径(`lib/walletHistoryView` · `lib/walletRefCell`),这里只管外观。
  * 时间按站点时区(外壳布局的 `SiteTimeProvider`)。有在途提现时按旧站的间隔静默刷新;余额变了(外壳监听)也刷新一次。
+ * `initialType`:从别的页带着分类进来(充值页的「充值记录」→ `?type=deposit`)。
  */
-export function FundsPage() {
+export function FundsPage({ initialType = '' }: { initialType?: FilterKey }) {
   const t = useSiteTime();
-  const [type, setType] = useState<FilterKey>('');
+  const [type, setType] = useState<FilterKey>(initialType);
   const load = useCallback<V2LoadPage<WalletHistoryItem, number>>(async (cursor) => {
     const offset = cursor ?? 0;
     const r = await v2WalletHistory<WalletHistoryItem>({ type, limit: PAGE_SIZE, offset });

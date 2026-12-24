@@ -143,8 +143,11 @@ test('运营能在后台点到「手工补记」—— 不是只有 curl 能调'
 test('玩家能自助找回迟到的充值 —— 常规扫链的游标不会倒回去', () => {
   // 地址是永久的而扫链只往前走:超过监听窗口后转入的钱**永不入账且零记录**。
   // 三处落点各钉一条(②⁷:合并成一条的话,少一处照样绿)。
-  const form = code(read('src/components/wallet/DepositForm.tsx'));
-  assert.match(form, /'\/api\/wallet\/deposit\/rescan'/, '充值页没有「已转账帮我查」的调用');
+  // 流程抽进共用件(v2-features T07):请求地址在 `depositFlow.ts` / `lib/v2/api.ts`,按钮在两套外观里各有(旧站手机、电脑各一颗)。
+  assert.match(code(read('src/components/wallet/depositFlow.ts')), /'\/api\/wallet\/deposit\/rescan'/, '旧站充值没有「已转账帮我查」的调用');
+  assert.match(code(read('src/lib/v2/api.ts')), /'\/api\/wallet\/deposit\/rescan'/, '新版充值没有「已转账帮我查」的调用');
+  assert.equal(code(read('src/components/wallet/DepositForm.tsx')).split('flow.rescan()').length - 1, 2, '旧站手机 / 电脑少了一颗「已转账帮我查」');
+  assert.equal(code(read('src/components/v2/pages/deposit/DepositPage.tsx')).split('flow.rescan()').length - 1, 1, '新版少了「已转账帮我查」');
   assert.ok(existsSync(join(ROOT, 'src/app/api/wallet/deposit/rescan/route.ts')), '自助查询接口不在了');
   assert.ok(existsSync(join(ROOT, 'src/lib/depositRescan.ts')), '回溯扫描服务不在了');
 

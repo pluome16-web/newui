@@ -5,7 +5,7 @@
 //   ① 这里加一行;② 从 `comingSoon.ts` 删掉同名的那个(两张表都有 → `test/v2Entries.test.ts` 红)。
 //
 // `member: true` = 需登录:访客点了去 `/v2/login?next=<这一页>`。这只是省一跳,**页面自己仍要在服务端判**
-// (`page.tsx` 里 `signedInHere()`,守卫同上)。需登录的这些页在底栏上算「我的」。
+// (`page.tsx` 里 `signedInHere()`,守卫同上)。需登录的这些页在底栏上算「我的」(充值页除外,它有自己那一格)。
 
 import { V2_HOME, v2LoginHref } from './nextPath';
 
@@ -22,6 +22,8 @@ export const V2_ENTRIES: ReadonlyMap<string, V2Entry> = new Map([
   ['info/忘记密码', { href: `${V2_HOME}/forgot-password`, member: false }],
   ['info/安全中心', { href: `${V2_HOME}/security`, member: true }],
   ['info/钱包管理', { href: `${V2_HOME}/addresses`, member: true }],
+  ['deposit', { href: `${V2_HOME}/deposit`, member: true }],
+  ['wallet-deposit', { href: `${V2_HOME}/deposit`, member: true }],
 ]);
 
 /** 「联系客服」已接入,但它不去任何一页、是就地打开面板,所以不在上面的表里:处理在外壳 `shell/V2Support.tsx`。 */

@@ -2,42 +2,13 @@
 // 旧站 `AddressBookManager.tsx`(手机、电脑两份版面)与新版 `/v2/addresses` 共用;React 壳是 `account/useSecurityFlow.ts`。
 //
 // 承重的三条(加、删都是动玩家的提现能力):
-// · **提交锁**(`once` 里的 `locked`):上一次没回来之前再点直接丢掉。按钮的 disabled 要等 React 渲染完才生效,
-//   同一刻连点两下挡不住。**不自动重试**。
+// · **提交锁**:`submitForm.ts` 的 `once`,同一刻连点只发一次,**不自动重试**。
 // · **关掉即清空**(`clear`):支付密码只在内存里;晚到的响应也不再写回。
 // · **冷静期不在这里算**:页面只显示服务端给的整句 `coolingLabel`。
 
 import type { AddressBook } from './addressBook';
 import { classifyAddressSubmitIssue, visibleAddressFamily, type AddressFamilyKey, type AddressIssue } from './addressBookPresentation';
-
-function createForm<S extends { busy: boolean }>(initial: S, onChange: (s: S) => void) {
-  let state = initial;
-  let round = 0;
-  let locked = false;
-  const set = (patch: Partial<S>) => { state = { ...state, ...patch }; onChange(state); };
-  /** 换成一张新表单。上一次提交还没回来的话按钮仍锁着,回来才解。 */
-  const reset = (patch: Partial<S> = {}) => { round += 1; state = { ...initial, ...patch, busy: locked }; onChange(state); };
-  return {
-    get: () => state,
-    set,
-    reset,
-    /** 提交一次;上一次没回来 → null。`live` = 回来时表单还开着(只有这时才写 `settle` 给的状态)。 */
-    async once<R>(start: Partial<S>, work: () => Promise<R>, settle: (r: R) => Partial<S>): Promise<{ r: R; live: boolean } | null> {
-      if (locked) return null;
-      locked = true;
-      const mine = round;
-      set({ ...start, busy: true } as Partial<S>);
-      try {
-        const r = await work();
-        if (mine === round) set(settle(r));
-        return { r, live: mine === round };
-      } finally {
-        locked = false;
-        set({ busy: false } as Partial<S>);
-      }
-    },
-  };
-}
+import { createForm } from './submitForm';
 
 // ── 添加 ────────────────────────────────────────────────────────────────
 

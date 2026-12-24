@@ -15,7 +15,6 @@ import { OffersPage } from '../src/components/v2/pages/offers/OffersPage';
 import { v2OfferCards, type V2OfferSource } from '../src/components/v2/pages/offers/offersView';
 import { playerUiV2Help } from '../src/app/admin/settings/SettingsForm';
 import { v2ActionTarget } from '../src/lib/v2/actions';
-import { COMING_SOON_TEXT } from '../src/lib/v2/comingSoon';
 import { repoFiles } from './scanFiles';
 import { regionFrom } from './sliceAt';
 
@@ -204,12 +203,9 @@ test('⑤ 8①B 接线:开始时刻来自玩家活动读侧 PlayerPromotion.star
 
 // ── ⑥ 2-1 删「请先登录」死分支 ─────────────────────────────────────────────
 
-test('⑥ 2-1 公共分派:访客点充值不再返回「请先登录」(访客充值只由外壳 v2GuestDepositHref 一份处理)', () => {
-  for (const a of ['deposit', 'wallet-deposit']) {
-    const t = v2ActionTarget(a, false);
-    assert.ok(!(t.kind === 'comingSoon' && t.text === '请先登录'), `⑥ v2ActionTarget('${a}', 访客) 还返回「请先登录」那一支`);
-    assert.deepEqual(t, { kind: 'comingSoon', title: '充值', text: COMING_SOON_TEXT }, `⑥ v2ActionTarget('${a}', 访客) 不是与已登录同一句「暂未开放」`);
-  }
+// 勘误(v2-features T07):充值页做好了,「与已登录同一句『暂未开放』」作废;守的东西不变 —— 访客点充值不许弹「请先登录」。
+test('⑥ 2-1 公共分派:访客点充值不弹「请先登录」,直接去登录', () => {
+  for (const a of ['deposit', 'wallet-deposit']) assert.equal(v2ActionTarget(a, false).kind, 'href', `⑥ v2ActionTarget('${a}', 访客) 又弹东西了`);
   assert.ok(!code(read('src/lib/v2/actions.ts')).includes('请先登录'), '⑥ actions.ts 里还有「请先登录」');
 });
 
