@@ -1,6 +1,6 @@
 # T07 · /v2 充值(C 档 · T3)
 
-> PRD:`docs/prd/2026-12-24-v2-features.md` §3「充值」与规则 1、2、4、5,§3 幂等 ②;裁决 D-761 · D-763 · D-767 · D-773 · D-776。
+> PRD:`docs/prd/2026-12-24-v2-features.md` §3「充值」与规则 1、2、4、5,§3 幂等 ②;裁决 D-761 · D-763 · D-767 · D-773 · D-776 · D-782。
 
 ## 1. 背景
 
@@ -18,7 +18,7 @@
 - 充值方式 = 接口真实下发的链 + 法币通道,合在一排,一个都不自造;图标按链 / 通道对应,认不出用通用图标。通道都没有 → 说明 + 联系客服。
 - 链上:旧页给玩家的信息一条不少 —— 最低额、确认数、只认哪几个币(按 `creditedTokens`)、转错网络 / 币种的警告、选币与合约核对、「已转账但没到账?」查询。
 - 法币:选通道 → 填金额 → 下单 → 订单视图。旧页的**每一种状态**都要有(到账 / 实付不符 / 被拒转人工 / 失败 / 超时 / 跳转付款 / 卡号二维码 / 可重试 / 占位),话术同一份;二维码三级降级同一份。刷新或付完跳回能接着看在途单。
-- 流程抽成不含外观的 hook,放 `src/components/wallet/`,新旧共用;旧页外观不变。
+- 流程抽成不含外观的 hook,放 `src/components/wallet/`,新旧共用;旧页外观不变。做法照 T06:`addressBookFlow.ts`(流程)+ `account/useSecurityFlow.ts`(React 壳)。提交锁复用 T06 的 `createForm`(搬成共用件、两边引,行为不变),不写第三份(D-782)。
 - 付完跳回:请求只带来源标记,服务端在两个固定地址之间选,做法照 `src/lib/passwordReset.ts` 的 `resetPagePath`(标记恰为 `v2` 且本租户开着新版才回 `/v2/deposit`)。重试沿用建单时的来源。
 - 入口:`deposit`、`wallet-deposit` 两个动作进 `entries.ts`;访客登录后到充值页。首页、游戏、「我的」、停用横幅等处的充值按钮都要核一遍走的是这张表。
 
@@ -62,7 +62,7 @@
 
 ## 5. 文件触碰面
 
-- 写:`src/app/v2/deposit/` · `src/components/v2/pages/deposit/` · `src/components/wallet/DepositForm.tsx` 与抽出的 hook / 纯层 · `src/lib/deposits.ts`(只动跳回地址)· `src/app/api/wallet/deposit/route.ts`(只加来源标记)· `src/lib/v2/{entries,actions,api}.ts` · `src/components/v2/common/{shellActions.ts,V2Surfaces.tsx}`(只为充值入口)· `src/lib/trackPaths.ts` · `scripts/v2-assets.mjs`(素材用上了就删登记)· `test/` · 第 3 节文档 · 本战役 `verify/T07/`
+- 写:`src/app/v2/deposit/` · `src/components/v2/pages/deposit/` · `src/components/wallet/DepositForm.tsx` 与抽出的 hook / 纯层 · `src/components/wallet/addressBookFlow.ts`(只为搬出提交锁) · `src/lib/deposits.ts`(只动跳回地址)· `src/app/api/wallet/deposit/route.ts`(只加来源标记)· `src/lib/v2/{entries,actions,api}.ts` · `src/components/v2/common/{shellActions.ts,V2Surfaces.tsx}`(只为充值入口)· `src/lib/trackPaths.ts` · `scripts/v2-assets.mjs`(素材用上了就删登记)· `test/` · 第 3 节文档 · 本战役 `verify/T07/`
 - **不碰**:`prisma/`、账本、回调、扫链、`WithdrawForm.tsx`、后台、其余接口、`.claude/`、`.env*`
 
 ## 6. 规矩摘要
