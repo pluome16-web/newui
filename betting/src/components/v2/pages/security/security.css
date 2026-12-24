@@ -1,0 +1,47 @@
+/* 安全中心(T04)。`--u` 与颜色变量来自 common/subpage.css。
+   弹层画在外壳的 `#panel` 里,不随 `#stage` 缩放;表单要与页面同一套尺寸(含外壳统一定的输入框字号),
+   所以手机上自己按同一个比例 `--s` 缩放。`.v2s.v2s-sheet` 写两个类是为了压过设计稿的 `.w2 .sheet p` / `.w2 .sheet .primary`。 */
+.w2 .v2s.v2s-sheet-phone{--u:2px;zoom:var(--s)}
+.w2 .v2s.v2s-sheet p{font-size:calc(14*var(--u));margin-bottom:calc(12*var(--u))}
+.w2 .v2s.v2s-sheet .v2s-btn{width:100%;font-size:calc(15*var(--u));min-height:calc(44*var(--u));padding:calc(10*var(--u)) calc(16*var(--u));border-radius:calc(9*var(--u));margin-bottom:calc(12*var(--u))}
+.w2 .v2s.v2s-sheet p.v2s-tip,.w2 .v2s.v2s-sheet p.v2s-sec-msg{font-size:calc(13*var(--u));margin-top:0}
+.w2 .v2s-sheet .v2s-filters{flex-wrap:wrap}
+.w2 .v2s-sheet .v2s-filters button{background:#f7fafb}
+.w2 .v2s-field>span{font-size:calc(14*var(--u));color:#333}
+.w2 .v2s-pin{display:flex;gap:calc(8*var(--u))}
+.w2 .v2s-pin input{flex:1;padding:0;text-align:center}
+.w2 .v2s-sec-pair{display:flex;gap:calc(10*var(--u))}
+.w2 .v2s-sec-switch{display:block;margin:calc(-12*var(--u)) 0 calc(4*var(--u));padding:0}
+
+/* 提示:失败 / 成功 / 说明 */
+.w2 p.v2s-sec-msg{font-size:calc(13*var(--u));padding:calc(9*var(--u)) calc(12*var(--u));border-radius:calc(9*var(--u));background:#f4f8fb;color:#4e6267;overflow-wrap:anywhere}
+.w2 .v2s p.v2s-sec-msg[data-tone=bad]{background:#fdeeee;color:#a83232}
+.w2 .v2s p.v2s-sec-msg[data-tone=ok]{background:#e9f8f7;color:#056867}
+.w2 .v2s p.v2s-sec-msg[data-tone=wait]{background:#fff4e0;color:#7a4f00}
+.w2 .v2s-sec-nudge{margin-top:calc(10*var(--u))}
+
+/* 总览与设备的行 */
+.w2 .v2s-sec{list-style:none;margin:0;padding:0}
+.w2 .v2s-sec li{display:flex;align-items:center;justify-content:space-between;gap:calc(12*var(--u));padding:calc(12*var(--u)) 0;border-bottom:calc(1*var(--u)) solid #eef3f5}
+.w2 .v2s-sec li:last-child{border-bottom:0;padding-bottom:0}
+.w2 .v2s-sec li>div{flex:1;overflow-wrap:anywhere}
+.w2 .v2s-sec b{font-size:calc(15*var(--u));font-weight:600;margin-right:calc(8*var(--u))}
+.w2 .v2s-sec p{font-size:calc(13*var(--u));color:var(--v2s-sub);margin-top:calc(3*var(--u));font-variant-numeric:tabular-nums}
+.w2 .v2s-sec em{display:inline-block;font-style:normal;font-size:calc(13*var(--u));padding:0 calc(8*var(--u));margin-right:calc(6*var(--u));border-radius:calc(10*var(--u));background:#eef1f2;color:#5b686b}
+.w2 .v2s-sec em[data-tone=ok]{background:#e9f8f7;color:#056867}
+.w2 .v2s-sec em[data-tone=wait]{background:#fff4e0;color:#7a4f00}
+.w2 .v2s-sec .v2s-btn,.w2 .v2s-sec-title .v2s-btn{flex:none;font-size:calc(14*var(--u));padding:calc(8*var(--u)) calc(16*var(--u))}
+.w2 .v2s-sec-title{display:flex;align-items:center;justify-content:space-between;gap:calc(12*var(--u))}
+.w2 .v2s-sec-title h2,.w2 .v2s-codes h2{font-size:calc(16*var(--u));font-weight:600}
+
+/* 开启两步验证与恢复码 */
+.w2 .v2s-qr{width:calc(176*var(--u));margin:0 auto calc(12*var(--u));padding:calc(10*var(--u));background:#fff;border-radius:calc(12*var(--u));box-shadow:0 0 0 calc(1*var(--u)) #dbe4e6}
+.w2 .v2s-qr svg{display:block;width:100%;height:auto}
+.w2 .v2s-secret{display:flex;align-items:flex-start;gap:calc(10*var(--u));margin-bottom:calc(14*var(--u))}
+.w2 .v2s-secret code{flex:1;font-size:calc(14*var(--u));padding:calc(11*var(--u)) calc(12*var(--u));border-radius:calc(9*var(--u));background:#f4f8fb;overflow-wrap:anywhere}
+.w2 .v2s.v2s-sheet .v2s-secret .v2s-btn{width:auto;flex:none}
+.w2 .v2s-codes{display:grid;gap:calc(14*var(--u))}
+.w2 .v2s-codes ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--u))}
+.w2 .v2s-codes code{display:block;text-align:center;font-size:calc(15*var(--u));letter-spacing:.08em;padding:calc(10*var(--u)) 0;border-radius:calc(9*var(--u));background:#f4f8fb}
+.w2 .v2s-codes label{display:flex;align-items:center;gap:calc(10*var(--u));min-height:calc(44*var(--u));font-size:calc(14*var(--u))}
+.w2 .v2s-codes label input{width:calc(18*var(--u));height:calc(18*var(--u))}

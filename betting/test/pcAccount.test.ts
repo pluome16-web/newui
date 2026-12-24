@@ -83,10 +83,14 @@ test('安全中心 · 电脑端页面上直接铺同一个 SessionsPanel(variant
   assert.match(code(SECURITY), /<SessionsPanel variant="pc" onChanged=\{load\} \/>/, '电脑端页面没有铺登录设备面板');
 });
 
-test('安全中心 · 取数 / 下线只有一份(fetch 会话与登录历史各只出现一次)', () => {
+// 勘误(v2-features T04):请求随流程搬到 `lib/accountSecurityFlow.ts`,判据照旧 —— 各只有一处,组件里不许再自己发,面板只建一份取数。
+test('安全中心 · 取数 / 下线只有一份(会话与登录历史的请求各只出现一次)', () => {
   const src = code(SECURITY);
-  assert.equal((src.match(/fetch\('\/api\/account\/login-events'\)/g) ?? []).length, 1, '登录历史被取了两份 —— 面板被复制了一遍');
-  assert.equal((src.match(/fetch\('\/api\/account\/sessions\/revoke'/g) ?? []).length, 1, '下线接口被写了两份');
+  const flow = code('src/lib/accountSecurityFlow.ts');
+  assert.equal((flow.match(/'login-events'/g) ?? []).length, 1, '登录历史被取了两份');
+  assert.equal((flow.match(/'sessions\/revoke'/g) ?? []).length, 1, '下线接口被写了两份');
+  assert.equal((src.match(/createDevicesFlow\(/g) ?? []).length, 1, '面板被复制了一遍');
+  assert.doesNotMatch(src, /\bfetch\(|login-events|sessions\/revoke/, '组件里又自己发请求了');
 });
 
 test('安全中心 · 电脑端四行设置各有状态标签 + 按钮(逐行一条)', () => {
