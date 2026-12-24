@@ -180,3 +180,8 @@ export type V2Announcement = { id: string; title: string; body: string; pinned: 
 export function v2Announcements() {
   return call<{ announcements: V2Announcement[] }>('GET', '/api/announcements', undefined, (d) => Array.isArray((d as { announcements?: unknown } | null)?.announcements));
 }
+
+/** 安全中心的接口(`/api/account/<name>`:改密码、支付密码、两步验证、邮箱、设备、登录记录)。流程在 `lib/accountSecurityFlow.ts`。 */
+export function v2Security<T>(method: 'GET' | 'POST', name: string, body?: object) {
+  return call<T>(method, `/api/account/${name}`, body);
+}

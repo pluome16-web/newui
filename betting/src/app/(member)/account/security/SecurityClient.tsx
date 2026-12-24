@@ -1,8 +1,7 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { Modal } from '@/components/ui/Modal';
-import { recoveryNudge, recoveryNudgeText } from '@/lib/recoveryPathSpec';
 import { PinInput } from '@/components/ui/PinInput';
 import { copyText } from '@/components/ui/clipboard';
 import {
@@ -13,53 +12,22 @@ import {
 import { useSiteTime } from '@/components/aurora/SiteTime';
 import { deviceLocalHint } from '@/lib/siteTime';
 import { QRCodeSVG } from 'qrcode.react';
+import { useSecurityFlow } from '@/components/account/useSecurityFlow';
+import {
+  SECURITY_TEXT, REVOKE_ALL_KEY, copiedMsg, createDevicesFlow, createEmailFlow, createOverviewFlow, createPasswordFlow,
+  createPinFlow, createTwoFactorFlow, enableReady, mailRow, otherSessions, passwordReady, pinReady, proofKinds,
+  remainingText, securityFetch, securityNudge, type EmailInfo, type FlowMsg, type ProofKind,
+} from '@/lib/accountSecurityFlow';
 
-interface Profile {
-  twoFactorEnabled: boolean;
-  hasPaymentPassword: boolean;
-}
-
-interface SessionRow {
-  id: string;
-  /** 「Chrome · macOS」这种人话。**服务端格式化**,与登录历史同一套函数 */
-  deviceLabel: string;
-  /** 脱敏后的 IP。玩家侧不给完整地址 */
-  ipMasked: string | null;
-  createdAt: string;
-  current: boolean;
-}
-
-// 登录历史(异地/新设备提醒,2026-08-06)。**与上面的会话是两件事**:
-// 会话是"现在还在线、可以下线的",历史是"发生过、删不掉的"。
-// 初稿把它们做成安全中心里两个并排的入口,第二轮复审推翻了 ——
-// 「登录设备」和「登录记录」两个名字挨在一起,玩家没有任何线索能看出差别,
-// 只会随便点一个然后以为看全了。所以并成一个入口、弹层里分两段。
-interface LoginEventRow {
-  id: string;
-  at: string;
-  countryName: string | null;
-  deviceLabel: string;
-  newDevice: boolean;
-  newCountry: boolean;
-  notified: boolean;
-}
+// 流程(校验、提交锁、提示语、关掉即清空)在 `lib/accountSecurityFlow.ts`,与 /v2 安全中心共用;这个文件只管旧站的外观。
 
 const SUB = { color: 'var(--au-sub)' };
 const INK = { color: 'var(--au-ink)' };
 
 type Which = 'password' | 'pin' | '2fa' | 'devices' | 'email';
 
-// 邮箱区的状态。**三条自助路的状态都从这一个接口来** —— 前端不重算,
-// 否则「催我绑我已经绑了的东西」这类错位会静默出现(角标口径同一条纪律)。
-interface EmailState {
-  email: string | null;
-  verified: boolean;
-  /** 正在验证中的新地址(脱敏)。它不在 `User.email` 里 —— 验证通过才落库。 */
-  pendingEmail: string | null;
-  mailReady: boolean;
-  totpEnabled: boolean;
-  paymentPinSet: boolean;
-}
+/** 流程给的提示 → 旧站 `Alert`:成败靠开头那个符号认。 */
+const alertMsg = (m: FlowMsg | null) => m && ({ ok: '✅ ', bad: '❌ ', plain: '' }[m.tone] + m.text);
 
 function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   return <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-semibold" style={SUB}>{children}</label>;
@@ -98,9 +66,7 @@ function Row({ kind, icon, desktopIcon, label, desc, status, onClick }: {
 }
 
 export function SecurityClient({ openOnLoad = null }: { openOnLoad?: 'password' | null } = {}) {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [sessionCount, setSessionCount] = useState<number | null>(null);
-  const [mail, setMail] = useState<EmailState | null>(null);
+  const [{ profile, mail, sessionCount, failed }, overview] = useSecurityFlow((on) => createOverviewFlow(securityFetch, true, on));
   const [open, setOpen] = useState<Which | null>(null);
   // 从头像菜单「修改密码」进来(`?open=password`):挂载后弹出「修改登录密码」。
   // **初值仍是 null、在 effect 里打开** —— 首渲染两边一致,不触发水合重画;弹出后把地址里那个参数去掉,
@@ -110,24 +76,7 @@ export function SecurityClient({ openOnLoad = null }: { openOnLoad?: 'password' 
     setOpen(openOnLoad);
     window.history.replaceState(null, '', window.location.pathname);
   }, [openOnLoad]);
-  const [failed, setFailed] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const [p, s, m] = await Promise.all([
-        fetch('/api/account/profile').then((r) => r.json()),
-        fetch('/api/account/sessions').then((r) => r.json()),
-        fetch('/api/account/email').then((r) => r.json()),
-      ]);
-      if (!p.ok) throw new Error('load failed');
-      setProfile(p.data);
-      if (s.ok) setSessionCount(s.data.sessions.length);
-      if (m.ok) setMail(m.data);
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
+  const load = overview.load;
   useEffect(() => { load(); }, [load]);
 
   if (failed) return <Alert msg="无法加载账户信息,请稍后重试。" variant="error" />;
@@ -142,23 +91,13 @@ export function SecurityClient({ openOnLoad = null }: { openOnLoad?: 'password' 
   const close = () => setOpen(null);
   const done = () => { close(); load(); };
 
-  // ⑨ 找回路径的聚合结论。**口径与账户总览那条提示条同一个函数** ——
-  // 各算一次的形态是「总览催我去设置、安全中心说我已经有了」。
-  const nudge = mail
-    ? recoveryNudge({
-        emailVerifiedAt: mail.verified ? new Date() : null,
-        twoFactorEnabled: profile.twoFactorEnabled,
-        hasPaymentPassword: profile.hasPaymentPassword,
-        mailReady: mail.mailReady,
-      })
-    : 'ok';
-  const nudgeText = mail ? recoveryNudgeText(nudge, mail.mailReady) : null;
+  const { nudge, text: nudgeText } = securityNudge(profile, mail);
+  const mr = mailRow(mail);
 
   // ── 电脑端(PRD 2026-09-23-pc-nfgg-desktop §3.2 第 14 条)──────────────────────────────
   // 原型:4 行设置(状态标签 + 右侧按钮)+ 「登录与设备」面板直接铺在页面上 + 登录历史表。
   // 按钮打开的仍是下面那几个弹层(同一份实现);「登录与设备」不再是一行入口,而是 `SessionsPanel` 的电脑端形态 ——
   // 手机仍从那一行打开弹层,弹层里渲染的是**同一个** `SessionsPanel`。
-  const pcMailBtn = !mail ? '—' : !mail.mailReady ? '查看' : (mail.verified || mail.email) ? '更换邮箱' : '绑定邮箱';
   const pc = (
     <div className="hidden lg:block pc-ac-after-head">
       <div className="pc-ac-card">
@@ -186,15 +125,12 @@ export function SecurityClient({ openOnLoad = null }: { openOnLoad?: 'password' 
             <div className="pc-ac-t">
               <b>邮箱</b>
               <small>
-                {mail?.mailReady === false ? '本站未开通邮箱找回,请用两步验证或支付密码' : '验证后可用于忘记密码时自助找回'}
+                {mr.desc}
                 {mail?.email ? ` · 当前: ${mail.email}` : ''}
               </small>
             </div>
-            {!mail ? <span className="pc-ac-st pc-ac-mut">—</span>
-              : mail.verified ? <span className="pc-ac-st pc-ac-ok">已验证</span>
-                : mail.email ? <span className="pc-ac-st pc-ac-wait">待验证</span>
-                  : <span className="pc-ac-st pc-ac-mut">未绑定</span>}
-            <button type="button" className="pc-ac-ghostbtn" disabled={!mail} onClick={() => setOpen('email')}>{pcMailBtn}</button>
+            <span className={`pc-ac-st pc-ac-${mr.tone}`}>{mr.status}</span>
+            <button type="button" className="pc-ac-ghostbtn" disabled={!mail} onClick={() => setOpen('email')}>{mr.action}</button>
           </div>
         </div>
       </div>
@@ -253,14 +189,10 @@ export function SecurityClient({ openOnLoad = null }: { openOnLoad?: 'password' 
         label="邮箱"
         // 本站没开通邮件时这一行**只说明、不引导去绑**(2026-08-30):
         // 绑了也验证不了,催他去绑是把人往死路上引。
-        desc={mail?.mailReady === false
-          ? '本站未开通邮箱找回,请用两步验证或支付密码'
-          : '验证后可用于忘记密码时自助找回'}
+        desc={mr.desc}
         status={
           !mail ? <span className="text-xs" style={SUB}>—</span>
-            : mail.verified ? <Pill tone="ok">已验证</Pill>
-              : mail.email ? <Pill tone="muted">待验证</Pill>
-                : <Pill tone="muted">未绑定</Pill>
+            : <Pill tone={mr.tone === 'ok' ? 'ok' : 'muted'}>{mr.status}</Pill>
         }
         onClick={() => setOpen('email')}
       />
@@ -295,51 +227,28 @@ export function SecurityClient({ openOnLoad = null }: { openOnLoad?: 'password' 
 
 /* ---------------- 修改登录密码 ---------------- */
 function PasswordModal({ onClose }: { onClose: () => void }) {
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function save() {
-    setMsg(null);
-    if (next.length < 8) { setMsg('❌ 新密码至少 8 位'); return; }
-    if (next !== confirm) { setMsg('❌ 两次密码不一致'); return; }
-    setBusy(true);
-    try {
-      const res = await fetch('/api/account/password', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ current, next }),
-      });
-      const json = await res.json();
-      if (!json.ok) { setMsg('❌ ' + (json.error || '修改失败')); return; }
-      onClose();
-    } finally {
-      setBusy(false);
-    }
-  }
+  const [s, flow] = useSecurityFlow((on) => createPasswordFlow(securityFetch, on));
 
   return (
     <Modal open onClose={onClose} title="修改登录密码" sheet maxWidth="max-w-md">
       <div className="space-y-4">
         <div>
           <Label htmlFor="pw-cur">当前密码</Label>
-          <input id="pw-cur" className="au-input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+          <input id="pw-cur" className="au-input" type="password" autoComplete="current-password" value={s.current} onChange={(e) => flow.set({ current: e.target.value })} />
         </div>
         <div>
           <Label htmlFor="pw-new">新密码(至少 8 位)</Label>
-          <input id="pw-new" className="au-input" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <input id="pw-new" className="au-input" type="password" autoComplete="new-password" value={s.next} onChange={(e) => flow.set({ next: e.target.value })} />
         </div>
         <div>
           <Label htmlFor="pw-cfm">确认新密码</Label>
-          <input id="pw-cfm" className="au-input" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <input id="pw-cfm" className="au-input" type="password" autoComplete="new-password" value={s.confirm} onChange={(e) => flow.set({ confirm: e.target.value })} />
         </div>
-        <Alert msg={msg} />
-        <button className="au-btn h-11 w-full" onClick={save} disabled={busy || !current || !next || !confirm}>
-          {busy ? '处理中…' : '保存'}
+        <Alert msg={alertMsg(s.msg)} />
+        <button className="au-btn h-11 w-full" onClick={() => flow.save(onClose)} disabled={s.busy || !passwordReady(s)}>
+          {s.busy ? '处理中…' : '保存'}
         </button>
-        <Alert variant="info" msg="改完密码后，其他设备上的登录会全部失效，需要重新登录。" />
+        <Alert variant="info" msg={SECURITY_TEXT.passwordAfter} />
       </div>
     </Modal>
   );
@@ -347,46 +256,25 @@ function PasswordModal({ onClose }: { onClose: () => void }) {
 
 /* ---------------- 支付密码 ---------------- */
 function PaymentPasswordModal({ hasPin, onClose, onSaved }: { hasPin: boolean; onClose: () => void; onSaved: () => void }) {
-  const [loginPassword, setLoginPassword] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function save() {
-    setMsg(null);
-    if (newPin.length !== 6) { setMsg('❌ 支付密码必须为 6 位数字'); return; }
-    setBusy(true);
-    try {
-      const res = await fetch('/api/account/payment-password', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ loginPassword, newPin }),
-      });
-      const json = await res.json();
-      if (!json.ok) { setMsg('❌ ' + (json.error || '设置失败')); return; }
-      onSaved();
-    } finally {
-      setBusy(false);
-    }
-  }
+  const [s, flow] = useSecurityFlow((on) => createPinFlow(securityFetch, on));
 
   return (
     <Modal open onClose={onClose} title={hasPin ? '修改支付密码' : '设置支付密码'} sheet maxWidth="max-w-md">
       <div className="space-y-4">
-        <p className="text-sm leading-relaxed" style={SUB}>提现时用于授权,保护你的资金安全。</p>
+        <p className="text-sm leading-relaxed" style={SUB}>{SECURITY_TEXT.pinIntro}</p>
         <div>
           <Label htmlFor="pin-login">登录密码</Label>
-          <input id="pin-login" className="au-input" type="password" autoComplete="current-password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} />
+          <input id="pin-login" className="au-input" type="password" autoComplete="current-password" value={s.loginPassword} onChange={(e) => flow.set({ loginPassword: e.target.value })} />
         </div>
         <div>
           <Label htmlFor="pin-new">6 位支付密码</Label>
-          <PinInput id="pin-new" value={newPin} onChange={setNewPin} />
+          <PinInput id="pin-new" value={s.newPin} onChange={(newPin) => flow.set({ newPin })} />
         </div>
-        <Alert msg={msg} />
-        <button className="au-btn h-11 w-full" onClick={save} disabled={busy || !loginPassword || newPin.length !== 6}>
-          {busy ? '保存中…' : '保存'}
+        <Alert msg={alertMsg(s.msg)} />
+        <button className="au-btn h-11 w-full" onClick={() => flow.save(onSaved)} disabled={s.busy || !pinReady(s)}>
+          {s.busy ? '保存中…' : '保存'}
         </button>
-        <Alert variant="info" msg="支付密码用于提现授权与绑定、删除收款地址。设置后请妥善保管。" />
+        <Alert variant="info" msg={SECURITY_TEXT.pinAfter} />
       </div>
     </Modal>
   );
@@ -400,70 +288,15 @@ function PaymentPasswordModal({ hasPin, onClose, onSaved }: { hasPin: boolean; o
 //  ② **开启时发备用恢复码**,明文只出现这一次。它是丢了验证器的人唯一的自助出路。
 //  ③ **关闭时第二凭证接受恢复码**,不然"丢了验证器"照样解不开。
 function TwoFactorModal({ enabled, onClose, onSaved }: { enabled: boolean; onClose: () => void; onSaved: () => void }) {
-  const [setupData, setSetupData] = useState<{ secret: string; otpauthUrl: string } | null>(null);
-  const [token, setToken] = useState('');
-  const [pw, setPw] = useState('');
-  // 关闭 / 重新生成时,第二凭证用动态码还是恢复码。**显式切换,不靠输入形状猜**。
-  const [useRecovery, setUseRecovery] = useState(false);
-  const [recovery, setRecovery] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // 新发的恢复码。**只在这一次拿得到**,所以必须让玩家确认保存过才让他关掉。
+  const [s, flow] = useSecurityFlow((on) => createTwoFactorFlow(securityFetch, on));
+  // 新发的恢复码。**只在这一次拿得到**,所以必须让玩家确认保存过才让他关掉(开启成功不立刻 `onSaved`:那会关掉弹层)。
   const [codes, setCodes] = useState<string[] | null>(null);
   const [saved, setSaved] = useState(false);
-  const [remaining, setRemaining] = useState<{ remaining: number; low: boolean } | null>(null);
 
-  useEffect(() => {
-    if (!enabled) return;
-    fetch('/api/account/2fa/recovery-codes').then((r) => r.json())
-      .then((j) => { if (j.ok) setRemaining({ remaining: j.data.remaining, low: j.data.low }); })
-      .catch(() => { /* 数量取不到不影响关闭 2FA */ });
-  }, [enabled]);
-
-  async function call(url: string, body?: object) {
-    setMsg(null);
-    setBusy(true);
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
-      });
-      return await res.json();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  /** 第二凭证:动态码或恢复码,二选一按显式开关走。 */
-  const secondFactor = () => (useRecovery ? { recoveryCode: recovery } : { token });
-
-  async function startSetup() {
-    const json = await call('/api/account/2fa/setup');
-    if (!json.ok) { setMsg('❌ ' + (json.error || '初始化失败')); return; }
-    setSetupData(json.data);
-  }
-
-  async function enable() {
-    const json = await call('/api/account/2fa/enable', { token, loginPassword: pw });
-    if (!json.ok) { setMsg('❌ ' + (json.error || '验证码错误')); return; }
-    // **不立刻 onSaved()** —— 那会关掉弹层,而恢复码明文就此永远拿不到了。
-    setCodes(json.data.recoveryCodes);
-  }
-
-  async function disable() {
-    const json = await call('/api/account/2fa/disable', { loginPassword: pw, ...secondFactor() });
-    if (!json.ok) { setMsg('❌ ' + (json.error || '验证码错误')); return; }
-    onSaved();
-  }
-
-  async function regenerate() {
-    const json = await call('/api/account/2fa/recovery-codes', { loginPassword: pw, ...secondFactor() });
-    if (!json.ok) { setMsg('❌ ' + (json.error || '操作失败')); return; }
-    setCodes(json.data.recoveryCodes);
-  }
+  useEffect(() => { if (enabled) flow.loadRemaining(); }, [enabled, flow]);
 
   async function copy(text: string) {
-    setMsg((await copyText(text)) ? '✅ 已复制到剪贴板' : '请手动复制');
+    flow.set({ msg: copiedMsg(await copyText(text)) });
   }
 
   const codeInput = (id: string, label: string) => (
@@ -475,8 +308,8 @@ function TwoFactorModal({ enabled, onClose, onSaved }: { enabled: boolean; onClo
         inputMode="numeric"
         maxLength={6}
         placeholder="6 位验证码"
-        value={token}
-        onChange={(e) => setToken(e.target.value.replace(/\D/g, ''))}
+        value={s.token}
+        onChange={(e) => flow.setToken(e.target.value)}
       />
     </div>
   );
@@ -485,24 +318,24 @@ function TwoFactorModal({ enabled, onClose, onSaved }: { enabled: boolean; onClo
     <div>
       <Label htmlFor={id}>登录密码</Label>
       <input id={id} className="au-input" type="password" autoComplete="current-password"
-        placeholder="确认是你本人在操作" value={pw} onChange={(e) => setPw(e.target.value)} />
+        placeholder="确认是你本人在操作" value={s.pw} onChange={(e) => flow.set({ pw: e.target.value })} />
     </div>
   );
 
   /** 第二凭证的输入区 + 「改用备用恢复码」切换。 */
   const secondFactorInput = (idBase: string) => (
     <div className="space-y-2">
-      {useRecovery ? (
+      {s.useRecovery ? (
         <div>
           <Label htmlFor={`${idBase}-rc`}>备用恢复码</Label>
           <input id={`${idBase}-rc`} className="au-input font-mono tracking-[0.2em]" maxLength={16}
-            placeholder="开启时保存的那 10 位" value={recovery}
-            onChange={(e) => setRecovery(e.target.value.toUpperCase())} />
+            placeholder="开启时保存的那 10 位" value={s.recovery}
+            onChange={(e) => flow.setRecovery(e.target.value)} />
         </div>
       ) : codeInput(idBase, '验证器动态码')}
       <button type="button" className="text-xs underline" style={SUB}
-        onClick={() => { setUseRecovery((v) => !v); setMsg(null); }}>
-        {useRecovery ? '改用验证器动态码' : '验证器不在手边?改用备用恢复码'}
+        onClick={flow.switchSecond}>
+        {s.useRecovery ? '改用验证器动态码' : '验证器不在手边?改用备用恢复码'}
       </button>
     </div>
   );
@@ -512,17 +345,17 @@ function TwoFactorModal({ enabled, onClose, onSaved }: { enabled: boolean; onClo
     return (
       <Modal open onClose={() => { if (saved) { onSaved(); } }} title="备用恢复码" sheet maxWidth="max-w-md">
         <div className="space-y-4">
-          <Alert variant="info" msg="这 10 个码只显示这一次。验证器丢了的时候,它们是你自己能用的唯一出路 —— 请立刻复制保存到安全的地方。" />
+          <Alert variant="info" msg={SECURITY_TEXT.codesOnce} />
           <div className="grid grid-cols-2 gap-2">
             {codes.map((c) => (
               <code key={c} className="au-input text-center font-mono tracking-[0.15em]">{c}</code>
             ))}
           </div>
           <button type="button" className="au-ghost w-full" onClick={() => copy(codes.join('\n'))}>全部复制</button>
-          <Alert msg={msg} />
+          <Alert msg={alertMsg(s.msg)} />
           <label className="flex items-center gap-2 text-xs" style={SUB}>
             <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-            我已经把这些码保存好了
+            {SECURITY_TEXT.codesSaved}
           </label>
           {/* 没勾就不给关 —— 关掉之后明文再也拿不回来,只能整批重新生成。 */}
           <button className="au-btn h-11 w-full" disabled={!saved} onClick={onSaved}>完成</button>
@@ -537,56 +370,49 @@ function TwoFactorModal({ enabled, onClose, onSaved }: { enabled: boolean; onClo
         <div className="space-y-4">
           <p className="flex items-center gap-2 text-sm">
             <Pill tone="ok">已开启</Pill>
-            <span style={SUB}>你的账户受到额外保护。</span>
+            <span style={SUB}>{SECURITY_TEXT.tfaOn}</span>
           </p>
-          {remaining && (
-            <Alert
-              variant={remaining.low ? 'error' : 'info'}
-              msg={remaining.low
-                ? `备用恢复码只剩 ${remaining.remaining} 个。用完之后,一旦验证器丢失就只能联系客服 —— 建议现在重新生成一批。`
-                : `备用恢复码还剩 ${remaining.remaining} 个。`}
-            />
-          )}
+          {s.remaining && <Alert variant={s.remaining.low ? 'error' : 'info'} msg={remainingText(s.remaining)} />}
           {pwInput('tfa-pw')}
           {secondFactorInput('tfa-off')}
-          <Alert msg={msg} />
+          <Alert msg={alertMsg(s.msg)} />
           <div className="flex gap-2">
-            <button className="au-ghost h-11 flex-1" onClick={disable} disabled={busy || !pw}>
-              {busy ? '处理中…' : '关闭两步验证'}
+            <button className="au-ghost h-11 flex-1" onClick={() => flow.disable(onSaved)} disabled={s.busy || !s.pw}>
+              {s.busy ? '处理中…' : '关闭两步验证'}
             </button>
-            <button className="au-btn h-11 flex-1" onClick={regenerate} disabled={busy || !pw}>
+            <button className="au-btn h-11 flex-1" onClick={() => flow.regenerate(setCodes)} disabled={s.busy || !s.pw}>
               重新生成恢复码
             </button>
           </div>
         </div>
-      ) : setupData ? (
+      ) : s.setup ? (
         <div className="space-y-4">
           <p className="text-sm leading-relaxed" style={SUB}>
-            用身份验证器 App（如 Google Authenticator）扫描二维码，再输入生成的 6 位动态码。
+            {SECURITY_TEXT.tfaScan}
           </p>
           <div className="mx-auto w-fit rounded-2xl bg-white p-2.5">
-            <QRCodeSVG value={setupData.otpauthUrl} size={156} bgColor="#ffffff" fgColor="#111111" />
+            <QRCodeSVG value={s.setup.otpauthUrl} size={156} bgColor="#ffffff" fgColor="#111111" />
           </div>
           <div>
             <Label>或手动输入密钥</Label>
             <div className="flex gap-2">
-              <code className="au-input break-all font-mono text-xs">{setupData.secret}</code>
-              <button type="button" className="au-ghost shrink-0" onClick={() => copy(setupData.secret)}>复制</button>
+              <code className="au-input break-all font-mono text-xs">{s.setup.secret}</code>
+              <button type="button" className="au-ghost shrink-0" onClick={() => copy(s.setup!.secret)}>复制</button>
             </div>
           </div>
           {codeInput('tfa-on', '输入验证码')}
           {pwInput('tfa-on-pw')}
-          <Alert msg={msg} />
-          <button className="au-btn h-11 w-full" onClick={enable} disabled={busy || token.length !== 6 || !pw}>
-            {busy ? '验证中…' : '确认开启'}
+          <Alert msg={alertMsg(s.msg)} />
+          <button className="au-btn h-11 w-full" onClick={() => flow.enable(setCodes)} disabled={s.busy || !enableReady(s)}>
+            {s.busy ? '验证中…' : '确认开启'}
           </button>
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm leading-relaxed" style={SUB}>两步验证未开启。开启后每次登录需输入身份验证器生成的动态验证码,并会给你一批备用恢复码 —— 验证器丢失时用它登录。</p>
-          <Alert msg={msg} />
-          <button className="au-btn h-11 w-full" onClick={startSetup} disabled={busy}>
-            {busy ? '处理中…' : '开启两步验证'}
+          <p className="text-sm leading-relaxed" style={SUB}>{SECURITY_TEXT.tfaOff}</p>
+          <Alert msg={alertMsg(s.msg)} />
+          <button className="au-btn h-11 w-full" onClick={flow.startSetup} disabled={s.busy}>
+            {s.busy ? '处理中…' : '开启两步验证'}
           </button>
         </div>
       )}
@@ -609,21 +435,9 @@ function pcDeviceEmoji(label: string): string {
 function SessionsPanel({ onChanged, variant }: { onChanged: () => void; variant?: 'pc' }) {
   const t = useSiteTime();
 
-  const [sessions, setSessions] = useState<SessionRow[] | null>(null);
-  const [events, setEvents] = useState<LoginEventRow[] | null>(null);
+  const [{ sessions, events, busyId }, flow] = useSecurityFlow((on) => createDevicesFlow(securityFetch, on));
   const [mobileTab, setMobileTab] = useState<'now' | 'log'>('now');
-  const [busyId, setBusyId] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    // 两条数据源并行取。**历史失败不能拖垮会话那段** —— 玩家开这个弹层
-    // 最常见的目的是"把别的设备踢下线",那件事不能因为历史查不出来就做不了。
-    const [s, e] = await Promise.all([
-      fetch('/api/account/sessions').then((r) => r.json()).catch(() => null),
-      fetch('/api/account/login-events').then((r) => r.json()).catch(() => null),
-    ]);
-    if (s?.ok) setSessions(s.data.sessions);
-    setEvents(e?.ok ? e.data.events : []);
-  }, []);
+  const load = flow.load;
   useEffect(() => {
     if (variant !== 'pc') { load(); return; }
     // 电脑端那一份在手机上也挂着(只是 `hidden`),手机不该为它白发两次请求:
@@ -635,26 +449,10 @@ function SessionsPanel({ onChanged, variant }: { onChanged: () => void; variant?
     return () => mq.removeEventListener('change', onChange);
   }, [load, variant]);
 
-  // 两种形态走同一个提交函数,但**参数是显式的判别联合**(`{id}` 或 `{all:true}`),
-  // 不靠「id 传没传」推断 —— 少传一个字段就从「踢一条」变成「踢全部」的写法太危险。
-  async function submitRevoke(body: { id: string } | { all: true }, busyKey: string) {
-    setBusyId(busyKey);
-    try {
-      await fetch('/api/account/sessions/revoke', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      await load();
-      onChanged();
-    } finally {
-      setBusyId(null);
-    }
-  }
-  const revoke = (id: string) => submitRevoke({ id }, id);
+  const revoke = (id: string) => flow.revoke({ id }, onChanged);
 
   if (variant === 'pc') {
-    const others = sessions?.filter((x) => !x.current).length ?? 0;
+    const others = otherSessions(sessions);
     return (
       <>
         <div className="pc-ac-card">
@@ -685,8 +483,8 @@ function SessionsPanel({ onChanged, variant }: { onChanged: () => void; variant?
               {/* 只在真的有别的设备时出现(与手机同一条口径:只剩本机时它是一个点了没反应的按钮) */}
               {others > 0 && (
                 <div>
-                  <button type="button" className="pc-ac-ghostbtn pc-ac-danger" onClick={() => submitRevoke({ all: true }, '__all__')} disabled={busyId === '__all__'}>
-                    {busyId === '__all__' ? '注销中…' : '退出其他所有设备'}
+                  <button type="button" className="pc-ac-ghostbtn pc-ac-danger" onClick={() => flow.revoke({ all: true }, onChanged)} disabled={busyId === REVOKE_ALL_KEY}>
+                    {busyId === REVOKE_ALL_KEY ? '注销中…' : '退出其他所有设备'}
                   </button>
                 </div>
               )}
@@ -694,14 +492,14 @@ function SessionsPanel({ onChanged, variant }: { onChanged: () => void; variant?
           )}
         </div>
         <div className="pc-ac-card">
-          <h3>登录历史 <small>最近 20 次登录。发现不是自己的,请立刻修改密码并联系客服。</small></h3>
+          <h3>登录历史 <small>{SECURITY_TEXT.eventsHint}</small></h3>
           {events === null ? (
             <div className="space-y-2">
               <div className="au-skel h-10 rounded-xl" />
               <div className="au-skel h-10 rounded-xl" />
             </div>
           ) : events.length === 0 ? (
-            <p className="pc-ac-empty2">还没有登录记录。下次登录起会记在这里。</p>
+            <p className="pc-ac-empty2">{SECURITY_TEXT.eventsEmpty}</p>
           ) : (
             // 接口按设计不给玩家 IP(`api/account/login-events`),所以原型「地点 / IP」这一列只写地点。
             // 这里记的都是**成功**登录(`recordLogin` 在建会话之后才写),「结果」列因此只有「成功」一种。
@@ -737,13 +535,13 @@ function SessionsPanel({ onChanged, variant }: { onChanged: () => void; variant?
             **只在真的有别的设备时出现**:只剩本机时它是一个点了没反应的按钮。 */}
         <div className="mb-2 flex items-center justify-between gap-3">
           <h3 className="text-xs font-semibold" style={SUB}>当前在线</h3>
-          {(sessions?.filter((x) => !x.current).length ?? 0) > 0 && (
+          {otherSessions(sessions) > 0 && (
             <button
               className="au-ghost au-btn-sm shrink-0"
-              onClick={() => submitRevoke({ all: true }, '__all__')}
-              disabled={busyId === '__all__'}
+              onClick={() => flow.revoke({ all: true }, onChanged)}
+              disabled={busyId === REVOKE_ALL_KEY}
             >
-              {busyId === '__all__' ? '注销中…' : '退出其他所有设备'}
+              {busyId === REVOKE_ALL_KEY ? '注销中…' : '退出其他所有设备'}
             </button>
           )}
         </div>
@@ -786,7 +584,7 @@ function SessionsPanel({ onChanged, variant }: { onChanged: () => void; variant?
       <section className={mobileTab === 'log' ? '' : 'hidden lg:block'}>
         <h3 className="mb-2 text-xs font-semibold" style={SUB}>登录历史</h3>
         <p className="mb-2.5 text-xs leading-relaxed" style={SUB}>
-          最近 20 次登录。发现不是自己的,请立刻修改密码并联系客服。
+          {SECURITY_TEXT.eventsHint}
         </p>
         {events === null ? (
           <div className="space-y-2">
@@ -795,7 +593,7 @@ function SessionsPanel({ onChanged, variant }: { onChanged: () => void; variant?
           </div>
         ) : events.length === 0 ? (
           <p className="py-6 text-center text-sm" style={SUB}>
-            还没有登录记录。下次登录起会记在这里。
+            {SECURITY_TEXT.eventsEmpty}
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -834,33 +632,9 @@ function SessionsModal({ onClose, onChanged }: { onClose: () => void; onChanged:
 }
 
 /* ---------------- 绑定 / 更换邮箱 ---------------- */
-function EmailModal({ state, onClose, onSaved }: { state: EmailState; onClose: () => void; onSaved: () => void }) {
-  // 两段式(2026-08-30 用户拍板「新旧都验」):
-  //   首绑  → step 'fill'(填地址发码)→ 'code'(输码)
-  //   换绑  → step 'prove'(证明本人)→ 'code'
-  // ⚠️ 只验新邮箱是**挡不住会话被盗者的**:他填自己的邮箱、收自己的码,照样换成功。
-  type Step = 'fill' | 'prove' | 'code';
-  const [step, setStep] = useState<Step>(state.verified ? 'prove' : 'fill');
-  const [email, setEmail] = useState('');
-  // 第一步用哪条凭证。三条等价:旧邮箱码 / 动态码 / 支付密码 —— 与找回密码同一组。
-  const [kind, setKind] = useState<'emailCode' | 'totp' | 'paymentPin'>(
-    state.mailReady ? 'emailCode' : (state.totpEnabled ? 'totp' : 'paymentPin'),
-  );
-  const [proof, setProof] = useState('');
-  const [code, setCode] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function post(body: object) {
-    setMsg(null); setLoading(true);
-    try {
-      const j = await fetch('/api/account/email', {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
-      }).then((r) => r.json());
-      if (!j.ok) { setMsg('❌ ' + (j.error || '操作失败')); return null; }
-      return j.data as Record<string, unknown>;
-    } finally { setLoading(false); }
-  }
+function EmailModal({ state, onClose, onSaved }: { state: EmailInfo; onClose: () => void; onSaved: () => void }) {
+  const [s, flow] = useSecurityFlow((on) => createEmailFlow(state, securityFetch, on));
+  const { step, kind, busy: loading } = s;
 
   // 本站没开通邮件 = 这条路整个不可用(2026-08-30)。不再留「能保存但永远验证不了」
   // 那个中间态 —— 它会让玩家以为自己已经有退路了。
@@ -868,7 +642,7 @@ function EmailModal({ state, onClose, onSaved }: { state: EmailState; onClose: (
     return (
       <Modal open title="邮箱" onClose={onClose}>
         <div className="space-y-3 text-xs leading-relaxed" style={SUB}>
-          <Alert variant="info" msg="本站尚未开通邮箱找回。绑定了也发不出验证信,所以这里暂时不开放。" />
+          <Alert variant="info" msg={SECURITY_TEXT.mailClosed} />
           <p>
             你仍然可以用另外两种方式保证忘记密码时找得回来:
             <br />· 两步验证:{state.totpEnabled ? '已开启' : '未开启'}
@@ -890,19 +664,17 @@ function EmailModal({ state, onClose, onSaved }: { state: EmailState; onClose: (
         {/* ── 第一步:证明本人(只有换绑才有)── */}
         {step === 'prove' && (
           <div className="space-y-3">
-            <Alert variant="info" msg="更换邮箱会让旧邮箱不再能找回密码,所以要先确认是你本人。旧邮箱在验证完成之前一直有效。" />
+            <Alert variant="info" msg={SECURITY_TEXT.mailChange} />
             <div>
               <Label htmlFor="pv-kind">用哪种方式验证</Label>
               <select id="pv-kind" className="au-input" value={kind}
-                onChange={(e) => { setKind(e.target.value as typeof kind); setProof(''); setMsg(null); }}>
-                <option value="emailCode">旧邮箱验证码</option>
-                {state.totpEnabled && <option value="totp">两步验证动态码</option>}
-                {state.paymentPinSet && <option value="paymentPin">支付密码</option>}
+                onChange={(e) => flow.setKind(e.target.value as ProofKind)}>
+                {proofKinds(state).map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}
               </select>
             </div>
             {kind === 'emailCode' && (
               <button type="button" className="au-ghost w-full" disabled={loading}
-                onClick={async () => { const d = await post({ action: 'sendIdentityCode' }); if (d) setMsg(`✅ 验证码已发到 ${d.masked}`); }}>
+                onClick={flow.sendIdentityCode}>
                 给旧邮箱发验证码
               </button>
             )}
@@ -910,19 +682,15 @@ function EmailModal({ state, onClose, onSaved }: { state: EmailState; onClose: (
               <Label htmlFor="pv-code">{kind === 'paymentPin' ? '支付密码' : '验证码'}</Label>
               <input id="pv-code" className="au-input font-mono tracking-[0.3em]"
                 type={kind === 'paymentPin' ? 'password' : 'text'} inputMode="numeric" maxLength={8}
-                value={proof} onChange={(e) => setProof(e.target.value.replace(/\D/g, ''))} />
+                value={s.proof} onChange={(e) => flow.setProof(e.target.value)} />
             </div>
             <div>
               <Label htmlFor="pv-email">更换为新邮箱</Label>
               <input id="pv-email" className="au-input" type="email" autoComplete="email"
-                placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                placeholder="you@example.com" value={s.email} onChange={(e) => flow.set({ email: e.target.value })} />
             </div>
-            <Alert msg={msg} />
-            <button className="au-btn w-full" disabled={loading || !proof || !email}
-              onClick={async () => {
-                const d = await post({ action: 'proveIdentity', kind, code: proof, email });
-                if (d) { setStep('code'); setMsg(`✅ 验证码已发到 ${d.masked}`); }
-              }}>
+            <Alert msg={alertMsg(s.msg)} />
+            <button className="au-btn w-full" disabled={loading || !s.proof || !s.email} onClick={flow.prove}>
               {loading ? '提交中…' : '验证身份并发送新邮箱验证码'}
             </button>
           </div>
@@ -934,14 +702,10 @@ function EmailModal({ state, onClose, onSaved }: { state: EmailState; onClose: (
             <div>
               <Label htmlFor="bd-email">绑定邮箱</Label>
               <input id="bd-email" className="au-input" type="email" autoComplete="email"
-                placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                placeholder="you@example.com" value={s.email} onChange={(e) => flow.set({ email: e.target.value })} />
             </div>
-            <Alert msg={msg} />
-            <button className="au-btn w-full" disabled={loading || !email}
-              onClick={async () => {
-                const d = await post({ action: 'sendBindCode', email });
-                if (d) { setStep('code'); setMsg(`✅ 验证码已发到 ${d.masked}`); }
-              }}>
+            <Alert msg={alertMsg(s.msg)} />
+            <button className="au-btn w-full" disabled={loading || !s.email} onClick={flow.sendBindCode}>
               {loading ? '发送中…' : '发送验证码'}
             </button>
           </div>
@@ -953,11 +717,10 @@ function EmailModal({ state, onClose, onSaved }: { state: EmailState; onClose: (
             <div>
               <Label htmlFor="bd-code">新邮箱收到的 6 位验证码</Label>
               <input id="bd-code" className="au-input font-mono tracking-[0.4em]" inputMode="numeric" maxLength={6}
-                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+                value={s.code} onChange={(e) => flow.setCode(e.target.value)} />
             </div>
-            <Alert msg={msg} />
-            <button className="au-btn w-full" disabled={loading || code.length !== 6}
-              onClick={async () => { const d = await post({ action: 'confirm', code }); if (d) onSaved(); }}>
+            <Alert msg={alertMsg(s.msg)} />
+            <button className="au-btn w-full" disabled={loading || s.code.length !== 6} onClick={() => flow.confirm(onSaved)}>
               {loading ? '验证中…' : '完成绑定'}
             </button>
           </div>

@@ -19,6 +19,7 @@ for (const [action, href] of [
   ['info/投注记录', '/v2/bets'],
   ['info/消息', '/v2/messages'],
   ['info/公告', '/v2/messages?tab=notices'],
+  ['info/安全中心', '/v2/security'],
 ] as const) {
   test(`入口:${action} 已登录去 ${href},访客去登录、登录后回到 ${href}`, () => {
     assert.deepEqual(v2ActionTarget(action, true), { kind: 'href', href }, `${action} 没接到真页面`);

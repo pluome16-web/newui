@@ -21,7 +21,6 @@ export const COMING_SOON_NAMES: readonly string[] = [
   '转账',
   '钱包管理',
   'TG小程序',
-  '安全中心',
   '新手教程',
   '相关条款',
   '隐私政策',
