@@ -99,8 +99,9 @@ test('① AI 客服 supportDataShape:词表就是 lotteryBetStatus 那一份,枚
   }
 });
 
-test('① AI 客服取数 supportDataApi:行状态带着期次状态算', () => {
-  const f = 'src/lib/supportDataApi.ts';
+// 勘误(2026-12-24,战役 v2-features T02):投注合并查询原样搬到 `src/lib/betRecords.ts`(与玩家页 /v2/bets 共用),改指新文件。
+test('① AI 客服与玩家页共用的取数 betRecords:行状态带着期次状态算', () => {
+  const f = 'src/lib/betRecords.ts';
   const src = code(read(f));
   assert.match(src, /status: lotteryStatusLabel\(b\.status, lotteryDrawStatus\.get\(b\.drawId\) \?\? null\)/, `${f} 算六合彩行状态时没带期次状态(冲正会被说成作废退款)`);
   assert.match(src, /\.\.\.lotteryDrawWhere,/, `${f} 按「作废 / 冲正」筛时没按期次分(两档会互相混进来)`);
