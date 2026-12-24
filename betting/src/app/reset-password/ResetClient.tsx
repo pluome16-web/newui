@@ -1,8 +1,8 @@
 'use client';
-import { useEffect, useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { EyeOutlined, EyeInvisibleOutlined } from '@/components/ui/icons';
 import { resetCooldownNotice } from '@/lib/passwordResetSpec';
+import { PASSWORD_MIN, useResetPassword } from './useResetPassword';
 
 // 设置新密码。**四条恢复路径的共同终点。**
 //
@@ -10,68 +10,13 @@ import { resetCooldownNotice } from '@/lib/passwordResetSpec';
 // 勘误(2026-10-03):原有第二种「手输客服给的一次性码」—— 客服协助重置 2026-09-22 已下线(D-409),
 // 那个码再也没有来源,手输框留着就是在叫玩家去找客服要一个客服给不出的东西,已删。
 // 不带 token 打开本页 = 直接告诉他从哪里进来,不再给一个填不了的框。
-
-const NO_TOKEN = '请从重置邮件里的链接打开本页,或先在「找回密码」验证身份。';
-
-const PASSWORD_MIN = 8;
+//
+// 流程(探测 / 校验 / 提交)在 `useResetPassword`,与新版 `/v2/reset-password` 共用;这里只管旧站外观。
 
 export function ResetClient({ initialToken, cooldownHours }: { initialToken: string; cooldownHours: number }) {
   // 冷静期那一句按租户设置说;关闭(0)时为 null,不渲染(2026-10-07:原写死 24 小时)
   const cooldown = resetCooldownNotice(cooldownHours);
-  const token = initialToken;
-  // 带 token 进来的先探一次「这个码还有效吗」,免得他填完密码才被告知链接过期。
-  const [probe, setProbe] = useState<{ state: 'idle' | 'checking' | 'ok' | 'bad'; message?: string; viaLabel?: string }>(
-    initialToken ? { state: 'checking' } : { state: 'bad', message: NO_TOKEN },
-  );
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPw, setShowPw] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ message: string; cooldownNotice: string | null } | null>(null);
-
-  useEffect(() => {
-    if (!initialToken) return;
-    let alive = true;
-    (async () => {
-      try {
-        const res = await fetch(`/api/auth/reset-password?token=${encodeURIComponent(initialToken)}`);
-        const j = await res.json();
-        if (!alive) return;
-        if (!res.ok) setProbe({ state: 'bad', message: j.error ?? '链接无效' });
-        else setProbe({ state: 'ok', viaLabel: j.data?.viaLabel });
-      } catch {
-        // 探测失败不该挡住他提交 —— 网络抖一下就让人重新申请一次链接太苛刻了。
-        if (alive) setProbe({ state: 'idle' });
-      }
-    })();
-    return () => { alive = false; };
-  }, [initialToken]);
-
-  const pwOk = password.length >= PASSWORD_MIN;
-  const matchOk = password === confirmPassword && confirmPassword.length > 0;
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (!token) { setError(NO_TOKEN); return; }
-    if (!pwOk) { setError(`新密码至少 ${PASSWORD_MIN} 位`); return; }
-    if (!matchOk) { setError('两次密码不一致'); return; }
-    setLoading(true);
-    try {
-      const res = await fetch('/api/auth/reset-password', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, password, confirmPassword }),
-      });
-      const j = await res.json();
-      if (!res.ok) { setError(j.error ?? '重置失败'); return; }
-      setDone({ message: j.data.message, cooldownNotice: j.data.cooldownNotice });
-    } catch {
-      setError('网络错误,请重试');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const { probe, password, setPassword, confirmPassword, setConfirmPassword, showPw, setShowPw, loading, error, done, submit } = useResetPassword(initialToken);
 
   return (
     <>

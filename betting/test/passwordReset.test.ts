@@ -264,9 +264,13 @@ test('**找回页不做可用性探测**(判断哪些方式可用 = 泄漏账号
   // 客服兜底必须常驻,不是条件显示
   assert.match(src, /以上方式都不可用/, '没有客服兜底提示');
   // 三种方式都要在
+  // 勘误(v2-features T03):三种方式的清单随流程搬进了 `useForgotPassword`(新旧两版共用),这里跟着看那一份,并断言旧页用的就是它。
+  const flow = code(read('src/app/forgot-password/useForgotPassword.ts'));
   for (const k of ['email', 'totp', 'paymentPin']) {
-    assert.ok(src.includes(`'${k}'`), `找回页少了 ${k} 这条路`);
+    assert.ok(flow.includes(`{ key: '${k}'`), `找回页少了 ${k} 这条路`);
   }
+  assert.doesNotMatch(flow, /recover-options|totpEnabled|paymentPinSet/, '共用流程里出现了按账号探测');
+  assert.match(src, /const tabs = FORGOT_TABS;/, '旧页没从共用清单渲染');
 });
 
 test('**客服协助重置已下线(2026-09-22,D-409)**:玩家文案不许再承诺「客服给码 / 客服代为找回」', () => {
@@ -289,7 +293,13 @@ test('**客服协助重置已下线(2026-09-22,D-409)**:玩家文案不许再承
   assert.doesNotMatch(code(read('src/app/reset-password/ResetClient.tsx')), /setToken/,
     '重置页又出现了手输重置码的框 —— 那个码已经没有来源');
   // 反方向:不带 token 打开重置页要告诉玩家从哪里进来,而不是一张填不了的表。
-  assert.match(code(read('src/app/reset-password/ResetClient.tsx')), /state: 'bad', message: NO_TOKEN/,
+  // 勘误(v2-features T03):这段流程搬进了 `useResetPassword`(新旧两版共用),落点跟着改;旧说法的扫描也加上两份流程文件。
+  for (const f of ['src/app/forgot-password/useForgotPassword.ts', 'src/app/reset-password/useResetPassword.ts']) {
+    assert.doesNotMatch(copy(read(f)), STALE, `${f} 还在承诺客服能给码`);
+    assert.doesNotMatch(code(read(f)), /setToken/, `${f} 又能手输重置码了`);
+  }
+  assert.match(code(read('src/app/reset-password/ResetClient.tsx')), /= useResetPassword\(initialToken\);/, '旧页没用共用流程');
+  assert.match(code(read('src/app/reset-password/useResetPassword.ts')), /state: 'bad', message: NO_TOKEN/,
     '不带 token 打开重置页时没有指路');
 });
 

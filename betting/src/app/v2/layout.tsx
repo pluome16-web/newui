@@ -8,6 +8,7 @@ import { resolveTenant, tenantBrandName, tenantLogoUrls, tenantTzOffsetMin } fro
 import { DEFAULT_TZ_OFFSET_MIN } from '@/lib/reportWindow';
 import { getUserBalance } from '@/lib/ledger';
 import { ACCOUNT_CURRENCY, formatUsdCents } from '@/lib/money';
+import { supportWidgetParams } from '@/lib/supportIntegration';
 
 // 新版玩家前端 `/v2` 的路由布局。开关关着 → `/v2` 下任何地址 404(闸与理由见 `./gate.ts`)。
 // 开着 → 用外壳 `V2Shell` 包住页面(T02):手机画面 + 底栏、宽屏骨架、弹层 / 提示条 / 登录层。
@@ -48,7 +49,7 @@ export default async function PlayerUiV2Layout({ children }: { children: React.R
   // 站点时区(D-765):取值与旧站根布局同一写法。/v2 走根布局的裸分支,那里没有这一层,漏了会静默按 UTC+8 显示。
   return (
     <SiteTimeProvider tzOffsetMin={tenant ? tenantTzOffsetMin(tenant) : DEFAULT_TZ_OFFSET_MIN}>
-      <V2Shell member={member} brand={brand} suspended={tenant?.status === 'SUSPENDED'}>{children}</V2Shell>
+      <V2Shell member={member} brand={brand} support={supportWidgetParams(tenant)} suspended={tenant?.status === 'SUSPENDED'}>{children}</V2Shell>
     </SiteTimeProvider>
   );
 }

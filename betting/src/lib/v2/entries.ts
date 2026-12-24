@@ -15,7 +15,13 @@ export const V2_ENTRIES: ReadonlyMap<string, V2Entry> = new Map([
   ['info/资金明细', { href: `${V2_HOME}/funds`, member: true }],
   ['info/盈亏报表', { href: `${V2_HOME}/report`, member: true }],
   ['info/投注记录', { href: `${V2_HOME}/bets`, member: true }],
+  ['info/消息', { href: `${V2_HOME}/messages`, member: true }],
+  ['info/公告', { href: `${V2_HOME}/messages?tab=notices`, member: true }],
+  ['info/忘记密码', { href: `${V2_HOME}/forgot-password`, member: false }],
 ]);
+
+/** 「联系客服」已接入,但它不去任何一页、是就地打开面板,所以不在上面的表里:处理在外壳 `shell/V2Support.tsx`。 */
+export const V2_SUPPORT_ACTION = 'info/联系客服';
 
 /** 这个动作点了去哪;不在表里 → null。 */
 export function v2EntryHref(action: string, member: boolean): string | null {

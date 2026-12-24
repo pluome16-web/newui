@@ -16,6 +16,8 @@ import { UNIFORM_FORGOT_ANSWER, normalizeEmail } from '@/lib/passwordResetSpec';
 const schema = z.object({
   email: z.string().max(254),
   captcha: z.string().min(1, '请输入验证码').max(16),
+  // 从哪一版页面发起。**不校验形状**:乱值不报错、不改回答,由 `resetPagePath` 按旧站处理。
+  from: z.unknown().optional(),
 });
 
 export async function POST(req: Request) {
@@ -53,6 +55,7 @@ export async function POST(req: Request) {
       tenant,
       rawEmail: parsed.data.email,
       host: req.headers.get('host'),
+      from: parsed.data.from,
     });
     return jsonOk({ message: r.answer });
   } catch (e) {
