@@ -180,3 +180,41 @@ export type V2Announcement = { id: string; title: string; body: string; pinned: 
 export function v2Announcements() {
   return call<{ announcements: V2Announcement[] }>('GET', '/api/announcements', undefined, (d) => Array.isArray((d as { announcements?: unknown } | null)?.announcements));
 }
+
+const isAmount = (v: unknown): v is string => typeof v === 'string' && /^-?\d+$/.test(v);
+/** `GET /api/vip`:等级、经验、各等级权益(`enabled: false` = 本站没开 VIP)。形状由页面给(旧站 `(promo)/vip/shared`)。 */
+export function v2VipView<T>() {
+  return call<T>('GET', '/api/vip', undefined, (d) => {
+    const x = d as { enabled?: unknown; tiers?: unknown } | null;
+    return x?.enabled === false || Array.isArray(x?.tiers); // 没开 VIP 时接口不给等级表
+  });
+}
+/** `GET /api/vip/rewards`:礼金发放记录。 */
+export function v2VipRewards<T>() {
+  return call<T>('GET', '/api/vip/rewards', undefined, (d) => Array.isArray((d as { rewardRecords?: unknown } | null)?.rewardRecords));
+}
+/** `GET /api/vip/rebate/claim`:返水总览 + 领取记录。 */
+export function v2RebateOverview<T>() {
+  return call<T>('GET', '/api/vip/rebate/claim', undefined, (d) => {
+    const x = d as Record<string, unknown> | null;
+    return Array.isArray(x?.claimRecords) && ['totalCents', 'claimedCents', 'claimableCents', 'minClaimCents', 'yesterdayRebateCents'].every((k) => isAmount(x?.[k]));
+  });
+}
+/** `POST /api/vip/rebate/claim`:领取全部可领返水。**发钱动作,不许重试**(流程见 `claimFlow.ts`)。 */
+export function v2RebateClaim() {
+  return call<{ amountCents: string }>('POST', '/api/vip/rebate/claim', undefined, (d) => isAmount((d as { amountCents?: unknown } | null)?.amountCents));
+}
+/** `GET /api/account/referrals`:推广总览。形状由页面给(旧站 `(member)/referral/referralView`)。 */
+export function v2ReferralView<T>() {
+  return call<T>('GET', '/api/account/referrals', undefined, (d) => typeof (d as { programState?: unknown } | null)?.programState === 'string');
+}
+/** `GET /api/account/referrals/list`:下级名单 / 每日佣金,每页 50,游标由接口给。 */
+export function v2ReferralList<T>(kind: 'invitees' | 'earnings', cursor: string | null) {
+  const sp = new URLSearchParams({ kind });
+  if (cursor) sp.set('cursor', cursor);
+  return call<{ items: T[]; nextCursor: string | null }>('GET', `/api/account/referrals/list?${sp.toString()}`, undefined, (d) => Array.isArray((d as { items?: unknown } | null)?.items));
+}
+/** `POST /api/account/referrals/claim`:领取全部可领佣金。空列表 = 这一次没有领到(另一台设备先领走了)。**不许重试**。 */
+export function v2ReferralClaim() {
+  return call<{ claimed: { currency: string; amount: string }[] }>('POST', '/api/account/referrals/claim', undefined, (d) => Array.isArray((d as { claimed?: unknown } | null)?.claimed));
+}

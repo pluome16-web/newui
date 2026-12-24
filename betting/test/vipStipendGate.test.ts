@@ -421,7 +421,8 @@ test('电脑等级行 · 权益格与说明走同一份清单(按开关取),手�
   assert.match(ladder, /const notes = tierPerkNotes\(tier, view, rows\);/, '电脑等级行的说明不是与手机同一份');
   const mobile = regionFrom(player, 'function MobileTierPerks(', 'function Shell(', '手机权益格');
   assert.match(mobile, /const notes = tierPerkNotes\(tier, view, rows\);/, '手机手风琴的说明不是与电脑同一份');
-  assert.match(player, /weeklyCents: rowOf\('weeklyGate'\)\?\.value\(tier\)/, '周礼金那一格的说明没取纯层门槛说法');
+  // 说明函数 2026-12-24(v2-features T05)搬到纯模块,旧页与 /v2/vip 共用
+  assert.match(stripComments(read('src/lib/vipTierView.ts')), /weeklyCents: rowOf\('weeklyGate'\)\?\.value\(tier\)/, '周礼金那一格的说明没取纯层门槛说法');
 });
 
 test('玩家 VIP 页源码里不许出现「周礼金 / 月礼金」字面量 —— 两档都关时页面上一个字都不许剩', () => {

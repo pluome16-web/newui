@@ -11,6 +11,8 @@ import { V2Button, V2Failed, V2Field, V2Filters, V2ListFoot } from '../src/compo
 import { FundsPage } from '../src/components/v2/pages/funds/FundsPage';
 import { BetsPage } from '../src/components/v2/pages/bets/BetsPage';
 import { ReportPage } from '../src/components/v2/pages/report/ReportPage';
+import { VipPage } from '../src/components/v2/pages/vip/VipPage';
+import { AgencyPage } from '../src/components/v2/pages/agency/AgencyPage';
 
 // /v2 二级页框架与统一件(T01)。用法说明:docs/campaigns/2026-12-24-v2-features/v2-subpage-pattern.md。
 
@@ -61,7 +63,7 @@ test('筛选条与列表底部', () => {
 });
 
 test('样式:字号从 13 起(手机缩放后仍 ≥12px),输入框字号不在这里改(外壳统一渲染 16px)', () => {
-  for (const f of ['common/subpage.css', 'pages/funds/funds.css', 'pages/report/report.css', 'pages/bets/bets.css', 'pages/messages/messages.css', 'pages/password/password.css']) {
+  for (const f of ['common/subpage.css', 'pages/funds/funds.css', 'pages/report/report.css', 'pages/bets/bets.css', 'pages/messages/messages.css', 'pages/password/password.css', 'pages/vip/claim.css', 'pages/vip/vip.css', 'pages/agency/agency.css']) {
     const css = readFileSync(`src/components/v2/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const sizes = [...css.matchAll(/font-size:(?:calc\((\d+)\*var\(--u\)\)|(\d+)px)/g)].map((m) => Number(m[1] ?? m[2]));
     assert.ok(sizes.length > 0 && sizes.length === css.split('font-size:').length - 1, `${f} 有认不出的字号写法`);
@@ -71,7 +73,7 @@ test('样式:字号从 13 起(手机缩放后仍 ≥12px),输入框字号不在�
 });
 
 test('列表 / 数据页首帧是加载中,不闪空态也不显示 0', () => {
-  for (const P of [FundsPage, ReportPage, BetsPage]) {
+  for (const P of [FundsPage, ReportPage, BetsPage, VipPage, AgencyPage]) {
     const html = render(createElement(P));
     assert.match(html, /aria-label="加载中"/);
     assert.doesNotMatch(html, /还没有任何交易|没有投注记录|\$0/);
