@@ -1,0 +1,13 @@
+/* 消息与公告(T03)。`--u` 与颜色变量来自 common/subpage.css。 */
+.w2 .v2s-msg-bar{display:flex;align-items:center;justify-content:space-between}
+.w2 .v2s-msg-bar .v2s-link,.w2 .v2s-msg .v2s-link{flex:none;white-space:nowrap}
+.w2 .v2s-msg-bar .v2s-link:disabled,.w2 .v2s-msg .v2s-link:disabled{opacity:.55}
+.w2 .v2s-msgs{list-style:none;margin:0;padding:0}
+.w2 .v2s-msg{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(4*var(--u)) calc(12*var(--u));padding:calc(14*var(--u)) 0;border-bottom:calc(1*var(--u)) solid #eef3f5;font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-msg:first-child{padding-top:0}
+.w2 .v2s-msg:last-child{padding-bottom:0;border-bottom:0}
+.w2 .v2s-msg b{grid-column:1/-1;font-size:calc(15*var(--u));font-weight:600;color:#333;overflow-wrap:anywhere}
+.w2 .v2s-msg b i{display:inline-block;width:calc(8*var(--u));height:calc(8*var(--u));margin-right:calc(6*var(--u));border-radius:50%;background:var(--v2s-bad);vertical-align:middle}
+.w2 .v2s-msg b em{font-style:normal;font-size:calc(13*var(--u));margin-right:calc(6*var(--u));padding:0 calc(8*var(--u));border-radius:calc(10*var(--u));background:#fff4e0;color:#8a5a00}
+.w2 .v2s-msg time{grid-column:1/-1}
+.w2 .v2s-msg p{grid-column:1/-1;margin:0;font-size:calc(14*var(--u));line-height:1.6;color:#333;white-space:pre-wrap;overflow-wrap:anywhere}

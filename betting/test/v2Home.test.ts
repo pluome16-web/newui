@@ -311,7 +311,7 @@ test('近期获奖取数(T02c 搬家后行为不变):成功 → 卡片走 money.
 
 // ── 消息未读角标 ───────────────────────────────────────────────────────────
 
-test('消息角标:有未读才显示,数字与读屏名称跟着未读数;入口本身仍是 info/消息(外壳「暂未开放」)', () => {
+test('消息角标:有未读才显示,数字与读屏名称跟着未读数;入口仍是 info/消息(去哪见 entries.ts)', () => {
   const none = mobile({ member: MEMBER, unread: 0 });
   assert.match(none, /data-action="info\/消息" role="button" tabindex="0" aria-label="消息"/);
   assert.match(none, /class="f136 unread-badge" hidden=""/, '没有未读也显示了角标');

@@ -11,6 +11,7 @@ import {
 import { useSiteTime } from '@/components/aurora/SiteTime';
 import { showMobileToast } from '@/components/aurora/MobileFeedback';
 import { openSupport } from '@/lib/openSupport';
+import { senderText, withRead } from './inboxView';
 
 interface Notif {
   id: string;
@@ -245,9 +246,7 @@ export function NotificationsClient({ supportEnabled = false }: { supportEnabled
       if (!response.ok || !json?.ok) throw new Error(json?.error || '标记已读失败');
       // POST 已经成功时先把当前画面同步成已读。随后 GET 若恰好失败，玩家仍会看到
       // 「已读 + 刷新失败窄条」，不会一边弹成功、一边卡片仍挂着未读圆点。
-      setItems((current) => current?.map((item) => (
-        ids === 'all' || ids.includes(item.id) ? { ...item, read: true } : item
-      )) ?? current);
+      setItems((current) => (current ? withRead(current, ids) : current));
       if (typeof json.data?.unread === 'number') setUnread(json.data.unread);
       // 顶栏铃铛监听这个事件刷新未读数
       window.dispatchEvent(new Event('notifications:changed'));
@@ -348,7 +347,7 @@ function PcMessages({
   const [sel, setSel] = useState<string | null>(null);
   // 置顶公告排在最前(原型 `sort(pin)`);稳定排序,其余保持接口给的顺序。
   const rows: { id: string; title: string; body: string; createdAt: string; unread: boolean; pinned: boolean; src: string }[] = tab === 'inbox'
-    ? (items ?? []).map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.createdAt, unread: !n.read, pinned: false, src: n.senderType === 'PLATFORM' ? '平台' : n.senderLabel }))
+    ? (items ?? []).map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.createdAt, unread: !n.read, pinned: false, src: senderText(n) }))
     : [...(anns ?? [])].sort((a, b) => Number(b.pinned) - Number(a.pinned))
       .map((a) => ({ id: a.id, title: a.title, body: a.body, createdAt: a.createdAt, unread: false, pinned: a.pinned, src: '公告' }));
   const cur = rows.find((r) => r.id === sel) ?? rows[0] ?? null;
@@ -438,7 +437,7 @@ function InboxCard({ n, busy, onRead }: { n: Notif; busy: boolean; onRead: () =>
             <span className="rounded-lg px-2 py-0.5 text-[9.5px] font-extrabold" style={n.senderType === 'PLATFORM'
               ? { color: 'var(--au-tag)', background: 'color-mix(in srgb, var(--au-acc-from) 14%, transparent)' }
               : { color: 'var(--au-sub)', background: 'var(--au-chip)' }}>
-              {n.senderType === 'PLATFORM' ? '平台' : n.senderLabel}
+              {senderText(n)}
             </span>
           </span>
           {!n.read && (
