@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { V2_ENTRIES } from '../src/lib/v2/entries';
 import { COMING_SOON_NAMES, COMING_SOON_TEXT, comingSoonFor } from '../src/lib/v2/comingSoon';
 import { safeV2Next, v2LoginHref, V2_HOME } from '../src/lib/v2/nextPath';
 import { v2ActionTarget, v2DockActive } from '../src/lib/v2/actions';
@@ -30,17 +31,20 @@ function designDiffInfoNames(): string[] {
   return names;
 }
 
-test('暂未开放:名称表与 design-diff §4.1 对账 —— 18 种,一个不多一个不少', () => {
+// 勘误(战役 2026-12-24-v2-features T01):原判定「18 种全在『暂未开放』表里」随第二批逐个接真页面作废,
+// 改成「18 种 = 仍弹的 + 已接入的(`src/lib/v2/entries.ts`)」,一个不多一个不少、同名不同时在两张表。
+test('暂未开放:仍弹的 + 已接入的 = design-diff §4.1 的 18 种,一个不多一个不少', () => {
   const fromDoc = designDiffInfoNames();
   assert.equal(fromDoc.length, 18, `design-diff §4.1 表里解析出 ${fromDoc.length} 行 —— 表格式变了,对账会空转`);
-  assert.equal(COMING_SOON_NAMES.length, 18, `映射表有 ${COMING_SOON_NAMES.length} 个名称,design-diff §4.1 是 18 个`);
-  assert.deepEqual([...COMING_SOON_NAMES].sort(), [...fromDoc].sort(), '映射表的名称与 design-diff §4.1 不一致');
+  const wired = [...V2_ENTRIES.keys()].filter((k) => k.startsWith('info/')).map((k) => k.slice('info/'.length));
+  assert.deepEqual([...COMING_SOON_NAMES, ...wired].sort(), [...fromDoc].sort(), '仍弹的 + 已接入的 与 design-diff §4.1 不一致');
 });
 
+// 勘误(T01):「资金明细」「盈亏报表」已接真页面,从这份清单移走,各自的断言在 `test/v2Entries.test.ts`。
 // 每个名称各一条(不合成 some):删掉表里任何一个,恰好那一条红、点名那个名称。
 for (const name of [
   '联系客服', '忘记密码', 'APP下载', '公告', '提款', '代理', '消息', 'VIP特权', '转账',
-  '资金明细', '投注记录', '盈亏报表', '钱包管理', 'TG小程序', '安全中心', '新手教程', '相关条款', '隐私政策',
+  '投注记录', '钱包管理', 'TG小程序', '安全中心', '新手教程', '相关条款', '隐私政策',
 ]) {
   test(`暂未开放:info/${name} 命中,弹统一文案`, () => {
     assert.deepEqual(comingSoonFor(`info/${name}`), { title: name, text: COMING_SOON_TEXT }, `info/${name} 没有映射到「暂未开放」`);
@@ -330,7 +334,8 @@ test('接线:/v2 布局先过开关闸,再用 V2Shell 包住 children', () => {
   assert.match(src, /import V2Shell from '@\/components\/v2\/shell\/V2Shell';/, '布局没引外壳 V2Shell');
   const body = regionFrom(src, 'export default async function', null, '/v2 布局的默认导出');
   assert.match(body, /^[\s\S]*?\)\s*\{\s*await requirePlayerUiV2\(\);/, '开关闸不在第一句');
-  assert.match(body, /return\s*<V2Shell\b[^>]*>\s*\{children\}\s*<\/V2Shell>/, '布局没有用 V2Shell 包住 children —— 外壳没接上');
+  // 勘误(T01 · D-765):外壳外面多包了一层站点时区 `SiteTimeProvider`,原断言 `return <V2Shell …>` 改成包在它里面(时区那条在 `test/v2ShellExtras.test.ts`)。
+  assert.match(body, /return\s*\(\s*<SiteTimeProvider\b[\s\S]*?<V2Shell\b[^>]*>\s*\{children\}\s*<\/V2Shell>\s*<\/SiteTimeProvider>/, '布局没有用 V2Shell 包住 children —— 外壳没接上');
 });
 
 test('接线:布局的会话只认本域名租户', () => {

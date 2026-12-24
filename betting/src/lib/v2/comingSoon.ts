@@ -3,7 +3,8 @@
 // 设计稿里 `data-action="info/<名称>"` 的入口首批一律弹同一句「暂未开放」,不跳旧页。
 // 名称表 = `docs/campaigns/2026-12-19-new-ui-v2/design-diff.md` §4.1 的 18 种(模板里共 27 处;
 // 宽屏侧栏 / 顶栏由演示脚本另外渲染的 `info/*` 名称都在这 18 种里,见同文 §4.2)。
-// 后续逐个开放时**只改这张表**:从表里删掉一个名称,那个入口就不再弹提示,交给它自己的页面处理。
+// 勘误(2026-12-24,战役 v2-features T01):首批 18 种都在这张表里;第二批起逐个接真页面,接一个就**从这里删掉那个名称、
+// 在 `./entries.ts` 加一行**。对账改成「18 种 = 这张表 + 已接入的」,同名同时在两张表里会红(`test/v2Engine.test.ts` · `test/v2Entries.test.ts`)。
 //
 // 「收回额度」(`data-action="recover"`,不走 `info/` 前缀)PO 2026-12-19 定首批也弹「暂未开放」(D-673 ③,
 // 破例由 P4 加在这里):登记在下面的 `COMING_SOON_ACTIONS`,不进 18 种名称表(那张表与 design-diff §4.1 对账)。
@@ -11,7 +12,7 @@
 /** 唯一一句提示文案。 */
 export const COMING_SOON_TEXT = '暂未开放';
 
-/** 首批「暂未开放」的入口名称(`info/` 之后那一段),顺序同 design-diff §4.1。 */
+/** 仍弹「暂未开放」的入口名称(`info/` 之后那一段),顺序同 design-diff §4.1。 */
 export const COMING_SOON_NAMES: readonly string[] = [
   '联系客服',
   '忘记密码',
@@ -22,9 +23,7 @@ export const COMING_SOON_NAMES: readonly string[] = [
   '消息',
   'VIP特权',
   '转账',
-  '资金明细',
   '投注记录',
-  '盈亏报表',
   '钱包管理',
   'TG小程序',
   '安全中心',

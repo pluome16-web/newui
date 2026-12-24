@@ -28,8 +28,8 @@ test('往下滑加载:重复的那条不再出现第二次', () => {
 });
 
 test('轮询刷新:状态就地更新,已经滑出来的不丢', () => {
-  const prev = [r('a', '1.00'), r('b', '2.00'), r('c', '3.00')] as never;
-  const out = mergeById(prev, [r('a', '9.99')] as never); // a 的状态变了(打款中 → 已到账)
+  const prev = [r('a', '1.00'), r('b', '2.00'), r('c', '3.00')];
+  const out = mergeById(prev, [r('a', '9.99')]); // a 的状态变了(打款中 → 已到账)
   assert.deepEqual(out.map((x) => x.id), ['a', 'b', 'c'], '已经加载出来的记录被刷没了 —— 玩家会被弹回第一屏');
   assert.equal(out[0].amount, '9.99', '同一条记录没有被新数据更新');
 });

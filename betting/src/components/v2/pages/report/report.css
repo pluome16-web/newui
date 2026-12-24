@@ -1,0 +1,24 @@
+/* 盈亏报表(T01)。`--u` 与颜色变量来自 common/subpage.css。 */
+.w2 .v2s-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(8*var(--u));margin:0;text-align:center}
+.w2 .v2s-totals dt{font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-totals dd{margin:calc(4*var(--u)) 0 0;font-size:calc(17*var(--u));font-weight:600;overflow-wrap:anywhere}
+.w2 .v2s-wide .v2s-totals dd{font-size:24px}
+.w2 .v2s-charts{display:grid;gap:calc(20*var(--u))}
+.w2 .v2s-wide .v2s-charts{grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+.w2 .v2s-charts figure{margin:0}
+.w2 .v2s-charts figcaption{display:flex;align-items:baseline;gap:calc(8*var(--u));margin-bottom:calc(8*var(--u))}
+.w2 .v2s-charts figcaption span{font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-charts figcaption strong{margin-left:auto;font-weight:600}
+.w2 .v2s-charts svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.w2 .v2s-chart-axis{stroke:#d5dfe2;stroke-width:1}
+.w2 .v2s-chart-cross{stroke:#8a999d;stroke-width:1}
+.w2 .v2s-chart-line{fill:none;stroke:#079d9d;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.w2 .v2s-chart-area{fill:#079d9d;fill-opacity:.1}
+.w2 .v2s-chart-dot{fill:#079d9d;stroke:#fff;stroke-width:2}
+.w2 .v2s-chart-win{fill:#079d9d}
+.w2 .v2s-chart-loss{fill:#c43d3d}
+.w2 .v2s-chart-labels{display:flex;justify-content:space-between;margin:calc(4*var(--u)) 0 0;font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-table{width:100%;margin-top:calc(16*var(--u));border-collapse:collapse;font-size:calc(13*var(--u));font-variant-numeric:tabular-nums}
+.w2 .v2s-table th{font-weight:400;color:var(--v2s-sub)}
+.w2 .v2s-table :is(th,td){padding:calc(8*var(--u)) 0;text-align:right;border-bottom:calc(1*var(--u)) solid #eef3f5}
+.w2 .v2s-table :is(th,td):first-child{text-align:left}

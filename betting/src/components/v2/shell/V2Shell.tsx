@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import '../w2.css';
 import './shell.css';
+import '../common/subpage.css';
 import { V2_WIDE_QUERY, v2ScaleVars } from '@/lib/v2/wide';
 import { V2SurfacesProvider, type V2Member } from '../common/V2Surfaces';
 import { V2BrandProvider, type V2Brand } from '../common/V2Brand';
 import Dock from '../common/Dock';
 import PcFrame from './PcFrame';
+import { useV2LiveBalance } from './useV2LiveBalance';
 
 /**
  * /v2 新玩家前端的外壳(T01b 建结构,T02 接进 `src/app/v2/layout.tsx` 并接上交互)。
@@ -28,6 +30,8 @@ export type V2ShellProps = {
   member: V2Member;
   /** 本租户品牌(服务端布局按 Host 取,T09a):logo 位与 `main#app` 的无障碍名称都用它,不写设计稿那家的名字。 */
   brand: V2Brand;
+  /** 本站停用了吗(服务端布局判,与旧站根布局同一判定):顶上画一条横幅,话与旧站同一句(D-765)。 */
+  suspended?: boolean;
   /** 页面(手机画面),放进 `#stage`。宽屏正文由页面用 `V2Wide` 放进宽屏骨架。 */
   children?: ReactNode;
 };
@@ -46,7 +50,9 @@ function useWideMode(appRef: RefObject<HTMLElement>): boolean | null {
     const app = appRef.current;
     if (!app || wide === null) return;
     const apply = () => {
-      const vars = v2ScaleVars(app.clientWidth, app.clientHeight, wide);
+      // 有停用横幅时手机画面矮一截,「一屏高」按滚动区算;平时两者相等。宽屏滚动区不显示(高 0),用 #app 的。
+      const height = app.querySelector('#scroller')?.clientHeight || app.clientHeight;
+      const vars = v2ScaleVars(app.clientWidth, height, wide);
       if (vars) for (const [k, v] of Object.entries(vars)) app.style.setProperty(k, v);
     };
     apply();
@@ -57,12 +63,14 @@ function useWideMode(appRef: RefObject<HTMLElement>): boolean | null {
   return wide;
 }
 
-export default function V2Shell({ member, brand, children }: V2ShellProps) {
+export default function V2Shell({ member: serverMember, brand, suspended = false, children }: V2ShellProps) {
+  const member = useV2LiveBalance(serverMember);
   const appRef = useRef<HTMLElement>(null);
   const wide = useWideMode(appRef);
   return (
     <div className="w2" data-w2-wide={wide === null ? undefined : wide ? '1' : '0'}>
-      <main id="app" ref={appRef} aria-label={brand.name} className={wide ? 'pc-app' : undefined}>
+      <main id="app" ref={appRef} aria-label={brand.name} className={wide ? 'pc-app' : undefined} data-suspended={suspended || undefined}>
+        {suspended && <div role="alert" className="w2-suspended">本站已停止运营:游戏与充值已关闭,您的余额可正常提现(钱包 → 提现)。</div>}
         <V2BrandProvider brand={brand}>
         <V2SurfacesProvider member={member} wide={wide}>
           <div id="pc" hidden={wide === false}>

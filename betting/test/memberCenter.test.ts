@@ -115,7 +115,9 @@ test('我的数据必须合三个游戏来源，并从充值账与有效投注�
 });
 
 test('我的数据按设计稿提供三周期、两张趋势图和准确明细表，不渲染设计说明', () => {
-  const card = codeOf('src/app/(member)/account/StatsCard.tsx');
+  // 勘误(2026-12-24,/v2 T01):三段周期的文案搬进 `lib/accountStatsView`(与 /v2 盈亏报表共用),两份拼起来查;组件必须真的引它。
+  const card = codeOf('src/app/(member)/account/StatsCard.tsx') + codeOf('src/lib/accountStatsView.ts');
+  assert.match(card, /STATS_TABS as TABS[\s\S]*from '@\/lib\/accountStatsView'/, '旧页没用共用的周期表');
   for (const marker of ['近 7 天', '近 30 天', '累计', '有效投注趋势', '净输赢趋势', '<table']) {
     assert.ok(card.includes(marker), `我的数据缺少设计稿元素：${marker}`);
   }

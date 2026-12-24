@@ -3,7 +3,9 @@ import V2Shell from '@/components/v2/shell/V2Shell';
 import type { V2Member } from '@/components/v2/common/V2Surfaces';
 import type { V2Brand } from '@/components/v2/common/V2Brand';
 import { getCurrentUser } from '@/lib/auth';
-import { resolveTenant, tenantBrandName, tenantLogoUrls } from '@/lib/tenant';
+import { SiteTimeProvider } from '@/components/aurora/SiteTime';
+import { resolveTenant, tenantBrandName, tenantLogoUrls, tenantTzOffsetMin } from '@/lib/tenant';
+import { DEFAULT_TZ_OFFSET_MIN } from '@/lib/reportWindow';
 import { getUserBalance } from '@/lib/ledger';
 import { ACCOUNT_CURRENCY, formatUsdCents } from '@/lib/money';
 
@@ -42,5 +44,11 @@ async function currentBrand(): Promise<V2Brand> {
 export default async function PlayerUiV2Layout({ children }: { children: React.ReactNode }) {
   await requirePlayerUiV2();
   const [member, brand] = await Promise.all([currentMember(), currentBrand()]);
-  return <V2Shell member={member} brand={brand}>{children}</V2Shell>;
+  const tenant = await resolveTenant();
+  // 站点时区(D-765):取值与旧站根布局同一写法。/v2 走根布局的裸分支,那里没有这一层,漏了会静默按 UTC+8 显示。
+  return (
+    <SiteTimeProvider tzOffsetMin={tenant ? tenantTzOffsetMin(tenant) : DEFAULT_TZ_OFFSET_MIN}>
+      <V2Shell member={member} brand={brand} suspended={tenant?.status === 'SUSPENDED'}>{children}</V2Shell>
+    </SiteTimeProvider>
+  );
 }
