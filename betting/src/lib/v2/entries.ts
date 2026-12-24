@@ -15,6 +15,7 @@ export const V2_ENTRIES: ReadonlyMap<string, V2Entry> = new Map([
   ['info/资金明细', { href: `${V2_HOME}/funds`, member: true }],
   ['info/盈亏报表', { href: `${V2_HOME}/report`, member: true }],
   ['info/投注记录', { href: `${V2_HOME}/bets`, member: true }],
+  ['info/安全中心', { href: `${V2_HOME}/security`, member: true }],
 ]);
 
 /** 这个动作点了去哪;不在表里 → null。 */

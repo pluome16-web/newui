@@ -27,6 +27,15 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
+## 2026-12-24 · 新版玩家前端 /v2:安全中心(C 档 · T3 · v2-features T04)
+
+- **影响**:只影响开了 `playerUiV2` 的租户。「安全中心」不再弹「暂未开放」,进 `/v2/security`(需登录)。改登录密码、设 / 改支付密码、两步验证(开启、恢复码、重新生成、关闭)、绑定 / 更换邮箱、登录设备与登录记录都能在这里办,接口、校验、提示语与旧站相同。
+- **一份流程**:从旧组件抽成 `src/lib/accountSecurityFlow.ts`,两套外观共用。旧站安全中心的页面 HTML 改前改后逐字节相同。
+- **旧站唯一的行为变化**:同一刻连点「保存」之类的按钮,以前会发出好几次请求,现在只发一次(按钮变灰要等重画,挡不住同一刻的连点;重复开启两步验证会把刚发的恢复码作废)。
+- **新版与旧站不同的三处**:断网时显示「网络异常,请稍后再试」(旧站什么都不显示)· 恢复码铺在页面上、不在弹窗里,不会被误关 · 「退出其他所有设备」先确认一次。这台设备已被别处踢下线时,一操作就回登录页。
+- **敏感内容**:密码、动态码、密钥、恢复码只在内存,关掉弹窗或离开页面即清空;二维码在本机画。
+- **文件**:`src/lib/accountSecurityFlow.ts`(新)· `src/components/account/useSecurityFlow.ts`(新)· `src/app/(member)/account/security/SecurityClient.tsx` · `src/app/v2/security/`(新)· `src/components/v2/pages/security/`(新)· `src/lib/v2/{api,entries,comingSoon}.ts` · `src/lib/trackPaths.ts` · `test/accountSecurityFlow.test.ts`(新)。
+
 ## 2026-12-24 · 新版玩家前端 /v2:投注记录(C 档 · T3 · v2-features T02)
 
 - **影响**:只影响开了 `playerUiV2` 的租户。「我的」页的「投注记录」不再弹「暂未开放」,进 `/v2/bets`(需登录)。原创游戏、第三方、六合彩、小游戏的注合在一页,可按类型 / 状态 / 时间筛选,每页 20 条;每注有投注额、派彩、盈亏、状态、时间、可复制的注单号,有投注内容的可展开。旧站不加这一页。
