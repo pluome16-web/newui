@@ -99,3 +99,7 @@
 .w2 #app[data-suspended]{display:flex;flex-direction:column}
 .w2 #app[data-suspended]>#scroller{height:auto;flex:1 1 0;min-height:0}
 .w2 #app[data-suspended]>#pc{position:relative;inset:auto;flex:1 1 0;min-height:0}
+
+/* ── 侧栏「消息」未读数(X2,D-772)── 设计稿侧栏没有这一格:颜色同手机首页的未读圆点,排在行尾箭头前。 */
+.w2 .pc-menu .pc-unread{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ff5158;color:#fff;font-size:12px;line-height:20px;text-align:center}
+.w2 .pc-menu .pc-unread+i{margin-left:0}

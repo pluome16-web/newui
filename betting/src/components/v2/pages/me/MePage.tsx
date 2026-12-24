@@ -28,7 +28,9 @@ import { V2_ME_LEGACY_ACTION_PREFIX, v2MeLegacyHref } from './meLegacyLinks';
  * 「返水返佣」「彩金优惠」六格(PRD `2026-12-21-v2-me-two-columns`,D-712 / D-715):服务端页面经 `playerRewardCredits` 一次取齐两列三期,
  * 以 `rewards` 传进来;显示走 `v2UsdCents`(不带正号,零 = $0.00,取数失败 = 「—」),同样经 `v2MaskMoney` 跟眼睛走。
  * 勘误(2026-12-21,X16):P4 原写这六格「没有现成口径,等 PO 定,保持「—」」—— PO 已定(D-712),六格已接真实数字。
- * 三列箭头(实机清单 #26):手机每列「标题 + 箭头」那一行、宽屏每列整个按钮,动作 `legacy/*` 整页跳旧站(地址表 `meLegacyLinks.ts`)。
+ * 三列箭头(实机清单 #26):手机每列「标题 + 箭头」那一行、宽屏每列整个按钮。「实际盈亏」进新版盈亏报表(站内跳转,由外壳接);
+ * 另两列 `legacy/*` 整页跳旧站(地址表 `meLegacyLinks.ts`)。
+ * 手机「更多功能」末尾一组(联系客服 · 消息 · 公告)是设计稿没有的(D-772),宽屏的在外壳侧栏(`PcFrame`)。
  */
 const asset = (f: string) => `/v2/assets/${f}`;
 const Img = ({ src, className = 'f6', alt = '' }: { src: string; className?: string; alt?: string }) => (
@@ -156,7 +158,7 @@ function MeMobile({ name, joinNote, vip, balance, hidden, period, profit, rebate
               <div className="f339">
                 <div className="f340">
                   <div className="f341"><p className="f14" style={{ lineHeight: '45.0px' }}>{profit}</p></div>
-                  <div className="f342" data-action="legacy/profit" role="button" tabIndex={0}><div className="f343"><p className="f14" style={{ lineHeight: '34.0px' }}>实际盈亏</p></div><Arrow /></div>
+                  <div className="f342" data-action="info/盈亏报表" role="button" tabIndex={0}><div className="f343"><p className="f14" style={{ lineHeight: '34.0px' }}>实际盈亏</p></div><Arrow /></div>
                 </div>
                 <div className="f340">
                   <div className="f346"><p className="f14" style={{ lineHeight: '45.0px' }}>{rebate}</p></div>
@@ -194,6 +196,11 @@ function MeMobile({ name, joinNote, vip, balance, hidden, period, profit, rebate
             <div className="f355">
               <MoreRow cls="f361" action="logout" icon="32991" label="退出登录" />
             </div>
+            <div className="f355">
+              <MoreRow cls="f356" action="info/联系客服" icon="0ae48" label="联系客服" tint />
+              <MoreRow cls="f356" action="info/消息" icon="58db0" label="消息" tint />
+              <MoreRow cls="f361" action="info/公告" icon="460b7" label="公告" tint />
+            </div>
           </div>
         </div>
       </div>
@@ -203,10 +210,11 @@ function MeMobile({ name, joinNote, vip, balance, hidden, period, profit, rebate
   );
 }
 
-function MoreRow({ cls, action, icon, label }: { cls: string; action: string; icon: string; label: string }) {
+/** `tint`:借来的图标原本是别的颜色,只取形状、染成这一栏的灰。 */
+function MoreRow({ cls, action, icon, label, tint = false }: { cls: string; action: string; icon: string; label: string; tint?: boolean }) {
   return (
     <div className={cls} data-action={action} role="button" tabIndex={0}>
-      <div className="f357"><div className="f358"><Img src={`${icon}.svg`} /></div></div>
+      <div className="f357"><div className="f358">{tint ? <span className="me-more-icon" aria-hidden="true" style={{ '--menu-icon': `url('${asset(`${icon}.svg`)}')` } as CSSProperties} /> : <Img src={`${icon}.svg`} />}</div></div>
       <p className="f359">{label}</p>
       <div className="f360"><Img src="03896.svg" /></div>
     </div>
@@ -216,7 +224,7 @@ function MoreRow({ cls, action, icon, label }: { cls: string; action: string; ic
 function MeWide({ name, joinNote, vip, balance, hidden, period, profit, rebate, bonus }: ViewProps) {
   const shortcuts: Array<[string, string]> = [['资金明细', '342ad'], ['投注记录', '88b6c'], ['盈亏报表', '122e2'], ['钱包管理', '0d699']];
   const actions: Array<[string, string, string]> = [['充值', 'recharge', 'wallet-deposit'], ['提款', 'withdraw', 'info/提款'], ['转账', '36ebe', 'info/转账']];
-  const metrics: Array<[string, string, string]> = [['实际盈亏', profit, 'legacy/profit'], ['返水返佣', rebate, 'legacy/rebate'], ['彩金优惠', bonus, 'legacy/bonus']];
+  const metrics: Array<[string, string, string]> = [['实际盈亏', profit, 'info/盈亏报表'], ['返水返佣', rebate, 'legacy/rebate'], ['彩金优惠', bonus, 'legacy/bonus']];
   // 外框:与优惠页共用 `useV2ProfileFrame`(OffersPage.tsx,D-682)。
   const root = useV2ProfileFrame<HTMLElement>();
   return (
@@ -304,7 +312,7 @@ export function MePage({ name, joinNote, vip, profit, rewards = V2_ME_REWARDS_FA
   useV2Action('balance', () => setHidden((h) => !h));
   // 离开本页恢复显示(改前遮挡状态在本页、随页面卸载丢掉;收归外壳后照旧,不把「藏着」带到别的页)
   useEffect(() => () => setHidden(false), [setHidden]);
-  // 三列箭头:整页跳旧站(不用 router.push —— 软跳转不换根布局,旧页丢旧站顶栏 / 底栏,同优惠页 T09b #17)。
+  // 后两列箭头:整页跳旧站(不用 router.push —— 软跳转不换根布局,旧页丢旧站顶栏 / 底栏,同优惠页 T09b #17)。
   useV2Action(V2_ME_LEGACY_ACTION_PREFIX, (a) => {
     const href = v2MeLegacyHref(a);
     if (href) window.location.assign(href);
