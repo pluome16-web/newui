@@ -65,8 +65,16 @@ export function v2Register(input: V2RegisterInput) {
 /** 验证码图地址。刷新时在 `useEffect` / 点击里拼一个计数器参数,别在首渲染拼时间戳(水合安全)。 */
 export const V2_CAPTCHA_URL = '/api/captcha';
 
-/** `POST /api/auth/logout`。 */
+/**
+ * `POST /api/auth/logout`。发请求**之前**先切断客服身份(T03,口径同旧站 `lib/playerLogout.ts`,理由见那里):
+ * 不切的话,下一个在同一台设备上登录的人接着用上一个人的客服会话。客服没加载或它自己抛错,都不挡退出。
+ */
 export function v2Logout() {
+  try {
+    (window as unknown as { AiSupport?: { logout?: () => void } }).AiSupport?.logout?.();
+  } catch {
+    // 不挡退出
+  }
   return call<{ loggedOut: boolean }>('POST', '/api/auth/logout');
 }
 
@@ -85,7 +93,7 @@ export function v2Wallet() {
 /** `GET /api/notifications`。 */
 export type V2Notifications = {
   unread: number;
-  items: Array<{ id: string; title: string; body: string; senderLabel: string; createdAt: string; read: boolean }>;
+  items: Array<{ id: string; title: string; body: string; senderType: string; senderLabel: string; createdAt: string; read: boolean }>;
 };
 export function v2Notifications() {
   return call<V2Notifications>('GET', '/api/notifications');
@@ -149,4 +157,16 @@ export function v2WalletHistory<T>(p: { type: string; limit: number; offset: num
 /** `GET /api/account/stats`:近 7 天 / 近 30 天 / 累计。 */
 export function v2AccountStats<T>(period: string) {
   return call<T>('GET', `/api/account/stats?period=${encodeURIComponent(period)}`, undefined, (d) => Array.isArray((d as { series?: unknown } | null)?.series));
+}
+
+/** `POST /api/notifications`:标为已读(一条或全部),回剩下的未读数。 */
+export function v2MarkRead(what: string | 'all') {
+  return call<{ unread: number }>('POST', '/api/notifications', what === 'all' ? { all: true } : { ids: [what] },
+    (d) => typeof (d as { unread?: unknown } | null)?.unread === 'number');
+}
+
+/** `GET /api/announcements`:本站已发布的公告,置顶在前。 */
+export type V2Announcement = { id: string; title: string; body: string; pinned: boolean; createdAt: string };
+export function v2Announcements() {
+  return call<{ announcements: V2Announcement[] }>('GET', '/api/announcements', undefined, (d) => Array.isArray((d as { announcements?: unknown } | null)?.announcements));
 }

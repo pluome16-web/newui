@@ -10,6 +10,7 @@ import { V2SurfacesProvider, type V2Member } from '../common/V2Surfaces';
 import { V2BrandProvider, type V2Brand } from '../common/V2Brand';
 import Dock from '../common/Dock';
 import PcFrame from './PcFrame';
+import V2Support from './V2Support';
 import { useV2LiveBalance } from './useV2LiveBalance';
 
 /**
@@ -32,6 +33,8 @@ export type V2ShellProps = {
   brand: V2Brand;
   /** 本站停用了吗(服务端布局判,与旧站根布局同一判定):顶上画一条横幅,话与旧站同一句(D-765)。 */
   suspended?: boolean;
+  /** 本站接的在线客服(服务端布局取,与旧站根布局同一个函数);没接为 null。 */
+  support?: { origin: string; slug: string } | null;
   /** 页面(手机画面),放进 `#stage`。宽屏正文由页面用 `V2Wide` 放进宽屏骨架。 */
   children?: ReactNode;
 };
@@ -63,7 +66,7 @@ function useWideMode(appRef: RefObject<HTMLElement>): boolean | null {
   return wide;
 }
 
-export default function V2Shell({ member: serverMember, brand, suspended = false, children }: V2ShellProps) {
+export default function V2Shell({ member: serverMember, brand, suspended = false, support = null, children }: V2ShellProps) {
   const member = useV2LiveBalance(serverMember);
   const appRef = useRef<HTMLElement>(null);
   const wide = useWideMode(appRef);
@@ -82,6 +85,7 @@ export default function V2Shell({ member: serverMember, brand, suspended = false
           <div id="dock">
             <Dock />
           </div>
+          <V2Support support={support} />
         </V2SurfacesProvider>
         </V2BrandProvider>
       </main>

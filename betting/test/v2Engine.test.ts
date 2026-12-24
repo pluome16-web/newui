@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { V2_ENTRIES } from '../src/lib/v2/entries';
+import { V2_ENTRIES, V2_SUPPORT_ACTION } from '../src/lib/v2/entries';
 import { COMING_SOON_NAMES, COMING_SOON_TEXT, comingSoonFor } from '../src/lib/v2/comingSoon';
 import { safeV2Next, v2LoginHref, V2_HOME } from '../src/lib/v2/nextPath';
 import { v2ActionTarget, v2DockActive } from '../src/lib/v2/actions';
@@ -36,14 +36,15 @@ function designDiffInfoNames(): string[] {
 test('暂未开放:仍弹的 + 已接入的 = design-diff §4.1 的 18 种,一个不多一个不少', () => {
   const fromDoc = designDiffInfoNames();
   assert.equal(fromDoc.length, 18, `design-diff §4.1 表里解析出 ${fromDoc.length} 行 —— 表格式变了,对账会空转`);
-  const wired = [...V2_ENTRIES.keys()].filter((k) => k.startsWith('info/')).map((k) => k.slice('info/'.length));
+  const wired = [...V2_ENTRIES.keys(), V2_SUPPORT_ACTION].filter((k) => k.startsWith('info/')).map((k) => k.slice('info/'.length));
   assert.deepEqual([...COMING_SOON_NAMES, ...wired].sort(), [...fromDoc].sort(), '仍弹的 + 已接入的 与 design-diff §4.1 不一致');
 });
 
+// 勘误(T03):「联系客服」「忘记密码」「公告」「消息」也已接入,各自的断言在 `test/v2Entries.test.ts` · `test/v2Support.test.ts`。
 // 勘误(T01):「资金明细」「盈亏报表」已接真页面,从这份清单移走,各自的断言在 `test/v2Entries.test.ts`。
 // 每个名称各一条(不合成 some):删掉表里任何一个,恰好那一条红、点名那个名称。
 for (const name of [
-  '联系客服', '忘记密码', 'APP下载', '公告', '提款', '代理', '消息', 'VIP特权', '转账',
+  'APP下载', '提款', '代理', 'VIP特权', '转账',
   '投注记录', '钱包管理', 'TG小程序', '安全中心', '新手教程', '相关条款', '隐私政策',
 ]) {
   test(`暂未开放:info/${name} 命中,弹统一文案`, () => {
@@ -65,8 +66,8 @@ test('暂未开放:「收回额度」recover 弹「暂未开放」,标题「收�
 test('暂未开放:随手造的 info/不存在 与非 info 动作不命中', () => {
   assert.equal(comingSoonFor('info/不存在'), null);
   assert.equal(comingSoonFor('info/'), null);
-  assert.equal(comingSoonFor('公告'), null, '没有 info/ 前缀不该命中');
-  assert.equal(comingSoonFor('info/公告x'), null, '名称要整串相等');
+  assert.equal(comingSoonFor('代理'), null, '没有 info/ 前缀不该命中');
+  assert.equal(comingSoonFor('info/代理x'), null, '名称要整串相等');
   assert.equal(comingSoonFor('home'), null);
 });
 
@@ -143,7 +144,7 @@ test('分派:充值未登录在公共分派里与已登录同一句「暂未开�
 });
 
 test('分派:info/* 走映射表,页面私有动作交给页面', () => {
-  assert.deepEqual(v2ActionTarget('info/公告', false), { kind: 'comingSoon', title: '公告', text: COMING_SOON_TEXT });
+  assert.deepEqual(v2ActionTarget('info/代理', false), { kind: 'comingSoon', title: '代理', text: COMING_SOON_TEXT });
   for (const a of ['search', 'vendor/1', 'share', 'offer-detail/0', 'info/不存在']) {
     assert.deepEqual(v2ActionTarget(a, true), { kind: 'page' }, a);
   }

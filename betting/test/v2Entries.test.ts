@@ -16,25 +16,32 @@ const code = (p: string) => readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g,
 for (const [action, href] of [
   ['info/资金明细', '/v2/funds'],
   ['info/盈亏报表', '/v2/report'],
+  ['info/消息', '/v2/messages'],
+  ['info/公告', '/v2/messages?tab=notices'],
 ] as const) {
   test(`入口:${action} 已登录去 ${href},访客去登录、登录后回到 ${href}`, () => {
     assert.deepEqual(v2ActionTarget(action, true), { kind: 'href', href }, `${action} 没接到真页面`);
     assert.deepEqual(v2ActionTarget(action, false), { kind: 'href', href: v2LoginHref(href) }, `${action} 访客没去登录(或登录后不回这一页)`);
-    assert.equal(v2DockActive(href), 'account', `${href} 底栏没选中「我的」`);
+    assert.equal(v2DockActive(href.split('?')[0]), 'account', `${href} 底栏没选中「我的」`);
   });
 }
+
+test('入口:info/忘记密码 不用登录,谁点都去 /v2/forgot-password;不算「我的」下面的页', () => {
+  for (const member of [true, false]) assert.deepEqual(v2ActionTarget('info/忘记密码', member), { kind: 'href', href: '/v2/forgot-password' });
+  assert.equal(v2DockActive('/v2/forgot-password'), null);
+});
 
 /** 同时在两张表里的动作。 */
 const inBoth = (entries: Iterable<string>) => [...entries].filter((a) => comingSoonFor(a) !== null);
 
 test('同一个入口不许同时在「已接入」与「暂未开放」两张表里', () => {
   assert.deepEqual(inBoth(V2_ENTRIES.keys()), [], '接了真页面却没从 comingSoon.ts 删掉');
-  assert.deepEqual(inBoth([...V2_ENTRIES.keys(), 'info/公告']), ['info/公告'], '构造同名时没抓到 —— 上一句在空转');
+  assert.deepEqual(inBoth([...V2_ENTRIES.keys(), 'info/提款']), ['info/提款'], '构造同名时没抓到 —— 上一句在空转');
 });
 
 test('每个入口的页面都在;需登录的页面自己在服务端判:先开关闸,再登录闸,登录后回本页', () => {
   for (const [action, e] of V2_ENTRIES) {
-    const file = `src/app${e.href}/page.tsx`;
+    const file = `src/app${e.href.split('?')[0]}/page.tsx`;
     assert.ok(existsSync(file), `${action} 指向 ${e.href},但没有 ${file}`);
     if (!e.member) continue;
     const src = code(file);

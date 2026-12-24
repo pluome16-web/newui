@@ -6,6 +6,7 @@ import { openSupport } from '@/lib/openSupport';
 import { PinInput } from '@/components/ui/PinInput';
 import { SupportEntry } from '@/components/aurora/SupportEntry';
 import { openComingSoon } from '@/components/aurora/MobileFeedback';
+import { FORGOT_TABS, MAIL_PENDING, useForgotPassword, type ForgotTab } from './useForgotPassword';
 
 // 找回密码页(2026-08-05)。**玩家端 = Aurora Glass,禁用 antd。**
 //
@@ -17,13 +18,7 @@ import { openComingSoon } from '@/components/aurora/MobileFeedback';
 // 代价(接受并写在界面上):玩家可能选一个自己没设过的方式白试一次。
 // 所以失败文案要引导他换一种,而不是让他以为账号出了问题。
 
-type Tab = 'email' | 'totp' | 'paymentPin';
-
-const TABS: { key: Tab; label: string; hint: string }[] = [
-  { key: 'email', label: '邮箱', hint: '向你已验证过的邮箱发一条重置链接。注册时填过但没完成验证的邮箱不算。' },
-  { key: 'totp', label: '两步验证', hint: '用你的验证器 App(Google Authenticator 等)里的 6 位动态码。' },
-  { key: 'paymentPin', label: '支付密码', hint: '用你设置过的 6 位支付密码。连续输错会临时锁定,提现也会一起被锁。' },
-];
+// 流程(state / 提交 / 换验证码)在 `useForgotPassword`,与新版 `/v2/forgot-password` 共用;这里只管旧站外观。
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -38,22 +33,17 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 export function ForgotClient({ mailReady, supportWidget }: { mailReady: boolean; supportWidget: boolean }) {
   // NFGG 原型固定展示三条恢复路径。租户没配邮件时保留邮箱入口并明确提示“正在接入”，
   // 不发送一个注定收不到的请求；这是租户级能力，不是账号级可用性探测。
-  const tabs = TABS;
-  const [tab, setTab] = useState<Tab>('email');
-  const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
-  const [code, setCode] = useState('');
-  const [captcha, setCaptcha] = useState('');
-  // 验证码图的 URL 后缀。**必须是从 0 起的计数器,不能是 `Date.now()`** ——
-  // 本页是服务端直出的,`Date.now()` 在服务端与浏览器各取一次,两个值必然不同,
-  // 于是 `<img src>` 服务端与客户端对不上、控制台每次进页都报一次水合失败
-  // (2026-08-16 实测:`Server: /api/captcha?ts=1786876791844  Client: …793690`)。
-  // 换一张时 +1 即可:URL 变了就是新请求,而 `/api/captcha` 本身是 `no-store`,
-  // 这个后缀只是防中间层缓存的第二道保险,不需要真实时间。
-  const [captchaNonce, setCaptchaNonce] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const tabs = FORGOT_TABS;
+  const {
+    tab, switchTab, email, setEmail, username, setUsername, code, setCode,
+    captcha, setCaptcha, captchaNonce, refreshCaptcha, loading, error, done, submit, again,
+  } = useForgotPassword({
+    mailReady,
+    onMailPending: () => openComingSoon({
+      feature: '邮件找回',
+      description: '邮件找回正在接入中。你可以先使用两步验证或支付密码找回。',
+    }),
+  });
 
   // ── 电脑端(≥1024)的图形验证码只能有**一张**在请求 ──────────────────────────────
   // 验证码的题号存在一个 cookie 里,**后出的图覆盖先出的**。手机那一支与电脑那一支各挂一张 <img> 的话,
@@ -70,57 +60,13 @@ export function ForgotClient({ mailReady, supportWidget }: { mailReady: boolean;
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  function refreshCaptcha() { setCaptchaNonce((n) => n + 1); setCaptcha(''); }
-
-  function switchTab(t: Tab) {
-    if (t === tab) return;
-    setTab(t); setError(null); setDone(null); setCode(''); refreshCaptcha();
-  }
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null); setDone(null); setLoading(true);
-    try {
-      if (tab === 'email') {
-        if (!mailReady) {
-          openComingSoon({
-            feature: '邮件找回',
-            description: '邮件找回正在接入中。你可以先使用两步验证或支付密码找回。',
-          });
-          return;
-        }
-        const res = await fetch('/api/auth/forgot-password', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, captcha }),
-        });
-        const j = await res.json();
-        if (!res.ok) { setError(j.error ?? '提交失败'); refreshCaptcha(); return; }
-        setDone(j.data?.message ?? '已提交');
-      } else {
-        const res = await fetch('/api/auth/recover-by-credential', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, kind: tab, code, captcha }),
-        });
-        const j = await res.json();
-        if (!res.ok) { setError(j.error ?? '验证失败'); refreshCaptcha(); return; }
-        // 验过了就直接带令牌去设新密码 —— 中间不必再让他点一次。
-        window.location.href = `/reset-password?token=${encodeURIComponent(j.data.token)}`;
-      }
-    } catch {
-      setError('网络错误,请重试');
-      refreshCaptcha();
-    } finally {
-      setLoading(false);
-    }
-  }
-
   const active = tabs.find((t) => t.key === tab)!;
 
   // 客服**不能**代为找回密码,也给不出重置码(「客服协助重置密码」2026-09-22 已下线,D-409);
   // 客服能做的是核实身份后,告诉玩家他设置过哪一种方式。所以兜底只说「帮你确认」,不说「协助找回」。
   const supportText = supportWidget ? '不确定设置过哪种?问在线客服' : '不确定设置过哪种?可联系本站客服';
   // 电脑端方式卡片的图标照原型用 emoji(PO 2026-09-23 定)。
-  const WAY_ICON: Record<Tab, string> = { email: '✉️', totp: '🛡️', paymentPin: '💳' };
+  const WAY_ICON: Record<ForgotTab, string> = { email: '✉️', totp: '🛡️', paymentPin: '💳' };
 
   return (
     <>
@@ -161,7 +107,7 @@ export function ForgotClient({ mailReady, supportWidget }: { mailReady: boolean;
               {active.hint}
             </p>
             {tab === 'email' && !mailReady && (
-              <div className="nfgg-forgot-pending">邮件找回正在接入中，入口暂时保留。你可以先切换到两步验证或支付密码。</div>
+              <div className="nfgg-forgot-pending">{MAIL_PENDING}</div>
             )}
 
             {tab === 'email' ? (
@@ -253,7 +199,7 @@ export function ForgotClient({ mailReady, supportWidget }: { mailReady: boolean;
             {/* 这句话对「邮箱不存在」和「已发出」是同一句 —— 不暗示我们确认过这个邮箱存在 */}
             <p className="pc-ac-subp" style={{ margin: 0 }}>{done}</p>
             <div className="pc-ac-flinks">
-              <button type="button" onClick={() => { setDone(null); refreshCaptcha(); }}>← 换一种方式找回</button>
+              <button type="button" onClick={again}>← 换一种方式找回</button>
               {supportWidget ? <button type="button" onClick={openSupport}>{supportText}</button> : <span>{supportText}</span>}
             </div>
           </div>
@@ -274,7 +220,7 @@ export function ForgotClient({ mailReady, supportWidget }: { mailReady: boolean;
               ))}
             </div>
             {tab === 'email' && !mailReady && (
-              <p className="pc-ac-note pc-ac-warn" style={{ marginBottom: 10 }}>邮件找回正在接入中，入口暂时保留。你可以先切换到两步验证或支付密码。</p>
+              <p className="pc-ac-note pc-ac-warn" style={{ marginBottom: 10 }}>{MAIL_PENDING}</p>
             )}
 
             {tab === 'email' ? (

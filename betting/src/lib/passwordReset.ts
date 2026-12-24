@@ -16,6 +16,7 @@ import {
 import { parseWithdrawalConfig } from './withdrawalConfigSpec';
 import type { Prisma, Tenant } from '@prisma/client';
 import { isDemoAccount } from './demoModeConfig';
+import { playerUiV2Enabled } from './playerUiV2Config';
 
 // 密码重置的服务层(2026-08-05)。
 //
@@ -74,6 +75,15 @@ export async function applyReset(args: {
 // ── 路径一:邮箱 ───────────────────────────────────────────────────────────
 
 /**
+ * 邮件里的链接指哪一页:**只有这两档**。`from` 来自请求体,谁都能填 —— 它只用来在两档之间选,
+ * **绝不拼进地址**(拼进去就等于替攻击者往玩家信箱里发一条钓鱼链接)。
+ * 只有恰为 `'v2'` **且**本租户开着新版,才指新版;乱值、外部地址、开关关着一律旧站。
+ */
+export function resetPagePath(from: unknown, tenantConfig: unknown): '/v2/reset-password' | '/reset-password' {
+  return from === 'v2' && playerUiV2Enabled(tenantConfig) ? '/v2/reset-password' : '/reset-password';
+}
+
+/**
  * 申请邮箱重置。**回答永远一样**,不论邮箱存不存在、验没验证。
  *
  * ── 耗时也要不可区分 ──────────────────────────────────────────────────────
@@ -89,6 +99,8 @@ export async function requestEmailReset(args: {
   tenant: Tenant;
   rawEmail: string;
   host: string | null;
+  /** 从哪一版页面发起(请求体原样传进来,不可信);怎么用见 `resetPagePath`。 */
+  from?: unknown;
 }): Promise<{ answer: string }> {
   const email = normalizeEmail(args.rawEmail);
   // 格式不对也返回同一句 —— 「格式不对」和「没这个邮箱」分开说,同样是信息泄漏。
@@ -109,7 +121,7 @@ export async function requestEmailReset(args: {
   if (!isMailReady(args.tenant)) return { answer: UNIFORM_FORGOT_ANSWER };
 
   const raw = await issueToken({ tenantId: args.tenant.id, userId: user.id, via: 'email' });
-  const link = absoluteUrl(args.host, `/reset-password?token=${raw}`);
+  const link = absoluteUrl(args.host, `${resetPagePath(args.from, args.tenant.config)}?token=${raw}`);
   // 冷静期时长取租户设置(2026-10-07:原写死 24 小时);关闭时不写这一行。
   const cooldown = resetCooldownNotice(parseWithdrawalConfig(args.tenant.config).resetCooldownHours);
 
