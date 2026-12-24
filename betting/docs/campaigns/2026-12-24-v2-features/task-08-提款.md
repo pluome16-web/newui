@@ -11,9 +11,14 @@
 - `sed -n 150,215p src/components/wallet/WithdrawForm.tsx` → 钥匙在表单备好时定下,**成功之后才换新的**;428 = 要支付密码。
 - 冷静期有两种:改过密码的、新收款地址的。前一种只在旧页的服务端组件里提示,最容易漏。
 
+**前两张单已做好、必须复用的(D-782 · D-783,不许写第二份):**
+- 提交锁 `src/components/wallet/submitForm.ts` 的 `createForm().once`。
+- 流程的分层照 `src/components/wallet/{depositFlow.ts,useDeposit.ts,depositView.tsx}`:纯流程 + 注入请求函数 / React 壳 / 共用的话;新版请求函数照 `src/components/v2/pages/deposit/depositSend.ts`。
+- 就地添加地址:`addressBook.ts` · `addressBookFlow.ts` 的 `createAddressForm`、`addressSaveState`、`addressIssueView`,新版外观与请求照 `src/components/v2/pages/addresses/`。旧页那一处目前只有自动测试覆盖,**本单要实际点一遍**(加成功后自动填进收款地址;连点只发一次)。
+
 ## 2. 范围 + 明确不做
 
-**做:** `/v2/withdraw`(需登录,没有设计稿,用二级页的卡片拼):可提余额、金额(25% / 50% / 最大)、手续费与到账预估、规则一行、网络、收款地址(地址簿选 / 手填 / 就地添加)、支付密码、提交、成功说明;右上角「提款记录」进 `/v2/funds` 的提款分类。
+**做:** `/v2/withdraw`(需登录,没有设计稿,用二级页的卡片拼):可提余额、金额(25% / 50% / 最大)、手续费与到账预估、规则一行、网络、收款地址(地址簿选 / 手填 / 就地添加)、支付密码、提交、成功说明;右上角「提款记录」进 `/v2/funds` 的提款分类(照 `?type=deposit` 的写法加 `withdraw` 一档,只认这两个固定值)。
 - 流程抽成不含外观的 hook,放 `src/components/wallet/`,新旧共用;旧页外观与行为不变。
 - 密码重置冷静期的判定抽成一处取数,新旧两页各画各的外观。
 - 没开出款网络 → 说明「暂未开放」,不出表单。要求支付密码而没设 → 引到 `/v2/security`。白名单开 → 只能选已绑定地址。
@@ -57,7 +62,7 @@
 
 ## 5. 文件触碰面
 
-- 写:`src/app/v2/withdraw/` · `src/components/v2/pages/withdraw/` · `src/components/wallet/WithdrawForm.tsx` 与抽出的 hook / 纯层 · `src/app/(member)/wallet/WithdrawCooldownNotice.tsx`(只抽取数)· `src/lib/v2/{entries,comingSoon,api}.ts` · `src/lib/trackPaths.ts` · `test/` · 第 3 节文档 · 本战役 `verify/T08/`
+- 写:`src/app/v2/withdraw/` · `src/app/v2/funds/page.tsx` 与 `FundsPage.tsx`(只加提款分类直达)· `src/lib/v2/actions.ts`(只在底栏归属需要时) · `src/components/v2/pages/withdraw/` · `src/components/wallet/WithdrawForm.tsx` 与抽出的 hook / 纯层 · `src/app/(member)/wallet/WithdrawCooldownNotice.tsx`(只抽取数)· `src/lib/v2/{entries,comingSoon,api}.ts` · `src/lib/trackPaths.ts` · `test/` · 第 3 节文档 · 本战役 `verify/T08/`
 - **不碰**:`src/app/api/**`、`src/lib/{withdrawals,withdrawalAddresses,fundsMath}.ts`、`prisma/`、账本、`DepositForm.tsx`、后台、`src/components/v2/{common,shell}/`(缺公共件 → 停下报)、`.claude/`、`.env*`
 
 ## 6. 规矩摘要
