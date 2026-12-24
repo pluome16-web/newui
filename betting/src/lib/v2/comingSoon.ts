@@ -15,7 +15,6 @@ export const COMING_SOON_TEXT = '暂未开放';
 /** 仍弹「暂未开放」的入口名称(`info/` 之后那一段),顺序同 design-diff §4.1。 */
 export const COMING_SOON_NAMES: readonly string[] = [
   'APP下载',
-  '提款',
   '转账',
   'TG小程序',
   '新手教程',

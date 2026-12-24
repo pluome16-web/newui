@@ -23,6 +23,7 @@ for (const [action, href, dock = 'account'] of [
   ['info/VIP特权', '/v2/vip'],
   ['info/代理', '/v2/agency'],
   ['info/钱包管理', '/v2/addresses'],
+  ['info/提款', '/v2/withdraw'],
   ['deposit', '/v2/deposit', 'deposit'],
   ['wallet-deposit', '/v2/deposit', 'deposit'],
 ] as const) {
@@ -43,7 +44,7 @@ const inBoth = (entries: Iterable<string>) => [...entries].filter((a) => comingS
 
 test('同一个入口不许同时在「已接入」与「暂未开放」两张表里', () => {
   assert.deepEqual(inBoth(V2_ENTRIES.keys()), [], '接了真页面却没从 comingSoon.ts 删掉');
-  assert.deepEqual(inBoth([...V2_ENTRIES.keys(), 'info/提款']), ['info/提款'], '构造同名时没抓到 —— 上一句在空转');
+  assert.deepEqual(inBoth([...V2_ENTRIES.keys(), 'info/转账']), ['info/转账'], '构造同名时没抓到 —— 上一句在空转');
 });
 
 test('每个入口的页面都在;需登录的页面自己在服务端判:先开关闸,再登录闸,登录后回本页', () => {
@@ -82,10 +83,15 @@ test('全站的充值按钮都只写这两个动作,不自己拼地址、不去�
   ] as const) assert.equal(code(f).match(re)?.length ?? 0, n, `${f} 的充值按钮数变了`);
 });
 
-test('充值页右上角「充值记录」进资金明细的充值分类;访客直接打开那个地址,登录后仍回充值分类', () => {
+test('充值页「充值记录」、提款页「提款记录」各进资金明细的那个分类;访客直接打开那个地址,登录后仍回那个分类', () => {
   assert.match(code('src/components/v2/pages/deposit/DepositPage.tsx'), /useV2Action\(RECORDS\.action, \(\) => router\.push\(`\$\{V2_HOME\}\/funds\?type=deposit`\)\)/);
+  const wd = code('src/components/v2/pages/withdraw/WithdrawPage.tsx');
+  assert.match(wd, /useV2Action\(RECORDS\.action, \(\) => router\.push\(`\$\{V2_HOME\}\/funds\?type=withdraw`\)\)/);
+  assert.match(wd, /<V2Subpage title="提款" right=\{RECORDS\}>/);
   const page = code('src/app/v2/funds/page.tsx');
   assert.match(page, /const deposits = searchParams\.type === 'deposit';/, '分类只许认固定值,不许把地址里的字串直接传下去');
+  assert.match(page, /const withdrawals = searchParams\.type === 'withdraw';/, '同上');
   assert.match(page, /redirect\(v2LoginHref\('\/v2\/funds\?type=deposit'\)\)/);
-  assert.match(page, /<FundsPage initialType=\{deposits \? 'deposit' : ''\} \/>/);
+  assert.match(page, /redirect\(v2LoginHref\('\/v2\/funds\?type=withdraw'\)\)/);
+  assert.match(page, /<FundsPage initialType=\{deposits \? 'deposit' : withdrawals \? 'withdraw' : ''\} \/>/, '两个固定值之外一律当「全部」');
 });

@@ -1,3 +1,4 @@
+import { newAddressWait } from '../src/components/wallet/withdrawView';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -39,6 +40,9 @@ const UI_BOOK = 'src/components/wallet/AddressBookManager.tsx';
 // 两套外观共用的话(2026-12-24 v2-features T06 从 UI_BOOK 搬出来,新版 /v2/addresses 也用它)。
 const UI_BOOK_TEXT = 'src/components/wallet/addressBookPresentation.ts';
 const UI_FORM = 'src/components/wallet/WithdrawForm.tsx';
+// 提现的取数搬进了新旧两页共用的流程(2026-12-24 v2-features T08)。
+const UI_FLOW = 'src/components/wallet/withdrawFlow.ts';
+const UI_V2 = 'src/components/v2/pages/withdraw/WithdrawPage.tsx';
 
 // ── ① 口径:纯层判定 ───────────────────────────────────────────────────────
 
@@ -372,15 +376,22 @@ test('⑥ 提现页选择按钮:来源说明不当名字,与地址簿共用同�
 test('⑥ 提现页:事前提示只在冷静期开启时出现,数字读接口不写死(#27)', () => {
   const form = blankComments(read(UI_FORM));
   // 正向:提示按 cooldownHours > 0 判要不要出现,小时数是那个 state 变量插值。
-  assert.match(form, /addressCooldownHours[\s\S]{0,40}>\s*0/, '事前提示没有按 addressCooldownHours>0 判要不要出现');
-  assert.match(form, /\{addressCooldownHours\} 小时/, '事前提示的小时数不是接口下发的那个变量');
+  // 2026-12-24(T08):那句话搬进 `withdrawView.ts` 的 `newAddressWait`,新旧两页同一句;两页都按共用流程取回来的小时数判。
+  for (const [f, src] of [[UI_FORM, form], [UI_V2, blankComments(read(UI_V2))]] as const) {
+    assert.match(src, /const wait = (s\.)?cooldownHours && (s\.)?cooldownHours > 0 \? newAddressWait\((s\.)?cooldownHours\) : null;/, `${f}:事前提示没有按 cooldownHours>0 判要不要出现`);
+    assert.match(src, /\{wait (&& \(|\? <p)/, `${f}:提示没按 wait 判要不要画`);
+    assert.match(src, /\{wait\.before\}<b[^>]*>\{wait\.hours\}<\/b>\{wait\.after\}/, `${f}:没画共用的那句`);
+    assert.doesNotMatch(src, /24\s*小时/, `${f}:把小时数写死了`);
+  }
+  assert.match(form, /\bcooldownHours \} = s;/, '那个变量不是共用流程取回来的');
+  assert.deepEqual(newAddressWait(7), { before: '首次使用的新收款地址需等待一段时间后才能提现(', hours: '7 小时', after: '); 已经提现成功过的老地址不受影响。' });
   // 反向:不许把默认 24 写死进这句提示(那是密码重置冷静期同款的坑 —— 与接口下发的值可能不一致)。
   assert.doesNotMatch(form, /等待\s*24\s*小时后才能提现\(/, '事前提示把小时数写死了,没有读接口下发的值');
 });
 
 test('⑥ 提现页:0(关闭)与"没读到"分开处理,不用 ?? 吃掉显式 0(#27)', () => {
-  const form = blankComments(read(UI_FORM));
-  assert.match(form, /setAddressCooldownHours\(typeof json\.data\.addressCooldownHours === 'number'/,
+  const flow = blankComments(read(UI_FLOW));
+  assert.match(flow, /cooldownHours: typeof r\.data\.addressCooldownHours === 'number' \? r\.data\.addressCooldownHours : null,/,
     '没有把 0(租户显式关闭)与 null(没读到)分开处理 —— 关闭冷静期的租户会被反着提醒');
 });
 
@@ -390,7 +401,8 @@ test('⑥ 成功提示改用 --au-up 令牌,不再走 Alert 的淡绿底淡绿�
   assert.doesNotMatch(book, /setMsg\('✅/, '成功提示还在走 Alert(裸十六进制、低对比度)那条老路');
   const form = blankComments(read(UI_FORM));
   assert.match(form, /color-mix\(in srgb, var\(--au-up\) 16%, transparent\)/, '提现成功提示没有换成高对比度令牌写法');
-  assert.doesNotMatch(form, /setWMsg\(`✅/, '提现成功提示还在走 Alert(裸十六进制、低对比度)那条老路');
+  assert.doesNotMatch(form, /✅/, '提现成功提示还在走 Alert(裸十六进制、低对比度)那条老路');
+  assert.match(form, /\{s\.done && \([\s\S]{0,320}\{doneLine\(s\.done\)\}/, '成功句没画在那个高对比度盒子里');
 });
 
 test('⑥ 「地址已添加」在新地址仍在冷静期时补一句说明,状态从服务端现查(#28①)', () => {

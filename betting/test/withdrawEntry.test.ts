@@ -29,36 +29,42 @@ const code = (src: string) =>
     .filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*')).join('\n');
 
 const FORM = 'src/components/wallet/WithdrawForm.tsx';
+// 2026-12-24(v2-features T08):流程与话从 FORM 搬进新旧两页共用的这两个文件,新版页面同样要守。
+const FLOW = 'src/components/wallet/withdrawFlow.ts';
+const VIEW = 'src/components/wallet/withdrawView.ts';
+const V2_PAGE = 'src/components/v2/pages/withdraw/WithdrawPage.tsx';
 const ROUTE = 'src/app/api/wallet/withdraw/route.ts';
 const NOTICE = 'src/lib/withdrawNotice.ts';
 
 // ── ① 没有出款网络 = 不许有可提交的提现表单 ──────────────────────────────
 
 test('没开放出款网络时,玩家端提现页说「暂未开放」,而不是给一张没有地址栏的表单', () => {
-  const src = read(FORM);
   // 判据钉在**渲染分支**上:必须存在「已加载 && 网络为空 → 走另一支」这个形状。
-  assert.match(src, /netsLoaded\s*&&\s*wNetworks\.length\s*===\s*0\s*\?/,
-    '提现表单没有「没网络就不出表单」这一支 —— 玩家会拿到一张提交后必然卡住的表单');
-  assert.match(src, /WITHDRAW_CLOSED_MSG/,
-    '没用共用的「暂未开放」文案 —— 页面与接口各说一句话,玩家截图来问时对不上');
+  assert.match(code(read(VIEW)), /closed: s\.loaded && s\.networks\.length === 0,/, '「没开放」不是按「已加载 && 网络为空」判的');
+  for (const [f, branch] of [[FORM, /\{closed \? \(/], [V2_PAGE, /if \(withdrawFacts\(s\)\.closed\) \{\s*return/]] as const) {
+    assert.match(code(read(f)), branch,
+      `${f} 没有「没网络就不出表单」这一支 —— 玩家会拿到一张提交后必然卡住的表单`);
+    assert.match(code(read(f)), /(\{|=\{)WITHDRAW_CLOSED_MSG\}/,
+      `${f} 没用共用的「暂未开放」文案 —— 页面与接口各说一句话,玩家截图来问时对不上`);
+  }
   // 「还没查回来」必须与「查回来是空的」分开,否则加载头一帧会闪一下「暂未开放」。
-  assert.match(src, /setNetsLoaded\(true\)/,
-    '拿到网络列表后没置 netsLoaded —— 那条分支永远走不到,等于没修');
+  assert.match(code(read(FLOW)), /loaded: true, networks,/,
+    '拿到网络列表后没置 loaded —— 那条分支永远走不到,等于没修');
 });
 
 test('提现表单里不许再出现「按到账币种提现」的旧分支(它永远走不到头)', () => {
-  const src = code(read(FORM));
+  const src = code(read(FLOW));
   // 旧分支的指纹:一个只让玩家选币种、不收地址的输入面。
-  assert.doesNotMatch(src, /<Label>到账币种<\/Label>/,
-    '「到账币种」这一支回来了 —— 它建出的单子 network=null,批准时必被拒,只能人工退回');
+  for (const f of [FORM, V2_PAGE]) assert.doesNotMatch(code(read(f)), /到账币种/,
+    `${f}:「到账币种」这一支回来了 —— 它建出的单子 network=null,批准时必被拒,只能人工退回`);
   // 只禁「往请求体里塞」这一种写法 —— 成功提示里读 `d.payoutCurrency`(接口回给的
   // 到账币种)是正当的,一刀切会误伤。
-  assert.doesNotMatch(src, /body\.payoutCurrency/,
-    '表单又开始往请求里塞 payoutCurrency —— 那是旧的无地址提现路径');
   // 正向:提交时必须带链与地址,两个都要。
-  const body = regionFrom(src, 'const body: Record<string, unknown>', 'if (wPin)', '提现提交体');
-  assert.match(body, /network: wNetwork/, '提交体没带提现网络');
-  assert.match(body, /toAddress: wAddress\.trim\(\)/, '提交体没带收款地址');
+  const body = regionFrom(src, 'const body = {', '};', '提现提交体');
+  assert.match(body, /network: s\.network/, '提交体没带提现网络');
+  assert.match(body, /toAddress: s\.address\.trim\(\)/, '提交体没带收款地址');
+  assert.doesNotMatch(src.replace(/payoutCurrency: string;/, ''), /payoutCurrency/,
+    '流程又开始往请求里塞 payoutCurrency —— 那是旧的无地址提现路径');
 });
 
 test('提现接口:没开放出款网络就直接拒,不许建单', () => {
@@ -105,6 +111,11 @@ test('提现金额框必须挡掉自动填充(实机被填成了用户名)', () 
   }
   assert.match(src, /<form onSubmit=\{withdraw\}[^>]*autoComplete="off"/,
     'form 上没有 autoComplete="off" —— 少了第一道');
+  const v2 = code(read(V2_PAGE));
+  for (const name of ['withdraw-amount', 'payout-address', 'new-payout-address']) {
+    const tag = regionFrom(v2, `name="${name}"`, '/>', `新版的 ${name}`);
+    for (const attr of ['autoComplete="off"', 'data-1p-ignore', 'data-lpignore="true"', 'data-form-type="other"']) assert.ok(tag.includes(attr), `新版 ${name} 缺 ${attr}`);
+  }
 });
 
 test('支付密码格用 new-password 挡填充(off 对密码框会被 Chrome 忽略)', () => {
@@ -124,6 +135,9 @@ test('提现表单里**每一个**支付密码输入点都走 PinInput(这个文
   assert.equal(pinCount, 2, `提现表单里的 PinInput 应有 2 处(提现授权 + 绑定收款地址),实际 ${pinCount}`);
   assert.doesNotMatch(src, /<input[^>]*type="password"/,
     '提现表单里又出现了手搓的密码框 —— 粘贴/退格/数字键盘的坑会再错一遍');
+  const v2 = code(read(V2_PAGE)); // 新版同样两处:提款授权 + 就地添加地址
+  assert.equal((v2.match(/<PinInput\b/g) ?? []).length, 2, '新版提款页里的 PinInput 应有 2 处');
+  assert.doesNotMatch(v2, /type="password"/, '新版提款页里出现了手搓的密码框');
 });
 
 // ── ③ 充值侧:两个「钱到了但进不来」的补救入口(2026-08-10 盘点补)────────────
@@ -233,6 +247,10 @@ test('提现是两步:先选网络,再显示这条链出什么币', () => {
   // 要守的事没变:界面上必须说清出款币由链定死、换币只能换链 —— 所以两半(只提这一种 · 换币请换链)都钉。
   assert.match(form, /这条链只提 \{selectedNet\.token\},换币请换一条链/, '没说清这条链的出款币不能换');
   // 币从选中的那条链带出来,不另存一份 —— 另存的形态是换链之后币没跟着换
-  assert.match(form, /const selectedNet = wNetworks\.find\(\(n\) => n\.network === wNetwork\) \?\? null;/,
+  assert.match(code(read(VIEW)), /net: s\.networks\.find\(\(n\) => n\.network === s\.network\) \?\? null,/,
     '出款币不是从选中的链带出来的');
+  assert.match(form, /const \{ closed, net: selectedNet, family: fam, needSetup \} = withdrawFacts\(s\);/, '旧站的出款币没走共用的推导');
+  const v2 = code(read(V2_PAGE));
+  assert.match(v2, /const \{ net, needSetup \} = withdrawFacts\(s\);/, '新版的出款币没走共用的推导');
+  assert.match(v2, /这条链只提 \{net\.token\},换币请换一条链/, '新版没说清这条链的出款币不能换');
 });
