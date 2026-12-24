@@ -92,3 +92,10 @@
    设计稿 `.sheet:before` 是手机底部弹层顶上的拖拽条;宽屏弹层是居中对话框(w2.css `.pc-app #panel .sheet`),不该画。
    「是不是宽屏弹窗」只按外壳的宽屏判定(`#app.pc-app`,V2Shell 挂)这一处判,弹窗内容(退出确认、暂未开放、搜索 …)不各自判。 */
 .w2 .pc-app #panel .sheet:before{content:none;display:none}
+
+/* ── 租户停用横幅(T01,D-765)──
+   判定与文案同旧站根布局,外观用 /v2 自己的。画在 #app 最上面、滚动区之外(两种宽度同一条,一直看得见),下面的骨架让出它的高度。 */
+.w2 .w2-suspended{flex:none;padding:10px 16px;background:#fdecec;color:#8f2626;font-size:14px;line-height:1.5;text-align:center;border-bottom:1px solid #f3c9c9}
+.w2 #app[data-suspended]{display:flex;flex-direction:column}
+.w2 #app[data-suspended]>#scroller{height:auto;flex:1 1 0;min-height:0}
+.w2 #app[data-suspended]>#pc{position:relative;inset:auto;flex:1 1 0;min-height:0}

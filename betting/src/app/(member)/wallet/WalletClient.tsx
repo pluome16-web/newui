@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback, useMemo, useRef, Fragment } from 'react';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { useSiteTime } from '@/components/aurora/SiteTime';
-import { siteDate } from '@/lib/siteTime';
 import { formatUsd } from '@/lib/money';
 import Link from 'next/link';
 import {
@@ -11,74 +10,21 @@ import {
 } from '@/components/ui/icons';
 import { openSupport } from '@/lib/openSupport';
 import { openComingSoon } from '@/components/aurora/MobileFeedback';
-import { refCellOf, type RefKind } from '@/lib/walletRefCell';
-export { refCellOf };
-
-interface HistoryItem {
-  id: string; kind: string; type: 'DEPOSIT' | 'WITHDRAWAL' | 'BET' | 'PAYOUT' | 'ADJUSTMENT'; game: string; direction: 'in' | 'out';
-  amount: string; currency: string; balanceAfter: string;
-  withdrawalStatus: string | null; createdAt: string;
-  reason?: string | null; mode?: string | null;
-  /** 提现被拒时运营写的原因。与 reason 不是一回事:那个是分录类型标识。 */
-  rejectNote?: string | null;
-  reverseNote?: string | null;
-  /** 编号:哪一种 + 值(注单号是 16 位纯数字,展示加分隔符)。分录的原始 reference 接口不再下发。 */
-  refKind?: RefKind; refValue?: string | null;
-  source?: string | null;
-  withdrawalId?: string | null; network?: string | null; networkLabel?: string | null;
-  payoutStatus?: string | null; toAddress?: string | null; addressUrl?: string | null;
-  txHash?: string | null; txUrl?: string | null;
-}
-// 实时返水按日聚合行(防刷屏):把连续的同日「实时返水」逐笔并成一条。
-interface AggRow { agg: true; id: string; count: number; amount: string; balanceAfter: string; createdAt: string }
-const shortHex = (s?: string | null) => (s ? (s.length > 16 ? `${s.slice(0, 8)}…${s.slice(-6)}` : s) : '—');
-
-// 显示层美元字符串 → 分整数(不引浮点):符号 + 整数部分×100 + 两位小数。
-function usdToCents(s: string): number {
-  const neg = s.trim().startsWith('-');
-  const [i, f = ''] = s.replace('-', '').split('.');
-  return (neg ? -1 : 1) * (Number(i || 0) * 100 + Number((f + '00').slice(0, 2)));
-}
-const centsToUsd = (c: number) => (c < 0 ? '-' : '') + Math.floor(Math.abs(c) / 100) + '.' + String(Math.abs(c) % 100).padStart(2, '0');
-// 站点时区(ADR-42 批四):按**玩家浏览器**分日的话,同一笔流水在不同设备上会落到不同的一天。
-const dayKey = (iso: string, tzOffsetMin: number) => siteDate(iso, tzOffsetMin);
-
-// Collapse runs of consecutive same-day realtime-rebate items (they're contiguous in
-// the VIP/奖励其它 views) into one AggRow. Single-item runs pass through unchanged.
-// ⚠️ **不是 hook,也不许在里面调 hook**(2026-08-31 盘点)。它此前在函数体里调了
-// `useSiteTime()`,而调用点是 `useMemo(...)` —— 依赖没变时回调根本不执行,
-// 于是这个"hook"时调时不调。今天不炸纯属侥幸(`useContext` 不占 hook 槽),
-// 但时区变了它不会重算,而且它把一个 hooks 规则违例摆在了显眼处等人照抄。
-// 时区由调用方传进来:纯函数,能测,也不再有隐藏依赖。
-function aggregateRealtimeRebate(items: HistoryItem[], tzOffsetMin: number): (HistoryItem | AggRow)[] {
-  const out: (HistoryItem | AggRow)[] = [];
-  let run: HistoryItem[] = [];
-  const flush = () => {
-    if (run.length >= 2) {
-      const cents = run.reduce((s, r) => s + usdToCents(r.amount), 0);
-      out.push({ agg: true, id: 'agg-' + run[0].id, count: run.length, amount: centsToUsd(cents), balanceAfter: run[0].balanceAfter, createdAt: run[0].createdAt });
-    } else out.push(...run);
-    run = [];
-  };
-  for (const h of items) {
-    const isRt = h.reason === 'rebate' && h.mode === 'realtime';
-    if (isRt && (run.length === 0 || dayKey(run[0].createdAt, tzOffsetMin) === dayKey(h.createdAt, tzOffsetMin))) { run.push(h); continue; }
-    flush();
-    if (isRt) run.push(h); else out.push(h);
-  }
-  flush();
-  return out;
-}
+import { refCellOf } from '@/lib/walletRefCell';
+import { appendById, mergeById } from '@/lib/listById';
+import {
+  HISTORY_FILTERS as FILTERS, HISTORY_POLL_MS, aggregateRealtimeRebate, hasDetailOf, hasExpandableDetailOf, isWithdrawalInFlight, payoutNote,
+  recordStatusOf, shortHex, withdrawalStatusOf, type RebateAggRow as AggRow, type WalletHistoryItem as HistoryItem,
+} from '@/lib/walletHistoryView';
+// 状态词 / 补充信息判定 / 实时返水合并搬到了 `lib/walletHistoryView`(2026-12-24,与 /v2 资金明细共用);
+// 列表拼接在 `lib/listById`,这里再导出,调用点不变。
+export { refCellOf, mergeById, appendById };
 
 // 提现状态胶囊(Aurora 令牌):审核中/打款中=强调,已完成=赢色,已退回=灰。
 function withdrawalStatusPill(s: string | null): { label: string; color: string } | null {
-  switch (s) {
-    case 'PENDING': return { label: '审核中', color: 'var(--au-tag)' };
-    case 'PROCESSING': return { label: '打款中', color: 'var(--au-tag)' };
-    case 'COMPLETED': return { label: '已完成', color: 'var(--au-up)' };
-    case 'CANCELLED': return { label: '已退回', color: 'var(--au-sub)' };
-    default: return null;
-  }
+  const st = withdrawalStatusOf(s);
+  if (!st) return null;
+  return { label: st.label, color: st.tone === 'ok' ? 'var(--au-up)' : st.tone === 'bad' ? 'var(--au-sub)' : 'var(--au-tag)' };
 }
 interface DepositOrder {
   id: string; method: 'CRYPTO' | 'FIAT'; status: string; reconStatus: string;
@@ -86,29 +32,10 @@ interface DepositOrder {
   address: string | null; txHash: string | null; createdAt: string;
 }
 
-// 轮询刷新时,把「最新一页」并回**已经滚出来的那串**记录:
-// 同 id 的用新的覆盖(打款中 → 已到账),没见过的插到最前面。
-// 直接整段替换的话,玩家滑到第 5 屏时会被弹回第 1 屏 —— 这正是无限滚动最容易做错的地方。
-export function mergeById(prev: HistoryItem[], incoming: HistoryItem[]): HistoryItem[] {
-  const fresh = new Map(incoming.map((i) => [i.id, i]));
-  const seen = new Set(prev.map((p) => p.id));
-  return [
-    ...incoming.filter((i) => !seen.has(i.id)),
-    ...prev.map((p) => fresh.get(p.id) ?? p),
-  ];
-}
-
-/** 往下滑加载:把下一页接到尾巴上,顺手去重(轮询与滚动可能取到同一批)。 */
-export function appendById(prev: HistoryItem[], next: HistoryItem[]): HistoryItem[] {
-  const seen = new Set(prev.map((p) => p.id));
-  return [...prev, ...next.filter((n) => !seen.has(n.id))];
-}
-
 const PAGE_SIZE = 10;
 // 电脑端状态筛选(原型 NFGG-PC-交易记录 `#txSt`)。**只画不筛**:PRD 2026-09-23 修订「逻辑一律不改」
 // 撤掉了接口加状态参数那一条,所以除「全部状态」外点了一律走「正在接入」,列表不动。
 const PC_STATUS_CHIPS = ['审核中', '打款中', '已完成', '已退回'] as const;
-const FILTERS = [{ v: '', l: '全部' }, { v: 'deposit', l: '充值' }, { v: 'withdraw', l: '提现' }, { v: 'game', l: '游戏' }, { v: 'vip', l: 'VIP/返水' }, { v: 'other', l: '奖励/其它' }];
 type HistoryError = { status: number | 'network'; retryAt: number | null; attempts: number };
 const HISTORY_BACKOFF_MS = [1000, 2000, 4000] as const;
 
@@ -222,7 +149,7 @@ export function WalletClient() {
   // 看着像死代码,其实是轮询的触发条件,别顺手删。
   const pendingCount = useMemo(() => deposits.filter((d) => d.status === 'CREATED' || d.status === 'CONFIRMING').length, [deposits]);
   // In-flight withdrawals (awaiting review / on-chain payout) → keep polling to reflect status.
-  const inFlightWithdrawal = useMemo(() => history.some((h) => h.withdrawalStatus === 'PENDING' || h.withdrawalStatus === 'PROCESSING'), [history]);
+  const inFlightWithdrawal = useMemo(() => history.some(isWithdrawalInFlight), [history]);
 
   // Poll while any deposit/withdrawal is in flight, so 打款中→已到账 updates itself.
   useEffect(() => {
@@ -231,7 +158,7 @@ export function WalletClient() {
       loadDeposits();
       // 移动端刷最新一页并并回列表(见 mergeById);桌面端刷当前这一页。
       if (mobile) loadHistory(0, histType, 'merge'); else loadHistory(hPage, histType);
-    }, 8000);
+    }, HISTORY_POLL_MS);
     return () => clearInterval(id);
   }, [pendingCount, inFlightWithdrawal, loadDeposits, loadHistory, hPage, histType, mobile]);
 
@@ -339,7 +266,7 @@ export function WalletClient() {
                   const cell = refCellOf(h);
                   const hasDetail = hasDetailOf(h);
                   const open = hasDetail && openRows.has(h.id);
-                  const st = pcStatusOf(h);
+                  const st = recordStatusOf(h);
                   return (
                   <Fragment key={h.id}>
                   <tr data-expandable={hasDetail} data-open={open} aria-expanded={hasDetail ? open : undefined}
@@ -538,47 +465,8 @@ function pcRecordEmojiOf(h: HistoryItem): string {
   return h.reason === 'rebate' ? '💧' : '🎁';
 }
 
-/**
- * 电脑端表格最右那一列(原型的状态胶囊)。**只转写已有的状态,不新造口径**:
- * 提现按 `withdrawalStatusPill`(与手机那枚胶囊同一张表)换色;认不出的提现状态写「—」,不猜。
- * 其余类型是已经记进账本的一笔 —— PRD 2026-09-23 §-1 第 7 条的口径:「只有提现流水有会变的状态,
- * 充值到账才记账、游戏 / 其它没有状态」—— 所以它们一律「已完成」。
- */
-function pcStatusOf(h: HistoryItem): { label: string; tone: 'ok' | 'wait' | 'run' | 'bad' | 'mut' } | null {
-  if (h.type !== 'WITHDRAWAL') return { label: '已完成', tone: 'ok' };
-  const wp = withdrawalStatusPill(h.withdrawalStatus);
-  if (!wp) return null;
-  const tone = h.withdrawalStatus === 'PENDING' ? 'wait'
-    : h.withdrawalStatus === 'PROCESSING' ? 'run'
-      : h.withdrawalStatus === 'COMPLETED' ? 'ok' : 'bad';
-  return { label: wp.label, tone };
-}
-
 function StatusPill({ wp }: { wp: { label: string; color: string } }) {
   return <span className="rounded-pill px-2 py-0.5 text-xs font-medium" style={{ background: `color-mix(in srgb, ${wp.color} 15%, transparent)`, color: wp.color }}>{wp.label}</span>;
-}
-
-/** 这一笔有没有可展开的补充信息。**判定只有这一份** ——
- *  原来桌面表格与移动小卡各写了一遍同样的表达式,往里加字段时只会想起改一处,
- *  表现是「一种屏宽看得到、另一种永远看不到」,而两边单看都对(本项目已栽过同型)。 */
-function hasDetailOf(h: HistoryItem): boolean {
-  return !!(h.source || h.network || h.txHash || h.toAddress || h.rejectNote || h.reverseNote || payoutNote(h.payoutStatus));
-}
-
-function hasExpandableDetailOf(h: HistoryItem): boolean {
-  return [h.source, h.network, h.txHash, h.toAddress, payoutNote(h.payoutStatus)].some(Boolean);
-}
-
-function payoutNote(status?: string | null): string | null {
-  switch (status) {
-    case 'QUEUED': return '已通过审核，排队等待链上打款。';
-    case 'SENT': return '已在链上广播，等待网络确认。';
-    case 'CONFIRMED': return '链上已确认（收款地址、币种、金额都已核对）。';
-    case 'FAILED': return '打款失败，这笔钱已经退回你的余额。';
-    case 'STALLED': return '打款卡住了——钱还没出去，也还没退回你的余额，运营正在处理。';
-    case 'DISPUTED': return '这一单待人工核实，暂时不会自动推进。等得久了可以找客服报这个提现单号。';
-    default: return null;
-  }
 }
 
 // 「编号」那一格的判定搬到了 `lib/walletRefCell`(2026-10-03,后台会员账变共用);这里再导出,调用点不变。

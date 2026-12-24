@@ -144,8 +144,10 @@ test('**拒绝原因要能被运营和玩家看见** —— 只写不读等于�
 
   // 「有没有可展开信息」的判定**只能有一份** —— 桌面表格与移动小卡各写一遍的话,
   // 加字段时只会想起改一处,表现是「一种屏宽看得到、另一种永远看不到」(本项目栽过同型)。
-  assert.match(wallet, /function hasDetailOf\(/, '判定没有抽成单份函数');
-  const inlinePredicates = [...wallet.matchAll(/h\.source \|\| h\.network/g)].length;
+  // 勘误(2026-12-24,/v2 T01):判定搬进 `lib/walletHistoryView`(与 /v2 资金明细共用),两份拼起来数,仍只许一次。
+  const both = wallet + code('src/lib/walletHistoryView.ts');
+  assert.match(both, /function hasDetailOf\(/, '判定没有抽成单份函数');
+  const inlinePredicates = [...both.matchAll(/h\.source \|\| h\.network/g)].length;
   assert.equal(inlinePredicates, 1,
     `「有无补充信息」的表达式出现了 ${inlinePredicates} 次 —— 必须只在 hasDetailOf 里写一遍`);
 });
