@@ -1,6 +1,5 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { useAddressBook } from './addressBook';
@@ -8,7 +7,9 @@ import { PinInput } from '@/components/ui/PinInput';
 import { Modal } from '@/components/ui/Modal';
 import { isAutoRecordedLabel } from '@/lib/withdrawalCooldownSpec';
 import { NfggStateCard } from '@/components/aurora/NfggStateCard';
-import { classifyAddressSubmitIssue, visibleAddressFamily, type AddressFamilyKey, type AddressSubmitIssue } from './addressBookPresentation';
+import { useSecurityFlow } from '@/components/account/useSecurityFlow';
+import { addressSaveState, createAddressForm, createAddressRemoval } from './addressBookFlow';
+import { ADDRESS_FAMILIES, ADDRESS_TEXT, addressIssueView, familyOfAddress, pinHint, removeNote, switchFamilyText, wrongFamilyText } from './addressBookPresentation';
 import { useSiteTime } from '@/components/aurora/SiteTime';
 import { NfggInboxOutlined } from '@/components/ui/icons';
 
@@ -19,11 +20,6 @@ import { NfggInboxOutlined } from '@/components/ui/icons';
 // 无路可走,只能先点提现、再在弹窗里找到那个折叠入口。
 //
 // 加/删走 useAddressBook,与提现表单里的选择器**同一套调用**。
-
-const FAMILIES: { key: AddressFamilyKey; label: string; hint: string; placeholder: string }[] = [
-  { key: 'EVM', label: 'EVM 链', hint: '以太坊 / BSC / Polygon 等共用同一个地址', placeholder: '0x…' },
-  { key: 'TRON', label: 'Tron 链', hint: 'TRC20 · 地址以 T 开头', placeholder: 'T…' },
-];
 
 export function AddressBookManager({
   whitelistOnly,
@@ -36,93 +32,26 @@ export function AddressBookManager({
   requirePaymentPassword?: boolean;
   paymentPasswordSet?: boolean;
 }) {
+  // 数据层与两张表单的流程(提交锁、什么时候清支付密码、重复怎么定位)都在外面,与新版 `/v2/addresses` 同一份;这里只有版面。
   const book = useAddressBook();
-  const [family, setFamily] = useState<AddressFamilyKey>('EVM');
-  const [address, setAddress] = useState('');
-  const [label, setLabel] = useState('');
-  const [pin, setPin] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  // 刚成功添加的地址(T2 走查 #28①)。**只存地址,不存冷静期状态** —— 那一行的
-  // `cooling`/`coolingLabel` 渲染时从 `book.addresses`(reload 之后的最新值)里现查,
-  // 不在这里另算一遍(与拒绝话术 · 地址簿标记同一份口径,玩家端不自己算)。
-  const [addedAddress, setAddedAddress] = useState<string | null>(null);
-  const [issue, setIssue] = useState<{ kind: AddressSubmitIssue; text: string } | null>(null);
-  const [highlightId, setHighlightId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [form, flow] = useSecurityFlow((on) => createAddressForm(book.book, on));
+  const [removal, removing] = useSecurityFlow((on) => createAddressRemoval(book.book, on));
+  const { family, address, label, pin, issue, highlightId, addedAddress } = form;
+  // 「保存地址」能不能点、按钮上写什么 —— 手机、电脑、新版三份版面共用这一份判定(PRD 2026-09-23-pc-nfgg-desktop)。
+  const { wrongFamily, needSetup, saveDisabled, saveLabel } = addressSaveState(form, { requirePaymentPassword, paymentPasswordSet });
+  const say = addressIssueView(issue, !!highlightId);
+  const { setFamily: changeFamily, setAddress: changeAddress, setLabel, setPin } = flow;
   // 删除确认(2026-08-30)。删地址现在要支付密码(与添加同一道闸),
   // 所以不能再是"点一下就没了" —— 要有一个能输密码、能显示失败原因的地方。
-  const [delId, setDelId] = useState<string | null>(null);
-  const [delPin, setDelPin] = useState('');
-  const [delMsg, setDelMsg] = useState<string | null>(null);
-  const [delBusy, setDelBusy] = useState(false);
-  const [now, setNow] = useState(0);
-  useEffect(() => {
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
+  const { id: delId, pin: delPin, msg: delMsg, busy: delBusy } = removal;
+  const setDelId = removing.open;
   const sub = { color: 'var(--au-sub)' };
   const t = useSiteTime();
-
-  async function confirmDelete() {
-    if (!delId) return;
-    setDelBusy(true); setDelMsg(null);
-    const r = await book.remove(delId, delPin || undefined);
-    setDelBusy(false);
-    if (r.ok) { setDelId(null); setDelPin(''); return; }
-    if (r.status === 401) setDelPin('');
-    setDelMsg(r.error);
-  }
-  const fam = FAMILIES.find((f) => f.key === family)!;
-  const detectedFamily = useMemo(() => visibleAddressFamily(address), [address]);
-  const wrongFamily = detectedFamily && detectedFamily !== family ? detectedFamily : null;
-
-  function changeFamily(next: AddressFamilyKey) {
-    setFamily(next);
-    setIssue(null);
-    setMsg(null);
-  }
-
-  function changeAddress(next: string) {
-    setAddress(next);
-    setIssue(null);
-    setMsg(null);
-    setHighlightId(null);
-  }
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (wrongFamily) return;
-    setBusy(true); setMsg(null); setAddedAddress(null); setIssue(null);
-    const r = await book.add({ family, address: address.trim(), label: label.trim() || undefined, paymentPassword: pin || undefined });
-    setBusy(false);
-    if (!r.ok) {
-      const kind = classifyAddressSubmitIssue(r.status, r.error);
-      setIssue({ kind, text: r.error });
-      if (kind === 'wrongPin') setPin('');
-      if (kind === 'duplicateAddress') {
-        const existing = book.addresses.find((item) => item.family === family && item.address.toLowerCase() === address.trim().toLowerCase());
-        if (existing) {
-          setHighlightId(existing.id);
-          requestAnimationFrame(() => rowRefs.current[existing.id]?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-        }
-      }
-      return;
-    }
-    setAddress(''); setLabel(''); setPin('');
-    // `r.address` 是服务端规范化后的地址,与 `book.addresses`(reload 完成后)里的行
-    // 精确匹配 —— 用它去查这一行现在冷不冷静,而不是自己重新算一遍。
-    setAddedAddress(r.address);
-    // ⚠️ **不要改回 `setMsg('✅ …')`**:那是 Alert 的淡绿底淡绿字,2026-09-20(T2 #28①)已经换成
-    // 下面 `addedAddress` 那条高对比度令牌写法。设计稿那一版还停在 Alert 上,不采纳。
-    setIssue(null);
-  }
-  // 刚添加那一行的最新状态(用于成功提示要不要补一句冷静期说明)。
+  const fam = familyOfAddress(family);
+  const submit = (e: React.FormEvent) => { e.preventDefault(); void flow.submit(); };
+  // 刚添加那一行的最新状态(用于成功提示要不要补一句冷静期说明)。**从刷新后的列表里现查**,不在这里另算一遍
+  // (T2 走查 #28①;与拒绝话术 · 地址簿标记同一份口径,玩家端不自己算)。
   const addedRow = addedAddress ? book.addresses.find((a) => a.address === addedAddress) : null;
-  // 「保存地址」能不能点、按钮上写什么 —— 手机与电脑两份版面共用这一份判定(PRD 2026-09-23-pc-nfgg-desktop)。
-  const saveDisabled = busy || !address.trim() || !!wrongFamily || issue?.kind === 'rateLimited' || (requirePaymentPassword && !paymentPasswordSet);
-  const saveLabel = busy ? '添加中…' : wrongFamily ? '请先切换到正确链' : '保存地址';
 
   return (
     <>
@@ -135,7 +64,7 @@ export function AddressBookManager({
         </div>
       )}
 
-      {requirePaymentPassword && !paymentPasswordSet && (
+      {needSetup && (
         <div className="glass-thin rounded-2xl px-4 py-3 text-xs" style={{ border: '1px solid color-mix(in srgb, var(--au-down) 38%, transparent)' }}>
           <b style={{ color: 'var(--au-down)' }}>添加地址前需要先设置支付密码。</b>
           <span style={sub}> 这是本站的提现授权要求，设置完成后再回来绑定。</span>
@@ -152,7 +81,7 @@ export function AddressBookManager({
         {book.loading && book.addresses.length === 0 ? (
           <p className="mt-3 text-sm" style={sub}>加载中…</p>
         ) : book.reloadError && book.addresses.length === 0 ? null : book.addresses.length === 0 ? (
-          <p className="mt-3 text-sm" style={sub}>还没有绑定任何收款地址。在下方添加一个,提现时就能直接选。</p>
+          <p className="mt-3 text-sm" style={sub}>{ADDRESS_TEXT.emptyTitle + ADDRESS_TEXT.emptyText}</p>
         ) : (
           <div className="mt-3 flex flex-col gap-2">
             {book.addresses.map((a) => (
@@ -194,7 +123,7 @@ export function AddressBookManager({
         <div>
           <span className="mb-1.5 block text-xs font-semibold" style={sub}>选择链</span>
           <div className="flex flex-wrap gap-2">
-            {FAMILIES.map((f) => (
+            {ADDRESS_FAMILIES.map((f) => (
               <button type="button" key={f.key} onClick={() => changeFamily(f.key)} className="au-seg" data-outline="true" data-active={family === f.key}>{f.label}</button>
             ))}
           </div>
@@ -204,33 +133,27 @@ export function AddressBookManager({
           <span className="mb-1.5 block text-xs font-semibold" style={sub}>地址</span>
           <input
             className="au-input font-mono text-sm"
-            style={issue?.kind === 'invalidAddress' || issue?.kind === 'duplicateAddress' ? { borderColor: 'var(--au-down)' } : undefined}
+            style={say.address ? { borderColor: 'var(--au-down)' } : undefined}
             placeholder={fam.placeholder} value={address} onChange={(e) => changeAddress(e.target.value)}
             name="new-payout-address" autoComplete="off" spellCheck={false} data-1p-ignore data-lpignore="true" data-form-type="other" />
           {wrongFamily && (
             <div className="mt-2 flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-xs" style={{ background: 'color-mix(in srgb, var(--au-gold) 12%, transparent)', color: 'var(--au-ink)' }}>
-              <span>检测到这是 {wrongFamily === 'TRON' ? 'Tron' : 'EVM'} 地址，当前选错链了。</span>
+              <span>{wrongFamilyText(wrongFamily)}</span>
               <button type="button" className="shrink-0 font-bold" style={{ color: 'var(--au-tag)' }} onClick={() => changeFamily(wrongFamily)}>
-                切到 {wrongFamily === 'TRON' ? 'Tron' : 'EVM'} 链
+                {switchFamilyText(wrongFamily)}
               </button>
             </div>
           )}
-          {issue?.kind === 'invalidAddress' && <p className="mt-1.5 text-xs" style={{ color: 'var(--au-down)' }}>{issue.text}，请核对后重试。</p>}
-          {issue?.kind === 'duplicateAddress' && (
-            <p className="mt-1.5 text-xs" style={{ color: 'var(--au-down)' }}>
-              这个地址已经绑定过。{highlightId ? '已为你定位到上方记录。' : '请刷新上方列表确认。'}
-            </p>
-          )}
+          {say.address && <p className="mt-1.5 text-xs" style={{ color: 'var(--au-down)' }}>{say.address}</p>}
         </div>
         <div>
           <span className="mb-1.5 block text-xs font-semibold" style={sub}>备注(可选)</span>
           <input className="au-input text-sm" placeholder="如「我的欧易」" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} />
         </div>
         <div>
-          <span className="mb-1.5 block text-xs font-semibold" style={sub}>支付密码{paymentPasswordSet ? '' : '(若已设置)'}</span>
-          <PinInput value={pin} onChange={(next) => { setPin(next); if (issue?.kind === 'wrongPin' || issue?.kind === 'missingPin' || issue?.kind === 'rateLimited') setIssue(null); }} ariaLabel="支付密码" disabled={requirePaymentPassword && !paymentPasswordSet} placeholder="支付密码" />
-          {issue?.kind === 'missingPin' && <p className="mt-1.5 text-xs" style={{ color: 'var(--au-down)' }}>请输入 6 位支付密码后再保存。</p>}
-          {issue?.kind === 'wrongPin' && <p className="mt-1.5 text-xs" style={{ color: 'var(--au-down)' }}>支付密码不正确，已清空，请重新输入。</p>}
+          <span className="mb-1.5 block text-xs font-semibold" style={sub}>支付密码{pinHint(paymentPasswordSet)}</span>
+          <PinInput value={pin} onChange={setPin} ariaLabel="支付密码" disabled={needSetup} placeholder="支付密码" />
+          {say.pin && <p className="mt-1.5 text-xs" style={{ color: 'var(--au-down)' }}>{say.pin}</p>}
         </div>
         {/* 成功提示改成读得清的对比度(T2 走查 #28①):`Alert` 的 success 变体是淡绿底淡绿字
             (`src/components/ui/Alert.tsx` 的 `#7CEBAC` on `rgba(61,220,132,.10)`,裸十六进制、
@@ -242,25 +165,13 @@ export function AddressBookManager({
             style={{ background: 'color-mix(in srgb, var(--au-up) 16%, transparent)', color: 'var(--au-up)', border: '1px solid color-mix(in srgb, var(--au-up) 38%, transparent)' }}>
             地址已添加
             {addedRow?.cooling && addedRow.coolingLabel && (
-              <p className="mt-1 text-xs font-normal leading-relaxed">这个新地址需等待冷静期后才能提现到它 —— {addedRow.coolingLabel}</p>
+              <p className="mt-1 text-xs font-normal leading-relaxed">{ADDRESS_TEXT.addedCooling}{addedRow.coolingLabel}</p>
             )}
           </div>
         )}
-        <Alert msg={msg} />
-        {issue?.kind === 'setupPin' && (
-          <NfggStateCard compact tone="error" title="还没有支付密码" description="本站要求先设置支付密码，完成后才能绑定收款地址。" />
-        )}
-        {issue?.kind === 'rateLimited' && (
-          <NfggStateCard compact tone="error" title="操作暂时受限" description="尝试次数过多，请稍后再试；修改输入后可重新提交。" />
-        )}
-        {issue?.kind === 'internalAddress' && (
-          <NfggStateCard compact tone="error" title="不能绑定本站充值地址" description="转到该地址会被系统当成一笔新充值，可能形成资金循环，因此不能作为你的提现收款地址。" />
-        )}
-        {issue?.kind === 'generic' && (
-          <NfggStateCard compact tone="error" title="地址保存失败" description={issue.text} />
-        )}
+        {say.card && <NfggStateCard compact tone="error" {...say.card} />}
         {issue?.kind === 'setupPin' && <Link href="/account/security" className="au-ghost flex w-full justify-center">去账户安全设置</Link>}
-        <p className="text-xs" style={{ color: 'var(--au-down)' }}>⚠️ 请填对应链的地址,转错链/错址不可追回。</p>
+        <p className="text-xs" style={{ color: 'var(--au-down)' }}>{ADDRESS_TEXT.warn}</p>
         <button className="au-btn w-full" disabled={saveDisabled}>{saveLabel}</button>
       </form>
     </div>
@@ -281,7 +192,7 @@ export function AddressBookManager({
           <b>建议提前绑好</b>,免得要提现时才发现绑不上。
         </p>
       )}
-      {requirePaymentPassword && !paymentPasswordSet && (
+      {needSetup && (
         <p className="pc-mem-note mb-[14px]" data-tone="bad">
           <b>添加地址前需要先设置支付密码。</b> 这是本站的提现授权要求，设置完成后再回来绑定。
           <Link href="/account/security" className="ml-1 font-bold underline">去账户安全设置 ›</Link>
@@ -299,11 +210,11 @@ export function AddressBookManager({
         {book.loading && book.addresses.length === 0 ? (
           <div className="pc-addr-list"><div className="pc-mem-skel h-[128px]" /><div className="pc-mem-skel h-[128px]" /></div>
         ) : book.reloadError && book.addresses.length === 0 ? null : book.addresses.length === 0 ? (
-          <div className="pc-mem-empty"><span className="pc-eg"><NfggInboxOutlined /></span>还没有绑定任何收款地址。在下方添加一个,提现时就能直接选。</div>
+          <div className="pc-mem-empty"><span className="pc-eg"><NfggInboxOutlined /></span>{ADDRESS_TEXT.emptyTitle + ADDRESS_TEXT.emptyText}</div>
         ) : (
           <div className="pc-addr-list">
             {book.addresses.map((a) => {
-              const f = FAMILIES.find((x) => x.key === a.family) ?? FAMILIES[0];
+              const f = familyOfAddress(a.family);
               return (
                 <div key={a.id} className="pc-acard" data-highlighted={a.address === addedAddress || a.id === highlightId || undefined}>
                   <div className="pc-acard-ch">
@@ -336,7 +247,7 @@ export function AddressBookManager({
           <div className="pc-mem-fld2">
             <span className="pc-mem-al">选择链</span>
             <div className="pc-chainpick">
-              {FAMILIES.map((f) => (
+              {ADDRESS_FAMILIES.map((f) => (
                 <button type="button" key={f.key} className="pc-mem-net" data-on={family === f.key} onClick={() => changeFamily(f.key)}>
                   <b>{f.label}</b><small>{f.hint}</small>
                 </button>
@@ -345,57 +256,39 @@ export function AddressBookManager({
           </div>
           <div className="pc-mem-fld2">
             <span className="pc-mem-al">地址</span>
-            <span className="pc-mem-fld" data-bad={issue?.kind === 'invalidAddress' || issue?.kind === 'duplicateAddress'}>
+            <span className="pc-mem-fld" data-bad={!!say.address}>
               <input className="pc-mono" placeholder={`${fam.placeholder} (${family === 'TRON' ? 'Tron' : 'EVM'} 地址)`} value={address}
                 onChange={(e) => changeAddress(e.target.value)}
                 autoComplete="off" spellCheck={false} data-1p-ignore data-lpignore="true" data-form-type="other" aria-label="地址" />
             </span>
             {wrongFamily && (
               <div className="mt-2 flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-xs" style={{ background: 'color-mix(in srgb, var(--au-gold) 12%, transparent)', color: 'var(--au-ink)' }}>
-                <span>检测到这是 {wrongFamily === 'TRON' ? 'Tron' : 'EVM'} 地址，当前选错链了。</span>
+                <span>{wrongFamilyText(wrongFamily)}</span>
                 <button type="button" className="shrink-0 font-bold" style={{ color: 'var(--au-tag)' }} onClick={() => changeFamily(wrongFamily)}>
-                  切到 {wrongFamily === 'TRON' ? 'Tron' : 'EVM'} 链
+                  {switchFamilyText(wrongFamily)}
                 </button>
               </div>
             )}
-            {issue?.kind === 'invalidAddress' && <small className="pc-mem-ah" style={{ color: 'var(--au-down)' }}>{issue.text}，请核对后重试。</small>}
-            {issue?.kind === 'duplicateAddress' && (
-              <small className="pc-mem-ah" style={{ color: 'var(--au-down)' }}>
-                这个地址已经绑定过。{highlightId ? '已为你定位到上方记录。' : '请刷新上方列表确认。'}
-              </small>
-            )}
+            {say.address && <small className="pc-mem-ah" style={{ color: 'var(--au-down)' }}>{say.address}</small>}
           </div>
           <div className="pc-mem-fld2">
             <span className="pc-mem-al">备注(可选)</span>
             <span className="pc-mem-fld"><input placeholder="如「我的欧易」" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} aria-label="备注" /></span>
           </div>
           <div className="pc-mem-fld2">
-            <span className="pc-mem-al">支付密码{paymentPasswordSet ? '' : '(若已设置)'}</span>
-            <PinInput value={pin} onChange={(next) => { setPin(next); if (issue?.kind === 'wrongPin' || issue?.kind === 'missingPin' || issue?.kind === 'rateLimited') setIssue(null); }} ariaLabel="支付密码" disabled={requirePaymentPassword && !paymentPasswordSet} placeholder="支付密码" className="pc-wallet-pin" />
-            {issue?.kind === 'missingPin' && <small className="pc-mem-ah" style={{ color: 'var(--au-down)' }}>请输入 6 位支付密码后再保存。</small>}
-            {issue?.kind === 'wrongPin' && <small className="pc-mem-ah" style={{ color: 'var(--au-down)' }}>支付密码不正确，已清空，请重新输入。</small>}
+            <span className="pc-mem-al">支付密码{pinHint(paymentPasswordSet)}</span>
+            <PinInput value={pin} onChange={setPin} ariaLabel="支付密码" disabled={needSetup} placeholder="支付密码" className="pc-wallet-pin" />
+            {say.pin && <small className="pc-mem-ah" style={{ color: 'var(--au-down)' }}>{say.pin}</small>}
           </div>
-          <p className="pc-mem-note" data-tone="warn">⚠️ 请填对应链的地址,转错链/错址不可追回。</p>
+          <p className="pc-mem-note" data-tone="warn">{ADDRESS_TEXT.warn}</p>
           <div><button className="pc-mem-bigbtn" style={{ width: 'auto', padding: '0 28px' }} disabled={saveDisabled}>{saveLabel}</button></div>
           {addedAddress && (
             <p className="pc-mem-note" data-tone="good">
               地址已添加
-              {addedRow?.cooling && addedRow.coolingLabel && <> · 这个新地址需等待冷静期后才能提现到它 —— {addedRow.coolingLabel}</>}
+              {addedRow?.cooling && addedRow.coolingLabel && <> · {ADDRESS_TEXT.addedCooling}{addedRow.coolingLabel}</>}
             </p>
           )}
-          <Alert msg={msg} />
-          {issue?.kind === 'setupPin' && (
-            <NfggStateCard compact tone="error" title="还没有支付密码" description="本站要求先设置支付密码，完成后才能绑定收款地址。" />
-          )}
-          {issue?.kind === 'rateLimited' && (
-            <NfggStateCard compact tone="error" title="操作暂时受限" description="尝试次数过多，请稍后再试；修改输入后可重新提交。" />
-          )}
-          {issue?.kind === 'internalAddress' && (
-            <NfggStateCard compact tone="error" title="不能绑定本站充值地址" description="转到该地址会被系统当成一笔新充值，可能形成资金循环，因此不能作为你的提现收款地址。" />
-          )}
-          {issue?.kind === 'generic' && (
-            <NfggStateCard compact tone="error" title="地址保存失败" description={issue.text} />
-          )}
+          {say.card && <NfggStateCard compact tone="error" {...say.card} />}
           {issue?.kind === 'setupPin' && <Link href="/account/security" className="pc-mem-ghost">去账户安全设置</Link>}
         </div>
       </form>
@@ -404,25 +297,20 @@ export function AddressBookManager({
       {/* 删除确认。**要支付密码**(设过的前提下)—— 与添加同一道闸,
           理由见接口那侧:同一张表上的两个动作待遇不该不同。 */}
       {delId && (
-        <Modal open title="删除收款地址" onClose={() => { setDelId(null); setDelPin(''); setDelMsg(null); }}>
+        <Modal open title="删除收款地址" onClose={removing.clear}>
           <div className="space-y-3">
-            {/* 冷静期的说明按新定义写(2026-09-20 T53):判据从「绑了多久」换成
-                「有没有成功提到过它」,所以「重新添加还要重新过冷静期」这句原话只对一半 ——
-                已经提过的地址删了再加回来仍然直接可用。两种情况分开说。 */}
             <p className="text-xs leading-relaxed" style={sub}>
-              删除后这个地址不再出现在提现页。已经用它提现过的地址,删掉再加回来仍可直接提现;
-              从没提现成功过的地址,删掉后再提现会重新开始计算新地址冷静期。
-              {whitelistOnly && ' 本站开启了提现白名单 —— 删掉之后不再绑回来就不能提现到这个地址。'}
+              {removeNote(whitelistOnly)}
             </p>
             <div>
               {/* **支付密码的输入只有一份实现**(`PinInput`)—— 四个入口不许各写各的。
                   第一版这里写了个裸 input,被守卫当场抓住:各写一遍的形态是
                   某一处的位数/键盘类型/遮挡与别处不一样,而每一处单看都对。 */}
               <span className="mb-1.5 block text-xs font-semibold" style={sub}>支付密码(如已设置)</span>
-              <PinInput value={delPin} onChange={setDelPin} ariaLabel="支付密码" placeholder="支付密码" className="pc-wallet-pin" />
+              <PinInput value={delPin} onChange={removing.setPin} ariaLabel="支付密码" placeholder="支付密码" className="pc-wallet-pin" />
             </div>
             <Alert msg={delMsg} />
-            <button type="button" className="au-btn w-full" style={{ background: 'var(--au-down)' }} disabled={delBusy} onClick={confirmDelete}>
+            <button type="button" className="au-btn w-full" style={{ background: 'var(--au-down)' }} disabled={delBusy} onClick={() => void removing.confirm()}>
               {delBusy ? '删除中…' : '确认删除'}
             </button>
           </div>
