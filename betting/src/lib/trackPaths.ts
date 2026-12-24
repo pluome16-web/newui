@@ -85,6 +85,7 @@ export const NOT_TRACKED: Record<string, string> = {
   '/v2/me': '新版玩家前端个人中心(P4):同 /v2,首批不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
   '/v2/funds': '新版玩家前端资金明细(v2-features T01):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
   '/v2/report': '新版玩家前端盈亏报表(v2-features T01):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
+  '/v2/bets': '新版玩家前端投注记录(v2-features T02):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
   // '/verify-email' 已于 2026-08-30 随「链接式邮箱验证」整条退役(改成 6 位验证码),
   // 页面与接口都不存在了。**勘误保留在这里**,免得下一个人以为是漏配的。
 };

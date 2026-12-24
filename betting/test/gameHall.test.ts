@@ -531,6 +531,9 @@ test('分厅是展示维度;资金口径可以按厂商分层,但只许锚厂商
     // ——与厅内厂商胶囊**同一份合并**(显示名 / 排序 / 平台隐藏 / 租户图),不碰账本 / 发放 / 返水 / VIP。
     // 首页只读、不写任何业务数据(PRD §3.6 幂等格),所以它满足「只管怎么逛」;下面 HOME_LAYER 再单独断言它不碰资金模块。
     'src/lib/homePageSpec.ts': '首页楼层判定:厂商清单与图的解析链(buildProviderList / mergeVendorDefs),纯展示',
+    // 2026-12-24 玩家投注记录(T02):每一注下面写一个玩家看得懂的厂商名。金额 / 派彩 / 状态来自
+    // `betRecords.ts`(它不引厂商模块);下面单独断言这里只取 knownProviderLabel、且不碰资金模块。
+    'src/lib/playerBets.ts': '玩家投注记录要给三方注一个厂商显示名(只取 knownProviderLabel)',
   };
   for (const f of Object.keys(DISPLAY_ONLY)) {
     assert.ok(/^\s*import[^;]*from '[^']*games\/providers'/m.test(readFileSync(f, 'utf8')),
@@ -559,6 +562,14 @@ test('分厅是展示维度;资金口径可以按厂商分层,但只许锚厂商
       assert.ok(!new RegExp(`from '[^']*${money}`, 'i').test(src),
         `${f} 引用了资金模块(${money})—— 它被豁免的前提是「只管怎么逛」,现在这个前提不成立了`);
     }
+  }
+
+  // 投注记录的豁免理由是「只取显示名」:引进来的只许是 knownProviderLabel,也不许碰账本 / 发放 / 返水 / VIP。
+  const bets = readFileSync('src/lib/playerBets.ts', 'utf8');
+  assert.deepEqual([...bets.matchAll(/^\s*import\s*\{([^}]*)\}\s*from '[^']*games\/providers'/gm)].map((m) => m[1].trim()), ['knownProviderLabel'],
+    'playerBets 从厂商模块取了显示名以外的东西');
+  for (const money of ['ledger', 'postJournal', 'rewards', 'rakeback', 'rebate', 'vip']) {
+    assert.ok(!new RegExp(`from '[^']*${money}`, 'i').test(bets), `playerBets 引用了资金模块(${money})—— 它只读、只做展示`);
   }
 
   // 反向前置:资金侧的分组函数确实还在(否则上面这条是拿空概念在比)

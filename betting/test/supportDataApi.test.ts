@@ -14,6 +14,9 @@ import {
 // 分两类:① 说错话(形状层管,见 supportDataShape.test.ts);② 放错人(这里管)。
 
 const SRC_SERVICE = new URL('../src/lib/supportDataApi.ts', import.meta.url);
+// 勘误(2026-12-24,战役 v2-features T02):投注合并查询原样搬到 `src/lib/betRecords.ts`(与玩家页 /v2/bets 共用),
+// 下面凡是钉它的守卫改指这个文件,判据一条没松;只读守卫三个文件一起扫。
+const SRC_BETS = new URL('../src/lib/betRecords.ts', import.meta.url);
 const SRC_ROUTE = new URL('../src/app/api/integrations/support/data/route.ts', import.meta.url);
 
 // ── 只读:结构性保证 ────────────────────────────────────────────────────────
@@ -25,7 +28,7 @@ test('数据接口永远只读:服务层与路由都不许出现写操作', () =
   // 下一个人只会把它删掉,而不是去想它本来要防什么。
   const WRITE = /\b(?:prisma|tx|client)\s*\.\s*\w+\s*\.\s*(create|createMany|update|updateMany|delete|deleteMany|upsert)\s*\(/;
   const RAW_WRITE = /\$executeRaw|postJournal\s*\(/;
-  for (const f of [SRC_SERVICE, SRC_ROUTE]) {
+  for (const f of [SRC_SERVICE, SRC_BETS, SRC_ROUTE]) {
     const src = readFileSync(f, 'utf8');
     // 前置断言:扫到的必须是目标文件本身(防「文件改名后守卫扫了个空字符串照样绿」)。
     assert.ok(src.length > 500, `${f.pathname} 内容太短,扫错文件了`);
@@ -38,8 +41,8 @@ test('数据接口永远只读:服务层与路由都不许出现写操作', () =
 
 test('T29 六合彩行的派彩经 lotterySupportPayoutCents 出(作废 / 冲正给 0 的接线)', () => {
   // 纯函数守卫(supportDataShape.test.ts)不覆盖接线(纪律 ②⁗):函数写对、这一行仍然原样给 payoutCents,故障形态一模一样。
-  const svc = readFileSync(SRC_SERVICE, 'utf8');
-  const row = regionFrom(svc, 'const fromLottery: SupportOrderRow[]', '// 三方翻到扫描上限', 'supportDataApi.ts 的六合彩行');
+  const svc = readFileSync(SRC_BETS, 'utf8');
+  const row = regionFrom(svc, 'const fromLottery: SupportOrderRow[]', '// 三方翻到扫描上限', 'betRecords.ts 的六合彩行');
   assert.match(row, /payout:\s*usdAmount\(lotterySupportPayoutCents\(b\.status,\s*b\.payoutCents\)\)/,
     '六合彩行的 payout 没经 lotterySupportPayoutCents —— 冲正注单会把被收回的原派彩给 AI');
   assert.doesNotMatch(row, /usdAmount\(b\.payoutCents\)/, '六合彩行还在原样给 payoutCents');
@@ -260,12 +263,16 @@ test('接口类型定义里没有 tenantId 这个字段(结构上就表达不了
 });
 
 test('查询一律带租户 + 用户双作用域', () => {
-  const svc = readFileSync(SRC_SERVICE, 'utf8');
+  const api = readFileSync(SRC_SERVICE, 'utf8');
+  const bets = readFileSync(SRC_BETS, 'utf8');
   // 各查询函数各自的 where 都必须同时出现 tenantId 与 userId。
   // 后三个是 2026-09-10 T09 换源后三方那一支的查询点(按局扫描 / 单号查 / 旧单号兼容),逐个钉。
   // `betOfProviderAnchor` 是 2026-09-11 T08 的「注单号 → 三方那一局」,同样只在这个玩家名下认。
-  for (const fn of ['queryBalance', 'queryDeposits', 'queryWithdrawals', 'queryOrders',
-    'queryProviderRounds', 'findScopedBet', 'legacyBetOrderBet', 'betOfProviderAnchor']) {
+  // `queryMiniGameRounds` 只有玩家页会走到(AI 客服不加小游戏),同一个文件同一条规矩。
+  const inApi = ['queryBalance', 'queryDeposits', 'queryWithdrawals'];
+  for (const fn of [...inApi, 'queryOrders',
+    'queryProviderRounds', 'queryMiniGameRounds', 'findScopedBet', 'legacyBetOrderBet', 'betOfProviderAnchor']) {
+    const svc = inApi.includes(fn) ? api : bets;
     const start = svc.indexOf(`async function ${fn}`);
     assert.ok(start > 0, `找不到 ${fn} —— 目标没了不是通过`);
     const body = svc.slice(start, svc.indexOf('\n}', start));
@@ -349,14 +356,14 @@ test('两层限流都真的接在路由里(声明了却没用 = 假配置面)', 
  * 服务层只剩「一局 → 一行」这一个接线点,钉它 —— 行为由 `test/supportProviderRounds.test.ts` 钉。
  */
 test('赢输判定的两个调用点都接对了', () => {
-  const svc = readFileSync(SRC_SERVICE, 'utf8');
+  const svc = readFileSync(SRC_BETS, 'utf8');
   assert.match(
     svc,
     /roundStatusLabel\(\s*r\.status\s*,\s*r\.betAmount\s*,\s*r\.payoutAmount\s*\)/,
     '自研注单的赢输判定没有按「下注, 派彩」传参',
   );
   const fn = regionFrom(svc, 'async function queryProviderRounds', '\n/**\n * `filters.id`',
-    'supportDataApi.ts 的 queryProviderRounds');
+    'betRecords.ts 的 queryProviderRounds');
   assert.match(fn, /rounds\.map\(\(r\) => supportOrderRowOfRound\(r,/,
     '三方的局没有经 supportOrderRowOfRound 出行 —— 状态词不再来自后台那组判据');
 });

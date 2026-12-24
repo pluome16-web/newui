@@ -1,0 +1,19 @@
+/* 投注记录的列表行(T02)。`--u` 与颜色变量来自 common/subpage.css。 */
+.w2 .v2s-bets{list-style:none;margin:0;padding:0}
+.w2 .v2s-bet{display:grid;gap:calc(4*var(--u));padding:calc(12*var(--u)) 0;border-bottom:calc(1*var(--u)) solid #eef3f5}
+.w2 .v2s-bet:first-child{padding-top:0}
+.w2 .v2s-bet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:calc(10*var(--u))}
+.w2 .v2s-bet b{min-width:0;font-size:calc(15*var(--u));font-weight:600;color:#333;overflow-wrap:anywhere}
+.w2 .v2s-bet em{flex:none;font-style:normal;font-size:calc(13*var(--u));padding:0 calc(8*var(--u));border-radius:calc(10*var(--u));background:#eef1f2;color:#5b686b}
+.w2 .v2s-bet em[data-group=win]{background:#e9f8f7;color:var(--v2s-in)}
+.w2 .v2s-bet em[data-group=pending]{background:#fff4e0;color:#8a5a00}
+.w2 .v2s-bet-sub,.w2 .v2s-bet-line{margin:0;font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-bet-sub{display:flex;flex-wrap:wrap;gap:0 calc(10*var(--u));overflow-wrap:anywhere}
+.w2 .v2s-bet-line i{font-style:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.w2 .v2s-bet-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(8*var(--u));margin:calc(4*var(--u)) 0;padding:calc(8*var(--u)) calc(10*var(--u));border-radius:calc(9*var(--u));background:#f4f8fb}
+.w2 .v2s-bet-nums dt{font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-bet-nums dd{margin:0;font-size:calc(15*var(--u));font-weight:600;color:#333;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.w2 .v2s-bet-nums dd[data-up]{color:var(--v2s-in)}
+.w2 .v2s-bet-mini{font-size:calc(13*var(--u));line-height:calc(28*var(--u));padding:0 calc(6*var(--u));color:var(--v2s-in)}
+.w2 .v2s-bet-content{list-style:none;margin:0;padding:calc(8*var(--u)) calc(10*var(--u));border-radius:calc(9*var(--u));background:#f4f8fb;font-size:calc(13*var(--u));overflow-wrap:anywhere}
+.w2 .v2s-bets-scan{margin:0;padding-top:calc(14*var(--u));text-align:center;font-size:calc(13*var(--u));color:var(--v2s-sub)}

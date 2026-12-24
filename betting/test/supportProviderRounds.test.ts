@@ -391,7 +391,8 @@ test('B4 单号查:报这一局的哪一笔下注都认到同一局;其余筛选
 // ── B5 不再读对方判结没结 ────────────────────────────────────────────────────
 
 test('B5 AI 客服的三方判定路径里不再出现对方的结算时间', () => {
-  for (const f of ['src/lib/supportDataApi.ts', 'src/lib/supportDataShape.ts']) {
+  // 勘误(2026-12-24,战役 v2-features T02):投注合并查询原样搬到 `src/lib/betRecords.ts`(与玩家页 /v2/bets 共用),下面三条随它改指新文件,判据没松。
+  for (const f of ['src/lib/supportDataApi.ts', 'src/lib/betRecords.ts', 'src/lib/supportDataShape.ts']) {
     const code = codeOnly(read(f));
     assert.ok(code.length > 5000, `${f} 读空了 —— 守卫在空转`);
     assert.doesNotMatch(code, /\bsettleTime\b/, `${f} 的代码里又出现了 settleTime —— 那是对方拉单表的结算时间(D-111 已换源)`);
@@ -399,15 +400,16 @@ test('B5 AI 客服的三方判定路径里不再出现对方的结算时间', ()
 });
 
 test('B5 对方拉单表在 AI 客服里只剩「旧单号兼容」一个用途', () => {
-  const src = read('src/lib/supportDataApi.ts');
+  const src = read('src/lib/betRecords.ts');
+  assert.doesNotMatch(codeOnly(read('src/lib/supportDataApi.ts')), /providerBetOrder/, 'supportDataApi.ts 自己又读了拉单表');
   const code = codeOnly(src);
   const hits = code.match(/providerBetOrder/g) ?? [];
   assert.equal(hits.length, 1, `拉单表在代码里出现了 ${hits.length} 次 —— 除了旧单号映射,它不许再被读`);
-  const legacy = regionFrom(src, 'async function legacyBetOrderBet', '\n}\n', 'supportDataApi.ts 的 legacyBetOrderBet');
+  const legacy = regionFrom(src, 'async function legacyBetOrderBet', '\n}\n', 'betRecords.ts 的 legacyBetOrderBet');
   assert.match(legacy, /prisma\.providerBetOrder\.findFirst\(/, '唯一那一处不在旧单号映射里');
   // 旧单号映射也只在这个玩家自己名下认(红线一)。
   assert.match(legacy, /where: \{ id, tenantId, userId \}/, '旧单号映射没带租户 + 用户双作用域');
-  const scoped = regionFrom(src, 'async function findScopedBet', '\n}\n', 'supportDataApi.ts 的 findScopedBet');
+  const scoped = regionFrom(src, 'async function findScopedBet', '\n}\n', 'betRecords.ts 的 findScopedBet');
   assert.match(scoped, /legacyBetOrderBet\(tenantId, userId, id\)/, '单号查没有接上旧单号兼容(D-133 ③)');
 });
 
@@ -421,7 +423,7 @@ test('B5 AI 客服的折叠接的是后台那组判据,不是自己另写一份'
   assert.match(fold, /if \(closesRound\(t\)\)/, '结算时刻那一格没问 closesRound —— 那是第二份「有没有下文」判据(T08)');
   assert.match(fold, /roundStatusKey\(\{\s*source: 'provider'/, '状态键没走后台的 roundStatusKey');
   assert.match(fold, /providerRoundKey\(t\)/, '局键没走 providerRoundKey —— 手拼的键漏一段就会并局');
-  const api = read('src/lib/supportDataApi.ts');
-  const orders = regionFrom(api, 'async function queryOrders', '\n}\n', 'supportDataApi.ts 的 queryOrders');
+  const api = read('src/lib/betRecords.ts');
+  const orders = regionFrom(api, 'async function queryOrders', '\n}\n', 'betRecords.ts 的 queryOrders');
   assert.match(orders, /queryProviderRounds\(/, 'queryOrders 的三方那一支没接到按局折叠');
 });

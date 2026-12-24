@@ -23,7 +23,6 @@ export const COMING_SOON_NAMES: readonly string[] = [
   '消息',
   'VIP特权',
   '转账',
-  '投注记录',
   '钱包管理',
   'TG小程序',
   '安全中心',

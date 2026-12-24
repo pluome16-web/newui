@@ -28,7 +28,8 @@ const code = (src: string) =>
 const region = (file: string, start: string, end: string | null, label: string) =>
   code(regionFrom(read(file), start, end, label));
 
-const API = 'src/lib/supportDataApi.ts';
+// 勘误(2026-12-24,战役 v2-features T02):投注合并查询原样搬到 `src/lib/betRecords.ts`(与玩家页 /v2/bets 共用),锚点改指新文件,判据没松。
+const API = 'src/lib/betRecords.ts';
 const NO = '2609111234567890';
 
 // ── ① 对方协议 ───────────────────────────────────────────────────────────────
@@ -139,8 +140,8 @@ function assertBatchCalls(src: string, where: string, expected: number, noLoops 
   if (noLoops) assert.doesNotMatch(src, /\bfor \(/, `${where}:出现了循环 —— 查号不许逐行发`);
 }
 
-const ORDERS = () => region(API, 'async function queryOrders', '\n}\n', 'supportDataApi.ts 的 queryOrders');
-const PROVIDER = () => region(API, 'async function queryProviderRounds', '\n/**\n * `filters.id`', 'supportDataApi.ts 的 queryProviderRounds');
+const ORDERS = () => region(API, 'async function queryOrders', '\n}\n', 'betRecords.ts 的 queryOrders');
+const PROVIDER = () => region(API, 'async function queryProviderRounds', '\n/**\n * `filters.id`', 'betRecords.ts 的 queryProviderRounds');
 
 test('AI 客服 · 按号查:像注单号才反查,原 id 照样认,号的一部分不认', () => {
   const orders = ORDERS();
@@ -160,7 +161,7 @@ test('AI 客服 · 按号查:像注单号才反查,原 id 照样认,号的一部
 test('AI 客服 · 三方按号查:先核锚里的玩家,再在这个玩家名下取下注,以 providerRoundKey 为准', () => {
   assert.match(PROVIDER(), /findScopedBet\(tenantId, userId, f\.id\)\s*\?\? \(byRoundNo\?\.source === 'PROVIDER' \? await betOfProviderAnchor\(tenantId, userId, byRoundNo\.anchorKey\) : null\)/,
     '三方:原 id 与注单号不是「先原 id、再按号」');
-  const fn = region(API, 'async function betOfProviderAnchor', '\n}\n', 'supportDataApi.ts 的 betOfProviderAnchor');
+  const fn = region(API, 'async function betOfProviderAnchor', '\n}\n', 'betRecords.ts 的 betOfProviderAnchor');
   assert.match(fn, /if \(!p \|\| p\.userId !== userId\) return null;/, '没核这个号属于当前玩家');
   assert.match(fn, /tenantId, userId, provider: p\.provider/, '取下注没带租户 + 当前玩家双作用域');
   assert.match(fn, /return bet && providerRoundKey\(bet\) === anchorKey \? bet : null;/, '认不认一局没以 providerRoundKey 为准');
