@@ -97,13 +97,14 @@ test('宽屏「彩金优惠」格取 bonus', () => {
 });
 test('宽屏「实际盈亏」格仍取 profit', () => {
   const wide = regionFrom(code(read(VIEW)), 'function MeWide', 'export function MePage', 'MeWide');
-  assert.match(wide, /\['实际盈亏', profit, 'legacy\/profit'\]/);
+  assert.match(wide, /\['实际盈亏', profit, 'info\/盈亏报表'\]/);
 });
 
 // ── 三列箭头跳旧页(§3.4;PO 3A)────────────────────────────────────────────
 
-test('跳转常量:实际盈亏 → /account · 返水返佣 → /rebate · 彩金优惠 → /bonus;没有一个是 /records(演示假数据页)', () => {
-  assert.deepEqual({ ...V2_ME_LEGACY_HREF }, { 'legacy/profit': '/account', 'legacy/rebate': '/rebate', 'legacy/bonus': '/bonus' });
+// 期望改判(X2,PRD 2026-12-24-v2-features 第 7 行):实际盈亏原钉「→ 旧站 /account」,新版有了盈亏报表,改走站内入口(下面「实际盈亏」那条钉去向)。
+test('跳转常量:返水返佣 → /rebate · 彩金优惠 → /bonus,只剩这两列去旧站;没有一个是 /records(演示假数据页)', () => {
+  assert.deepEqual({ ...V2_ME_LEGACY_HREF }, { 'legacy/rebate': '/rebate', 'legacy/bonus': '/bonus' });
   for (const [k, href] of Object.entries(V2_ME_LEGACY_HREF)) {
     assert.notEqual(href, '/records', `${k} 跳到了演示假数据页 /records`);
     assert.ok(!href.startsWith('/records'), `${k} 跳到了 /records 下面`);
@@ -127,15 +128,15 @@ test('跳转是整页跳转(window.location.assign),不是 router.push 软跳转
   assert.doesNotMatch(src, /'\/(?:account|rebate|bonus|records)'/, '页面组件里散写了旧站地址(应只在 meLegacyLinks.ts)');
 });
 
-for (const [col, label] of [['profit', '实际盈亏'], ['rebate', '返水返佣'], ['bonus', '彩金优惠']] as const) {
-  test(`手机「${label}」标题 + 箭头那一行挂 legacy/${col}`, () => {
+for (const [action, label] of [['info/盈亏报表', '实际盈亏'], ['legacy/rebate', '返水返佣'], ['legacy/bonus', '彩金优惠']] as const) {
+  test(`手机「${label}」标题 + 箭头那一行挂 ${action}`, () => {
     const html = render(V2_ME_REWARDS_FAILED);
-    const re = new RegExp(`<div class="f342" data-action="legacy/${col}" role="button" tabindex="0"><div class="f34[39]"><p class="f14" style="line-height:34.0px">${label}</p>`);
+    const re = new RegExp(`<div class="f342" data-action="${action}" role="button" tabindex="0"><div class="f34[39]"><p class="f14" style="line-height:34.0px">${label}</p>`);
     assert.match(html, re, `手机「${label}」箭头行没挂动作(点了没反应,#26)`);
   });
-  test(`宽屏「${label}」整格按钮挂 legacy/${col}`, () => {
+  test(`宽屏「${label}」整格按钮挂 ${action}`, () => {
     const wide = regionFrom(code(read(VIEW)), 'function MeWide', 'export function MePage', 'MeWide');
-    assert.match(wide, new RegExp(`\\['${label}', \\w+, 'legacy/${col}'\\]`));
+    assert.match(wide, new RegExp(`\\['${label}', \\w+, '${action}'\\]`));
     assert.match(wide, /<button key=\{label\} type="button" data-action=\{action\}>/, `宽屏「${label}」按钮没挂动作`);
   });
 }
