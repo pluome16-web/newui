@@ -1,0 +1,21 @@
+/* VIP 特权(T05):等级进度与各等级权益。领取块与记录行在 claim.css。 */
+.w2 .v2s-level{display:grid;gap:calc(8*var(--u))}
+.w2 .v2s-level b{display:flex;align-items:baseline;gap:calc(8*var(--u));font-size:calc(22*var(--u));font-weight:700}
+.w2 .v2s-level b span{font-size:calc(14*var(--u));font-weight:400;color:var(--v2s-sub)}
+.w2 .v2s-level p{display:flex;justify-content:space-between;font-size:calc(13*var(--u));color:var(--v2s-sub);font-variant-numeric:tabular-nums}
+.w2 .v2s-level em{font-style:normal;font-weight:600;color:var(--v2s-in)}
+.w2 .v2s-bar{height:calc(8*var(--u));border-radius:calc(4*var(--u));background:#e6eef0;overflow:hidden}
+.w2 .v2s-bar i{display:block;height:100%;border-radius:calc(4*var(--u));background:var(--teal)}
+.w2 .v2s-tiers{list-style:none;margin:0;padding:0}
+.w2 .v2s-tiers>li{border-bottom:calc(1*var(--u)) solid #eef3f5}
+.w2 .v2s-tiers>li:last-child{border-bottom:0}
+.w2 .v2s-tiers button{display:flex;justify-content:space-between;align-items:center;gap:calc(12*var(--u));width:100%;min-height:calc(56*var(--u));padding:calc(8*var(--u)) 0;text-align:left}
+.w2 .v2s-tiers button>span{display:grid}
+.w2 .v2s-tiers button>span:last-child{flex:none;justify-items:end}
+.w2 .v2s-tiers small{font-size:calc(13*var(--u));font-weight:400;color:var(--v2s-sub)}
+.w2 .v2s-tiers b,.w2 .v2s-tiers strong{font-size:calc(15*var(--u));font-weight:600;font-variant-numeric:tabular-nums}
+.w2 .v2s-tiers em{margin-left:calc(6*var(--u));padding:0 calc(8*var(--u));border-radius:calc(10*var(--u));background:#e9f8f7;color:var(--v2s-in);font-size:calc(13*var(--u));font-style:normal;font-weight:400}
+.w2 .v2s-tiers dl{margin:0 0 calc(12*var(--u));padding:calc(4*var(--u)) calc(12*var(--u));border-radius:calc(9*var(--u));background:#f4f8fb}
+.w2 .v2s-tiers dl div{display:flex;justify-content:space-between;align-items:center;gap:calc(12*var(--u));padding:calc(8*var(--u)) 0}
+.w2 .v2s-tiers dt{display:grid}
+.w2 .v2s-tiers dd{flex:none;margin:0;font-weight:600;font-variant-numeric:tabular-nums}

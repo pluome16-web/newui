@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/icons';
 import { formatUsd, formatUsdCents } from '@/lib/money';
 import { EXAMPLE_TURNOVER_CENTS, referralRateExample } from '@/lib/referralRateDisplaySpec';
+import { REFERRAL_LEVEL_WHO, referralLevelCount } from '@/lib/referralPageView';
 import type { ReferralView } from './referralView';
 
 /**
@@ -130,7 +131,7 @@ export function ReferralMobile({ data, link, claiming, msg, moreBusy, moreErr, o
     }
   };
   const paused = data.programState === 'off';
-  const levels = Math.min(3, Math.max(1, ...data.ratesByCategory.map((c) => c.levels.length), ...data.venueRates.map((v) => v.levels.length)));
+  const levels = referralLevelCount(data.ratesByCategory, data.venueRates);
   const lifetime = data.earningsTotals[0]?.total ?? '0';
   const example = referralRateExample(data.ratesByCategory);
   // 下一档里程碑:没有更高档时不写「还差 N 人」—— 全部达成还提示「还差」是自相矛盾的。
@@ -378,7 +379,7 @@ export function ReferralMobile({ data, link, claiming, msg, moreBusy, moreErr, o
             <Rules items={[
               <>比例按<b>有效投注</b>计算,不看输赢,每日结算一次;<b>页面显示的数就是结算用的数</b>。</>,
               <>场馆有单独配置时<b>覆盖</b>该场馆所属分类的比例。</>,
-              <>{Array.from({ length: levels }, (_, i) => `${i + 1} 级 = ${['你邀请的好友', '好友邀请的人', '再往下一层'][i]}`).join(' · ')}。</>,
+              <>{Array.from({ length: levels }, (_, i) => `${i + 1} 级 = ${REFERRAL_LEVEL_WHO[i]}`).join(' · ')}。</>,
               ...(example ? [<>例:1 级好友某天在「{example.label}」有效投注 <b className="font-mono tabular-nums">{formatUsdCents(EXAMPLE_TURNOVER_CENTS)}</b> → 次日你得 <b className="font-mono tabular-nums" style={{ color: 'var(--au-amt)' }}>{formatUsdCents(example.cents)}</b>。</>] : []),
               ...(data.boostActive ? [<>当前有<b>活动加成</b>,上表已是<b>含加成后的比例</b>,不用再自己乘一遍。</>] : []),
             ]} />

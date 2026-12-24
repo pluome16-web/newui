@@ -166,7 +166,14 @@ test('#27 同屏每一处金额都跟「隐藏」走:宽屏右上角余额 · �
   }
   // 所有显示玩家余额的地方:不经 v2MaskMoney 直接画 member.balance 的,一处都不许有
   for (const f of repoFiles(/^src\/(?:components\/v2|app\/v2)\/.*\.tsx$/)) {
-    const raw = code(read(f)).replace(/v2MaskMoney\(member\.balance/g, '').replace(/useState<string>\(member\?\.balance/g, '');
+    let raw = code(read(f)).replace(/v2MaskMoney\(member\.balance/g, '').replace(/useState<string>\(member\?\.balance/g, '');
+    // 勘误(D-769 / D-777):「我的」页余额卡要跟着外壳变,只为这一页放行「读出来写进 balance 状态」这一句;
+    // 读到的值只许出现在那个 effect 里 —— 画出来的仍是上面断言过的遮挡后那一份。
+    if (f.endsWith('pages/me/MePage.tsx')) {
+      raw = raw.replace('const shellBalance = member?.balance;', '');
+      const rest = raw.replace('useEffect(() => setBalance(shellBalance ?? V2_ME_PENDING), [shellBalance]);', '');
+      assert.ok(!rest.includes('shellBalance'), '#27 「我的」页把外壳余额用在了写状态以外的地方(可能绕过遮挡直接画出来)');
+    }
     assert.ok(!/member\??\.balance/.test(raw), `#27 ${f} 直接画了 member.balance,没经 v2MaskMoney(点眼睛它不会藏)`);
   }
   assert.match(code(read('src/components/v2/pages/home/HomePage.tsx')), /moneyHidden=\{balanceHidden\}/, '#27 首页用户卡没拿到外壳的「隐藏余额」');

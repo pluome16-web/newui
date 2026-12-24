@@ -17,6 +17,8 @@ export const V2_ENTRIES: ReadonlyMap<string, V2Entry> = new Map([
   ['info/投注记录', { href: `${V2_HOME}/bets`, member: true }],
   ['info/消息', { href: `${V2_HOME}/messages`, member: true }],
   ['info/公告', { href: `${V2_HOME}/messages?tab=notices`, member: true }],
+  ['info/VIP特权', { href: `${V2_HOME}/vip`, member: true }],
+  ['info/代理', { href: `${V2_HOME}/agency`, member: true }],
   ['info/忘记密码', { href: `${V2_HOME}/forgot-password`, member: false }],
   ['info/安全中心', { href: `${V2_HOME}/security`, member: true }],
 ]);

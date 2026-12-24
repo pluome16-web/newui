@@ -1,0 +1,21 @@
+/* 代理(T05):推广链接与二维码、返佣比例、下级与每日佣金。领取块与记录行在 ../vip/claim.css。 */
+.w2 .v2s-invite{display:grid;justify-items:center;gap:calc(12*var(--u))}
+.w2 .v2s-qr{width:calc(164*var(--u));padding:calc(10*var(--u));border-radius:calc(10*var(--u));background:#fff;box-shadow:inset 0 0 0 calc(1*var(--u)) #dbe4e6}
+.w2 .v2s-qr svg{display:block;width:100%;height:auto}
+.w2 .v2s-invite dl{width:100%;margin:0}
+.w2 .v2s-invite dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:calc(6*var(--u)) 0;border-top:calc(1*var(--u)) solid #eef3f5}
+.w2 .v2s-invite dt{grid-column:1/-1;font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-invite dd{margin:0;overflow-wrap:anywhere}
+.w2 .v2s-invite>p{font-size:calc(13*var(--u));color:var(--v2s-sub);text-align:center}
+.w2 .v2s-rates{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.w2 .v2s-rates th,.w2 .v2s-rates td{padding:calc(8*var(--u)) calc(4*var(--u));border-bottom:calc(1*var(--u)) solid #eef3f5;text-align:right;font-weight:400}
+.w2 .v2s-rates th:first-child{padding-left:0;text-align:left;overflow-wrap:anywhere}
+.w2 .v2s-rates thead th{font-size:calc(13*var(--u));color:var(--v2s-sub);vertical-align:bottom}
+.w2 .v2s-rates small{display:block;font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-rates td{font-weight:600}
+.w2 .v2s-agency-tabs{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:calc(4*var(--u)) calc(10*var(--u));margin-top:calc(14*var(--u))}
+.w2 .v2s-agency-tabs>span{font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-rows>li>dl{flex-basis:100%;margin:0;padding:calc(4*var(--u)) calc(10*var(--u));border-radius:calc(9*var(--u));background:#f4f8fb}
+.w2 .v2s-rows>li>dl div{display:flex;justify-content:space-between;padding:calc(4*var(--u)) 0}
+.w2 .v2s-rows>li>dl dd{margin:0;font-variant-numeric:tabular-nums}
+.w2 .v2s-rows .v2s-link{line-height:calc(28*var(--u));padding:0;font-size:calc(13*var(--u))}

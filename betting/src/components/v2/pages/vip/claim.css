@@ -1,0 +1,29 @@
+/* 二级页里「领钱」的那块与记录行(T05,VIP 页的返水、代理页的佣金共用)。`--u` 与颜色变量来自 common/subpage.css。 */
+.w2 .v2s-claim{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(4*var(--u)) calc(12*var(--u));align-items:center}
+.w2 .v2s-claim>div{display:grid}
+.w2 .v2s-claim span{font-size:calc(14*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-claim strong{font-size:calc(28*var(--u));line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.w2 .v2s-claim p{grid-column:1/-1;font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-claim-note{display:flex;flex-wrap:wrap;align-items:center;gap:0 calc(8*var(--u));margin-top:calc(10*var(--u));padding:calc(8*var(--u)) calc(10*var(--u));border-radius:calc(9*var(--u));background:#f4f8fb}
+.w2 .v2s-claim-note[data-tone=good]{background:#e9f8f7;color:var(--v2s-in)}
+.w2 .v2s-claim-note[data-tone=bad]{color:var(--v2s-bad)}
+.w2 .v2s-claim-note p{overflow-wrap:anywhere}
+.w2 .v2s-claim-note .v2s-link{line-height:calc(32*var(--u));padding:0;font-weight:600;text-decoration:underline}
+.w2 .v2s-h2,.w2 .v2s-h3{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:calc(2*var(--u)) calc(10*var(--u));font-weight:600}
+.w2 .v2s-h2{margin-bottom:calc(10*var(--u));font-size:calc(16*var(--u))}
+.w2 .v2s-h3{margin-top:calc(14*var(--u));padding-top:calc(12*var(--u));border-top:calc(1*var(--u)) solid #eef3f5;font-size:calc(15*var(--u))}
+.w2 .v2s-h2 small{font-size:calc(13*var(--u));font-weight:400;color:var(--v2s-sub)}
+.w2 .v2s-a{font-size:calc(14*var(--u));font-weight:400;color:var(--v2s-in);line-height:calc(28*var(--u))}
+.w2 .v2s-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(8*var(--u));margin:calc(14*var(--u)) 0 0}
+.w2 .v2s-stats dt{font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-stats dd{margin:0;font-size:calc(15*var(--u));font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.w2 .v2s-none{padding:calc(18*var(--u)) 0;text-align:center;color:var(--v2s-sub)}
+.w2 .v2s-rows{list-style:none;margin:0;padding:0}
+.w2 .v2s-rows>li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:calc(4*var(--u)) calc(12*var(--u));padding:calc(10*var(--u)) 0;border-bottom:calc(1*var(--u)) solid #eef3f5}
+.w2 .v2s-rows>li:last-child{border-bottom:0}
+.w2 .v2s-rows>li>div{display:grid;gap:calc(2*var(--u));font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-rows>li>div:nth-child(2){justify-items:end;text-align:right}
+.w2 .v2s-rows b{font-size:calc(15*var(--u));font-weight:600;color:#333;overflow-wrap:anywhere}
+.w2 .v2s-rows strong{font-size:calc(16*var(--u));font-weight:600;color:var(--v2s-in);font-variant-numeric:tabular-nums}
+.w2 .v2s-rows strong[data-plain]{color:#333}
+.w2 .v2s-rows small{font-size:calc(13*var(--u))}

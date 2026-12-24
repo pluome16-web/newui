@@ -16,8 +16,6 @@ export const COMING_SOON_TEXT = '暂未开放';
 export const COMING_SOON_NAMES: readonly string[] = [
   'APP下载',
   '提款',
-  '代理',
-  'VIP特权',
   '转账',
   '钱包管理',
   'TG小程序',
