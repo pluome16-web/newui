@@ -1,9 +1,12 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { v2Notifications } from '@/lib/v2/api';
 import { useV2Surfaces } from '../common/V2Surfaces';
 import { V2Logo } from '../common/V2Brand';
 import { v2NavActive } from '@/components/v2/pages/auth/homeBehind';
+import { unreadBadgeText, unreadLabel } from '@/components/v2/pages/home/awards';
 import { V2_AVATAR_SRC, v2MaskMoney } from '../common/shellActions';
 
 /**
@@ -11,6 +14,7 @@ import { V2_AVATAR_SRC, v2MaskMoney } from '../common/shellActions';
  * 结构与类名照搬设计稿演示脚本的 `pcSide()` / `pcHeader()`(`pc-h5.html` 演示脚本);
  * 演示数据(写死的用户名、余额、VIP 等级)不搬,用户名与余额来自服务端会话(布局传入)。
  * 顶栏余额跟外壳「隐藏余额」走(#27,X9:`balanceHidden` + `v2MaskMoney`,与「我的」页钱包同一份)。
+ * 「个人中心」末三行(联系客服 · 消息 · 公告)是设计稿没有的(D-772)。客服图标素材里没有,用意思最近的人像。
  * 页面的宽屏正文用 `V2Wide` 放进 `.pc-body`;页脚(牌照 / 合作方 / 版权)等 PO 定(HS2-③),这里不放。
  */
 
@@ -23,6 +27,9 @@ const ACCOUNT_ITEMS: ReadonlyArray<[string, string, string]> = [
   ['security', '安全中心', 'info/安全中心'],
   ['app', 'APP下载', 'info/APP下载'],
   ['learn', '新手教程', 'info/新手教程'],
+  ['0ae48', '联系客服', 'info/联系客服'],
+  ['58db0', '消息', 'info/消息'],
+  ['460b7', '公告', 'info/公告'],
 ];
 
 const asset = (file: string) => `/v2/assets/${file}`;
@@ -47,9 +54,64 @@ export function sideState(pathname: string): { primary: 'home' | 'games' | null;
   return { primary, section: m ? (m[1] === 'fish-db' ? 'fish' : m[1]) : null };
 }
 
+/** 消息页标记成功后发的事件,`detail` 带是谁、还剩几封;侧栏直接用,不再问一次接口。事件名只写在这里。 */
+export const V2_UNREAD_EVENT = 'v2:unread';
+export type V2UnreadDetail = { username: string; unread: number };
+
+/**
+ * 一位玩家在一页上的未读数:取一次(与手机首页同一个接口、同一个数,失败 = 0),或听到「标完已读」直接用带来的数。
+ * 以最后一件事为准 —— 标记之前发出的取数晚回来不算,`close` 之后回来的也不算;别人的通知不理。
+ */
+export function createV2UnreadSync(username: string, read: typeof v2Notifications, show: (unread: number) => void) {
+  let live = true;
+  return {
+    fetch: async () => {
+      const r = await read();
+      if (live) show(r.ok ? r.data.unread : 0);
+    },
+    marked: (d: V2UnreadDetail) => {
+      if (d.username !== username) return;
+      live = false;
+      show(d.unread);
+    },
+    close: () => { live = false; },
+  };
+}
+
+/** 「消息」行的未读数。只在宽屏取,换一页重取一次(布局在站内跳转时不重跑,由服务端给的话会一直是旧数)。 */
+function useUnread(pathname: string): number {
+  const { member, wide } = useV2Surfaces();
+  const username = member?.username ?? null;
+  const [seen, setSeen] = useState<V2UnreadDetail | null>(null);
+  useEffect(() => {
+    if (username === null) { setSeen(null); return; }
+    if (!wide) return;
+    const sync = createV2UnreadSync(username, v2Notifications, (unread) => setSeen({ username, unread }));
+    const onMarked = (e: Event) => sync.marked((e as CustomEvent<V2UnreadDetail>).detail);
+    window.addEventListener(V2_UNREAD_EVENT, onMarked);
+    void sync.fetch();
+    return () => {
+      window.removeEventListener(V2_UNREAD_EVENT, onMarked);
+      sync.close();
+    };
+  }, [username, wide, pathname]);
+  return seen !== null && seen.username === username ? seen.unread : 0;
+}
+
+/** 「个人中心」菜单的一行;只有「消息」给未读数,0 不画。 */
+export function PcMenuRow({ id, name, action, unread = 0 }: { id: string; name: string; action: string; unread?: number }) {
+  return (
+    <button type="button" data-action={action} aria-label={unread > 0 ? unreadLabel(unread) : undefined}>
+      <MenuIcon id={id} />{name}{unread > 0 ? <span className="pc-unread">{unreadBadgeText(unread)}</span> : null}<i />
+    </button>
+  );
+}
+
 export default function PcFrame() {
   const { member, setPcBodyEl, balanceHidden } = useV2Surfaces();
-  const { primary, section } = sideState(usePathname() ?? '');
+  const pathname = usePathname() ?? '';
+  const { primary, section } = sideState(pathname);
+  const unread = useUnread(pathname);
   return (
     <div className="pc-frame">
       <nav className="pc-side" aria-label="主导航">
@@ -73,7 +135,7 @@ export default function PcFrame() {
         <h2><button type="button" data-action="account">个人中心</button></h2>
         <div className="pc-menu">
           {ACCOUNT_ITEMS.map(([id, name, action]) => (
-            <button type="button" key={id} data-action={action}><MenuIcon id={id} />{name}<i /></button>
+            <PcMenuRow key={id} id={id} name={name} action={action} unread={action === 'info/消息' ? unread : 0} />
           ))}
         </div>
       </nav>

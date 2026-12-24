@@ -6,3 +6,7 @@
 /* 页底让出底栏:设计稿画面底下接着一段站点页脚(`#stage .pc-footer`,padding-bottom = 底栏高)把「退出登录」托出底栏;
    页脚在旧站撞名待护栏清单里(`pc-footer`,本单不用)。本画面正文是绝对定位(`.f286`),padding 撑不高画面,所以用外边距让出底栏高 */
 .w2 #stage .board.profile-board{margin-bottom:var(--dock-space)}
+/* 「更多功能」末尾加的一组三行(X2,D-772):正文是绝对定位、撑不高画面,画面最小高按加高的量(行 83×3 + 卡片内边距 8 + 间距 12)抬上去,否则最后一行被裁 */
+.w2 #stage .board.profile-board{min-height:max(calc(1700px + 269px),calc(var(--design-height) - var(--footer-height) - var(--dock-space)))}
+/* 那三行的图标借自首页与底栏,原本是青色 / 灰色,只取形状、用这一栏图标的灰(与宽屏侧栏同一做法) */
+.w2 .profile-board .me-more-icon{display:block;width:100%;height:100%;background-color:#c7cacb;-webkit-mask:var(--menu-icon) center/contain no-repeat;mask:var(--menu-icon) center/contain no-repeat}

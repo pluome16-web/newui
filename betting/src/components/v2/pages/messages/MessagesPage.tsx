@@ -10,6 +10,7 @@ import { useV2Surfaces } from '../../common/V2Surfaces';
 import { V2Subpage } from '../../common/V2Subpage';
 import { V2Card, V2Empty, V2Failed, V2Filters, V2Loading, useV2Confirm } from '../../common/V2Kit';
 import { useV2List } from '../../common/useV2Data';
+import { V2_UNREAD_EVENT, type V2UnreadDetail } from '../../shell/PcFrame';
 
 type Mail = V2Notifications['items'][number];
 type Tab = 'inbox' | 'notices';
@@ -20,7 +21,7 @@ type Tab = 'inbox' | 'notices';
  */
 export function MessagesPage() {
   const tab: Tab = useSearchParams()?.get('tab') === 'notices' ? 'notices' : 'inbox';
-  const { notice } = useV2Surfaces();
+  const { member, notice } = useV2Surfaces();
   const confirm = useV2Confirm();
   const [unread, setUnread] = useState(0);
   const [read, setRead] = useState<readonly string[]>([]); // 本页标过的:重取没回来、或回来的是旧的,都仍显示已读
@@ -55,6 +56,7 @@ export function MessagesPage() {
     seq.current += 1;
     setUnread(r.data.unread);
     setRead((old) => [...old, ...shown]);
+    if (member) window.dispatchEvent(new CustomEvent<V2UnreadDetail>(V2_UNREAD_EVENT, { detail: { username: member.username, unread: r.data.unread } })); // 宽屏侧栏跟着变
     notice(what === 'all' ? '全部消息已读' : '已标记为已读');
     inbox.refresh();
   }
