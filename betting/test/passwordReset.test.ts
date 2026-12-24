@@ -436,6 +436,7 @@ test('**支付密码的输入只有一份实现** —— 四个入口不许各�
     'src/app/(member)/account/security/SecurityClient.tsx',
     'src/components/wallet/WithdrawForm.tsx',
     'src/components/wallet/AddressBookManager.tsx',
+    'src/components/v2/pages/addresses/AddressesPage.tsx',
     'src/app/forgot-password/ForgotClient.tsx',
   ];
   for (const f of entries) {

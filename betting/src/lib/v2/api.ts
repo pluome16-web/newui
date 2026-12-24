@@ -16,7 +16,7 @@ export const V2_NETWORK_ERROR = '网络异常,请稍后再试';
  * 唯一的请求函数。`accept` 是可选的形状闸:接口回了 `ok:true` 但 `data` 不是调用方要的形状时,
  * 按失败返回(状态码照实,话术同网络错误)—— 页面不会拿到一个半空的对象。
  */
-async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown, accept?: (data: unknown) => boolean): Promise<V2Result<T>> {
+async function call<T>(method: 'GET' | 'POST' | 'DELETE', url: string, body?: unknown, accept?: (data: unknown) => boolean): Promise<V2Result<T>> {
   let res: Response;
   try {
     res = await fetch(url, {
@@ -222,4 +222,8 @@ export function v2ReferralList<T>(kind: 'invitees' | 'earnings', cursor: string 
 /** `POST /api/account/referrals/claim`:领取全部可领佣金。空列表 = 这一次没有领到(另一台设备先领走了)。**不许重试**。 */
 export function v2ReferralClaim() {
   return call<{ claimed: { currency: string; amount: string }[] }>('POST', '/api/account/referrals/claim', undefined, (d) => Array.isArray((d as { claimed?: unknown } | null)?.claimed));
+}
+/** `/api/wallet/addresses`:收款地址的列(GET)、加(POST)、删(DELETE)。数据层与流程在 `components/wallet/addressBook*.ts`。 */
+export function v2Addresses<T>(method: 'GET' | 'POST' | 'DELETE', body?: object) {
+  return call<T>(method, '/api/wallet/addresses', body, method === 'GET' ? (d) => Array.isArray((d as { addresses?: unknown } | null)?.addresses) : undefined);
 }
