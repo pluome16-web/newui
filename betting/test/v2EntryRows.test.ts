@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { V2SurfacesProvider, type V2Member } from '../src/components/v2/common/V2Surfaces';
 import { V2BrandProvider } from '../src/components/v2/common/V2Brand';
-import PcFrame, { PcMenuRow } from '../src/components/v2/shell/PcFrame';
+import PcFrame, { PcMenuRow, V2_UNREAD_EVENT, createV2UnreadSync } from '../src/components/v2/shell/PcFrame';
 import { MePage } from '../src/components/v2/pages/me/MePage';
 import { v2MeLegacyHref } from '../src/components/v2/pages/me/meLegacyLinks';
 import { V2_SUPPORT_ACTION } from '../src/lib/v2/entries';
@@ -76,15 +76,69 @@ test('未读数:有就画在箭头前并念出来,超过 99 写 99+;0 与不给�
   assert.doesNotMatch(sidebar(null), /pc-unread/);
 });
 
-test('未读数的来源:与手机首页同一个接口、失败同样算 0;访客不取不画;换页重取;只给「消息」那一行', () => {
-  const take = /void v2Notifications\(\)\.then\(\(r\) => \{ if \(alive\) setUnread\(r\.ok \? r\.data\.unread : 0\); \}\);/;
-  assert.match(code('src/components/v2/pages/home/HomePage.tsx'), take, '手机首页的取法变了,对照落空');
+test('未读数的来源:与手机首页同一个接口;访客、手机宽度不取;换页重取;只画本人的、只给「消息」那一行', () => {
+  assert.match(code('src/components/v2/pages/home/HomePage.tsx'), /void v2Notifications\(\)\.then\(\(r\) => \{ if \(alive\) setUnread\(r\.ok \? r\.data\.unread : 0\); \}\);/, '手机首页的取法变了,对照落空');
   const src = code(FRAME);
-  assert.match(src, take);
-  assert.match(src, /if \(username === null\) \{ setUnread\(0\); return; \}\s*if \(!wide\) return;/, '访客或手机宽度也去取了');
-  assert.match(src, /\}, \[username, wide, pathname\]\);\s*return username === null \? 0 : unread;/, '换页不重取,标完已读回来仍是旧数');
+  assert.match(src, /if \(username === null\) \{ setSeen\(null\); return; \}\s*if \(!wide\) return;\s*const sync = createV2UnreadSync\(username, v2Notifications, /, '访客或手机宽度也去取了,或换了接口');
+  assert.match(src, /\}, \[username, wide, pathname\]\);/, '换页不重取');
+  assert.match(src, /return seen !== null && seen\.username === username \? seen\.unread : 0;/, '换了账号还留着上一个人的数');
   assert.match(src, /const unread = useUnread\(pathname\);/);
   assert.match(src, /unread=\{action === 'info\/消息' \? unread : 0\}/);
+});
+
+/** 造一次取数:何时回来、回什么由用例定。 */
+function pending() {
+  const shown: number[] = [];
+  let calls = 0;
+  let answer: (r: unknown) => void = () => {};
+  const sync = createV2UnreadSync('甲', (() => { calls += 1; return new Promise((r) => { answer = r; }); }) as never, (n) => shown.push(n));
+  const done = sync.fetch();
+  return { sync, shown, calls: () => calls, back: async (r: unknown) => { answer(r); await done; } };
+}
+const got = (unread: number) => ({ ok: true, data: { unread, items: [] } });
+
+test('标完已读:侧栏直接用带来的数、不再发请求;标记之前发出的取数晚回来盖不掉它', async () => {
+  const a = pending();
+  a.sync.marked({ username: '甲', unread: 2 });
+  await a.back(got(3));
+  assert.deepEqual(a.shown, [2], '晚回来的旧数把新数盖掉了');
+  a.sync.marked({ username: '甲', unread: 0 });
+  assert.deepEqual(a.shown, [2, 0], '同一页标第二次没跟上');
+  assert.equal(a.calls(), 1);
+  const b = pending();
+  await b.back(got(3));
+  b.sync.marked({ username: '甲', unread: 2 });
+  assert.deepEqual(b.shown, [3, 2]);
+});
+
+test('别人的通知不理,也不妨碍自己的取数;换页、退出后才回来的不算;取数失败 = 0', async () => {
+  const a = pending();
+  a.sync.marked({ username: '乙', unread: 9 });
+  await a.back(got(3));
+  assert.deepEqual(a.shown, [3]);
+  const b = pending();
+  b.sync.close();
+  await b.back(got(3));
+  assert.deepEqual(b.shown, []);
+  const c = pending();
+  await c.back({ ok: false });
+  assert.deepEqual(c.shown, [0]);
+});
+
+test('消息页:标记成功后才通知,带本人和接口回的剩余数;失败先返回、不发;事件名两边引同一处', () => {
+  const page = code('src/components/v2/pages/messages/MessagesPage.tsx');
+  assert.match(page, /if \(!r\.ok\) \{[^\n]*return; \}[\s\S]*?window\.dispatchEvent\(new CustomEvent<V2UnreadDetail>\(V2_UNREAD_EVENT, \{ detail: \{ username: member\.username, unread: r\.data\.unread \} \}\)\);/, '标完已读侧栏的数不变');
+  assert.equal((page.match(/dispatchEvent\(/g) ?? []).length, 1);
+  assert.match(code(FRAME), /addEventListener\(V2_UNREAD_EVENT, onMarked\)/);
+  assert.match(code(FRAME), /removeEventListener\(V2_UNREAD_EVENT, onMarked\)/);
+  assert.ok(!page.includes(V2_UNREAD_EVENT), '消息页自己写了一份事件名');
+  assert.equal(code(FRAME).split(`'${V2_UNREAD_EVENT}'`).length, 2);
+});
+
+test('侧栏按屏高收紧:只动 .pc-side 之内,横幅占掉的高度从侧栏里扣', () => {
+  const css = readFileSync('src/components/v2/shell/shell.css', 'utf8');
+  assert.match(css, /@media \(max-height:1070px\)\{\s*\.w2 \.pc-side \.pc-menu\{gap:6px;padding:9px\}\s*\.w2 \.pc-side \.pc-menu button\{height:34px\}/);
+  assert.match(css, /\.w2 #app\[data-suspended\] \.pc-side\{max-height:calc\(100dvh - 74px\)\}/);
 });
 
 test('「实际盈亏」进新版盈亏报表(站内跳转),不再去旧站;另两列地址不变', () => {

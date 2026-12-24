@@ -54,22 +54,48 @@ export function sideState(pathname: string): { primary: 'home' | 'games' | null;
   return { primary, section: m ? (m[1] === 'fish-db' ? 'fish' : m[1]) : null };
 }
 
+/** 消息页标记成功后发的事件,`detail` 带是谁、还剩几封;侧栏直接用,不再问一次接口。事件名只写在这里。 */
+export const V2_UNREAD_EVENT = 'v2:unread';
+export type V2UnreadDetail = { username: string; unread: number };
+
 /**
- * 「消息」行的未读数:与手机首页同一个接口、同一个数(失败、访客 = 0)。只在宽屏取,换一页重取一次
- * —— 布局在站内跳转时不重跑,由服务端给的话标完已读回来仍是旧数。
+ * 一位玩家在一页上的未读数:取一次(与手机首页同一个接口、同一个数,失败 = 0),或听到「标完已读」直接用带来的数。
+ * 以最后一件事为准 —— 标记之前发出的取数晚回来不算,`close` 之后回来的也不算;别人的通知不理。
  */
+export function createV2UnreadSync(username: string, read: typeof v2Notifications, show: (unread: number) => void) {
+  let live = true;
+  return {
+    fetch: async () => {
+      const r = await read();
+      if (live) show(r.ok ? r.data.unread : 0);
+    },
+    marked: (d: V2UnreadDetail) => {
+      if (d.username !== username) return;
+      live = false;
+      show(d.unread);
+    },
+    close: () => { live = false; },
+  };
+}
+
+/** 「消息」行的未读数。只在宽屏取,换一页重取一次(布局在站内跳转时不重跑,由服务端给的话会一直是旧数)。 */
 function useUnread(pathname: string): number {
   const { member, wide } = useV2Surfaces();
   const username = member?.username ?? null;
-  const [unread, setUnread] = useState(0);
+  const [seen, setSeen] = useState<V2UnreadDetail | null>(null);
   useEffect(() => {
-    if (username === null) { setUnread(0); return; }
+    if (username === null) { setSeen(null); return; }
     if (!wide) return;
-    let alive = true;
-    void v2Notifications().then((r) => { if (alive) setUnread(r.ok ? r.data.unread : 0); });
-    return () => { alive = false; };
+    const sync = createV2UnreadSync(username, v2Notifications, (unread) => setSeen({ username, unread }));
+    const onMarked = (e: Event) => sync.marked((e as CustomEvent<V2UnreadDetail>).detail);
+    window.addEventListener(V2_UNREAD_EVENT, onMarked);
+    void sync.fetch();
+    return () => {
+      window.removeEventListener(V2_UNREAD_EVENT, onMarked);
+      sync.close();
+    };
   }, [username, wide, pathname]);
-  return username === null ? 0 : unread;
+  return seen !== null && seen.username === username ? seen.unread : 0;
 }
 
 /** 「个人中心」菜单的一行;只有「消息」给未读数,0 不画。 */
