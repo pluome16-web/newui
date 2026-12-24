@@ -263,9 +263,11 @@ test('② 玩家面不在扫描面,而它保留旧叫法是真的(证明豁免�
   const face = adminFace();
   const PLAYER = /^(src\/components\/wallet\/|src\/app\/\(member\)\/|src\/app\/wallet\/)/;
   assert.deepEqual(face.filter((f) => PLAYER.test(f)), [], '扫描面里混进了玩家面文件');
-  assert.match(read('src/components/wallet/AddressBookManager.tsx'), /新地址冷静期/, '玩家地址簿页不再写「新地址冷静期」了 —— 这条豁免该复核');
+  // 2026-12-24(v2-features T06):删除确认那段话搬进了 addressBookPresentation.ts(与新版 /v2 共用),跟着改指过去。
+  const PLAYER_FILE = 'src/components/wallet/addressBookPresentation.ts';
+  assert.match(read(PLAYER_FILE), /新地址冷静期/, '玩家地址簿页不再写「新地址冷静期」了 —— 这条豁免该复核');
   // 且把玩家面文件喂给同一个扫描器,它确实会红(所以「不在扫描面」是唯一的豁免理由)
-  assert.ok(oldNamesIn('src/components/wallet/AddressBookManager.tsx', read('src/components/wallet/AddressBookManager.tsx'), OLD_B).length > 0,
+  assert.ok(oldNamesIn(PLAYER_FILE, read(PLAYER_FILE), OLD_B).length > 0,
     '玩家面文件喂给扫描器没有命中 —— 豁免的理由不成立了');
 });
 

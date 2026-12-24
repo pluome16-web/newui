@@ -27,6 +27,15 @@
 
 <!-- 新条目插在这一行下面(最新在上);scripts/changelog-slice.mjs 以这一行为界 -->
 
+## 2026-12-24 · 新版玩家前端 /v2:钱包管理(收款地址)(C 档 · T3 · v2-features T06)
+
+- **影响**:只影响开了 `playerUiV2` 的租户。「钱包管理」不再弹「暂未开放」,进 `/v2/addresses`(需登录):看、复制、添加、删除提现用的收款地址。接口、规则(白名单、冷静期、支付密码、锁定)、提示语与旧站相同,新旧两边是同一批地址。
+- **一份流程**:从旧组件抽成 `components/wallet/addressBookFlow.ts`(流程)与 `addressBook.ts`(数据),两套外观共用。旧站收款地址页的 HTML 改前改后逐字节相同。
+- **旧站的行为变化**:同一刻连点「保存地址」「确认删除」,以前会发出好几次请求,现在只发一次。删除弹窗在请求回来之前关掉,晚到的失败提示不再留到下一次打开。
+- **新版与旧站不同的三处**:断网时显示「网络异常,请稍后再试」(旧站各有各的写法,没改)· 地址重复时真的滚到那一条并标出来(旧站手机版只说「已为你定位到上方记录」,既不滚也不标)· 第一次就没取到列表时显示接口原话和「重试」。会话没了时回登录页。
+- **支付密码**只在内存,关掉删除弹窗或离开页面即清空;不自动重试。
+- **文件**:`src/components/wallet/{addressBook,addressBookPresentation}.ts` · `AddressBookManager.tsx` · `addressBookFlow.ts`(新)· `src/app/(member)/wallet/addresses/{page.tsx,addressBookProps.ts(新)}` · `src/app/v2/addresses/`(新)· `src/components/v2/pages/addresses/`(新)· `src/lib/v2/{api,entries,comingSoon}.ts` · `src/lib/trackPaths.ts` · `test/addressBookFlow.test.ts`(新),四份守卫跟着搬家改指。
+
 ## 2026-12-24 · 新版玩家前端 /v2:安全中心(C 档 · T3 · v2-features T04)
 
 - **影响**:只影响开了 `playerUiV2` 的租户。「安全中心」不再弹「暂未开放」,进 `/v2/security`(需登录)。改登录密码、设 / 改支付密码、两步验证(开启、恢复码、重新生成、关闭)、绑定 / 更换邮箱、登录设备与登录记录都能在这里办,接口、校验、提示语与旧站相同。

@@ -36,6 +36,8 @@ const LIB_ADDR = 'src/lib/withdrawalAddresses.ts';
 const ROUTE_WD = 'src/app/api/wallet/withdraw/route.ts';
 const ROUTE_ADDR = 'src/app/api/wallet/addresses/route.ts';
 const UI_BOOK = 'src/components/wallet/AddressBookManager.tsx';
+// 两套外观共用的话(2026-12-24 v2-features T06 从 UI_BOOK 搬出来,新版 /v2/addresses 也用它)。
+const UI_BOOK_TEXT = 'src/components/wallet/addressBookPresentation.ts';
 const UI_FORM = 'src/components/wallet/WithdrawForm.tsx';
 
 // ── ① 口径:纯层判定 ───────────────────────────────────────────────────────
@@ -282,8 +284,10 @@ test('⑤ 地址簿页面把「冷静期中」画出来(自动记入的与手动
   assert.doesNotMatch(ui, /addressCooldownHours|getTime\(\) \+/,
     '玩家端自己算了一遍开放时刻 —— 与拒绝话术必然漂');
   // 删除确认的说明按新定义改写:判据从「绑了多久」换成「有没有成功提到过它」
-  assert.match(ui, /已经用它提现过的地址[\s\S]{0,60}仍可直接提现/, '删除确认还在按旧定义解释冷静期');
-  assert.doesNotMatch(ui, /重新添加还要重新过冷静期/,
+  assert.match(ui, /\{removeNote\(whitelistOnly\)\}/, '删除确认没用那份共用的说明');
+  const text = blankComments(read(UI_BOOK_TEXT));
+  assert.match(text, /已经用它提现过的地址[\s\S]{0,60}仍可直接提现/, '删除确认还在按旧定义解释冷静期');
+  assert.doesNotMatch(ui + text, /重新添加还要重新过冷静期/,
     '旧说法只对一半:已经提过的地址删了再加回来仍然直接可用');
 });
 

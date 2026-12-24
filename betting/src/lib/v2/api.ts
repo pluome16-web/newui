@@ -16,7 +16,7 @@ export const V2_NETWORK_ERROR = '网络异常,请稍后再试';
  * 唯一的请求函数。`accept` 是可选的形状闸:接口回了 `ok:true` 但 `data` 不是调用方要的形状时,
  * 按失败返回(状态码照实,话术同网络错误)—— 页面不会拿到一个半空的对象。
  */
-async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown, accept?: (data: unknown) => boolean): Promise<V2Result<T>> {
+async function call<T>(method: 'GET' | 'POST' | 'DELETE', url: string, body?: unknown, accept?: (data: unknown) => boolean): Promise<V2Result<T>> {
   let res: Response;
   try {
     res = await fetch(url, {
@@ -184,4 +184,9 @@ export function v2Announcements() {
 /** 安全中心的接口(`/api/account/<name>`:改密码、支付密码、两步验证、邮箱、设备、登录记录)。流程在 `lib/accountSecurityFlow.ts`。 */
 export function v2Security<T>(method: 'GET' | 'POST', name: string, body?: object) {
   return call<T>(method, `/api/account/${name}`, body);
+}
+
+/** `/api/wallet/addresses`:收款地址的列(GET)、加(POST)、删(DELETE)。数据层与流程在 `components/wallet/addressBook*.ts`。 */
+export function v2Addresses<T>(method: 'GET' | 'POST' | 'DELETE', body?: object) {
+  return call<T>(method, '/api/wallet/addresses', body, method === 'GET' ? (d) => Array.isArray((d as { addresses?: unknown } | null)?.addresses) : undefined);
 }

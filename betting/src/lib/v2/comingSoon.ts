@@ -19,7 +19,6 @@ export const COMING_SOON_NAMES: readonly string[] = [
   '代理',
   'VIP特权',
   '转账',
-  '钱包管理',
   'TG小程序',
   '新手教程',
   '相关条款',

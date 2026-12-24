@@ -19,6 +19,7 @@ export const V2_ENTRIES: ReadonlyMap<string, V2Entry> = new Map([
   ['info/公告', { href: `${V2_HOME}/messages?tab=notices`, member: true }],
   ['info/忘记密码', { href: `${V2_HOME}/forgot-password`, member: false }],
   ['info/安全中心', { href: `${V2_HOME}/security`, member: true }],
+  ['info/钱包管理', { href: `${V2_HOME}/addresses`, member: true }],
 ]);
 
 /** 「联系客服」已接入,但它不去任何一页、是就地打开面板,所以不在上面的表里:处理在外壳 `shell/V2Support.tsx`。 */

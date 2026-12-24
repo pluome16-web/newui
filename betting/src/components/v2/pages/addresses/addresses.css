@@ -1,0 +1,22 @@
+/* 钱包管理(T06)。`--u` 与颜色变量来自 common/subpage.css;弹层、支付密码格、提示条(`v2s-sheet` / `v2s-pin` / `v2s-sec-msg`)沿用 security.css,由路由一起引入。 */
+.w2 .v2s-addr-title{font-size:calc(16*var(--u));font-weight:600;margin-bottom:calc(8*var(--u))}
+.w2 .v2s-addrs{list-style:none;margin:0;padding:0}
+.w2 .v2s-addr{display:flex;align-items:center;gap:calc(12*var(--u));padding:calc(12*var(--u)) calc(8*var(--u));border-bottom:calc(1*var(--u)) solid #eef3f5}
+.w2 .v2s-addr:last-child{border-bottom:0}
+.w2 .v2s-addr[data-highlighted]{background:#ebfbfa;border-radius:calc(9*var(--u))}
+.w2 .v2s-addr>div:first-child{flex:1}
+.w2 .v2s-addr em{display:inline-block;font-style:normal;font-size:calc(13*var(--u));padding:0 calc(8*var(--u));margin-right:calc(6*var(--u));border-radius:calc(10*var(--u));background:#eef1f2;color:#5b686b}
+.w2 .v2s-addr b{font-size:calc(15*var(--u));font-weight:600;overflow-wrap:anywhere}
+.w2 .v2s-addr code,.w2 .v2s-addr-gone code{display:block;font-size:calc(14*var(--u));overflow-wrap:anywhere;margin:calc(4*var(--u)) 0}
+.w2 .v2s-addr small{display:block;font-size:calc(13*var(--u));color:#056867}
+.w2 .v2s-addr small[data-cooling]{color:var(--v2s-bad)}
+.w2 .v2s-addr small.v2s-addr-date{color:var(--v2s-sub)}
+.w2 .v2s-addr-acts{flex:none;display:grid;gap:calc(8*var(--u))}
+.w2 .v2s-wide .v2s-addr-acts{grid-auto-flow:column}
+.w2 .v2s-addr-acts .v2s-btn,.w2 .v2s-addr-stale .v2s-btn{font-size:calc(14*var(--u));padding:calc(8*var(--u)) calc(14*var(--u))}
+.w2 .v2s-addr-stale{display:flex;align-items:center;justify-content:space-between;gap:calc(12*var(--u));color:var(--v2s-bad)}
+.w2 .v2s-addr-form .v2s-filters button{background:#f7fafb}
+.w2 .v2s-addr-form .v2s-filters button[aria-pressed=true]{background:#ebfbfa}
+.w2 .v2s-addr-form p.v2s-sec-msg{margin-bottom:calc(14*var(--u))}
+.w2 .v2s-addr-form p.v2s-addr-warn{color:var(--v2s-bad);margin-bottom:calc(14*var(--u))}
+.w2 .v2s-addr-form>.v2s-btn{width:100%}
