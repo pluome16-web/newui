@@ -13,6 +13,7 @@ import {
   xp, REWARD_LABEL, REWARD_ICON, rewardStatusView,
   Section, Empty, type VipView, type RewardsData, type Tier,
 } from './shared';
+import { NO_VIP_REWARDS, tierPerkNotes, tierRewardTotal, VIP_OFF_TEXT, VIP_OFF_TITLE } from '@/lib/vipTierView';
 import { vipBenefitRows, stipendRuleLine, VIP_HEADLINE_KEYS } from '@/lib/playerRewardsSpec';
 import { useSiteTime } from '@/components/aurora/SiteTime';
 import { formatUsdCents } from '@/lib/money';
@@ -48,7 +49,7 @@ export function VipCenter() {
 
   if (!view && viewFailed) return <Shell><NfggStateCard tone="error" title="VIP 信息加载失败" description="当前无法读取等级、经验与权益，请检查网络后重试。" actionLabel="重新加载" onAction={load} /></Shell>;
   if (!view) return <Shell><Skeleton /></Shell>;
-  if (!view.enabled) return <Shell><NfggStateCard title="VIP 俱乐部暂未开放" description="当前站点没有开放 VIP 升级与权益，开放后会在这里显示等级和礼金。" /></Shell>;
+  if (!view.enabled) return <Shell><NfggStateCard title={VIP_OFF_TITLE} description={VIP_OFF_TEXT} /></Shell>;
 
   return (
     <Shell>
@@ -72,13 +73,6 @@ export function VipCenter() {
       <RulesFooter view={view} />
     </Shell>
   );
-}
-
-function tierRewardTotal(tier: Tier, view: VipView): bigint {
-  return BigInt(tier.levelUpCents)
-    + (view.stipend.weeklyEnabled ? BigInt(tier.weeklyCents) : 0n)
-    + (view.stipend.monthlyEnabled ? BigInt(tier.monthlyCents) : 0n)
-    + BigInt(tier.birthdayCents);
 }
 
 function MobileBenefitAccordion({ view }: { view: VipView }) {
@@ -117,18 +111,6 @@ function MobileBenefitAccordion({ view }: { view: VipView }) {
       </div>
     </section>
   );
-}
-
-/** 每一档权益格下面那句说明。手机手风琴与电脑等级行共用这一份(门槛说法来自纯层清单,不另拼)。 */
-function tierPerkNotes(tier: Tier, view: VipView, rows: ReturnType<typeof vipBenefitRows>): Record<string, string> {
-  const rowOf = (key: string) => rows.find((row) => row.key === key);
-  return {
-    levelUpCents: `首次达到 VIP ${tier.level} 时一次性发放`,
-    weeklyCents: rowOf('weeklyGate')?.value(tier) ?? '',
-    monthlyCents: rowOf('monthlyGate')?.value(tier) ?? '',
-    birthdayCents: `生日当天自动发放，需提前 ${view.stipend.birthdayMinSetDays} 天设置生日`,
-    dailyRebateCapCents: '每日返水上限，等级越高上限越高',
-  };
 }
 
 function MobileTierPerks({ tier, view }: { tier: Tier; view: VipView }) {
@@ -347,7 +329,7 @@ function RewardRecords({ rewards, failed, onRetry }: { rewards: RewardsData | nu
         failed ? null :
         <div className="au-skel h-24 w-full rounded-2xl" />
       ) : rewards.rewardRecords.length === 0 ? (
-        <Empty text="暂无礼金记录" />
+        <Empty text={NO_VIP_REWARDS} />
       ) : (
         <>
         {/* 电脑端(2026-09-23 PO 定照 PC 原型「领取记录」的 `.ri` 行):图标块 + 名称/时间 + 金额 + 状态。同一份 `rewardRecords`。 */}

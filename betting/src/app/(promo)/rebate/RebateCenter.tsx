@@ -10,6 +10,7 @@ import {
   type VipView,
 } from '../vip/shared';
 import { formatUsdCents } from '@/lib/money';
+import { neverRebated, rebateClaimedText, rebateClaimHint, type RebateClaimData } from '@/lib/rebateClaimView';
 import { NfggStateCard } from '@/components/aurora/NfggStateCard';
 
 // 返水页(优惠中心「返水」标签)。2026-09-11 改版第一期,示意图 `docs/prototypes/2026-09-11-rebate-redesign.html`:
@@ -17,21 +18,9 @@ import { NfggStateCard } from '@/components/aurora/NfggStateCard';
 //   **等级定价什么都不说** —— VIP 进度模块 2026-09-12 用户定删除);
 //   比例表按类别切换;场馆卡片的「明细 ›」只看那一个场馆。
 // 领取制(PRD 2026-07-13):返水计提进「可领取」,满门槛手动领取到可用余额。
-interface ClaimData {
-  enabled: boolean;
-  // 返水开关关 = 不再产生新的返水,但已经挣到的照常显示与领取(2026-09-04 审计 #4;
-  // 开关按 PRD D-1 是返水自己那个,不是 VIP 总开关)。
-  accrualStopped: boolean;
-  totalCents: string; claimedCents: string; claimableCents: string; minClaimCents: string;
-  /** 昨日返水(2026-09-11,PO 定口径 A):昨天打的流水产生的返水,含今天凌晨结出的日结部分。 */
-  yesterdayRebateCents: string;
-  canClaim: boolean;
-  claimRecords: { at: string; amountCents: string }[];
-}
-
 export function RebateCenter() {
   const [view, setView] = useState<VipView | null>(null);
-  const [claim, setClaim] = useState<ClaimData | null>(null);
+  const [claim, setClaim] = useState<RebateClaimData | null>(null);
   const [viewFailed, setViewFailed] = useState(false);
   const [claimFailed, setClaimFailed] = useState(false);
 
@@ -144,7 +133,7 @@ function useRebateClaim(onClaimed: () => void) {
       const res = await fetch('/api/vip/rebate/claim', { method: 'POST' });
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || '领取失败');
-      setMsg({ ok: true, text: `已领取 ${formatUsdCents(json.data.amountCents)},已入可用余额` });
+      setMsg({ ok: true, text: rebateClaimedText(json.data.amountCents) });
       window.dispatchEvent(new Event('wallet:changed'));
       onClaimed();
     } catch (e) {
@@ -156,13 +145,13 @@ function useRebateClaim(onClaimed: () => void) {
 
 // 我的返水:可领取(主视觉)+ 领取按钮 + 昨日返水 / 累计 / 已领取。领取成功派发 wallet:changed 刷新余额。
 // 电脑端(2026-09-23 PC 改版)不渲染这张,由下面的 `DesktopRebateTop` 三格卡承接。
-function MyRebateCard({ claim, onClaimed }: { claim: ClaimData | null; onClaimed: () => void }) {
+function MyRebateCard({ claim, onClaimed }: { claim: RebateClaimData | null; onClaimed: () => void }) {
   const { busy, msg, doClaim } = useRebateClaim(onClaimed);
 
   if (!claim) return null;
 
   // 从来没有产生过返水的玩家:第一眼要看到「怎么才有」,而不是一张 $0.00 的卡片。
-  const never = BigInt(claim.totalCents) <= 0n;
+  const never = neverRebated(claim);
 
   return (
     <div className="nfgg-rebate-sumcard glass rounded-3xl p-5 sm:p-6 lg:hidden">
@@ -178,7 +167,7 @@ function MyRebateCard({ claim, onClaimed }: { claim: ClaimData | null; onClaimed
           {!claim.canClaim && (
             <span className="text-xs" style={{ color: 'var(--au-sub)' }}>
               {/* 门槛配成 0 时不能写「满 $0.00 可领取」—— 那句话解释不了按钮为什么灰着(审计 #11)。 */}
-              {BigInt(claim.claimableCents) <= 0n ? '暂无可领取返水' : `满 ${formatUsdCents(claim.minClaimCents)} 可领取`}
+              {rebateClaimHint(claim)}
             </span>
           )}
         </div>
@@ -211,10 +200,10 @@ function MyRebateCard({ claim, onClaimed }: { claim: ClaimData | null; onClaimed
  * 电脑端返水顶部三格(2026-09-23 PC 改版,原型 `NFGG-PC-优惠中心` 的 `.rbtop`):
  * 可领取(主格,带领取按钮)· 累计返水(带「明细 ›」进明细页)· 昨日返水。数与领取动作和手机那张卡同源。
  */
-function DesktopRebateTop({ claim, onClaimed }: { claim: ClaimData | null; onClaimed: () => void }) {
+function DesktopRebateTop({ claim, onClaimed }: { claim: RebateClaimData | null; onClaimed: () => void }) {
   const { busy, msg, doClaim } = useRebateClaim(onClaimed);
   if (!claim) return null;
-  const never = BigInt(claim.totalCents) <= 0n;
+  const never = neverRebated(claim);
   return (
     <div className="hidden lg:block">
       <div className="pc-rbtop">

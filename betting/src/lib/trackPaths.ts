@@ -87,6 +87,8 @@ export const NOT_TRACKED: Record<string, string> = {
   '/v2/report': '新版玩家前端盈亏报表(v2-features T01):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
   '/v2/bets': '新版玩家前端投注记录(v2-features T02):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
   '/v2/messages': '新版玩家前端消息与公告(v2-features T03):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
+  '/v2/vip': '新版玩家前端VIP 特权(v2-features T05):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
+  '/v2/agency': '新版玩家前端代理(v2-features T05):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
   '/v2/forgot-password': '新版玩家前端找回密码(v2-features T03):理由同 /forgot-password —— 匿名页 + 访问本身敏感',
   '/v2/reset-password': '新版玩家前端重设密码(v2-features T03):理由同 /reset-password —— 匿名页 + 地址里带一次性令牌,埋了等于把令牌抄进埋点表',
   '/v2/security': '新版玩家前端安全中心(v2-features T04):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',

@@ -43,9 +43,10 @@ test('暂未开放:仍弹的 + 已接入的 = design-diff §4.1 的 18 种,一�
 // 勘误(T03):「联系客服」「忘记密码」「公告」「消息」也已接入,各自的断言在 `test/v2Entries.test.ts` · `test/v2Support.test.ts`。
 // 勘误(T01):「资金明细」「盈亏报表」已接真页面,从这份清单移走,各自的断言在 `test/v2Entries.test.ts`。
 // 「投注记录」同上(T02)。「安全中心」同上(T04)。
+// 「VIP特权」「代理」同上(T05)。
 // 每个名称各一条(不合成 some):删掉表里任何一个,恰好那一条红、点名那个名称。
 for (const name of [
-  'APP下载', '提款', '代理', 'VIP特权', '转账',
+  'APP下载', '提款', '转账',
   '钱包管理', 'TG小程序', '新手教程', '相关条款', '隐私政策',
 ]) {
   test(`暂未开放:info/${name} 命中,弹统一文案`, () => {
@@ -145,7 +146,7 @@ test('分派:充值未登录在公共分派里与已登录同一句「暂未开�
 });
 
 test('分派:info/* 走映射表,页面私有动作交给页面', () => {
-  assert.deepEqual(v2ActionTarget('info/代理', false), { kind: 'comingSoon', title: '代理', text: COMING_SOON_TEXT });
+  assert.deepEqual(v2ActionTarget('info/新手教程', false), { kind: 'comingSoon', title: '新手教程', text: COMING_SOON_TEXT });
   for (const a of ['search', 'vendor/1', 'share', 'offer-detail/0', 'info/不存在']) {
     assert.deepEqual(v2ActionTarget(a, true), { kind: 'page' }, a);
   }

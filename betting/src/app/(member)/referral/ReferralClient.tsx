@@ -8,6 +8,7 @@ import { useSiteTime } from '@/components/aurora/SiteTime';
 import { formatUsd, formatUsdCents } from '@/lib/money';
 import { EXAMPLE_TURNOVER_CENTS, referralRateExample } from '@/lib/referralRateDisplaySpec';
 import type { RateLine } from '@/lib/referralRateDisplaySpec';
+import { REFERRAL_LEVEL_WHO, referralLevelCount, referralLinkOf } from '@/lib/referralPageView';
 // 接口形状抽进 `referralView` —— 手机那一版也读它。两份 interface 的形态是
 // 「接口加了个字段,只有一端读得到」,而 typecheck 不会响(见那个文件的头注释)。
 import type { ReferralView } from './referralView';
@@ -62,9 +63,6 @@ function PcCopy({ value }: { value: string }) {
   );
 }
 
-/** 每一级是谁。比例卡上方的层级切换用,层数最多三级(`MAX_REFERRAL_LEVELS`)。 */
-const LEVEL_WHO = ['你邀请的好友', '好友邀请的人', '再往下一层'];
-
 /**
  * 比例格名字前的 emoji,照原型那一组(PO 2026-09-23 定电脑端小图标照原型用 emoji)。按分类的稳定 key 取,
  * 名字仍是真实的分类名;原型没画过的分类给 🎮,单独设定的场馆一律 🎰(原型 PG 那一格)。
@@ -93,13 +91,13 @@ function RateRow({ row, level, venue = false }: { row: RateLine; level: number; 
  * 电脑端原型把「各级」从表格列改成了顶上的层级切换(一次看一级),每个分类仍然各占一格。
  */
 function RateTable({ categories, venues, boostActive }: { categories: RateLine[]; venues: RateLine[]; boostActive: boolean }) {
-  const n = Math.min(3, Math.max(1, ...categories.map((c) => c.levels.length), ...venues.map((v) => v.levels.length)));
+  const n = referralLevelCount(categories, venues);
   const example = referralRateExample(categories);
   const [level, setLevel] = useState(0);
   return (
     <>
       <div className="pc-ac-segs" style={{ marginBottom: 10 }}>
-        {LEVEL_WHO.slice(0, n).map((who, i) => (
+        {REFERRAL_LEVEL_WHO.slice(0, n).map((who, i) => (
           <button key={who} type="button" className={level === i ? 'pc-ac-on' : ''} onClick={() => setLevel(i)}>{who}</button>
         ))}
       </div>
@@ -139,7 +137,7 @@ export function ReferralClient() {
       const json = await res.json();
       if (!json.ok) throw new Error();
       setData(json.data);
-      setLink(`${window.location.origin}/register?ref=${json.data.referralCode}`);
+      setLink(referralLinkOf(window.location.origin, json.data.referralCode));
       setFailed(false);
     } catch {
       setFailed(true);

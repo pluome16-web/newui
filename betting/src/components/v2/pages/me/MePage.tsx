@@ -294,6 +294,9 @@ export function MePage({ name, joinNote, vip, profit, rewards = V2_ME_REWARDS_FA
   const router = useRouter();
   const { member, notice, balanceHidden: hidden, setBalanceHidden: setHidden } = useV2Surfaces();
   const [balance, setBalance] = useState<string>(member?.balance ?? V2_ME_PENDING);
+  // 余额卡跟着外壳那一份走(D-769):别处做了资金动作、或服务端重渲带来新数,这里一起变
+  const shellBalance = member?.balance;
+  useEffect(() => setBalance(shellBalance ?? V2_ME_PENDING), [shellBalance]);
   // 默认「今日」,两宽同一份(T09b #25:手机原先进页时三个周期都不选中)
   const [period, setPeriod] = useState<Period>('今日');
 
