@@ -13,7 +13,12 @@
 | 7 旧页不变 | 见下 | `old-pages.log` |
 | 8 证伪 | ① 去掉提交锁 ② 响应丢了报失败 ③ 余额卡不跟外壳(D-769,单独一个提交) ④ VIP 没开时把返水也收起 —— 四份单测与实机都红,恢复后哈希一致 | `falsify-*.log` |
 | 9 实机 | 375 / 1440 无横向溢出,最小字号 13px,页面报错为空;开关关 404,未登录 → 登录页 → 登录后回到原页 | `live.log`「gate」「shots」 · 截图 |
-| 10 三绿 | `# tests` 10152 + 21 = 10173,fail 0,todo 15,skipped 2(不含 D-769 那一个提交) | `test.log` · `typecheck.log` · `docs-check.log` |
+| 10 三绿 | **没有全绿**。typecheck、docs:check 过;测试在不含 D-769 的提交上 10152 + 21 = 10173、fail 0,加上 D-769 后 10174、**fail 1**(见下) | `test-commit1.log` · `test-final.log` · `typecheck.log` · `docs-check.log` |
+| D-769 「我的」页余额 | 外壳余额变,余额卡跟着变;手动刷新照旧;两个入口都通 | `live-me.log` |
+
+## 还红着的一条
+
+`test/v2HandsOnX9.test.ts` 的「#27 同屏每一处金额都跟「隐藏」走」。它禁止 `/v2` 组件在 `v2MaskMoney(` 与 `useState` 初值之外出现 `member?.balance`,而余额卡要跟外壳变,就得再读一次。读到的值只写进 `balance` 状态,画出来时仍经 `v2MaskMoney(shown.balance, hidden)`,同一条测试里查这件事的断言都过。守卫判定不归执行方改,换个写法绕开它也不合适,留给指挥官定。
 
 部分宽屏截图压成 128 色(单文件体积守卫 300 KiB),超长的手机页只截到 2600px。
 

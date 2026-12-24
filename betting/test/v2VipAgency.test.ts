@@ -136,3 +136,8 @@ test('下级名单只用接口给的那几样,不另要字段', () => {
   assert.ok(row.length > 100);
   assert.deepEqual([...new Set([...row.matchAll(/\br\.(\w+)/g)].map((m) => m[1]))].sort(), ['effective', 'id', 'joinedAt', 'username', 'wageredUsd']);
 });
+
+test('「我的」页余额跟着外壳走(D-769)', () => {
+  const src = code('src/components/v2/pages/me/MePage.tsx');
+  assert.match(src, /const shellBalance = member\?\.balance;\s*useEffect\(\(\) => setBalance\(shellBalance \?\? V2_ME_PENDING\), \[shellBalance\]\);/, '外壳余额变了,余额卡还停在进页面那一刻的数');
+});
