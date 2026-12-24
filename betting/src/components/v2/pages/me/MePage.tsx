@@ -19,7 +19,7 @@ import { V2_ME_LEGACY_ACTION_PREFIX, v2MeLegacyHref } from './meLegacyLinks';
  * 余额:外壳布局取的那一份(`member.balance`,`money.ts` 换算、`$` 前缀);「刷新」走 `v2Wallet` 重取;眼睛只切遮挡。
  * 遮挡(#27,X9 · D-706):眼睛切的是**外壳**那一份 `balanceHidden`,同屏所有金额(钱包余额、实际盈亏,宽屏还有顶栏余额)一起藏 / 一起显,
  * 显示一律经 `v2MaskMoney`;离开本页即恢复显示、刷新也恢复(沿用改前:状态原在本页、不持久化)。
- * 点击:`recover`(收回额度)与 `info/*`、`wallet-deposit` 由外壳弹「暂未开放」;本页接 `balance` · `refresh` · `period/*` ·
+ * 点击:`recover`(收回额度)、`info/*`、`wallet-deposit` 由外壳接;本页接 `balance` · `refresh` · `period/*` ·
  * `logout`(先确认)。分享好友(`share`)由外壳接(T09b #21,与宽屏侧栏同一份,`common/shellActions.ts`)。
  *
  * 数据概览(D-680 选 B):「实际盈亏」三个周期由服务端页面按租户时区窗口取 `memberMoneyTotals(...).netCents` 传进来,

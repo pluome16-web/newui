@@ -41,6 +41,7 @@ const code = (rel: string) => read(rel)
 /** 会被玩家看到的文案所在的文件(逐个钉,不合并 —— ②⁷)。 */
 const PLAYER_COPY_FILES = [
   'src/components/wallet/DepositForm.tsx',
+  'src/components/wallet/depositView.tsx',
   'src/components/account/ProfileForm.tsx',
   'src/app/forgot-password/ForgotClient.tsx',
   'src/app/api/account/profile/route.ts',
@@ -66,7 +67,7 @@ test('FP-04 落点:充值页三处「未开放 / 卡单」文案各自不指方�
   const fiat = regionFrom(src, '该品牌暂未开放法币充值', '\n', 'FP-04 法币未开放');
   assert.doesNotMatch(fiat, /右下角/);
   assert.match(fiat, /在线客服/);
-  const stuck = regionFrom(src, '订单处理中,请稍候', '\n', 'FP-04 占位态');
+  const stuck = regionFrom(code('src/components/wallet/depositView.tsx'), '订单处理中,请稍候', '\n', 'FP-04 占位态');
   assert.doesNotMatch(stuck, /右下角/);
   assert.match(stuck, /在线客服/);
   assert.match(stuck, /订单号/, '卡单那句必须让玩家带着订单号去找人 —— 没有单号客服查不了');
@@ -125,14 +126,21 @@ test('FP-13 口径:按**字节**算,不按字符数', () => {
 });
 
 test('FP-13 接线:二维码有三级降级(图片 → 自己画 → 说人话给链接)', () => {
-  const src = code('src/components/wallet/DepositForm.tsx');
-  const body = regionFrom(src, 'function PayQrCode', '\n}', 'FP-13 PayQrCode');
-  assert.match(body, /onError=\{\(\)\s*=>\s*setImgFailed\(true\)\}/, '① 图片加载失败没有兜底 —— 玩家只会看到一个破图');
-  assert.match(body, /qrEncodable\(/, '② 画之前没判容量 —— 超长会把整页画白');
-  assert.match(body, /CopyButton/, '③ 两条都不成时要给可复制的链接,不能只留一句话');
-  assert.match(body, /请勿重复下单/, '③ 必须拦住「以为没下单成功、再下一单」这个动作');
+  // 【锚点更新 v2-features T07】判定与话在共用的 `usePayQr`,两套外观各自接线。
+  const view = code('src/components/wallet/depositView.tsx');
+  const hook = regionFrom(view, 'export function usePayQr', '\n}', 'FP-13 usePayQr');
+  assert.match(hook, /onImgError: \(\) => setImgFailed\(true\)/, '① 图片加载失败没有兜底 —— 玩家只会看到一个破图');
+  assert.match(hook, /qrEncodable\(/, '② 画之前没判容量 —— 超长会把整页画白');
   // 初值必须是确定值:首渲染取浏览器侧的量会让整棵树在客户端重画(水合失败)。
-  assert.match(body, /useState\(false\)/, '失败态的初值必须恒为 false,由 onError 置位');
+  assert.match(hook, /useState\(false\)/, '失败态的初值必须恒为 false,由 onError 置位');
+  assert.match(view, /payQrKeep = \(\): ReactNode => <><b>请勿重复下单<\/b>/, '③ 必须拦住「以为没下单成功、再下一单」这个动作');
+  for (const [page, copy] of [['src/components/wallet/DepositForm.tsx', /<CopyButton value=\{url\}/], ['src/components/v2/pages/deposit/DepositPage.tsx', /<CopyBar text=\{url\}/]] as const) {
+    const body = regionFrom(code(page), 'function PayQr', '\n}', `FP-13 ${page}`);
+    assert.match(body, /onError=\{qr\.onImgError\}/, `① ${page} 图片加载失败没有接上`);
+    assert.match(body, /qr\.show === 'img'/, `② ${page} 没按三级降级画`);
+    assert.match(body, copy, `③ ${page} 两条都不成时要给可复制的链接,不能只留一句话`);
+    assert.match(body, /\{payQrKeep\(\)\}/, `③ ${page} 少了「请勿重复下单」`);
+  }
 });
 
 // ══════════════════════════════════════════════════════════════════════════

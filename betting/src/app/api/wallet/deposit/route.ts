@@ -52,6 +52,7 @@ const schema = z.object({
   amount: z.string().optional(),
   gateway: z.string().max(64).optional(), // sgpay: 通道编码 → 建单并下单
   retryOrderId: z.string().max(64).optional(), // sgpay:「支付信息获取失败」态的重试(同 order_no 不换号)
+  from: z.unknown(), // sgpay: 在哪一版页面下的单,只用来选跳回哪一页(`depositReturnPath`);乱值按旧站,不报错
 });
 
 export async function POST(req: Request) {
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
     await assertNotDemoAccount(user, DEMO_ACCOUNT_DEPOSIT_MESSAGE);
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return jsonError('参数错误');
-    const { network, currency, amount, gateway, retryOrderId } = parsed.data;
+    const { network, currency, amount, gateway, retryOrderId, from } = parsed.data;
 
     // Crypto: address-driven. Return the player's fixed address for the chain.
     if (network) {
@@ -120,7 +121,7 @@ export async function POST(req: Request) {
       const ip = clientIp(req.headers);
       const result = retryOrderId
         ? await retrySgpayOrder({ tenantId: user.tenantId, userId: user.id, orderId: retryOrderId, ip, host: host ?? '' })
-        : await createSgpayOrder({ tenantId: user.tenantId, userId: user.id, gateway: gateway!, amountCny: amount ?? '', ip, host: host ?? '' });
+        : await createSgpayOrder({ tenantId: user.tenantId, userId: user.id, gateway: gateway!, amountCny: amount ?? '', ip, host: host ?? '', from });
       if (!retryOrderId) {
         AnalyticsEvents.depositInitiated(prisma, {
           tenantId: user.tenantId, userId: user.id, method: 'FIAT', network: null, currency: 'CNY', visitId: currentVisitId(),

@@ -80,18 +80,13 @@ export const V2_SRC_ROOTS = ['src/components/v2', 'src/app/v2', 'src/lib/v2'];
  * **无引用但留下的素材**(X20):每个文件要么在 V2_SRC_ROOTS 里被引用,要么在这里写明为什么留。
  * 守卫两头都看:目录里既没引用、也不在这里的 → 红(该删或该登记);这里登记的已被引用或已不在目录 → 红(把登记删掉)。
  */
-const DEPOSIT_WHY = '充值页 / 钱包充值页(设计稿 view-deposit · view-wallet-deposit)还没做,D-673 ⑥ 定「留到最后一次性做」;拿不准那一单用不用,先留(X20)';
+const DEPOSIT_WHY = '充值页(v2-features T07)做完没用到;删不删等收尾时一次定,先留(X20)';
 export const KEEP_UNREFERENCED = [
-  { name: '08363.svg', why: `${DEPOSIT_WHY}。设计稿:银联扫码图标` },
   { name: '23f1b.svg', why: `${DEPOSIT_WHY}。设计稿:充值页与优惠 / 体育页共用的小图标` },
   { name: '44f41.webp', why: `${DEPOSIT_WHY}。设计稿:钱包充值页配图` },
   { name: '59b12.svg', why: `${DEPOSIT_WHY}。设计稿:钱包充值页图标` },
-  { name: '70d09.svg', why: `${DEPOSIT_WHY}。设计稿:充值「注意事项」图标` },
-  { name: '8d965.svg', why: `${DEPOSIT_WHY}。设计稿:复制收款地址图标` },
   { name: 'd2184.svg', why: `${DEPOSIT_WHY}。设计稿:钱包充值页图标` },
   { name: 'd50b7.svg', why: `${DEPOSIT_WHY}。设计稿:充值页与多页共用的小图标` },
-  { name: 'd55fe.svg', why: `${DEPOSIT_WHY}。设计稿:支付宝图标` },
-  { name: 'd96d2.svg', why: `${DEPOSIT_WHY}。设计稿:W-Payment / USDT 支付方式图标` },
   { name: 'f284d.svg', why: `${DEPOSIT_WHY}。设计稿:充值页图标` },
 ];
 

@@ -130,18 +130,12 @@ test('分派:个人中心需登录 —— 已登录去 /v2/me,未登录去 /v2/l
   assert.deepEqual(v2ActionTarget('account', false), { kind: 'href', href: '/v2/login?next=%2Fv2%2Fme' });
 });
 
-test('分派:充值已登录弹「暂未开放」(第二批才做)', () => {
+// 勘误(v2-features T07):充值接了真页面,原两条「已登录 / 未登录都弹『暂未开放』」作废;现在与别的入口同走 `entries.ts`,
+// 断言在 `test/v2Entries.test.ts`。
+test('分派:充值已登录去充值页,未登录去登录、登录后到充值页;不再弹「暂未开放」', () => {
   for (const a of ['deposit', 'wallet-deposit']) {
-    assert.deepEqual(v2ActionTarget(a, true), { kind: 'comingSoon', title: '充值', text: COMING_SOON_TEXT }, `${a} 已登录`);
-  }
-});
-
-// 勘误(§7 Q11 二 2-1 · D-706 #20 · D-712):原判定「充值未登录弹『请先登录』(D-673 ⑥,同一种弹层,不跳页)」被 PO 在 D-706 #20 推翻 ——
-// 访客点充值由外壳在公共分派之前直接带去登录(`common/shellActions.ts` 的 `v2GuestDepositHref`,`test/v2HandsOnX9.test.ts` #20 钉着),
-// 公共分派里那一支从 X9 起走不到,X13 删掉。这里改钉:公共分派对访客、已登录给同一句「暂未开放」,不再有「请先登录」。
-test('分派:充值未登录在公共分派里与已登录同一句「暂未开放」(访客去登录由外壳 v2GuestDepositHref 先接,D-706 #20)', () => {
-  for (const a of ['deposit', 'wallet-deposit']) {
-    assert.deepEqual(v2ActionTarget(a, false), { kind: 'comingSoon', title: '充值', text: COMING_SOON_TEXT }, `${a} 未登录`);
+    assert.deepEqual(v2ActionTarget(a, true), { kind: 'href', href: '/v2/deposit' }, `${a} 已登录`);
+    assert.deepEqual(v2ActionTarget(a, false), { kind: 'href', href: '/v2/login?next=%2Fv2%2Fdeposit' }, `${a} 未登录`);
   }
 });
 

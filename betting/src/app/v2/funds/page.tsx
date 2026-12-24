@@ -8,8 +8,11 @@ import '@/components/v2/pages/funds/funds.css';
 export const dynamic = 'force-dynamic';
 
 // /v2 资金明细(T01)。第一句开关闸;未登录 → 登录页,登录后回到这里(口径同 `/v2/me`)。数据由页面在浏览器里取。
-export default async function V2FundsPageRoute() {
+// `?type=deposit` = 直接看充值分类(充值页的「充值记录」)。
+export default async function V2FundsPageRoute({ searchParams }: { searchParams: { type?: string | string[] } }) {
   await requirePlayerUiV2();
+  const deposits = searchParams.type === 'deposit';
+  if (deposits && !(await signedInHere())) redirect(v2LoginHref('/v2/funds?type=deposit'));
   if (!(await signedInHere())) redirect(v2LoginHref('/v2/funds'));
-  return <FundsPage />;
+  return <FundsPage initialType={deposits ? 'deposit' : ''} />;
 }

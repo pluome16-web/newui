@@ -194,15 +194,22 @@ test('玩家端没有任何一处自己拼人民币符号', () => {
 });
 
 // CNY 落点**逐处各钉一条**(不许合并成「至少一处」—— 纪律 ②⁷:删其中一处照样绿正是漏的形态)。
-const CNY_SITES: [RegExp, string][] = [
-  [/formatCny\(selChannel\.minCny\)/, '通道单笔下限'],
-  [/formatCny\(selChannel\.maxCny\)/, '通道单笔上限'],
-  [/formatCny\(order\.requestedAmount\)/, '订单金额(订单头)'],
-  [/formatCny\(order\.lockedRate\)/, '锁定牌价'],
-  [/formatCny\(f\.payAmount\)/, '指引型应付金额大字'],
+// 【锚点更新 v2-features T07】订单头抽进共用的 `depositView.tsx`(旧站与 /v2 同一份);新版自己画的几处也各钉一条。
+const DEP = 'src/components/wallet/DepositForm.tsx';
+const DEP_VIEW = 'src/components/wallet/depositView.tsx';
+const DEP_V2 = 'src/components/v2/pages/deposit/DepositPage.tsx';
+const CNY_SITES: [RegExp, string, string][] = [
+  [/formatCny\(selChannel\.minCny\)/, '通道单笔下限', DEP],
+  [/formatCny\(selChannel\.maxCny\)/, '通道单笔上限', DEP],
+  [/formatCny\(order\.requestedAmount\)/, '订单金额(差额说明)', DEP_VIEW],
+  [/\{num\(formatCny\(amount\)\)\}/, '订单金额(订单头)', DEP_VIEW],
+  [/formatCny\(order\.lockedRate\)/, '锁定牌价', DEP_VIEW],
+  [/formatCny\(f\.payAmount\)/, '指引型应付金额大字', DEP],
+  [/hint=\{`单笔 \$\{formatCny\(channel\.minCny\)\} – \$\{formatCny\(channel\.maxCny\)\}`\}/, '新版通道单笔限额', DEP_V2],
+  [/num\(formatCny\(f\.payAmount\)\)/, '新版应付金额大字', DEP_V2],
 ];
-for (const [re, label] of CNY_SITES) {
+for (const [re, label, file] of CNY_SITES) {
   test(`充值表单 CNY 落点走共用口径:${label}`, () => {
-    assert.match(readFileSync('src/components/wallet/DepositForm.tsx', 'utf8'), re, `${label}没有调 formatCny`);
+    assert.match(readFileSync(file, 'utf8'), re, `${label}没有调 formatCny`);
   });
 }

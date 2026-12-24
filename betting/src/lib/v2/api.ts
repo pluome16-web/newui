@@ -223,6 +223,29 @@ export function v2ReferralList<T>(kind: 'invitees' | 'earnings', cursor: string 
 export function v2ReferralClaim() {
   return call<{ claimed: { currency: string; amount: string }[] }>('POST', '/api/account/referrals/claim', undefined, (d) => Array.isArray((d as { claimed?: unknown } | null)?.claimed));
 }
+/** `GET /api/wallet/deposit`:本站开着的链与法币通道。形状由页面给(`components/wallet/depositFlow.ts`)。 */
+export function v2DepositCatalog<T>() {
+  return call<T>('GET', '/api/wallet/deposit', undefined, (d) => {
+    const x = d as { networks?: unknown; sgpayChannels?: unknown } | null;
+    return Array.isArray(x?.networks) && Array.isArray(x?.sgpayChannels);
+  });
+}
+/** `POST /api/wallet/deposit`:取某条链的地址 / 法币下单 / 重试。**不许自动重试**。 */
+export function v2DepositIssue<T>(body: object) {
+  return call<T>('POST', '/api/wallet/deposit', body, (d) => {
+    const x = d as { address?: unknown; creditedTokens?: unknown; orderId?: unknown } | null;
+    return (typeof x?.address === 'string' && Array.isArray(x?.creditedTokens)) || typeof x?.orderId === 'string';
+  });
+}
+/** `POST /api/wallet/deposit/rescan`:从链上重新核对自己这个地址。 */
+export function v2DepositRescan<T>(body: object) {
+  return call<T>('POST', '/api/wallet/deposit/rescan', body);
+}
+/** `GET /api/wallet/deposits`:自己最近的充值单。 */
+export function v2DepositOrders<T>() {
+  return call<T>('GET', '/api/wallet/deposits?limit=10', undefined, (d) => Array.isArray((d as { orders?: unknown } | null)?.orders));
+}
+
 /** `/api/wallet/addresses`:收款地址的列(GET)、加(POST)、删(DELETE)。数据层与流程在 `components/wallet/addressBook*.ts`。 */
 export function v2Addresses<T>(method: 'GET' | 'POST' | 'DELETE', body?: object) {
   return call<T>(method, '/api/wallet/addresses', body, method === 'GET' ? (d) => Array.isArray((d as { addresses?: unknown } | null)?.addresses) : undefined);

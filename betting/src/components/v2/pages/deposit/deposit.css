@@ -1,0 +1,56 @@
+/* 充值(T07,外观取自设计稿 view-deposit / view-wallet-deposit)。`--u` 与颜色变量来自 common/subpage.css;提示条 `v2s-sec-msg` 沿用 security.css,由路由一起引入。 */
+.w2 .v2s-dep-title{font-size:calc(15*var(--u));font-weight:400;overflow-wrap:anywhere}
+.w2 .v2s-dep-methods{display:grid;grid-template-columns:1fr 1fr;gap:calc(12*var(--u)) calc(10*var(--u));margin-top:calc(12*var(--u))}
+.w2 .v2s-wide .v2s-dep-methods{grid-template-columns:repeat(3,1fr);gap:10px 20px;max-width:760px}
+.w2 .v2s-dep-methods button{display:flex;align-items:center;justify-content:center;gap:calc(8*var(--u));min-height:calc(44*var(--u));padding:calc(4*var(--u)) calc(8*var(--u));border-radius:calc(12*var(--u));border:calc(1*var(--u)) solid #e3e3e3;background:#fafcfc;color:#596280;font-size:calc(14*var(--u));line-height:1.25}
+.w2 .v2s-wide .v2s-dep-methods button{font-size:15px}
+.w2 .v2s-dep-methods button[aria-pressed=true]{background:linear-gradient(#14dbc0,#03b5b5);border-color:transparent;color:#fff;font-weight:600}
+.w2 .v2s-dep-methods button:disabled{opacity:.55;cursor:default}
+.w2 .v2s-dep-methods img,.w2 .v2s-dep-methods svg{flex:none;width:calc(24*var(--u));height:calc(24*var(--u));object-fit:contain}
+.w2 .v2s-dep-methods button[aria-pressed=true] img:not([src*=d96d2]){background:#fff;border-radius:calc(5*var(--u))} /* 这两张图标的字是镂空的,底下得是白的 */
+.w2 .v2s-dep-part{margin-top:calc(18*var(--u))}
+.w2 .v2s-wide .v2s-dep-part{max-width:760px}
+.w2 .v2s-dep-part>p.v2s-sec-msg{margin:calc(10*var(--u)) 0}
+.w2 .v2s-dep-part .v2s-dep-gap{margin-top:0}
+.w2 .v2s-dep-retry{display:grid;justify-items:start}
+
+.w2 .v2s-dep-qr{display:flex;align-items:center;gap:calc(16*var(--u));margin:calc(10*var(--u)) 0}
+.w2 .v2s-dep-qr>span{flex:none;padding:calc(8*var(--u));border-radius:calc(12*var(--u));background:#f3f6fa}
+.w2 .v2s-dep-qr svg{display:block;width:calc(116*var(--u));height:calc(116*var(--u));padding:calc(8*var(--u));border-radius:calc(8*var(--u));background:#fff}
+.w2 .v2s-dep-qr dl{margin:0;font-size:calc(14*var(--u));color:#596280}
+.w2 .v2s-dep-qr dd{margin:0 0 calc(6*var(--u));color:#333;font-weight:600}
+.w2 .v2s-dep-qr dd.v2s-dep-min{color:#2a7f1c;font-size:calc(17*var(--u))}
+
+.w2 .v2s-dep-copy{display:flex;align-items:center;width:100%;border-radius:calc(22*var(--u));border:calc(1*var(--u)) solid #dbe4e6;background:#fafcfc;padding-left:calc(16*var(--u))}
+.w2 .v2s-dep-copy code{flex:1;font-size:calc(13*var(--u));line-height:1.4;padding:calc(8*var(--u)) 0;overflow-wrap:anywhere;user-select:text}
+.w2 .v2s-wide .v2s-dep-copy code{font-size:15px}
+.w2 .v2s-dep-copy button{flex:none;display:grid;place-items:center;width:calc(48*var(--u));height:calc(44*var(--u))}
+.w2 .v2s-dep-copy img{width:calc(18*var(--u));height:calc(17*var(--u))}
+
+.w2 .v2s-dep-token{margin-top:calc(14*var(--u))}
+.w2 .v2s-dep-token .v2s-filters button{background:#f7fafb}
+.w2 .v2s-dep-token .v2s-filters button[aria-pressed=true]{background:#ebfbfa}
+.w2 .v2s-dep-contract{font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-dep-contract summary{cursor:pointer;line-height:calc(36*var(--u));color:var(--v2s-in)}
+.w2 .v2s-dep-contract code{display:block;overflow-wrap:anywhere}
+.w2 .v2s-dep-contract p{color:var(--v2s-bad)}
+.w2 .v2s-btn.v2s-dep-wide{width:100%}
+
+.w2 .v2s-dep-notes{display:flex;align-items:center;gap:calc(6*var(--u))}
+.w2 .v2s-dep-notes img{width:calc(16*var(--u));height:calc(16*var(--u))}
+.w2 .v2s-dep-list{margin:calc(8*var(--u)) 0 0;padding-left:calc(20*var(--u));list-style:disc;font-size:calc(13*var(--u));color:#333}
+
+.w2 .v2s-dep-order{display:grid;gap:calc(12*var(--u))}
+.w2 .v2s-wide .v2s-dep-order{max-width:760px}
+.w2 .v2s-dep-order .v2s-tip{margin-top:calc(4*var(--u))}
+.w2 .v2s-dep-order a.v2s-btn{display:block;text-decoration:none}
+.w2 .v2s-dep-num{font-weight:600;font-variant-numeric:tabular-nums}
+.w2 .v2s-dep-pay{display:grid;justify-items:center;padding:calc(10*var(--u));border-radius:calc(12*var(--u));background:#ebfbfa;font-size:calc(13*var(--u));color:var(--v2s-sub)}
+.w2 .v2s-dep-pay b{font-size:calc(26*var(--u));color:var(--v2s-in)}
+.w2 .v2s-dep-row{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:calc(12*var(--u));font-size:calc(14*var(--u))}
+.w2 .v2s-dep-row>span{color:var(--v2s-sub)}
+.w2 .v2s-dep-row>b{text-align:right;font-weight:600;overflow-wrap:anywhere}
+.w2 .v2s-dep-payqr{display:grid;justify-items:center}
+.w2 .v2s-dep-payqr>*{width:calc(160*var(--u));height:calc(160*var(--u));padding:calc(8*var(--u));border-radius:calc(12*var(--u));background:#fff;border:calc(1*var(--u)) solid #e3e3e3}
+.w2 .v2s-dep-fallback{display:grid;gap:calc(8*var(--u))}
+.w2 .v2s-dep-fallback code{max-height:calc(76*var(--u));overflow:auto}

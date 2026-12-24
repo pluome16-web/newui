@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import { v2ActionTarget } from '@/lib/v2/actions';
 import { copyText } from '@/components/ui/clipboard';
-import { v2CanGoBack, v2GuestDepositHref, v2Share, v2ShellAction } from './shellActions';
+import { v2CanGoBack, v2Share, v2ShellAction } from './shellActions';
 
 /**
  * /v2 的公共交互件(T02;D-660:只由 T02 写,页面单要改就停下回报)。
@@ -27,7 +27,7 @@ import { v2CanGoBack, v2GuestDepositHref, v2Share, v2ShellAction } from './shell
  * 另记站内前进步数(T09b #19):页头「‹」用 `canGoBack()` 判「退回上一页」还是「回首页」(口径在 `v2CanGoBack`)。
  *
  * X9(D-706):
- *   ⓪ 访客点充值(#20)排在最前:与「我的」同口径,直接去 `/v2/login?next=<当前页>`(`v2GuestDepositHref`),不再弹「请先登录」;
+ *   · 访客点充值(#20)直接去登录,不弹「请先登录」;充值页做好后(v2-features T07)与别的入口同走 `lib/v2/entries.ts`,登录后到充值页;
  *   · 「隐藏余额」(#27)的状态只在这里一份(`balanceHidden`):眼睛在「我的」页切它,同屏每一处金额(宽屏顶栏余额、钱包余额、
  *     实际盈亏、首页用户卡余额)都读它、经 `v2MaskMoney` 显示。不落 localStorage —— 刷新即恢复显示(沿用改前行为)。
  */
@@ -153,8 +153,6 @@ export function V2SurfacesProvider({ member, wide, children }: { member: V2Membe
   }, []);
 
   const dispatch = useCallback((action: string, el: HTMLElement) => {
-    const guestDeposit = v2GuestDepositHref(action, member !== null, `${window.location.pathname}${window.location.search}`);
-    if (guestDeposit) { router.push(guestDeposit); return; }
     const target = v2ActionTarget(action, member !== null);
     if (target.kind === 'comingSoon') {
       openPanel({

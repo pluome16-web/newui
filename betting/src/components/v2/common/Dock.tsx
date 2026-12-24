@@ -15,7 +15,7 @@ import { v2NavActive } from '@/components/v2/pages/auth/homeBehind';
  *
  * 五个入口与设计稿一致:首页 · 游戏 · 充值 · 优惠 · 我的。
  * 游戏:在大厅里时动作换成 `search`、文案标「游戏，搜索游戏」(设计稿:再点一次「游戏」搜游戏,由大厅页 P3 注册);
- * 充值:第二批才做,首批点它弹「暂未开放」(`actions.ts`);我的:未登录去 `/v2/login?next=/v2/me`。
+ * 充值 / 我的:未登录先去登录,登录后到那一页。
  */
 
 type Item = {

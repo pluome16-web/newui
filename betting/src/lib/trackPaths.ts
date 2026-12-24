@@ -92,6 +92,7 @@ export const NOT_TRACKED: Record<string, string> = {
   '/v2/forgot-password': '新版玩家前端找回密码(v2-features T03):理由同 /forgot-password —— 匿名页 + 访问本身敏感',
   '/v2/reset-password': '新版玩家前端重设密码(v2-features T03):理由同 /reset-password —— 匿名页 + 地址里带一次性令牌,埋了等于把令牌抄进埋点表',
   '/v2/addresses': '新版玩家前端钱包管理(v2-features T06):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
+  '/v2/deposit': '新版玩家前端充值(v2-features T07):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
   '/v2/security': '新版玩家前端安全中心(v2-features T04):同 /v2,不接埋点(PO 定,PRD 2026-12-19 §11 F);它没有旧外壳里的 TrackBeacon,登记进白名单也收不到',
   // '/verify-email' 已于 2026-08-30 随「链接式邮箱验证」整条退役(改成 6 位验证码),
   // 页面与接口都不存在了。**勘误保留在这里**,免得下一个人以为是漏配的。
