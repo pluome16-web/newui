@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AuthButtons, MobileAuthButton } from '@/components/AuthButtons';
-import { getCurrentUser } from '@/lib/auth';
+import { getUserEvenIfSiteSuspended } from '@/lib/auth';
 import { resolveTenant, tenantBrandName, tenantLogoUrls } from '@/lib/tenant';
 import { getUserBalances } from '@/lib/ledger';
 import { fromMinorUnits, ACCOUNT_CURRENCY } from '@/lib/money';
@@ -38,7 +38,7 @@ import { NotificationBell } from '@/components/NotificationBell';
 // 其余:昼夜(lg+,移动端收进 UserMenu)、品类与优惠(lg+,移动端走底部 Tab 的「游戏」「优惠」)。
 // 取款不在顶栏(2026-07-26 用户定移出,门在 /wallet 与底部 Tab)。
 export async function TopBar() {
-  const [user, tenant] = await Promise.all([getCurrentUser(), resolveTenant()]);
+  const [user, tenant] = await Promise.all([getUserEvenIfSiteSuspended(), resolveTenant()]);
   const brandName = tenantBrandName(tenant);
   const logos = tenantLogoUrls(tenant);
   const displayName = user?.displayName || user?.username || '';

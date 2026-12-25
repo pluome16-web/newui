@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import { TELEGRAM_FIELD } from '@/lib/identitySpec';
-import { requireUser } from '@/lib/auth';
+import { requireUser, requireUserEvenIfSiteSuspended } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { jsonOk, jsonError, handleError } from '@/lib/api';
 import { assertNotDemoAccount } from '@/lib/demoAccountGuard';
 
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     const dbUser = await prisma.user.findUnique({ where: { id: user.id } });
     if (!dbUser) throw new Error('用户不存在');
 

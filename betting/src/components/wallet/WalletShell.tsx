@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getCurrentUser } from '@/lib/auth';
+import { getUserEvenIfSiteSuspended } from '@/lib/auth';
 import { getUserBalances } from '@/lib/ledger';
 import { fromMinorUnits, ACCOUNT_CURRENCY } from '@/lib/money';
 import { prisma } from '@/lib/prisma';
@@ -41,7 +41,7 @@ function WalletTabs({ active }: { active: '/wallet/deposit' | '/wallet/withdraw'
 }
 
 async function walletSummary() {
-  const user = await getCurrentUser();
+  const user = await getUserEvenIfSiteSuspended();
   if (!user) return null;
   const [balances, pending] = await Promise.all([
     getUserBalances(user.id, user.tenantId),
@@ -67,7 +67,7 @@ export async function WalletShell({ active, children, peer }: {
    */
   peer?: React.ReactNode;
 }) {
-  const user = await getCurrentUser();
+  const user = await getUserEvenIfSiteSuspended();
   if (!user) return null; // 调用页已经 redirect 过,这里只是类型收窄
 
   const summary = await walletSummary();

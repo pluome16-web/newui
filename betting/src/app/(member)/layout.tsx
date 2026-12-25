@@ -1,4 +1,4 @@
-import { getCurrentUser } from '@/lib/auth';
+import { getUserEvenIfSiteSuspended } from '@/lib/auth';
 import { tenantById } from '@/lib/tenant';
 import { getUserBalances } from '@/lib/ledger';
 import { fromMinorUnits, ACCOUNT_CURRENCY } from '@/lib/money';
@@ -18,7 +18,7 @@ import { MemberShellProvider, type MemberShellData } from '@/components/aurora/p
 // 渲染在大标题**同一行**(2026-07-26 用户定:原来单独占一行,页名连着出现两次)。
 // `/account` 自己在页内渲染分组列表,不给返回箭头(返回无处可去)。
 export default async function MemberLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
+  const user = await getUserEvenIfSiteSuspended();
 
   // 未登录:不渲染菜单外壳,交给各页自己的登录引导(它们本来就有)。
   if (!user) return <>{children}</>;

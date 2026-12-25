@@ -2,7 +2,7 @@ import { requirePlayerUiV2 } from './gate';
 import V2Shell from '@/components/v2/shell/V2Shell';
 import type { V2Member } from '@/components/v2/common/V2Surfaces';
 import type { V2Brand } from '@/components/v2/common/V2Brand';
-import { getCurrentUser } from '@/lib/auth';
+import { getUserEvenIfSiteSuspended } from '@/lib/auth';
 import { SiteTimeProvider } from '@/components/aurora/SiteTime';
 import { resolveTenant, tenantBrandName, tenantLogoUrls, tenantTzOffsetMin } from '@/lib/tenant';
 import { DEFAULT_TZ_OFFSET_MIN } from '@/lib/reportWindow';
@@ -14,12 +14,12 @@ import { supportWidgetParams } from '@/lib/supportIntegration';
 // 开着 → 用外壳 `V2Shell` 包住页面(T02):手机画面 + 底栏、宽屏骨架、弹层 / 提示条 / 登录层。
 
 /**
- * 外壳要的会话:用户名 + 余额展示串。与旧站顶栏同一条取法(`getCurrentUser`)、余额与 `/api/wallet` 同一个
+ * 外壳要的会话:用户名 + 余额展示串。与旧站顶栏同一条取法(`getUserEvenIfSiteSuspended`,停用站点也显示登录态)、余额与 `/api/wallet` 同一个
  * lib 函数(`getUserBalance`),展示走 `money.ts`。**只认本域名租户的会话**:会话里的租户与 Host 解析出的
  * 租户对不上就当未登录(来源只信会话与 Host,不信传参)。余额读失败不挡页面,显示占位并写服务端日志。
  */
 async function currentMember(): Promise<V2Member> {
-  const [user, tenant] = await Promise.all([getCurrentUser(), resolveTenant()]);
+  const [user, tenant] = await Promise.all([getUserEvenIfSiteSuspended(), resolveTenant()]);
   if (!user || !tenant || user.tenantId !== tenant.id) return null;
   let balance: string | null = null;
   try {

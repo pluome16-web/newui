@@ -1,4 +1,4 @@
-import { requireUser } from '@/lib/auth';
+import { requireUserEvenIfSiteSuspended } from '@/lib/auth';
 import { listLoginEvents } from '@/lib/loginAlert';
 import { jsonOk, handleError } from '@/lib/api';
 
@@ -13,7 +13,7 @@ import { jsonOk, handleError } from '@/lib/api';
 // 脱敏 IP 只在后台用户抽屉里给运营看(`withIp: true`)。
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     // 双作用域由 listLoginEvents 内部保证(tenantId + userId),这里两个都给足
     const events = await listLoginEvents({
       tenantId: user.tenantId, userId: user.id, limit: 20, withIp: false,

@@ -1,5 +1,5 @@
 import { resolveTenant } from '@/lib/tenant';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, isSignedInOnSuspendedSite } from '@/lib/auth';
 import { hallPage } from '@/lib/gameBrowse';
 import { HallBrowser } from '@/components/games/HallBrowser';
 import { ALL_HALL } from '@/lib/gameBrowseSpec';
@@ -19,5 +19,7 @@ export default async function GamesIndexPage() {
       : Promise.resolve({ halls: [], provHalls: [], first: { items: [], total: 0, nextOffset: null }, chips: [] }),
     getCurrentUser().catch(() => null),
   ]);
-  return <HallBrowser halls={data.halls} provHalls={data.provHalls} first={data.first} chips={data.chips} active={ALL_HALL} loggedIn={!!user} />;
+  // 本站停用时已登录的玩家也算已登录:点游戏由游戏页拒绝并送去钱包页,不弹登录框
+  const loggedIn = !!user || (await isSignedInOnSuspendedSite());
+  return <HallBrowser halls={data.halls} provHalls={data.provHalls} first={data.first} chips={data.chips} active={ALL_HALL} loggedIn={loggedIn} />;
 }

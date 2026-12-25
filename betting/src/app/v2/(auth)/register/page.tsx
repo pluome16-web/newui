@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { requirePlayerUiV2 } from '../../gate';
-import { firstParam, signedInHere } from '../signedIn';
-import { safeV2Next } from '@/lib/v2/nextPath';
+import { firstParam, signedInEvenIfSuspended, signedInHere } from '../signedIn';
+import { safeV2Next, v2SuspendedNext } from '@/lib/v2/nextPath';
 import { normalizeReferralCodeInput } from '@/lib/referralCodeSpec';
 import V2AuthView from '@/components/v2/pages/auth/V2AuthView';
 import { loadV2BannerSlides } from '@/components/v2/pages/home/homeBanners';
@@ -20,6 +20,7 @@ export default async function V2RegisterPage({ searchParams }: { searchParams: {
   await requirePlayerUiV2();
   const next = firstParam(searchParams.next);
   if (await signedInHere()) redirect(safeV2Next(next));
+  if (await signedInEvenIfSuspended()) redirect(v2SuspendedNext(next)); // 本站停用
   const ref = normalizeReferralCodeInput(firstParam(searchParams.ref)).slice(0, 64) || undefined;
   const slides = await loadV2BannerSlides();
   return <V2AuthView mode="register" next={next} linkRef={ref} banners={slides} />;

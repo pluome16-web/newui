@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { requirePlayerUiV2 } from '../../gate';
-import { firstParam, signedInHere } from '../signedIn';
-import { safeV2Next } from '@/lib/v2/nextPath';
+import { firstParam, signedInEvenIfSuspended, signedInHere } from '../signedIn';
+import { safeV2Next, v2SuspendedNext } from '@/lib/v2/nextPath';
 import V2AuthView from '@/components/v2/pages/auth/V2AuthView';
 import { loadV2BannerSlides } from '@/components/v2/pages/home/homeBanners';
 // 背后挂的首页要首页的手写样式(字号下限、首页让出底栏;同首页 page.tsx 的引法);手机登录浮层的摆位在 auth.css(X12)。
@@ -19,6 +19,7 @@ export default async function V2LoginPage({ searchParams }: { searchParams: { ne
   await requirePlayerUiV2();
   const next = firstParam(searchParams.next);
   if (await signedInHere()) redirect(safeV2Next(next));
+  if (await signedInEvenIfSuspended()) redirect(v2SuspendedNext(next)); // 本站停用
   const slides = await loadV2BannerSlides();
   return <V2AuthView mode="login" next={next} banners={slides} />;
 }
