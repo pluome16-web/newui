@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { sfx } from '@/lib/sound';
@@ -8,6 +8,7 @@ import { Modal } from '@/components/ui/Modal';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { GameHeader } from '@/components/games/GameHeader';
 import { GameWallet } from '@/components/games/GameWallet';
+import { readFresh, sendPlay, UNKNOWN_BET_TEXT, type PlayResult, type RecheckState } from '@/components/games/playRequest';
 import { SoundToggle } from '@/components/SoundToggle';
 import { openWallet } from '@/components/WalletModals';
 import { PLINKO_TABLES, type PlinkoRisk } from '@/games/plinkoTables';
@@ -30,12 +31,6 @@ interface HistoryRow {
   id: string; nonce: number; currency: string; betAmount: string; payoutAmount: string;
   params: Record<string, unknown>; result: Record<string, unknown>;
   clientSeed: string; serverSeedHash: string; serverSeed: string | null; createdAt: string;
-}
-interface PlayResult {
-  /** 注单号,16 位纯数字(接口不带分隔符;展示一律 `formatRoundNo`)。 */
-  roundId: string; roundNo: string; nonce: number; win: boolean; multiplier: number;
-  result: Record<string, unknown>; payout: string; balanceAfter: string;
-  serverSeedHash: string; clientSeed: string;
 }
 interface Props { gameCode: string; gameName: string; emoji: string; houseEdgeBps: number; vipTag?: string | null; wagerTag?: string | null }
 
@@ -61,6 +56,11 @@ export function GamePlay({ gameCode, gameName, emoji, houseEdgeBps, vipTag, wage
   const [settling, setSettling] = useState(false); // 演绎动画中(Plinko)
   const [error, setError] = useState<string | null>(null);
   const [last, setLast] = useState<PlayResult | null>(null);
+  // 上一注没收到结果(可能已成局、已扣款):非 null 时投注区显示核对提示,值 = 重新取数走到哪一步。
+  const [unknownBet, setUnknownBet] = useState<RecheckState | null>(null);
+  // 重取与下一注的先后闸:玩家又下了一注时,先发的那次重取晚回来也不许盖掉新余额。
+  const recheckRun = useRef(0);
+  const historyRef = useRef<HTMLDivElement>(null);
   const [roundKey, setRoundKey] = useState(0);
   const [fairOpen, setFairOpen] = useState(false);
   const [nextClientSeed, setNextClientSeed] = useState('');
@@ -81,26 +81,42 @@ export function GamePlay({ gameCode, gameName, emoji, houseEdgeBps, vipTag, wage
   const [plinkoRows, setPlinkoRows] = useState<8 | 12 | 16>(12);
   const [plinkoRisk, setPlinkoRisk] = useState<PlinkoRisk>('medium');
 
-  const loadWallet = useCallback(async () => {
-    try {
-      const res = await fetch('/api/wallet');
-      const json = await res.json();
-      if (json.ok) setBalance(json.data.display as string);
-    } catch { /* ignore */ }
+  /** 重取余额。返回取没取到;`current` 说「已过时」时丢掉这次结果。 */
+  const loadWallet = useCallback(async (current: () => boolean = () => true) => {
+    const data = await readFresh<{ display: string }>('/api/wallet');
+    if (data && current()) setBalance(data.display);
+    return data !== null;
   }, []);
 
-  const loadState = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/games/${gameCode}/state`);
-      const json = await res.json();
-      if (json.ok) {
-        setSeed(json.data.seed as SeedInfo);
-        setHistory((json.data.history as HistoryRow[]) ?? []);
-      }
-    } catch { setHistory((h) => h ?? []); }
+  /** 重取种子与「我的投注」。返回取没取到。 */
+  const loadState = useCallback(async (current: () => boolean = () => true) => {
+    const data = await readFresh<{ seed: SeedInfo; history?: HistoryRow[] }>(`/api/games/${gameCode}/state`);
+    if (!current()) return data !== null;
+    if (data) { setSeed(data.seed); setHistory(data.history ?? []); }
+    else setHistory((h) => h ?? []);
+    return data !== null;
   }, [gameCode]);
 
   useEffect(() => { loadWallet(); loadState(); }, [loadWallet, loadState]);
+
+  /** 上一注结果不明时重新取余额和「我的投注」。只读,绝不重发下注。 */
+  const recheck = useCallback(async () => {
+    const run = ++recheckRun.current;
+    const current = () => run === recheckRun.current;
+    setUnknownBet('checking');
+    const [gotBalance, gotState] = await Promise.all([loadWallet(current), loadState(current)]);
+    if (!current()) return;
+    setUnknownBet(gotBalance && gotState ? 'fresh' : 'stale');
+    if (gotBalance) window.dispatchEvent(new Event('wallet:changed')); // 游戏头的余额是另一份,一起更新
+  }, [loadWallet, loadState]);
+
+  // 还没取到最新的:网络一恢复就自动再取一次(按钮仍在,不只靠这个事件)。
+  useEffect(() => {
+    if (unknownBet !== 'stale') return;
+    const onOnline = () => void recheck();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [unknownBet, recheck]);
 
   // ---------- derived stats ----------
   const amtNum = Number(amount);
@@ -132,7 +148,8 @@ export function GamePlay({ gameCode, gameName, emoji, houseEdgeBps, vipTag, wage
 
   const amountValid = Number.isFinite(amtNum) && amtNum > 0;
   const insufficient = amountValid && Number.isFinite(balNum) && balNum < amtNum;
-  const busy = playing || settling;
+  const checking = unknownBet === 'checking'; // 核对期间(至多几秒)先不收下一注:余额还是旧的
+  const busy = playing || settling || checking;
   const gameSub = [vipTag, wagerTag].filter(Boolean).join(' · ') || '原创游戏';
 
   function buildParams(): Record<string, unknown> {
@@ -148,17 +165,21 @@ export function GamePlay({ gameCode, gameName, emoji, houseEdgeBps, vipTag, wage
   const play = useCallback(async () => {
     if (busy || !amountValid || insufficient) return;
     setError(null);
+    setUnknownBet(null);
+    recheckRun.current += 1;
     setPlaying(true);
     sfx.bet();
     try {
-      const res = await fetch(`/api/games/${gameCode}/play`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ amount, params: buildParams() }),
-      });
-      const json = await res.json();
-      if (!json.ok) { setError(json.error || '投注失败'); return; }
-      const data = json.data as PlayResult;
+      const reply = await sendPlay(gameCode, { amount, params: buildParams() });
+      if (reply.kind === 'rejected') { setError(reply.message); return; }
+      if (reply.kind === 'unknown') {
+        setLast(null); // 画面上还留着更早那一局的「赢了 / 未中奖」,不能让它看起来像这一注的结果
+        // 电脑端侧板可能收着或停在别的页签(空格也能下注),提示得让玩家看得见。
+        setPcTab('bet'); setPcSideOff(false); setPcSideOpen(true);
+        void recheck();
+        return;
+      }
+      const data = reply.data;
       setLast(data);
       setRoundKey((k) => k + 1);
       if (gameCode === 'plinko' && !prefersReducedMotion()) setSettling(true); // 等小球落槽再放胜负音
@@ -167,8 +188,6 @@ export function GamePlay({ gameCode, gameName, emoji, houseEdgeBps, vipTag, wage
       await loadState();
       window.dispatchEvent(new Event('wallet:changed'));
       router.refresh();
-    } catch {
-      setError('网络错误,请重试');
     } finally {
       setPlaying(false);
     }
@@ -181,12 +200,20 @@ export function GamePlay({ gameCode, gameName, emoji, houseEdgeBps, vipTag, wage
       if (e.code !== 'Space' || e.repeat) return;
       const tag = (document.activeElement?.tagName || '').toUpperCase();
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      // 焦点在「结果不明」提示的按钮上时,空格是按那个按钮,不许变成又下一注。
+      if (document.activeElement?.closest('[data-unknown-bet]')) return;
       e.preventDefault();
       play();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [play]);
+
+  /** 去「我的投注」:电脑端是侧板里的一个页签,手机是页面里的一块。两步都做,各自在另一种宽度下没有效果。 */
+  function showMyBets() {
+    setPcTab('log');
+    historyRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  }
 
   async function rotateSeed() {
     setError(null);
@@ -358,11 +385,23 @@ export function GamePlay({ gameCode, gameName, emoji, houseEdgeBps, vipTag, wage
             <p className="rounded-xl px-3 py-2 text-xs font-semibold" style={{ background: 'rgba(255,125,156,.12)', color: 'var(--au-down)' }} role="alert">{error}</p>
           )}
 
+          {unknownBet && (
+            <div data-unknown-bet={unknownBet} className="space-y-2 rounded-xl px-3 py-2.5" style={{ background: 'rgba(255,125,156,.12)' }}>
+              <p className="text-xs font-semibold leading-relaxed" style={{ color: 'var(--au-down)' }} role="alert">{UNKNOWN_BET_TEXT[unknownBet]}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="au-ghost au-btn-sm" disabled={checking} onClick={() => void recheck()}>
+                  {checking ? '读取中…' : '刷新余额和投注'}
+                </button>
+                <button type="button" className="au-ghost au-btn-sm" onClick={showMyBets}>查看我的投注</button>
+              </div>
+            </div>
+          )}
+
           {insufficient ? (
             <button className="au-btn w-full !h-12" onClick={() => openWallet('deposit')}>余额不足 · 去充值</button>
           ) : (
             <button className="au-btn w-full !h-12 flex-col !gap-0.5" disabled={busy || !amountValid} onClick={play}>
-              <span className="text-[15px]">{busy ? '开奖中…' : amountValid ? `投注 ${formatUsd(amtNum)}` : '输入金额'}</span>
+              <span className="text-[15px]">{checking ? '核对中…' : busy ? '开奖中…' : amountValid ? `投注 ${formatUsd(amtNum)}` : '输入金额'}</span>
               {!busy && <span className="hidden font-mono text-[9px] font-semibold opacity-70 lg:block">SPACE 快速下注</span>}
             </button>
           )}
@@ -447,7 +486,7 @@ export function GamePlay({ gameCode, gameName, emoji, houseEdgeBps, vipTag, wage
       </div>
 
       {/* ===== history ===== */}
-      <div className={`nfgg-inhouse-history glass overflow-hidden rounded-3xl pc-side-pane pc-log${pcTab !== 'log' ? ' lg:hidden' : ''}`}>
+      <div ref={historyRef} className={`nfgg-inhouse-history glass overflow-hidden rounded-3xl pc-side-pane pc-log${pcTab !== 'log' ? ' lg:hidden' : ''}`}>
         <div className="nfgg-inhouse-history-head flex flex-wrap items-center gap-2 px-4 pb-1 pt-3">
           <h2 className="flex-1 text-sm font-extrabold">我的投注</h2>
           <span className="au-cap !py-1.5 text-xs" style={{ color: 'var(--au-sub)' }}>
