@@ -412,8 +412,8 @@ export function SettingsForm({ v2HiddenHalls }: { v2HiddenHalls: readonly string
         <Form.Item label="结算币种">
           <Input value="USD" disabled />
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            全平台以 USD 记账。玩家充 USDT / USDC 按 1:1 折成 USD 入账,其他币种按汇率折算。
-            这一项不可修改;要支持别的记账币种需要平台侧改造。
+            全平台以 USD 记账。玩家充 USDT / USDC 等稳定币按 1:1 折成 USD 入账;充人民币按下单时锁定的牌价折算,牌价在「资金托管 → 法币支付」里填。
+            结算币种不可修改;要支持别的记账币种需要平台侧改造。
           </Typography.Text>
         </Form.Item>
 

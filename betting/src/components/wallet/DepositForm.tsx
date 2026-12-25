@@ -11,7 +11,7 @@ import { openSupport } from '@/lib/openSupport';
 import type { CryptoAddr, SgpayOrder, TokenOpt } from './depositFlow';
 import { useDeposit } from './useDeposit';
 import {
-  contractNote, mismatchText, ORDER_ACT, ORDER_LEAVE, orderText, orderHead, orderPhase, estimateUsd,
+  contractNote, mismatchText, ORDER_ACT, ORDER_LEAVE, orderText, orderHead, orderPhase,
   payQrKeep, payRows, phraseOf, RESCAN_TEXT, tokenNote, tokenPhrase, usePayQr, wrongTransferText,
 } from './depositView';
 
@@ -306,9 +306,6 @@ export function DepositForm({ fiatCurrencies: _fiatCurrencies, supportEnabled = 
                   <span className="pc-wf-cur hidden" aria-hidden>¥</span>
                   <input className="au-input font-mono text-lg" inputMode="decimal" value={s.amount} onChange={(e) => flow.setAmount(e.target.value)} />
                 </div>
-                <p className="pc-demo-fiat-rate hidden lg:block">
-                  锁定牌价 1 USD = 7.24 CNY · 预计到账 <b>{estimateUsd(s.amount, '7.24') ?? '—'}</b>
-                </p>
                 <Alert msg={msg} />
                 <button className="nfgg-fiat-submit au-btn w-full" disabled={loading}>{loading ? '处理中…' : <><ThunderboltOutlined /><span className="lg:hidden">下一步</span><span className="hidden lg:inline">创建充值订单</span></>}</button>
               </form>

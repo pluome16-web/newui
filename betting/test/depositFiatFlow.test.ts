@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { repoFiles } from './scanFiles';
 
 // 玩家端法币充值(SGPay)支付流的结构守卫(task-04)。渲染层缺陷单测看不见,
 // 这里钉的是**结构事实**:六态齐、按字段判形态、不 dangerouslySetInnerHTML。
@@ -100,4 +101,43 @@ test('按单查询接口给 sgpay 单补了 orderId 别名(与建单响应同口
 test('首渲染安全:不在渲染路径取 Date.now/Math.random/new Date(水合)', () => {
   // 这些只能出现在 useEffect / 事件回调里;组件顶层与 JSX 里不许有
   for (const src of [VIEW, FLOW, ...PAGES.map((p) => p[1])]) assert.doesNotMatch(src, /Date\.now\(\)|Math\.random\(\)|new Date\(/, '充值表单取了不稳定的值(水合)');
+});
+
+// ── 充值页上不许有写死的牌价(D-776,2026-12-25)────────────────────────────────
+// 旧站电脑端曾在下单前写「锁定牌价 1 USD = 7.24 CNY · 预计到账 …」—— 原型的演示数,不是运营配的牌价。
+// 牌价只有一个来源:订单上的 `lockedRate`。判据按形态写,不认某一个具体数字。
+/** 不是给玩家看的数字:样式类名、svg 图形、断点。 */
+const dropLayoutNumbers = (s: string) => s
+  .replace(/\b(className|viewBox|d|r|cx|cy|x|y|strokeWidth)=("[^"]*"|\{`[^`]*`\}|\{[\d.]+\})/g, '')
+  .replace(/matchMedia\([^)]*\)/g, '');
+const HARDCODED_RATE: [RegExp, string][] = [
+  [/\d\.\d/, '出现了小数(充值页的金额与牌价都该来自接口)'],
+  [/\d\s*(USD|美元|美金)\s*[=≈:：兑]\s*[¥￥]?\s*\d/i, '写死了「1 USD = N」'],
+  [/\d\s*(CNY|RMB|人民币|元)/i, '写死了人民币数额'],
+  [/[¥￥]\s*\d/, '写死了人民币数额'],
+  [/(牌价|汇率)[^\n{}<>]{0,20}\d/, '「牌价 / 汇率」后面直接跟着数字'],
+  [/rate\w*\s*(:|=|\?\?|\|\|)\s*['"`]?\d/i, '给牌价变量写了固定值或兜底值'],
+  [/(estimateUsd|fiatCentsToUsdCents)\([^;\n]*,\s*['"`]?\d/, '拿固定牌价去换算'],
+];
+const hardcodedRates = (src: string) => src.split('\n').flatMap((line, i) =>
+  HARDCODED_RATE.filter(([re]) => re.test(line)).map(([, why]) => `第 ${i + 1} 行 ${why}:${line.trim().slice(0, 100)}`));
+
+test('玩家充值页与充值视图里没有写死的牌价数字', () => {
+  // 判据自己先过一遍:换个数、换个写法都得抓到;正常写法不许误伤。
+  for (const bad of [
+    '锁定牌价 1 USD = 7.24 CNY · 预计到账', '1 USD ≈ 7 CNY', '1 美元兑 7 元', '参考汇率 7', '¥7/USD',
+    "estimateUsd(s.amount, '7')", 'const DEMO_RATE = 7;', "order.lockedRate ?? '7'", 'const x = 6.9;',
+  ]) assert.ok(hardcodedRates(dropLayoutNumbers(bad)).length > 0, `判据漏掉了:${bad}`);
+  for (const good of [
+    'estimateUsd(order.requestedAmount, order.lockedRate)', '系统收到到账确认后按锁定牌价折算入账。', '<Label>充值金额(CNY)</Label>',
+    '<div className="mt-1.5 text-xs">单笔 {formatCny(c.minCny)}</div>', "matchMedia('(max-width: 1023.98px)')", '自动入账(每 5 秒刷新)',
+  ]) assert.deepEqual(hardcodedRates(dropLayoutNumbers(good)), [], `判据误伤了:${good}`);
+
+  const files = repoFiles(/^src\/(components\/wallet\/([^/]*deposit[^/]*|fields)|components\/v2\/pages\/deposit\/.*|app\/\(member\)\/wallet\/deposit\/.*|app\/v2\/deposit\/.*)\.tsx?$/i);
+  for (const must of [
+    ...PAGES.map((p) => p[0]), 'src/components/wallet/depositView.tsx', 'src/components/wallet/depositFlow.ts',
+    'src/app/(member)/wallet/deposit/page.tsx', 'src/app/v2/deposit/page.tsx',
+  ]) assert.ok(files.includes(must), `${must} 不在扫描面里`);
+  const hits = files.flatMap((f) => hardcodedRates(dropLayoutNumbers(code(f))).map((h) => `${f} ${h}`));
+  assert.deepEqual(hits, [], `牌价只能来自订单的 lockedRate:\n${hits.join('\n')}`);
 });

@@ -187,8 +187,6 @@
     color: var(--mut); font-size: 13px; pointer-events: none; }
   .nfgg-wallet-form [role="group"] > input.au-input, .pc-wallet-pin[role="group"] > input.au-input { flex: 1 1 0; min-width: 0; height: 38px; padding: 0 !important;
     border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; outline: 0; font-size: 14px; text-align: left; }
-  .pc-demo-fiat-rate { margin-top: 4px; font-size: 11.5px; color: var(--mut); }
-  .pc-demo-fiat-rate b { color: var(--txt); font-variant-numeric: tabular-nums; }
   /* 分段:原型 `.segs button.on` 是主色渐变白字(手机那档的实心底色写在内联 style 里,所以要 !important) */
   .nfgg-wallet-methods button[data-on="true"] { color: #fff !important; background: linear-gradient(120deg, var(--p1), var(--p2)) !important; }
   .nfgg-wallet-methods button[data-on="false"] { color: var(--mut) !important; }
