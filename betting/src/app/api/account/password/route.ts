@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireUser, verifyPassword, hashPassword, isLocked, recordLoginFailure, clearLoginFailures } from '@/lib/auth';
+import { requireUserEvenIfSiteSuspended, verifyPassword, hashPassword, isLocked, recordLoginFailure, clearLoginFailures } from '@/lib/auth';
 import { getCurrentSessionId, revokeOtherSessions } from '@/lib/session';
 import { writeAudit } from '@/lib/audit';
 import { jsonOk, jsonError, handleError } from '@/lib/api';
@@ -18,7 +18,8 @@ export async function POST(req: Request) {
   try {
     const rl = await ipRateLimit(req, `pwd`, 5, 10 * 60 * 1000);
     if (!rl.ok) return jsonError('修改密码过于频繁,请稍后再试', 429);
-    const user = await requireUser();
+    // 本站停用时也能改:余额还在站里,玩家得能保住账号(理由见 auth.ts)。
+    const user = await requireUserEvenIfSiteSuspended();
     // 演示账号是共享的:开着演示模式的站点上任何访客都能一键登录进来(PRD 2026-09-23-mobile-demo-panel §3.3)。
     await assertNotDemoAccount(user);
     const parsed = schema.safeParse(await req.json());

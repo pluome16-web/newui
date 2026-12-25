@@ -145,6 +145,8 @@ export async function requireUser() {
  *
  * ⚠️ 调用方是一张封闭名单,`test/suspendedSiteAccess.test.ts` 逐个钉着,多一个少一个都红。
  * 能进钱、玩钱、领钱、改资料的地方不许用它;要加先找 PO。
+ * 唯一的例外是改登录密码:停用后余额还在站里,密码泄露时玩家得能换掉它、把别的设备踢下线,保住账号。
+ * 改邮箱、两步验证不在例外里。
  */
 export async function getUserEvenIfSiteSuspended(): Promise<AuthedUser | null> {
   const s = await sessionPlayer();

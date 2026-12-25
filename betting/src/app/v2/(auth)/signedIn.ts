@@ -9,7 +9,7 @@ export async function signedInHere(): Promise<boolean> {
 }
 
 /**
- * 同上,但**本站停用时也算已登录**:只给停用后仍开放的那几页(资金明细、提款、钱包管理、安全中心),
+ * 同上,但**本站停用时也算已登录**:只给停用后仍开放的那几页(个人中心、资金明细、提款、钱包管理、安全中心),
  * 以及登录 / 注册页判「该送去哪」用。别的页一律用上面那个。
  */
 export async function signedInEvenIfSuspended(): Promise<boolean> {

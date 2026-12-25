@@ -80,9 +80,9 @@ test('VIP:进度算法与旧 VIP 中心页面同一条式子(旧页改了这里�
 
 // ── 服务端闸与取数接线 ────────────────────────────────────────────────────
 
-test('需登录:第一句开关闸,第二句用 signedInHere 判,未登录去 /v2/login?next=%2Fv2%2Fme', () => {
+test('需登录:第一句开关闸,第二句用 signedInEvenIfSuspended 判(本站停用也打得开),未登录去 /v2/login?next=%2Fv2%2Fme', () => {
   const body = regionFrom(code(read(PAGE)), 'export default async function', '\n}', '个人中心函数体');
-  assert.match(body, /^[^;]*\{\s*await requirePlayerUiV2\(\);\s*if \(!\(await signedInHere\(\)\)\) redirect\(v2LoginHref\(ME\)\);/, '前两句不是「开关闸 → signedInHere 判登录」');
+  assert.match(body, /^[^;]*\{\s*await requirePlayerUiV2\(\);\s*if \(!\(await signedInEvenIfSuspended\(\)\)\) redirect\(v2LoginHref\(ME\)\);/, '前两句不是「开关闸 → signedInEvenIfSuspended 判登录」');
   assert.match(code(read(PAGE)), /const ME = '\/v2\/me';/);
   assert.equal(v2LoginHref('/v2/me'), '/v2/login?next=%2Fv2%2Fme');
   assert.doesNotMatch(body, /tenantId\s*[!=]==/, '页面里又写了一份「会话租户 = 本域名租户」的比较(第三份)');

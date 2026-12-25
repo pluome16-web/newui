@@ -21,8 +21,9 @@
 - 服务:`auth.ts`(密码/当前用户)、`session.ts`(Cookie 会话)、`captcha.ts`、`totp.ts`(2FA);`playerStats.ts`+`playerStatsPeriods.ts`(「我的数据」统计,account 页 `StatsCard` 消费)
 - **取登录玩家有两套函数,别用错**(`auth.ts`,判定在 `playerAccessSpec.ts`;v2-features X1,2026-12-25):
   - `getCurrentUser` / `requireUser` —— **默认用这个**。站点停用 = 当未登录。
-  - `getUserEvenIfSiteSuspended` / `requireUserEvenIfSiteSuspended` —— 站点停用时仍认人,**只给**外壳、退出登录、看余额与流水、提现、收款地址、支付密码、安全中心读状态、会话管理用。/v2 页面的登录闸对应 `signedInHere` / `signedInEvenIfSuspended`。
+  - `getUserEvenIfSiteSuspended` / `requireUserEvenIfSiteSuspended` —— 站点停用时仍认人,**只给**外壳、退出登录、看余额与流水、提现、收款地址、支付密码、改登录密码、安全中心读状态、会话管理、/v2 个人中心用。/v2 页面的登录闸对应 `signedInHere` / `signedInEvenIfSuspended`。
   - `isSignedInOnSuspendedSite` —— 只回是 / 否,登录页与大厅用来决定去处,拿不到玩家数据。
+  - 改登录密码是「不许改资料」的唯一例外(余额还在站里,玩家得能保住账号);改邮箱、两步验证仍拒绝。
   - 名单在 `test/suspendedSiteAccess.test.ts`,多一个少一个都红;要加先找 PO。
 - 服务(新版 /v2「我的 · 数据概览」两列,2026-12-21 X16):`playerRewardColumnsSpec.ts`(「返水返佣」「彩金优惠」按账本 `metadata.reason` 归列 + 归桶,纯层;返水家族取自 `ledgerCategorySpec.REBATE_CREDIT_REASONS`)· `playerRewardCredits.ts`(读侧:玩家 USER 账户分录按窗口一条聚合查询,`src/app/v2/me/page.tsx` 消费;PRD `2026-12-21-v2-me-two-columns`)
 - 接口:`/api/auth/{register,login,logout}`、`/api/captcha`、`/api/account/{profile,username,password,payment-password,2fa/*,sessions,sessions/revoke}`、`/api/account/stats`(我的数据)

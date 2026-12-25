@@ -26,6 +26,8 @@ const API: Record<string, string[]> = {
   'wallet/withdraw': ['GET', 'POST'],
   'wallet/addresses': ['GET', 'POST', 'DELETE'],
   'account/payment-password': ['POST'],
+  // 改登录密码是「不许改资料」的唯一例外:余额还在站里,玩家得能保住账号
+  'account/password': ['POST'],
   // 安全中心页读状态 + 会话列表与踢设备
   'account/email': ['GET'],
   'account/2fa/recovery-codes': ['GET'],
@@ -46,11 +48,13 @@ const VIEWS: Record<string, number> = {
   'src/app/(member)/account/security/page.tsx': 1,
   'src/app/v2/layout.tsx': 1,
   'src/app/v2/(auth)/signedIn.ts': 1,
+  'src/app/v2/me/page.tsx': 1,
   'src/app/v2/withdraw/page.tsx': 1,
   'src/app/v2/addresses/page.tsx': 1,
 };
 /** /v2 用「停用也算已登录」当登录闸的页。登录 / 注册页也用它,但只判去处。 */
 const V2_PAGES: Record<string, number> = {
+  'src/app/v2/me/page.tsx': 1,
   'src/app/v2/funds/page.tsx': 3,
   'src/app/v2/withdraw/page.tsx': 1,
   'src/app/v2/addresses/page.tsx': 1,
@@ -141,8 +145,8 @@ test('档位:只认 ACTIVE 与 SUSPENDED 两种站点状态;玩家自己被停�
 });
 
 test('停用站点登录后去哪:仍开放的页照去,别的去资金明细;站外地址不放行', () => {
-  for (const p of ['/v2', '/v2/withdraw', '/v2/funds?type=withdraw', '/v2/addresses', '/v2/security']) assert.equal(v2SuspendedNext(p), p);
-  for (const p of ['/v2/deposit', '/v2/me', '/v2/bets', '/v2/games/slots?play=x', '/v2/withdrawal', '/v2/withdraw/x', '/v2/messages?tab=notices']) assert.equal(v2SuspendedNext(p), '/v2/funds', p);
+  for (const p of ['/v2', '/v2/me', '/v2/withdraw', '/v2/funds?type=withdraw', '/v2/addresses', '/v2/security']) assert.equal(v2SuspendedNext(p), p);
+  for (const p of ['/v2/deposit', '/v2/me/x', '/v2/bets', '/v2/games/slots?play=x', '/v2/withdrawal', '/v2/withdraw/x', '/v2/messages?tab=notices']) assert.equal(v2SuspendedNext(p), '/v2/funds', p);
   assert.equal(v2SuspendedNext('https://evil.example'), safeV2Next('https://evil.example'));
   assert.equal(v2SuspendedNext(null), '/v2');
 });
