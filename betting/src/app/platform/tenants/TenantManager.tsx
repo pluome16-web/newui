@@ -321,7 +321,7 @@ export function TenantManager({ initialTenants, siteOrigin }: {
           <Form.Item label="结算币种">
             <Input value="USD" disabled />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              全平台以 USD 记账。玩家充 USDT / USDC 按 1:1 折成 USD 入账,其他币种按汇率折算。
+              全平台以 USD 记账。玩家充 USDT / USDC 等稳定币按 1:1 折成 USD 入账;充人民币按下单时锁定的牌价折算,牌价由租户在自己的后台填。
               目前不支持按租户选别的记账币种。
             </Typography.Text>
           </Form.Item>
