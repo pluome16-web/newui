@@ -22,6 +22,7 @@ export const V2_ENTRIES: ReadonlyMap<string, V2Entry> = new Map([
   ['info/忘记密码', { href: `${V2_HOME}/forgot-password`, member: false }],
   ['info/安全中心', { href: `${V2_HOME}/security`, member: true }],
   ['info/钱包管理', { href: `${V2_HOME}/addresses`, member: true }],
+  ['info/提款', { href: `${V2_HOME}/withdraw`, member: true }],
   ['deposit', { href: `${V2_HOME}/deposit`, member: true }],
   ['wallet-deposit', { href: `${V2_HOME}/deposit`, member: true }],
 ]);

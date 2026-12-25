@@ -66,7 +66,7 @@ test('全仓客户端组件里不许裸调 crypto.randomUUID,必须走 randomId(
   // crypto.randomUUID 不受浏览器安全上下文限制,合法,不在此列。
   const offenders = files
     .filter((f) => f !== 'src/components/ui/randomId.ts')
-    .filter((f) => /^['"]use client['"];?/m.test(readFileSync(f, 'utf8')))
+    .filter((f) => /^['"]use client['"];?/m.test(readFileSync(f, 'utf8')) || f === 'src/components/wallet/withdrawFlow.ts') // 流程没有这句指令,但只在浏览器里跑
     .filter((f) => /crypto\.randomUUID\(/.test(code(f)));
   assert.deepEqual(offenders, [],
     `这些客户端组件绕过 randomId() 直接调 crypto.randomUUID,在 http 环境会整页崩:${offenders.join(' · ')}`);
@@ -74,7 +74,8 @@ test('全仓客户端组件里不许裸调 crypto.randomUUID,必须走 randomId(
 
 // 三个已知落点逐个钉(纪律 ②⁷:合成一条「至少有一处」的话删掉其中一处照样绿)
 for (const [file, why] of [
-  ['src/components/wallet/WithdrawForm.tsx', '提现表单的幂等键(演示环境实撞的那一处)'],
+  // 2026-12-24(T08)从 `WithdrawForm.tsx` 搬进新旧两页共用的流程
+  ['src/components/wallet/withdrawFlow.ts', '提现表单的幂等键(演示环境实撞的那一处)'],
   ['src/app/admin/users/UsersManager.tsx', '后台「调整用户余额」弹窗的提交幂等锚'],
   ['src/app/admin/notifications/AdminNotificationsClient.tsx', '后台按维度圈人发通知的提交幂等锚'],
 ] as const) {

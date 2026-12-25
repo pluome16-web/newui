@@ -21,18 +21,28 @@ const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:]
 // 所以那道唯一约束**一次都没触发过**。两个标签页、超时重发、点两下,都是两笔真实提现。
 // 同一个仓库里有做对的先例:后台调额的 opRef 在**弹窗打开时**生成并固定。
 test('提现的幂等键不在提交函数里生成', () => {
-  const src = strip(read('src/components/wallet/WithdrawForm.tsx'));
-  const body = regionFrom(src, 'async function withdraw', 'const d = json.data', '幂等键守卫');
+  // 2026-12-24 勘误(v2-features T08):提交流程从 `WithdrawForm.tsx` 搬进新旧两页共用的 `withdrawFlow.ts`,
+  // 挂载后备钥匙的那一句在它的 React 壳 `useWithdraw.ts`。守的三件事不变;「拒绝 / 断网不换、成功才换」由
+  // `test/withdrawFlow.test.ts` 真跑一遍。
+  const src = strip(read('src/components/wallet/withdrawFlow.ts'));
+  const body = regionFrom(src, 'async submit()', "if (live) f.set(settle(r))", '幂等键守卫');
   assert.ok(body.length > 200, '切出来的片段太短,守卫在空转');
   // 2026-09-15 勘误:生成幂等键的调用从 `crypto.randomUUID()` 改成了 `randomId()`
   // (演示环境 http 下 `crypto.randomUUID` 不存在,裸调用会让整页崩溃,见 `randomId.ts`
   // 顶部注释)——本条断言原来钉的是「不许再出现 randomUUID」,现在改钉「不许再出现
   // 现生成幂等键的调用本身(不管叫什么名字)」,判据不变:提交函数体内不许调用
-  // 生成随机值的函数来算 idempotencyKey,必须用挂载时就固定下来的那个 `idemKey`。
+  // 生成随机值的函数来算 idempotencyKey,必须用挂载时就固定下来的那个(现在叫 `s.key`)。
   assert.doesNotMatch(body, /randomUUID|randomId\(\)/, '幂等键又在提交函数里现生成 —— 那样它永远不会重复,防重复形同虚设');
-  assert.match(body, /idempotencyKey:\s*idemKey/, '提交时没有带那个固定下来的键');
+  assert.match(body, /idempotencyKey:\s*s\.key/, '提交时没有带那个固定下来的键');
   // 键必须在**挂载后**生成:首渲染取随机值 = 服务端与浏览器不同 = 水合失败。
-  assert.match(src, /useEffect\(\(\)\s*=>\s*\{\s*setIdemKey\(randomId\(\)\)/, '键不是在挂载后生成的');
+  assert.match(src, /arm\(\) \{ if \(!f\.get\(\)\.key\) f\.set\(\{ key: randomId\(\) \}\); \}/, '备钥匙的那一步不在了');
+  assert.match(src, /key: '',/, '钥匙的初值不是空串');
+  assert.match(strip(read('src/components/wallet/useWithdraw.ts')), /useEffect\(\(\)\s*=>\s*\{\s*flow\.arm\(\)/, '键不是在挂载后生成的');
+  // 两套外观都只从这个壳拿流程,谁也没有自己的提交。
+  for (const page of ['src/components/wallet/WithdrawForm.tsx', 'src/components/v2/pages/withdraw/WithdrawPage.tsx']) {
+    assert.match(strip(read(page)), /useWithdraw\(/, `${page} 没走共用流程`);
+    assert.doesNotMatch(strip(read(page)), /idempotencyKey|\bfetch\(|randomId/, `${page} 自己又写了一份提交`);
+  }
 });
 
 // ── ⑥ 手工补记的三条护栏 ────────────────────────────────────────────────────
@@ -338,8 +348,14 @@ test('走浮点的金额换算函数没有回来', () => {
     'usdCentsToCrypto 又回来了 —— 浮点算钱,而它没有任何真实调用点');
 });
 test('提现页的比例按钮走整数,不碰浮点', () => {
-  const src = strip(read('src/components/wallet/WithdrawForm.tsx'));
-  assert.doesNotMatch(src, /balNum \* p/, '快捷比例按钮又走浮点了');
+  // 2026-12-24(T08):算法搬进新旧两页共用的 `withdrawView.ts`;两页都必须用它,自己不许再算。
+  const src = strip(read('src/components/wallet/withdrawView.ts'));
+  for (const page of ['src/components/wallet/WithdrawForm.tsx', 'src/components/v2/pages/withdraw/WithdrawPage.tsx']) {
+    const ui = strip(read(page));
+    assert.doesNotMatch(ui, /balNum \* p|Number\(s?\.?balance\)/, '快捷比例按钮又走浮点了');
+    assert.match(ui, /WITHDRAW_RATIOS\.map\(\(\[num, den\]\)[\s\S]{0,260}?ratioAmount\(s\.balance, num, den\)/, `${page} 的比例按钮没走共用算法`);
+  }
+  assert.doesNotMatch(src, /balNum \* p|Number\(balance\)/, '快捷比例按钮又走浮点了');
   assert.match(src, /balanceCents \* BigInt\(num\) \/ BigInt\(den\)/, '比例没走分的整数运算');
 });
 test('对不上的账户有地方看(否则「N 个对不上」是个无法行动的数字)', () => {
@@ -463,9 +479,19 @@ test('#27 托管密文解不开时回落,不把整条链路带崩', () => {
 });
 
 test('未设支付密码的玩家在提现页被提前引导,而不是提交后吃 428', () => {
-  const src = read('src/components/wallet/WithdrawForm.tsx');
-  assert.match(src, /rules\?\.requirePaymentPassword && !hasPin/, '没有"本站要求但你没设"这一档');
-  assert.match(src, /去设置支付密码/, '没有引导入口');
+  // 2026-12-24(T08):判定与话搬进 `withdrawView.ts`,两页各画外观、各自禁用提交钮。
+  const view = strip(read('src/components/wallet/withdrawView.ts'));
+  assert.match(view, /needSetup: !!s\.rules\?\.requirePaymentPassword && !s\.hasPin,/, '没有"本站要求但你没设"这一档');
+  assert.match(view, /setupAct: '去设置支付密码'/, '没有引导入口');
+  for (const [page, entry, off] of [
+    ['src/components/wallet/WithdrawForm.tsx', /<a href="\/account\/security"[^>]*>\{WITHDRAW_TEXT\.setupAct\}/, /disabled=\{s\.busy \|\| needSetup\}/],
+    ['src/components/v2/pages/withdraw/WithdrawPage.tsx', /data-action="info\/安全中心">\{WITHDRAW_TEXT\.setupAct\}/, /disabled=\{needSetup \|\| !s\.key/],
+  ] as const) {
+    const ui = strip(read(page));
+    assert.match(ui, /\{needSetup \? \(/, `${page} 没有"本站要求但你没设"这一档`);
+    assert.match(ui, entry, `${page} 没有引导入口`);
+    assert.match(ui, off, `${page} 没设支付密码时提交钮还能点`);
+  }
 });
 
 // ── ③④ 提现规则提前告知 ────────────────────────────────────────────────────
@@ -480,9 +506,14 @@ test('提现规则在提交前就下发给玩家', () => {
 
 test('手续费预估走后端同一个纯函数,不在前端重写', () => {
   // 各写一遍的形态是「页面说到账 95,实际到账 94.5」,而两边代码单看都对。
-  const src = strip(read('src/components/wallet/WithdrawForm.tsx'));
-  assert.match(src, /computeWithdrawalFee\(/, '预估没走后端那个纯函数');
-  assert.doesNotMatch(src, /feePercent\s*\/\s*100|\*\s*0\.01/, '前端自己算了一遍百分比');
+  // 2026-12-24(T08):预估搬进 `withdrawView.ts`;两页都只许用它的结果。四种费率组合与库里的单对账在 T08 实机验证里。
+  assert.match(strip(read('src/components/wallet/withdrawView.ts')), /const \{ feeCents, netCents \} = computeWithdrawalFee\(cents, rules\);/, '预估没走后端那个纯函数');
+  for (const f of ['src/components/wallet/withdrawView.ts', 'src/components/wallet/withdrawFlow.ts', 'src/components/wallet/WithdrawForm.tsx', 'src/components/v2/pages/withdraw/WithdrawPage.tsx']) {
+    assert.doesNotMatch(strip(read(f)), /feePercent\s*\/\s*100|\*\s*0\.01/, `${f} 自己算了一遍百分比`);
+  }
+  for (const page of ['src/components/wallet/WithdrawForm.tsx', 'src/components/v2/pages/withdraw/WithdrawPage.tsx']) {
+    assert.match(strip(read(page)), /const preview = withdrawPreview\(s\.amount, (s\.)?rules\);/, `${page} 的预估没走共用算法`);
+  }
 });
 
 // ── ⑤ 到账金额只有一套算法 ──────────────────────────────────────────────────

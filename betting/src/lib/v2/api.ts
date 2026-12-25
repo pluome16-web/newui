@@ -246,6 +246,18 @@ export function v2DepositOrders<T>() {
   return call<T>('GET', '/api/wallet/deposits?limit=10', undefined, (d) => Array.isArray((d as { orders?: unknown } | null)?.orders));
 }
 
+/** `GET /api/wallet/withdraw`:能提到哪几条链、本站规则、设没设支付密码。 */
+export function v2WithdrawCatalog<T>() {
+  return call<T>('GET', '/api/wallet/withdraw', undefined, (d) => Array.isArray((d as { networks?: unknown } | null)?.networks));
+}
+/** `POST /api/wallet/withdraw`:提交提款。**不许自动重试**;流程与幂等钥匙在 `components/wallet/withdrawFlow.ts`。 */
+export function v2WithdrawSubmit<T>(body: object) {
+  return call<T>('POST', '/api/wallet/withdraw', body, (d) => {
+    const x = d as Record<string, unknown> | null;
+    return ['transactionId', 'status', 'usd', 'net', 'payoutAmount', 'payoutCurrency', 'toAddress'].every((k) => typeof x?.[k] === 'string');
+  });
+}
+
 /** `/api/wallet/addresses`:收款地址的列(GET)、加(POST)、删(DELETE)。数据层与流程在 `components/wallet/addressBook*.ts`。 */
 export function v2Addresses<T>(method: 'GET' | 'POST' | 'DELETE', body?: object) {
   return call<T>(method, '/api/wallet/addresses', body, method === 'GET' ? (d) => Array.isArray((d as { addresses?: unknown } | null)?.addresses) : undefined);

@@ -1,0 +1,35 @@
+/* 提款(T08)。`--u` 与颜色变量来自 common/subpage.css;提示条、支付密码格、弹层(`v2s-sec-msg` / `v2s-pin` / `v2s-sheet`)沿用 security.css,由路由一起引入。 */
+.w2 .v2s-wide .v2s-wd .v2s-card>*{max-width:760px}
+.w2 .v2s-wd .v2s-btn[type=submit],.w2 .v2s-wd-done .v2s-btn{width:100%}
+.w2 .v2s-wd-gap{margin-bottom:calc(14*var(--u))}
+.w2 .v2s-field-note.v2s-wd-warn{color:var(--v2s-bad);margin-bottom:calc(14*var(--u))}
+.w2 .v2s-wd .v2s-filters button{background:#f7fafb}
+.w2 .v2s-wd .v2s-filters button[aria-pressed=true]{background:#ebfbfa}
+
+.w2 .v2s-wd-balance{display:flex;align-items:baseline;justify-content:space-between;gap:calc(12*var(--u));margin-bottom:calc(14*var(--u))}
+.w2 .v2s-wd-balance span{color:var(--v2s-sub)}
+.w2 .v2s-wd-balance b{font-size:calc(24*var(--u));font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.w2 .v2s-wd-ratios{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(8*var(--u))}
+.w2 .v2s-wd-ratios .v2s-btn{padding:calc(8*var(--u));font-size:calc(14*var(--u))}
+
+.w2 .v2s-wd-rows{margin:calc(12*var(--u)) 0 0;display:grid;gap:calc(8*var(--u));font-size:calc(14*var(--u))}
+.w2 .v2s-wd-rows>div{display:flex;justify-content:space-between;gap:calc(16*var(--u))}
+.w2 .v2s-wd-rows dt{flex:none;color:var(--v2s-sub)}
+.w2 .v2s-wd-rows dd{margin:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.w2 .v2s-wd-rows b{font-weight:600}
+
+.w2 .v2s-wd-book{display:grid;gap:calc(8*var(--u))}
+.w2 .v2s-wide .v2s-wd-book{grid-template-columns:1fr 1fr}
+.w2 .v2s-wd-book button{display:block;text-align:left;min-height:calc(44*var(--u));padding:calc(9*var(--u)) calc(12*var(--u));border-radius:calc(9*var(--u));border:calc(1*var(--u)) solid #dbe4e6;background:#f7fafb}
+.w2 .v2s-wd-book button[aria-checked=true]{border-color:var(--teal);background:#ebfbfa}
+.w2 .v2s-wd-book b{display:block;font-size:calc(14*var(--u));font-weight:600;overflow-wrap:anywhere}
+.w2 .v2s-wd-book code{display:block;font-size:calc(13*var(--u));overflow-wrap:anywhere}
+.w2 .v2s-wd-book small{display:block;font-size:calc(13*var(--u));color:var(--v2s-bad)}
+
+.w2 .v2s-wd-unsure{display:grid;gap:calc(10*var(--u));margin-bottom:calc(14*var(--u));padding:calc(12*var(--u));border-radius:calc(9*var(--u));background:#fff4e0;color:#7a4f00;font-size:calc(14*var(--u))}
+.w2 .v2s-wd-unsure .v2s-wd-rows{margin:0}
+.w2 .v2s-wd-unsure .v2s-wd-rows dt{color:inherit}
+
+.w2 .v2s-wd-done{display:grid;gap:calc(12*var(--u));text-align:center}
+.w2 .v2s-wd-done h2{font-size:calc(17*var(--u));font-weight:600}
+.w2 .v2s-wd-done strong{font-size:calc(30*var(--u));font-weight:600;color:var(--v2s-in);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

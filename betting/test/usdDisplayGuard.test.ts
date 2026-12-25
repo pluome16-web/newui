@@ -106,7 +106,8 @@ const BALANCE_SITES: [string, RegExp, string][] = [
   ['src/components/wallet/WalletBalanceCard.tsx', /\{formatUsd\(balance\)\}/, '钱包页大余额卡'],
   ['src/components/aurora/BalanceCapsule.tsx', /\{formatUsd\(balance\)\}/, '顶栏余额胶囊'],
   ['src/components/games/GameWallet.tsx', /formatUsd\(balance\)/, '游戏内钱包'],
-  ['src/components/wallet/WithdrawForm.tsx', /\{formatUsd\(balance\)\}/, '提现页可提现余额'],
+  ['src/components/wallet/WithdrawForm.tsx', /\{formatUsd\(s\.balance\)\} <span/, '提现页可提现余额'], // 2026-12-24(T08)余额进了共用流程的状态,叫 `s.balance`
+  ['src/components/v2/pages/withdraw/WithdrawPage.tsx', /formatUsd\(s\.balance\)/, '新版提款页可提余额'],
   ['src/components/aurora/MemberMenu.tsx', /\{formatUsd\(balance\)\}/, '个人中心左会员卡'],
   ['src/app/(member)/account/page.tsx', /\{formatUsd\(balance\)\}/, '账户总览余额'],
   ['src/app/games/[game]/GamePlay.tsx', /formatUsd\(balance\)/, '自研游戏页顶部余额'],
@@ -127,11 +128,13 @@ test('两个数据源都只给纯数字 —— 符号由展示组件出', () => 
   const layout = decomment(readFileSync('src/app/(member)/layout.tsx', 'utf8'));
   assert.doesNotMatch(layout, /const balance = [^\n]*\$/, '会员外壳又给余额拼了 $');
 
-  // 接口尤其不许 —— 提现页拿这个值做 Number(...) 算 25%/50%/最大,带符号就是 NaN。
+  // 接口尤其不许 —— 提现页拿这个值换算成分再算 25%/50%/最大,带符号就换算不了、三个按钮全填 0。
   const api = decomment(readFileSync('src/app/api/wallet/route.ts', 'utf8'));
   assert.doesNotMatch(api, /display:\s*`\$/, '接口给 display 拼了 $');
-  const form = readFileSync('src/components/wallet/WithdrawForm.tsx', 'utf8');
-  assert.match(form, /Number\(balance\)/, '提现页的快捷比例按钮不再读原始数字了?');
+  // 2026-12-24 勘误(T08):原来钉 `Number(balance)`,而那时它只剩在注释里(按钮早改成分的整数运算)—— 这条其实在空转。
+  // 改钉真代码(算法搬进了 `withdrawView.ts`),并去掉注释再比。
+  const view = decomment(readFileSync('src/components/wallet/withdrawView.ts', 'utf8'));
+  assert.match(view, /balanceCents = toMinorUnits\(balance, ACCOUNT_CURRENCY\)/, '提现页的快捷比例按钮不再读原始数字了?');
 });
 
 // ── 反方向:光禁「自己拼 $」是不够的,「漏加」它同样看不见 ────────────────────
