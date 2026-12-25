@@ -46,7 +46,7 @@ import { createDepositOrder, creditFiatDeposit } from '../src/lib/deposits';
 import { playGame } from '../src/games/engine';
 import { requestWithdrawal, rejectWithdrawal } from '../src/lib/withdrawals';
 import { memberMoneyTotals } from '../src/lib/memberMoneyTotals';
-import { tenantDayKey } from '../src/lib/cashbackPeriods';
+import { previousPeriodTz, tenantDayKey } from '../src/lib/cashbackPeriods';
 import { tenantTzOffsetMin } from '../src/lib/tenant';
 import type { DispatchEvent } from '../src/lib/promoDispatch';
 import { assertTestDb } from './assertTestDb';
@@ -325,7 +325,11 @@ async function run() {
   const sweep = await mkRule(A, SWEEP_CASH_SPEC, 'SWEEP', 'X16 周返现');
   const parsed = parseRuleSpec(sweep.spec);
   assert.ok(parsed.ok, '前置:返现规则 spec 解析失败');
-  for (const [periodKey, cents] of [[`x16-p1-${TAG}`, CENTS(13)], [`x16-p2-${TAG}`, CENTS(14)]] as const) {
+  // 两期 = 上一周与再上一周,键由产品自己的函数算(不手写格式)
+  const lastWeek = previousPeriodTz('WEEKLY', new Date(), tenantTzOffsetMin(A));
+  const weekBefore = previousPeriodTz('WEEKLY', lastWeek.start, tenantTzOffsetMin(A));
+  assert.notEqual(lastWeek.key, weekBefore.key, '前置:两期的周期键相同,第二期会被当成重放');
+  for (const [periodKey, cents] of [[weekBefore.key, CENTS(13)], [lastWeek.key, CENTS(14)]] as const) {
     const r = await grantSweepAward({
       tenantId: A.id, tenant: A, rule: sweep, spec: parsed.spec, action: parsed.spec.actions[0], userId: u11.id,
       amountCents: cents, basisCents: cents * 10n, sourceRef: `${periodKey}:${u11.id}`, periodKey, occurredAt: new Date(),

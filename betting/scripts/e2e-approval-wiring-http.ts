@@ -21,7 +21,8 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { prisma } from '../src/lib/prisma';
-import { updateTenantConfig } from '../src/lib/tenant';
+import { tenantTzOffsetMin, updateTenantConfig } from '../src/lib/tenant';
+import { previousPeriodTz } from '../src/lib/cashbackPeriods';
 import { getOrCreateAccount, postJournal } from '../src/lib/ledger';
 import { requestWithdrawal } from '../src/lib/withdrawals';
 import { APPROVAL_ACTION_KEYS, isAlwaysOnAction, approvePermissionOf, type ApprovalActionKey } from '../src/lib/approvalSpec';
@@ -287,7 +288,10 @@ async function main() {
         },
       });
       await setPromoRuleBudget(tenantId, rule.id, null);
-      const periodKey = `2026-W${String(10 + seq).padStart(2, '0')}`;
+      // 周期键由产品自己的函数按本租户时区算,不手写格式:认不出的键会被拒发(`applicationWindowRefusal`,fail-closed)。
+      // 每次调用都是新玩家 + 新规则,所以同一期的几张申请单 `sourceRef` / `activeKey` 仍互不冲突。
+      const tenantRow = await prisma.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+      const periodKey = previousPeriodTz('WEEKLY', new Date(), tenantTzOffsetMin(tenantRow)).key;
       const sourceRef = `${periodKey}:${u.id}`;
       const app = await prisma.promoApplication.create({
         data: {
