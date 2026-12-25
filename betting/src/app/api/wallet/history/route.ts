@@ -1,4 +1,4 @@
-import { requireUser } from '@/lib/auth';
+import { requireUserEvenIfSiteSuspended } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getUserLedgerHistory, ledgerKindLabel } from '@/lib/ledger';
 import { resolveWalletRefs } from '@/lib/walletRoundNo';
@@ -15,7 +15,7 @@ import { ledgerCategoryFilter } from '@/lib/ledgerCategorySpec';
 // tenant + user isolated. Paginated newest-first.
 export async function GET(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     const sp = new URL(req.url).searchParams;
     const limit = Math.min(Math.max(Number(sp.get('limit')) || 20, 1), 100);
     const offset = Math.max(Number(sp.get('offset')) || 0, 0);

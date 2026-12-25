@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
+import { getUserEvenIfSiteSuspended } from '@/lib/auth';
 import { AddressBookManager } from '@/components/wallet/AddressBookManager';
 import { MemberHeader } from '@/components/aurora/MemberHeader';
 import { addressBookProps } from './addressBookProps';
@@ -7,7 +7,7 @@ import { addressBookProps } from './addressBookProps';
 // 收款地址页(阶段 2 新建)。这套能力早就做好了,但一直**只存在于提现弹窗内部** ——
 // 玩家不发起一次提现就找不到它;开了白名单的租户想提前绑地址完全无路可走。
 export default async function AddressesPage() {
-  const user = await getCurrentUser();
+  const user = await getUserEvenIfSiteSuspended();
   if (!user) redirect('/login');
 
   return (

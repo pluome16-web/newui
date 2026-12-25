@@ -3,7 +3,7 @@ import { z } from 'zod';
 // (2026-09-01 F7 + 2026-09-02 第二轮 #1)。
 // 用户当天的口径是「充值多币种,提现只 USDT」——所以出款侧仍然只认一个币。
 // ⚠️ 不许改成遍历 `tokens`:那会让「玩家提 USDT」被系统用别的币的合约发出去。
-import { requireUser, verifyPassword, isLocked, recordPaymentFailure, clearPaymentFailures } from '@/lib/auth';
+import { requireUserEvenIfSiteSuspended, verifyPassword, isLocked, recordPaymentFailure, clearPaymentFailures } from '@/lib/auth';
 import { persistentRateLimit } from '@/lib/rateLimit';
 import { tenantById } from '@/lib/tenant';
 import { ethers } from 'ethers';
@@ -37,7 +37,7 @@ import { DEMO_ACCOUNT_WITHDRAW_MESSAGE } from '@/lib/demoModeConfig';
 // GET: crypto payout networks this tenant has live (for the withdraw modal).
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     const tenant = await tenantById(user.tenantId);
     if (!tenant) return jsonError('租户不存在', 404);
     const networks = availablePayoutNetworks(tenant).map((n) => {
@@ -89,7 +89,7 @@ const schema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     // 演示账号是共享的:开着演示模式的站点上任何访客都能一键登录进来(PRD 2026-09-23-mobile-demo-panel §3.3)。
     await assertNotDemoAccount(user, DEMO_ACCOUNT_WITHDRAW_MESSAGE);
     const parsed = schema.safeParse(await req.json());

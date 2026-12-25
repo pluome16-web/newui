@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireUser } from '@/lib/auth';
+import { requireUserEvenIfSiteSuspended } from '@/lib/auth';
 import { revokeSession, revokeOtherSessions, getCurrentSessionId } from '@/lib/session';
 import { writeAudit } from '@/lib/audit';
 import { jsonOk, jsonError, handleError } from '@/lib/api';
@@ -24,7 +24,7 @@ const schema = z.union([
 // 他能做的远不止踢人(改密码本来就会踢人),所以这里加门也拦不住他。
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     // 演示账号是共享的:开着演示模式的站点上任何访客都能一键登录进来(PRD 2026-09-23-mobile-demo-panel §3.3)。
     await assertNotDemoAccount(user);
     const parsed = schema.safeParse(await req.json());

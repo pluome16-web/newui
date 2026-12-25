@@ -2,6 +2,7 @@ import 'server-only';
 import bcrypt from 'bcryptjs';
 import { prisma } from './prisma';
 import { getSessionUserId } from './session';
+import { playerAccessOf, type PlayerAccess } from './playerAccessSpec';
 import type { Role, User } from '@prisma/client';
 
 export async function hashPassword(password: string): Promise<string> {
@@ -102,35 +103,64 @@ export async function clearOperatorFailures(op: { id: string; failedLoginCount: 
   }
 }
 
-// The currently authenticated user (with tenant), or null.
-export async function getCurrentUser(): Promise<(User & { tenant: { id: string; slug: string; name: string } }) | null> {
+type AuthedUser = User & { tenant: { id: string; slug: string; name: string } };
+
+/** 会话里的玩家 + 他此刻的放行档位(口径在 `playerAccessSpec.ts`)。每次直读库,停用当场生效。 */
+async function sessionPlayer(): Promise<{ user: AuthedUser; access: PlayerAccess } | null> {
   const userId = await getSessionUserId();
   if (!userId) return null;
-  const user = await prisma.user.findUnique({
+  const row = await prisma.user.findUnique({
     where: { id: userId },
-    // `status` 只为下面那道闸取,**不进返回类型** —— 调用方拿到的 tenant 形状不变。
+    // `status` 只为判档位取,**不进返回类型** —— 调用方拿到的 tenant 形状不变。
     include: { tenant: { select: { id: true, slug: true, name: true, status: true } } },
   });
-  if (!user || user.status !== 'ACTIVE') return null;
+  if (!row) return null;
+  const { status, ...tenant } = row.tenant;
+  return { user: { ...row, tenant }, access: playerAccessOf(row.status, status) };
+}
 
-  // **租户被暂停 = 已登录的玩家也当未登录**(2026-08-03 用户拍板)。
-  //
-  // 盘点查出的缺陷:`resolveTenant()` 与 `adminHost` 只挡住**按域名进来的新访客**,
-  // 而这里原来只看 `user.status`。于是租户被暂停后,**32 个走 `requireUser` 的接口
-  // 照常可用** —— 下注、提现、领返水返佣全都能动,而平台以为已经停了。
-  // 静默 + 涉及资金 + 恰恰在最需要它生效的合规场景下失效。
-  //
-  // 闸放在**这一个函数**里而不是逐路由加:漏一个路由就是一个洞,而这里是所有
-  // 认证后路径的唯一入口(`requireUser` 也走它)。
-  const { status, ...tenant } = user.tenant;
-  if (status !== 'ACTIVE') return null;
-  return { ...user, tenant };
+/**
+ * The currently authenticated user (with tenant), or null.
+ *
+ * **默认用这个。租户被暂停 = 已登录的玩家也当未登录**(2026-08-03 用户拍板):下注、充值、领返水返佣、改资料……
+ * 一律走它,停用后全部拒绝。闸放在这里而不是逐路由加:漏一个路由就是一个洞。
+ * 停用后仍要能用的那几样(登录、看余额、提现)走下面的 `getUserEvenIfSiteSuspended`,逐个登记。
+ */
+export async function getCurrentUser(): Promise<AuthedUser | null> {
+  const s = await sessionPlayer();
+  return s?.access === 'full' ? s.user : null;
+}
+
+function signedInOr401(user: AuthedUser | null): AuthedUser {
+  if (!user) throw new Error('UNAUTHENTICATED');
+  return user;
 }
 
 export async function requireUser() {
-  const user = await getCurrentUser();
-  if (!user) throw new Error('UNAUTHENTICATED');
-  return user;
+  return signedInOr401(await getCurrentUser());
+}
+
+/**
+ * 同上,但**本站停用时也认**。只给「登录、看余额、申请提现」与提现必需的几样用(D-778 / D-786,PO 2026-08-25)。
+ *
+ * ⚠️ 调用方是一张封闭名单,`test/suspendedSiteAccess.test.ts` 逐个钉着,多一个少一个都红。
+ * 能进钱、玩钱、领钱、改资料的地方不许用它;要加先找 PO。
+ */
+export async function getUserEvenIfSiteSuspended(): Promise<AuthedUser | null> {
+  const s = await sessionPlayer();
+  return s && s.access !== 'none' ? s.user : null;
+}
+
+export async function requireUserEvenIfSiteSuspended() {
+  return signedInOr401(await getUserEvenIfSiteSuspended());
+}
+
+/**
+ * 「已登录,但本站停用了」。只回是 / 否,不给玩家数据:被拒的页面据此去钱包页(那里有停用横幅),
+ * 不去登录页 —— 他已经登录了,去登录页只会转圈。
+ */
+export async function isSignedInOnSuspendedSite(): Promise<boolean> {
+  return (await sessionPlayer())?.access === 'suspendedSite';
 }
 
 const ROLE_RANK: Record<Role, number> = {

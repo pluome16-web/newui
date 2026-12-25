@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireUser, verifyPassword, isLocked, recordLoginFailure, clearLoginFailures } from '@/lib/auth';
+import { requireUser, requireUserEvenIfSiteSuspended, verifyPassword, isLocked, recordLoginFailure, clearLoginFailures } from '@/lib/auth';
 import { verifyTotpStep } from '@/lib/totp';
 import { prisma } from '@/lib/prisma';
 import { issueRecoveryCodes, remainingRecoveryCodes, claimRecoveryCode } from '@/lib/recoveryCodes';
@@ -17,7 +17,7 @@ import { assertNotDemoAccount } from '@/lib/demoAccountGuard';
 // 一个能回读恢复码的接口等于把它降级成"再看一眼就好"的东西,那就不是应急凭证了。
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     // 演示账号是共享的:开着演示模式的站点上任何访客都能一键登录进来(PRD 2026-09-23-mobile-demo-panel §3.3)。
     await assertNotDemoAccount(user);
     if (!user.twoFactorEnabled) return jsonOk({ enabled: false, remaining: 0, low: false });

@@ -54,7 +54,7 @@ test('每个入口的页面都在;需登录的页面自己在服务端判:先开
     if (!e.member) continue;
     const src = code(file);
     const gate = src.indexOf('await requirePlayerUiV2();');
-    const login = src.search(/if \(!\(await signedInHere\(\)\)\) redirect\(v2LoginHref\(/);
+    const login = src.search(/if \(!\(await signedIn(?:Here|EvenIfSuspended)\(\)\)\) redirect\(v2LoginHref\(/);
     assert.ok(gate > 0 && login > gate, `${file} 没有「先开关闸、再登录闸」`);
     assert.ok(src.includes(`v2LoginHref('${e.href}')`), `${file} 登录后不回 ${e.href}`);
   }

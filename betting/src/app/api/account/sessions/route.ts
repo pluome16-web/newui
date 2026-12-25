@@ -1,4 +1,4 @@
-import { requireUser } from '@/lib/auth';
+import { requireUserEvenIfSiteSuspended } from '@/lib/auth';
 import { listSessions, getCurrentSessionId } from '@/lib/session';
 import { deviceIdentity, maskIp } from '@/lib/loginDeviceSpec';
 import { jsonOk, handleError } from '@/lib/api';
@@ -15,7 +15,7 @@ import { jsonOk, handleError } from '@/lib/api';
 // 进客户端组件会让打包面守卫红(那道守卫是一次生产停机换来的)。
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     const [sessions, currentId] = await Promise.all([listSessions(user.id), getCurrentSessionId()]);
     return jsonOk({
       sessions: sessions.map((s) => ({

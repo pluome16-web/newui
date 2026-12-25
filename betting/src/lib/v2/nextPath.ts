@@ -40,6 +40,15 @@ export function safeV2Next(raw: unknown): string {
   return raw;
 }
 
+/** 本站停用后,已登录的玩家仍打得开的 /v2 页(D-778)。首页是公开页;其余与各页自己的登录闸一致(测试钉着)。 */
+export const V2_SUSPENDED_PAGES: readonly string[] = [V2_HOME, `${V2_HOME}/funds`, `${V2_HOME}/withdraw`, `${V2_HOME}/addresses`, `${V2_HOME}/security`];
+
+/** 停用站点上已登录的玩家到了登录页该送去哪:仍开放的页照去;别的(充值、投注记录 …)去资金明细,否则会在两页之间来回跳。 */
+export function v2SuspendedNext(next: unknown): string {
+  const to = safeV2Next(next);
+  return V2_SUSPENDED_PAGES.includes(to.split(/[?#]/, 1)[0]) ? to : `${V2_HOME}/funds`;
+}
+
 /** 需登录的入口未登录时去哪:`/v2/login?next=<判过的原地址>`。 */
 export function v2LoginHref(next: unknown): string {
   return `${V2_HOME}/login?next=${encodeURIComponent(safeV2Next(next))}`;

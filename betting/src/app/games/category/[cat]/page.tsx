@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { resolveTenant } from '@/lib/tenant';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, isSignedInOnSuspendedSite } from '@/lib/auth';
 import { hallPage } from '@/lib/gameBrowse';
 import { HallBrowser } from '@/components/games/HallBrowser';
 
@@ -20,5 +20,7 @@ export default async function CategoryPage({ params }: { params: { cat: string }
   // 空厅不会进 `halls`(计数与左树同源),所以「不在清单里」= 这个厅对本租户不存在。
   if (!halls.some((h) => h.id === params.cat)) notFound();
 
-  return <HallBrowser halls={halls} provHalls={provHalls} first={first} chips={chips} active={params.cat} loggedIn={!!user} />;
+  // 本站停用时已登录的玩家也算已登录:点游戏由游戏页拒绝并送去钱包页,不弹登录框
+  const loggedIn = !!user || (await isSignedInOnSuspendedSite());
+  return <HallBrowser halls={halls} provHalls={provHalls} first={first} chips={chips} active={params.cat} loggedIn={loggedIn} />;
 }

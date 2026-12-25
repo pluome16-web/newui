@@ -69,7 +69,7 @@ function handlerBody(file: string, method: string): string {
   return code(next < 0 ? src.slice(i) : src.slice(i, next));
 }
 /** 「拿到会话用户之后的**第一件事**就是拦」:中间只许隔注释。 */
-const guardedRightAfterUser = /const user = await requireUser\(\);\s*await assertNotDemoAccount\(user\b/;
+const guardedRightAfterUser = /const user = await requireUser(?:EvenIfSiteSuspended)?\(\);\s*await assertNotDemoAccount\(user\b/;
 
 const GUARDED: [string, string][] = [
   ['src/app/api/account/2fa/setup/route.ts', 'POST'],

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { resolveTenant } from '@/lib/tenant';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, isSignedInOnSuspendedSite } from '@/lib/auth';
 import { hallPage } from '@/lib/gameBrowse';
 import { HallBrowser } from '@/components/games/HallBrowser';
 import { provHall } from '@/app/games/providers';
@@ -25,5 +25,7 @@ export default async function ProviderHallPage({ params }: { params: { provider:
   // 空厅不会进 `provHalls`(计数与左树同源),所以「不在清单里」= 本租户没上架这家的游戏。
   if (!provHalls.some((h) => h.id === active)) notFound();
 
-  return <HallBrowser halls={halls} provHalls={provHalls} first={first} chips={chips} active={active} loggedIn={!!user} />;
+  // 本站停用时已登录的玩家也算已登录:点游戏由游戏页拒绝并送去钱包页,不弹登录框
+  const loggedIn = !!user || (await isSignedInOnSuspendedSite());
+  return <HallBrowser halls={halls} provHalls={provHalls} first={first} chips={chips} active={active} loggedIn={loggedIn} />;
 }

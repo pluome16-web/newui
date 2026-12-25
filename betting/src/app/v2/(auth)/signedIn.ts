@@ -1,12 +1,23 @@
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, getUserEvenIfSiteSuspended } from '@/lib/auth';
 import { resolveTenant } from '@/lib/tenant';
 
 /**
- * 登录 / 注册页的「已经登录了吗」:与外壳布局(`../layout.tsx` 的 `currentMember`)同一口径 ——
- * 会话(`getCurrentUser`,停用账号 / 停用租户 = 未登录)且会话租户 = 本域名租户,才算已登录。
+ * /v2 各页的「已经登录了吗」:会话(`getCurrentUser`,停用账号 / 停用租户 = 未登录)且会话租户 = 本域名租户,才算已登录。
  */
 export async function signedInHere(): Promise<boolean> {
-  const [user, tenant] = await Promise.all([getCurrentUser(), resolveTenant()]);
+  return ofThisSite(getCurrentUser());
+}
+
+/**
+ * 同上,但**本站停用时也算已登录**:只给停用后仍开放的那几页(资金明细、提款、钱包管理、安全中心),
+ * 以及登录 / 注册页判「该送去哪」用。别的页一律用上面那个。
+ */
+export async function signedInEvenIfSuspended(): Promise<boolean> {
+  return ofThisSite(getUserEvenIfSiteSuspended());
+}
+
+async function ofThisSite(session: ReturnType<typeof getCurrentUser>): Promise<boolean> {
+  const [user, tenant] = await Promise.all([session, resolveTenant()]);
   return Boolean(user && tenant && user.tenantId === tenant.id);
 }
 

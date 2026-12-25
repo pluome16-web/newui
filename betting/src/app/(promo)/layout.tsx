@@ -1,4 +1,5 @@
-import { getCurrentUser } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+import { getCurrentUser, isSignedInOnSuspendedSite } from '@/lib/auth';
 import { resolveTenant, tenantById } from '@/lib/tenant';
 import { checkinEnabled } from '@/lib/checkinConfig';
 import { vipEnabled } from '@/lib/vipConfig';
@@ -17,6 +18,8 @@ import type { PromoBadgeView } from '@/components/aurora/promoRoutes';
 //   · **没有返回箭头** —— 这是底部 Tab 直达的一级页,不是「我的」的子页。
 export default async function PromoLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser().catch(() => null);
+  // 本站停用、玩家已登录:这一组都不开放,而各页对「没登录」的说法是请他登录 —— 送去钱包页看停用横幅。
+  if (!user && (await isSignedInOnSuspendedSite())) redirect('/wallet');
   // 租户来源只有两条合法渠道:登录用会话,未登录用 Host(multi-tenant-isolation)。
   const tenant = user ? await tenantById(user.tenantId) : await resolveTenant();
 

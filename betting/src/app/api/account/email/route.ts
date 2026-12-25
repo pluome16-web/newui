@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireUser } from '@/lib/auth';
+import { requireUser, requireUserEvenIfSiteSuspended } from '@/lib/auth';
 import { tenantById } from '@/lib/tenant';
 import { persistentRateLimit, ipRateLimit } from '@/lib/rateLimit';
 import { jsonOk, jsonError, handleError } from '@/lib/api';
@@ -19,7 +19,7 @@ import { assertNotDemoAccount } from '@/lib/demoAccountGuard';
 
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     const tenant = await tenantById(user.tenantId);
     const mailReady = tenant ? isMailReady(tenant) : false;
     // 待验证的地址存在令牌行里,**不在 `User.email`**(2026-08-30 起验证通过才写 User)。

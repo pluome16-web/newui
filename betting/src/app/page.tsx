@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, isSignedInOnSuspendedSite } from '@/lib/auth';
 import { DEMO_HOME_COOKIE } from '@/lib/demoModeConfig';
 import { resolveTenant, tenantById } from '@/lib/tenant';
 import { loadHomePage } from '@/lib/homePage';
@@ -38,7 +38,10 @@ export default async function HomePage() {
   // 租户来源只有两条合法渠道:登录用会话里的租户,未登录用 Host。
   const tenant = user ? await tenantById(user.tenantId) : await resolveTenant();
   // 演示「开奖版」的版式标记(PRD 2026-09-23-mobile-demo-panel §11)。是不是真用开奖版由 `demoHomeVariant` 判(开关 + 演示号 + 标记),这里只转交。
-  const data = await loadHomePage({ tenant, user, demoCookie: cookies().get(DEMO_HOME_COOKIE)?.value ?? null });
+  let data = await loadHomePage({ tenant, user, demoCookie: cookies().get(DEMO_HOME_COOKIE)?.value ?? null });
+
+  // 本站停用时已登录的玩家:个人数据按访客取(领取、签到都不开放),但不再请他登录 —— 收起欢迎卡,点游戏不弹登录框。
+  if (!user && (await isSignedInOnSuspendedSite())) data = { ...data, loggedIn: true, guest: null };
 
   return (
     <div className="flex flex-col gap-4">

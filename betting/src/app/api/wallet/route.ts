@@ -1,4 +1,4 @@
-import { requireUser } from '@/lib/auth';
+import { requireUserEvenIfSiteSuspended } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getUserBalance } from '@/lib/ledger';
 import { fromMinorUnits, ACCOUNT_CURRENCY } from '@/lib/money';
@@ -9,7 +9,7 @@ import { readLowBalanceAt } from '@/lib/lowBalanceSignal';
 // Single USD balance — the standard currency for play / winnings / withdrawals.
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     const balance = await getUserBalance(user.id, user.tenantId, ACCOUNT_CURRENCY);
     // Withdrawals in flight: the funds are already held (debited); surface the
     // amount so the player sees it's frozen-pending, not lost.

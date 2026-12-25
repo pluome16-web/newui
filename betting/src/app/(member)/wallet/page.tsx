@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
+import { getUserEvenIfSiteSuspended } from '@/lib/auth';
 import { tenantById, tenantTzOffsetMin } from '@/lib/tenant';
 import { siteTzLabel } from '@/lib/siteTime';
 import { DEFAULT_TZ_OFFSET_MIN } from '@/lib/reportWindow';
@@ -19,7 +19,7 @@ import { MobileWalletRecordHeader } from '@/components/wallet/WalletShell';
 // 标题从「钱包」改成「交易记录」:左菜单和头像下拉里这个地址一直叫「交易记录」,
 // 而页面自称「钱包」—— **同一个页面两个名字**,玩家会以为是两处(与 /account 那次同一类)。
 export default async function WalletPage() {
-  const user = await getCurrentUser();
+  const user = await getUserEvenIfSiteSuspended();
   if (!user) redirect('/login');
   // 电脑端副标题带站点时区(原型「… · 站点时间 UTC+8」):表里的时间按哪个钟算要说出来(ADR-42)。
   // 租户是外壳已经取过的那一份(`tenantById` 走租户缓存),不是新查询。

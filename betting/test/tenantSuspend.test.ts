@@ -13,30 +13,11 @@ const code = (rel: string) => src(rel).split('\n')
   .filter((l) => { const t = l.trim(); return t && !t.startsWith('//') && !t.startsWith('*') && !t.startsWith('/*'); })
   .join('\n');
 
-test('**租户被暂停,已登录的玩家也当未登录** —— 否则暂停只挡新访客,32 个接口照常动钱', () => {
-  // 盘点实测:`resolveTenant()` 与 `adminHost` 只挡按域名进来的**新访客**,
-  // 而 `getCurrentUser` 原来只看 `user.status`。于是租户暂停后,下注/提现/领返水
-  // 全都照常可用,**而平台以为已经停了**。
-  const auth = code('lib/auth.ts');
-  const fn = auth.slice(auth.indexOf('export async function getCurrentUser'), auth.indexOf('export async function requireUser'));
-  assert.ok(fn.length > 100, 'getCurrentUser 函数体没切到 —— 守卫可能在扫空字符串');
-
-  // ① 必须把租户状态查出来(不查就无从判断)
-  assert.match(fn, /status:\s*true/, '查询没带上租户状态字段');
-
-  // ② 必须真的据它返回 null。
-  // **不能只匹配 `status !== 'ACTIVE'`** —— 证伪实测:那个模式会命中上面
-  // `user.status !== 'ACTIVE') return null` 那一行(玩家状态),于是把租户闸整个删掉
-  // 守卫照样绿(纪律 ②ˣ:字符串还在,但它指的是另一个东西)。
-  // 改钉**位置关系**:先从 tenant 解构出 status,其后才有那句判定。
-  const destructure = fn.indexOf('} = user.tenant');
-  assert.ok(destructure > 0, '没有从租户对象里取出状态 —— 租户闸不存在');
-  const afterDestructure = fn.slice(destructure);
-  assert.match(afterDestructure, /status !== 'ACTIVE'\)\s*return null/,
-    '取了租户状态却没有据它拒绝 —— 查出来不用等于没查');
-  // ③ 判定必须在**这一个函数**里,而不是散到各路由:漏一个路由就是一个洞
-  const routeLevel = /tenant\.status/.test(code('app/api/wallet/withdraw/route.ts'));
-  assert.ok(!routeLevel, '租户状态判定散到了路由层 —— 133 个路由漏一个就是一个洞,闸要留在唯一入口');
+// 「租户被暂停,已登录的玩家也当未登录」那条 2026-12-25(X1)搬去 `suspendedSiteAccess.test.ts`:
+// 那里真的跑 `getCurrentUser`(替身只有库与 cookie),并把停用后仍放行的名单逐个钉住。
+// 这里只留原第 ③ 条:租户状态的判定不许散到路由层。
+test('租户状态判定留在唯一入口,不散到提现路由里', () => {
+  assert.doesNotMatch(code('app/api/wallet/withdraw/route.ts'), /tenant\.status/, '133 个路由漏一个就是一个洞');
 });
 
 test('**加密提现没有出款网络时不许放行** —— 会标成「已完成」而链上一分没打', () => {

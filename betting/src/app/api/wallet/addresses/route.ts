@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireUser, verifyPassword, isLocked, recordPaymentFailure, clearPaymentFailures } from '@/lib/auth';
+import { requireUserEvenIfSiteSuspended, verifyPassword, isLocked, recordPaymentFailure, clearPaymentFailures } from '@/lib/auth';
 import { persistentRateLimit } from '@/lib/rateLimit';
 import { listAddressBook, addAddress, removeAddress, AddressError } from '@/lib/withdrawalAddresses';
 import { tenantById } from '@/lib/tenant';
@@ -29,7 +29,7 @@ const delSchema = z.object({ id: z.string().min(1), paymentPassword: z.string().
 
 export async function GET() {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     const tenant = await tenantById(user.tenantId);
     if (!tenant) return jsonError('租户不存在', 404);
     // **每行带冷静期状态**(2026-09-20 T53):玩家端不自己算 —— 开放时刻由服务端按
@@ -43,7 +43,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     // 演示账号是共享的:开着演示模式的站点上任何访客都能一键登录进来(PRD 2026-09-23-mobile-demo-panel §3.3)。
     await assertNotDemoAccount(user);
     const parsed = addSchema.safeParse(await req.json());
@@ -86,7 +86,7 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireUserEvenIfSiteSuspended();
     // 演示账号是共享的:开着演示模式的站点上任何访客都能一键登录进来(PRD 2026-09-23-mobile-demo-panel §3.3)。
     await assertNotDemoAccount(user);
     const parsed = delSchema.safeParse(await req.json());

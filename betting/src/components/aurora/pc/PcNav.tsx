@@ -1,4 +1,4 @@
-import { getCurrentUser } from '@/lib/auth';
+import { getUserEvenIfSiteSuspended } from '@/lib/auth';
 import { resolveTenant, tenantBrandName, tenantLogoUrls } from '@/lib/tenant';
 import { getUserBalances } from '@/lib/ledger';
 import { fromMinorUnits, ACCOUNT_CURRENCY } from '@/lib/money';
@@ -21,7 +21,7 @@ import { PcNavClient } from './PcNavClient';
  * (余额胶囊是「钱变了 → 整页重算」的唯一挂点,见 `BalanceCapsule`),所以这里不再重复那套刷新。
  */
 export async function PcNav({ supportEnabled }: { supportEnabled: boolean }) {
-  const [user, tenant, cats] = await Promise.all([getCurrentUser(), resolveTenant(), loadCategoryEntries()]);
+  const [user, tenant, cats] = await Promise.all([getUserEvenIfSiteSuspended(), resolveTenant(), loadCategoryEntries()]);
   const brandName = tenantBrandName(tenant);
   const logos = tenantLogoUrls(tenant);
 
