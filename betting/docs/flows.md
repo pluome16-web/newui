@@ -348,6 +348,7 @@ POST /api/games/[game]/play → playGame()  (单事务原子)
 > 步骤 1 在事务内复检 `User.status`(`betGate.ts`):`getCurrentUser()` / provider token 校验都发生在事务开启前,风控冻结若落在请求中途,必须在这里拦下(TOCTOU)。三方游戏 `walletBet` 同样调。
 > (责任博彩「自我排除 / 每日亏损限额」已于 2026-07-10 整体下线,见 `compliance.md` §4。)
 > **注单号**(2026-09-10 T03;2026-09-11 T07 调顺序):第 3 步**先建局、再发号、再记账**,三步同一个事务(锚 = 这一局的 id);下注 / 派彩两行的 `reference` 就是这一局的注单号(PRD §3.5 · D-134 ②,同一笔注单两行同号是对的),T07 时幂等键没动。**幂等键 2026-09-11 改为 `bet:` / `payout:{游戏}:{服务器种子承诺哈希}:{nonce}`**:原来编的是「玩家 + nonce」,而轮换种子会把 nonce 清零,回到玩过的游戏就撞上轮换前那一局的键 → 整局回滚 + 500;带上种子承诺之后换种子就是新键(可证明公平的 nonce 语义不变,老分录的键不改,见 `scripts/e2e-seed-rotate.ts`)。发不出号整局回滚,玩家看到「下注失败,请重试」(不是 500)。号随 `playGame` 带出,下注接口返回 `roundNo`(16 位纯数字),结算条显示。详见下方「注单号」一节。
+> **回应丢了怎么办**(2026-12-25):事务提交后回应可能到不了玩家,而接口**没有幂等键**,重发就是另一注。所以页面把回应分三种(`components/games/playRequest.ts`):有结果 / 明确拒绝(4xx + JSON,原文案)/ **结果不明**(断网、非 JSON、形状不对、5xx)。结果不明时只重新读取余额与「我的投注」并请玩家核对,**绝不自动重发**。
 文件:`src/games/engine.ts`、`src/lib/{provablyFair,bonus,vipXp,referrals}.ts`。边际来自每游戏 `def.edgeBps`(P2 边际下沉,弃全局 houseEdgeBps)。
 **三方游戏变体**:`integrations/{cryptogame,elitehubz}/wallet.ts` 的下注/派彩/退款动词(幂等 `ProviderTransaction`),下注动词内同样调 `recordWagering`,并同样走事务后 best-effort 链(风控/XP 升级);日结返水聚合也覆盖 `ProviderTransaction`。三方边际由 provider 定。
 

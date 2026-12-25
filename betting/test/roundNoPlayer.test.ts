@@ -310,7 +310,7 @@ test('下注接口:返回体带 roundNo(接住引擎的号,不拼分隔符)', ()
 
 test('结算条:显示带分隔符的注单号 + 复制按钮', () => {
   const s = readFileSync('src/app/games/[game]/GamePlay.tsx', 'utf8');
-  assert.match(s, /interface PlayResult \{[\s\S]*?roundNo: string;/, 'PlayResult 没有 roundNo');
+  assert.match(readFileSync('src/components/games/playRequest.ts', 'utf8'), /interface PlayResult \{[\s\S]*?roundNo: string;/, 'PlayResult 没有 roundNo');
   const strip2 = regionFrom(s, 'result strip', '===== history =====', '结算条');
   assert.match(strip2, /\{formatRoundNo\(last\.roundNo\)\}/, '结算条没有显示注单号(或没加分隔符)');
   assert.match(strip2, /<CopyButton value=\{formatRoundNo\(last\.roundNo\)\}/, '结算条的注单号不能复制');
